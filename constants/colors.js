@@ -1,0 +1,17 @@
+const purpleTheme = {
+    primary: '#1a0b2e',
+    secondary: '#16213e',
+    tertiary: '#0F3460',
+    accent: '#7209b7',
+    accentHover: '#8b2fc7',
+    textPrimary: '#ffffff',
+    textSecondary: '#b3b3b3',
+    inputBg: '#2a1b3d',
+    inputBorder: '#3e2c5a'
+}
+
+export const THEMES = {
+    purple: purpleTheme
+}
+
+export const COLORS = THEMES.purple;

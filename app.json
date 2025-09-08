@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Melodia",
+    "slug": "mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/spotify.png",
+    "scheme": "Melodia",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#121212",
+          "image": "./assets/images/spotify.png",
+          "resizeMode": "contain",
+          "imageWidth": 300
+        }
+      ],
+      "expo-secure-store",
+      "expo-font"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/spotify.png",
+        "backgroundColor": "#121212"
+      },
+      "edgeToEdgeEnabled": true,
+      "package": "com.anonymous.mobile"
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
