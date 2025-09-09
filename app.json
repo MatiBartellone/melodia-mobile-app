@@ -4,7 +4,7 @@
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/spotify.png",
+    "icon": "./assets/images/melodia-logo-white.png",
     "scheme": "Melodia",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -13,7 +13,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#121212",
-          "image": "./assets/images/spotify.png",
+          "image": "./assets/images/melodia-logo-white.png",
           "resizeMode": "contain",
           "imageWidth": 300
         }
@@ -26,7 +26,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/spotify.png",
+        "foregroundImage": "./assets/images/melodia-logo-white.png",
         "backgroundColor": "#121212"
       },
       "edgeToEdgeEnabled": true,

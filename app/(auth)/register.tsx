@@ -14,6 +14,7 @@ export default function RegisterScreen() {
   return (
     <AuthBaseLayout
       showBackButton={true}
+      onBackPress={() => router.push("/(auth)")}
       buttons={
         <>
           <AccentBtn onPress={() => router.push("/(auth)/login")}>

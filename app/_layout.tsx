@@ -4,7 +4,6 @@ import { AuthProvider } from "../context/auth-context";
 import * as Font from "expo-font";
 import { useEffect, useState } from "react";
 import { ActivityIndicator } from "react-native";
-import { StatusBar } from "expo-status-bar";
 
 export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
@@ -28,8 +27,7 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <SafeAreaView style={{ flex: 1 }} edges={["left", "right"]}>
-        <StatusBar style="light" translucent backgroundColor="transparent" />
+      <SafeAreaView style={{ flex: 1 }}>
         <Slot />
       </SafeAreaView>
     </AuthProvider>
