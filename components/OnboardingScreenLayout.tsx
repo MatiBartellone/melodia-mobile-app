@@ -5,7 +5,7 @@ import { commonAuthStyles } from "../assets/styles/auth.styles";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import AppText from "./AppText";
-import NextBtn from "@/components/buttons/NextBtn"; // Asegúrate de importar el botón
+import NextBtn from "@/components/buttons/NextBtn";
 
 type Props = {
   children: React.ReactNode;

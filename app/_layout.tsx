@@ -6,6 +6,7 @@ import * as Font from "expo-font";
 import { useEffect, useState } from "react";
 import { ActivityIndicator } from "react-native";
 import { COLORS } from "../constants/colors";
+import { StatusBar } from "expo-status-bar";
 
 export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
@@ -30,19 +31,10 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <View style={{ flex: 1 }}>
-        <View
-          style={{
-            flex: 1,
-            paddingTop: insets.top,
-            paddingBottom: insets.bottom,
-            paddingLeft: insets.left,
-            paddingRight: insets.right,
-          }}
-        >
-          <Slot />
-        </View>
-      </View>
+      <SafeAreaView style={{ flex: 1 }}>
+        {/* <StatusBar style="light" translucent backgroundColor="transparent" /> */}
+        <Slot />
+      </SafeAreaView>
     </AuthProvider>
   );
 }

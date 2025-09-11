@@ -17,6 +17,7 @@ type Props = {
   label: string;
   placeholder?: string;
   helperText?: string | React.ReactNode;
+  showHelperError?: boolean;
   buttonText?: string;
   onNext: (value: string) => void;
   keyboardType?: "email-address" | "default";
@@ -55,6 +56,7 @@ export default function InputContainer({
   placeholder,
   helperText,
   buttonText,
+  showHelperError = false,
   onNext,
   keyboardType = "default",
   value: propValue = "",
@@ -106,6 +108,7 @@ export default function InputContainer({
         validationType={validationType}
         isUsernameAvailable={isUsernameAvailable}
         usernameError={usernameError}
+        showHelperError={showHelperError}
         helperText={helperText}
       />
       <View style={{ height: 20 }} />
@@ -114,10 +117,10 @@ export default function InputContainer({
           {buttonText}
         </NextBtn>
       )}
-      {value.length > 0 && !valid && validationType === "email" && (
+      {!showHelperError && value.length > 0 && !valid && validationType === "email" && (
         <AppText style={styles.error}>Dirección de email inválida.</AppText>
       )}
-      {value.length > 0 && !valid && validationType === "password" && (
+      {!showHelperError && value.length > 0 && !valid && validationType === "password" && (
         <AppText style={styles.error}>
           La contraseña no cumple los requisitos.
         </AppText>
@@ -164,12 +167,6 @@ const styles = StyleSheet.create({
     right: 12,
     top: "22%",
     padding: 4,
-  },
-  helper: {
-    color: "#ccc",
-    fontSize: 11,
-    width: "100%",
-    textAlign: "left",
   },
   error: {
     color: "#FF5A5F",
