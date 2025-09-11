@@ -3,8 +3,8 @@ import { Image, View } from "react-native";
 import { useRouter } from "expo-router";
 import AuthBaseLayout from "../../components/AuthBaseLayout";
 import AppText from "../../components/AppText";
-import AccentBtn from "@/components/AccentBtn";
-import GhostBtn from "@/components/GhostBtn";
+import AccentBtn from "@/components/buttons/AccentBtn";
+import GhostBtn from "@/components/buttons/GhostBtn";
 import { commonAuthStyles } from "../../assets/styles/auth.styles";
 import { AntDesign } from "@expo/vector-icons";
 
@@ -14,14 +14,14 @@ export default function RegisterScreen() {
   return (
     <AuthBaseLayout
       showBackButton={true}
-      onBackPress={() => router.push("/(auth)")}
+      onBackPress={() => router.replace("/(auth)")}
       buttons={
         <>
-          <AccentBtn onPress={() => router.push("/(auth)/login")}>
+          <AccentBtn onPress={() => router.replace("../(onboarding)")}>
             Continuar con email
           </AccentBtn>
           <GhostBtn
-            onPress={() => router.push("/(auth)/login")}
+            onPress={() => router.replace("/(auth)/login")}
             leftIcon={<AntDesign name="google" size={20} color="#fff" />}
           >
             Continuar con Google

@@ -1,12 +1,15 @@
 import { Slot } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { View } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthProvider } from "../context/auth-context";
 import * as Font from "expo-font";
 import { useEffect, useState } from "react";
 import { ActivityIndicator } from "react-native";
+import { COLORS } from "../constants/colors";
 
 export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     Font.loadAsync({
@@ -27,9 +30,19 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <SafeAreaView style={{ flex: 1 }}>
-        <Slot />
-      </SafeAreaView>
+      <View style={{ flex: 1 }}>
+        <View
+          style={{
+            flex: 1,
+            paddingTop: insets.top,
+            paddingBottom: insets.bottom,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          }}
+        >
+          <Slot />
+        </View>
+      </View>
     </AuthProvider>
   );
 }

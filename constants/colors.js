@@ -7,7 +7,9 @@ const purpleTheme = {
     textPrimary: '#ffffff',
     textSecondary: '#b3b3b3',
     inputBg: '#2a1b3d',
-    inputBorder: '#3e2c5a'
+    inputBorder: '#3e2c5a',
+    error: "#FF5A5F",
+    success: "#4BB543",
 }
 
 export const THEMES = {

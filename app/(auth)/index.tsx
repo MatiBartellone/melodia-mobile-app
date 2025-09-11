@@ -1,10 +1,10 @@
 import React from "react";
-import { Image, View } from "react-native";
+import { Image } from "react-native";
 import { useRouter } from "expo-router";
 import AuthBaseLayout from "../../components/AuthBaseLayout";
 import AppText from "../../components/AppText";
-import AccentBtn from "@/components/AccentBtn";
-import GhostBtn from "@/components/GhostBtn";
+import AccentBtn from "@/components/buttons/AccentBtn";
+import GhostBtn from "@/components/buttons/GhostBtn";
 import { commonAuthStyles } from "../../assets/styles/auth.styles";
 
 export default function AuthIndex() {

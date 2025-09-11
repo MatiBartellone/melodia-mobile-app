@@ -1,7 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, StyleSheet, ViewStyle, StyleProp } from 'react-native';
-import { COLORS } from '../constants/colors';
-import AppText from './AppText';
+import { COLORS } from '../../constants/colors';
+import AppText from '../AppText';
 import { Dimensions } from 'react-native';
 
 const { width } = Dimensions.get('window');

@@ -1,5 +1,5 @@
 import React from "react";
-import { View, TouchableOpacity } from "react-native";
+import { View, TouchableOpacity, Dimensions, StyleSheet } from "react-native";
 import AuthScreenLayout from "./AuthScreenLayout";
 import { commonAuthStyles } from "../assets/styles/auth.styles";
 import { Feather } from "@expo/vector-icons";
@@ -29,18 +29,11 @@ export default function AuthBaseLayout({
   return (
     <AuthScreenLayout>
       {showBackButton && (
-        <TouchableOpacity
-          style={{
-            position: "absolute",
-            top: 20,
-            left: 20,
-            zIndex: 10,
-          }}
-          onPress={handleBackPress}
-          activeOpacity={0.7}
-        >
-          <Feather name="arrow-left" size={30} color="#fff" />
-        </TouchableOpacity>
+        <View style={styles.container}>
+          <TouchableOpacity style={styles.iconWrapper} onPress={handleBackPress}>
+            <Feather name="arrow-left" size={30} color="#fff" />
+          </TouchableOpacity>
+        </View>
       )}
       <View style={[commonAuthStyles.container, style]}>
         <View style={commonAuthStyles.centerContent}>{children}</View>
@@ -50,3 +43,20 @@ export default function AuthBaseLayout({
     </AuthScreenLayout>
   );
 }
+
+const { width } = Dimensions.get("window");
+
+const styles = StyleSheet.create({
+  container: {
+    width: width * 0.9,
+    height: 50,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+  },
+  iconWrapper: {
+    position: "absolute",
+    left: 0,
+  },
+});

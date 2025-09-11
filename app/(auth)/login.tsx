@@ -3,8 +3,8 @@ import { Image, View } from "react-native";
 import { useRouter } from "expo-router";
 import AuthBaseLayout from "../../components/AuthBaseLayout";
 import AppText from "../../components/AppText";
-import AccentBtn from "@/components/AccentBtn";
-import GhostBtn from "@/components/GhostBtn";
+import AccentBtn from "@/components/buttons/AccentBtn";
+import GhostBtn from "@/components/buttons/GhostBtn";
 import { commonAuthStyles } from "../../assets/styles/auth.styles";
 import { AntDesign } from "@expo/vector-icons";
 
@@ -17,7 +17,7 @@ export default function LoginScreen() {
       onBackPress={() => router.push("/(auth)")}
       buttons={
         <>
-          <AccentBtn onPress={() => router.push("/(auth)/login")}>
+          <AccentBtn onPress={() => router.push("/(auth)/login_email")}>
             Continuar con email
           </AccentBtn>
           <GhostBtn
