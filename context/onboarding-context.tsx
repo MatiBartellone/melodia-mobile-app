@@ -7,7 +7,7 @@ type OnboardingData = {
   username: string;
   artist_name?: string;
   birthdate: string;
-  genre: string;
+  gender: string;
   role: "listener" | "artist";
 };
 
@@ -24,7 +24,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     password: "",
     username: "",
     birthdate: "",
-    genre: "",
+    gender: "",
     artist_name: "",
     role: "listener",
     full_name: "",

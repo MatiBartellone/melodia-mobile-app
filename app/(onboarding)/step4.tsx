@@ -6,7 +6,7 @@ import AppText from "@/components/AppText";
 import SelectableButton from "@/components/buttons/SelectableBtn";
 import { useOnboarding } from "../../context/onboarding-context";
 
-const GENRES = [
+const GENDERS = [
   { label: "Femenino", value: "female" },
   { label: "Masculino", value: "male" },
   { label: "No binario", value: "non_binary" },
@@ -18,8 +18,8 @@ export default function OnboardingStep4() {
   const { data, setData } = useOnboarding();
   const router = useRouter();
 
-  const handleSelect = (genre: string) => {
-    setData({ genre });
+  const handleSelect = (gender: string) => {
+    setData({ gender });
     router.push("/(onboarding)/step5");
   };
 
@@ -36,12 +36,12 @@ export default function OnboardingStep4() {
         ¿Con qué género te identificas?
       </AppText>
       <View style={styles.buttonsContainer}>
-        {GENRES.map((genre) => (
+        {GENDERS.map((gender) => (
           <SelectableButton
-            key={genre.value}
-            title={genre.label}
-            selected={data.genre === genre.value}
-            onPress={() => handleSelect(genre.value)}
+            key={gender.value}
+            title={gender.label}
+            selected={data.gender === gender.value}
+            onPress={() => handleSelect(gender.value)}
             style={styles.button}
           />
         ))}

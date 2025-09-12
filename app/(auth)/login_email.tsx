@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { View, TouchableOpacity, StyleSheet, Dimensions } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import InputContainer from "@/components/InputContainer";
-import { useAuth } from "../../context/auth-context";
+import { useAuth, authService } from "../../context/auth-context";
 import AuthScreenLayout from "@/components/AuthScreenLayout";
 import AppText from "@/components/AppText";
 import { commonAuthStyles } from "@/assets/styles/auth.styles";
@@ -19,31 +19,47 @@ export default function LoginIndex() {
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleLogin = async () => {
     try {
+      setIsLoading(true);
       setEmailError("");
       setPasswordError("");
 
       if (!isValidEmail(email)) {
-        setEmailError("El email no está asociado a ninguna cuenta.");
+        setEmailError("Por favor ingresa un email válido.");
         return;
       }
       if (!password) {
-        setPasswordError("Contraseña asociada a la cuenta incorrecta.");
+        setPasswordError("Por favor ingresa tu contraseña.");
         return;
       }
 
-      // Acá estaría el llamado a la API
-      // const response = await loginAPI(email, password);
+      // Llamada a la API
+      const response = await authService.login({ email, password });
+      
+      // Guardar tokens (AsyncStorage o el contexto de auth)
+      // await AsyncStorage.setItem('access_token', response.access_token);
+      // await AsyncStorage.setItem('refresh_token', response.refresh_token);
 
       // Si el login es exitoso:
       signIn();
       router.replace("/(app)");
-    } catch (error) {
-      // Manejar errores específicos del login
+    } catch (error: any) {
       console.error("Error en login:", error);
-      setPasswordError("Email o contraseña incorrectos");
+      
+      console.log(error.message)
+      // Manejo errores
+      if (error.message.includes('401')) {
+        setPasswordError("Email o contraseña incorrectos");
+      } else if (error.message.includes('404')) {
+        setEmailError("El email no está asociado a ninguna cuenta.");
+      } else {
+        setPasswordError("Error de conexión. Intenta nuevamente.");
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
