@@ -28,29 +28,21 @@ export default function LoginIndex() {
       setPasswordError("");
 
       if (!isValidEmail(email)) {
-        setEmailError("Por favor ingresa un email válido.");
-        return;
-      }
-      if (!password) {
-        setPasswordError("Por favor ingresa tu contraseña.");
+        setEmailError("Por favor, ingresa un email válido.");
         return;
       }
 
-      // Llamada a la API
       const response = await authService.login({ email, password });
       
       // Guardar tokens (AsyncStorage o el contexto de auth)
       // await AsyncStorage.setItem('access_token', response.access_token);
       // await AsyncStorage.setItem('refresh_token', response.refresh_token);
 
-      // Si el login es exitoso:
       signIn();
       router.replace("/(app)");
     } catch (error: any) {
-      console.error("Error en login:", error);
-      
       console.log(error.message)
-      // Manejo errores
+
       if (error.message.includes('401')) {
         setPasswordError("Email o contraseña incorrectos");
       } else if (error.message.includes('404')) {
@@ -90,7 +82,6 @@ export default function LoginIndex() {
             helperText={emailError}
             onChangeText={(value) => {
               setEmail(value);
-              // Limpiar errores cuando el usuario empiece a escribir
               if (emailError) setEmailError("");
               if (passwordError) setPasswordError("");
             }}
@@ -106,7 +97,6 @@ export default function LoginIndex() {
             helperText={passwordError}
             onChangeText={(value) => {
               setPassword(value);
-              // Limpiar errores cuando el usuario empiece a escribir
               if (passwordError) setPasswordError("");
               if (emailError) setEmailError("");
             }}

@@ -42,21 +42,15 @@ export const authService = {
         body: JSON.stringify(credentials),
       });
 
-      console.log('Response recibida - status:', response.status);
-      console.log('Response ok:', response.ok);
-
       if (!response.ok) {
         let errorMessage = 'Error en el login';
         try {
           const errorData = await response.json();
-          console.log('Error data:', errorData);
           errorMessage = errorData.detail || errorData.message || errorMessage;
         } catch (e) {
-          console.log('No se pudo parsear JSON del error');
           errorMessage = `Error ${response.status}: ${response.statusText}`;
         }
         
-        console.log('Lanzando error con formato:', `${response.status}|${errorMessage}`);
         throw new Error(`${response.status}|${errorMessage}`);
       }
 
@@ -64,14 +58,10 @@ export const authService = {
       console.log('Login exitoso:', data);
       return data;
     } catch (error) {
-      console.error('Error en authService.login:', error);
-      
-      // Si es un error de fetch, lo relanzamos tal como está
       if (error instanceof Error && error.message.includes('Failed to fetch')) {
         throw error;
       }
-      
-      // Si es nuestro error formateado, lo relanzamos
+
       throw error;
     }
   },
