@@ -3,6 +3,7 @@ import { View, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { COLORS } from "../constants/colors";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 
 type Props = {
   children: React.ReactNode;
@@ -16,21 +17,19 @@ export default function AuthScreenLayout({ children }: Props) {
       locations={[0, 0.5, 1]}
       start={{ x: 0, y: 1 }}
       end={{ x: 1, y: 0 }}
-      style={styles.container}
+      style={[
+        styles.container,
+        {
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
     >
-      <View
-        style={[
-          styles.content,
-          // {
-          //   paddingTop: insets.top,
-          //   paddingBottom: insets.bottom,
-          //   paddingLeft: insets.left,
-          //   paddingRight: insets.right,
-          // },
-        ]}
-      >
-        {children}
-      </View>
+      <View style={[styles.content]}>
+        <StatusBar style="light" />
+        {children}</View>
     </LinearGradient>
   );
 }

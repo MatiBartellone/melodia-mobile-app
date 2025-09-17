@@ -1,26 +1,80 @@
 import React, { useState } from "react";
 import { useRouter } from "expo-router";
 import OnboardingLayout from "../../components/OnboardingScreenLayout";
-import { View, Dimensions, StyleSheet } from "react-native";
+import { useOnboarding } from "@/context/onboarding-context";
+import { View } from "react-native";
 import AppText from "@/components/AppText";
-import SelectableButton from "@/components/buttons/SelectableBtn";
-import { useOnboarding } from "../../context/onboarding-context";
+import NextBtn from "@/components/buttons/NextBtn";
+import BirthDatePicker from "@/components/BirthDatePicker";
+import { COLORS } from "@/constants/colors";
 
-const GENRES = [
-  { label: "Femenino", value: "female" },
-  { label: "Masculino", value: "male" },
-  { label: "No binario", value: "non_binary" },
-  { label: "Otro", value: "other" },
-  { label: "Prefiero no compartirlo", value: "prefer_not_to_say" },
+const months = [
+  "ene.",
+  "feb.",
+  "mar.",
+  "abr.",
+  "may.",
+  "jun.",
+  "jul.",
+  "ago.",
+  "sep.",
+  "oct.",
+  "nov.",
+  "dic.",
 ];
 
-export default function OnboardingStep4() {
-  const { data, setData } = useOnboarding();
-  const router = useRouter();
+function isValidDate(day: string, month: string, year: string) {
+  const dayNum = parseInt(day, 10);
+  const monthNum = months.indexOf(month);
+  const yearNum = parseInt(year, 10);
 
-  const handleSelect = (genre: string) => {
-    setData({ genre });
-    router.push("/(onboarding)/step5");
+  if (isNaN(dayNum) || isNaN(monthNum) || isNaN(yearNum)) return false;
+
+  const date = new Date(yearNum, monthNum, dayNum);
+  return (
+    date.getFullYear() === yearNum &&
+    date.getMonth() === monthNum &&
+    date.getDate() === dayNum
+  );
+}
+
+function getAge(day: string, month: string, year: string) {
+  const birthDate = new Date(
+    parseInt(year, 10),
+    months.indexOf(month),
+    parseInt(day, 10)
+  );
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  return age;
+}
+
+export default function OnboardingStep3() {
+  const router = useRouter();
+  const { setData } = useOnboarding();
+
+  const [day, setDay] = useState("06");
+  const [month, setMonth] = useState("nov.");
+  const [year, setYear] = useState("2008");
+
+  const isDateValid = isValidDate(day, month, year);
+  const age = getAge(day, month, year);
+  const isValid = isDateValid && age >= 16;
+
+  const handleNext = () => {
+    if (isValid) {
+      const monthNum = months.indexOf(month) + 1;
+      const paddedMonth = monthNum.toString().padStart(2, "0");
+      const paddedDay = day.padStart(2, "0");
+      const birthdate = `${year}-${paddedMonth}-${paddedDay}`;
+
+      setData({ birthdate });
+      router.push("/(onboarding)/step5");
+    }
   };
 
   return (
@@ -33,36 +87,31 @@ export default function OnboardingStep4() {
           lineHeight: 45,
         }}
       >
-        ¿Con qué género te identificas?
+        ¿Cuál es tu fecha de nacimiento?
       </AppText>
-      <View style={styles.buttonsContainer}>
-        {GENRES.map((genre) => (
-          <SelectableButton
-            key={genre.value}
-            title={genre.label}
-            selected={data.genre === genre.value}
-            onPress={() => handleSelect(genre.value)}
-            style={styles.button}
-          />
-        ))}
+      <BirthDatePicker
+        day={day}
+        setDay={setDay}
+        month={month}
+        setMonth={setMonth}
+        year={year}
+        setYear={setYear}
+      />
+      <View style={{ alignItems: "center" }}>
+        <NextBtn onPress={handleNext} disabled={!isValid}>
+          Siguiente
+        </NextBtn>
+        {!isDateValid && (
+          <AppText style={{ color: COLORS.error, marginTop: 10, fontSize: 14 }}>
+            Fecha inexistente
+          </AppText>
+        )}
+        {isDateValid && age < 16 && (
+          <AppText style={{ color: COLORS.error, marginTop: 10, fontSize: 14 }}>
+            Debes tener al menos 16 años para continuar.
+          </AppText>
+        )}
       </View>
     </OnboardingLayout>
   );
 }
-
-const { width } = Dimensions.get("window");
-
-const styles = StyleSheet.create({
-  buttonsContainer: {
-    width: width * 0.9,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "flex-start",
-    marginTop: 20,
-    // gap: 10, // Si tu versión de React Native lo soporta
-  },
-  button: {
-    margin: 5, // 5 arriba, abajo, izq, der = 10 de gap entre botones
-    minWidth: 100, // Opcional: para que no sean muy chicos
-  },
-});

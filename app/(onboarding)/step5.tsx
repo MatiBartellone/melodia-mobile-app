@@ -1,21 +1,29 @@
-import React from "react";
+import React, { useState } from "react";
 import { useRouter } from "expo-router";
 import OnboardingLayout from "../../components/OnboardingScreenLayout";
 import { View, Dimensions, StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
-import GhostBtn from "@/components/buttons/GhostBtn";
+import SelectableButton from "@/components/buttons/SelectableBtn";
 import { useOnboarding } from "../../context/onboarding-context";
 
-export default function OnboardingStep5() {
+const GENDERS = [
+  { label: "Femenino", value: "female" },
+  { label: "Masculino", value: "male" },
+  { label: "No binario", value: "non_binary" },
+  { label: "Otro", value: "other" },
+  { label: "Prefiero no compartirlo", value: "prefer_not_to_say" },
+];
+
+export default function OnboardingStep4() {
   const { data, setData } = useOnboarding();
   const router = useRouter();
 
-  const handleSelect = (role: "listener" | "artist") => {
-    setData({ role });
-    if (role === "listener") {
-      router.push("/(onboarding)/step6-listener");
-    } else {
+  const handleSelect = (gender: string) => {
+    setData({ gender });
+    if (data.role === "artist") {
       router.push("/(onboarding)/step6-artist");
+    } else {
+      router.push("/(onboarding)/step6-listener");
     }
   };
 
@@ -29,11 +37,18 @@ export default function OnboardingStep5() {
           lineHeight: 45,
         }}
       >
-        ¿Cómo vas a usar Melodía?
+        ¿Con qué género te identificas?
       </AppText>
       <View style={styles.buttonsContainer}>
-        <GhostBtn onPress={() => handleSelect("listener")}>Soy oyente</GhostBtn>
-        <GhostBtn onPress={() => handleSelect("artist")}>Soy artista</GhostBtn>
+        {GENDERS.map((gender) => (
+          <SelectableButton
+            key={gender.value}
+            title={gender.label}
+            selected={data.gender === gender.value}
+            onPress={() => handleSelect(gender.value)}
+            style={styles.button}
+          />
+        ))}
       </View>
     </OnboardingLayout>
   );
@@ -43,11 +58,15 @@ const { width } = Dimensions.get("window");
 
 const styles = StyleSheet.create({
   buttonsContainer: {
-    width: width * 0.8,
-    justifyContent: "center",
-    alignItems: "center",
-    alignSelf: "center",
-    marginTop: 30,
-    gap: 15,
+    width: width * 0.9,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-start",
+    marginTop: 20,
+    // gap: 10, // Si tu versión de React Native lo soporta
+  },
+  button: {
+    margin: 5, // 5 arriba, abajo, izq, der = 10 de gap entre botones
+    minWidth: 100, // Opcional: para que no sean muy chicos
   },
 });

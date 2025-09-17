@@ -12,7 +12,7 @@ type Props = {
   isUsernameAvailable?: boolean;
   usernameError?: string;
   helperText?: string | React.ReactNode;
-  showHelperError?: boolean;
+  error?: string;
 };
 
 function isValidName(name: string) {
@@ -40,7 +40,7 @@ export default function Input({
   isUsernameAvailable,
   usernameError,
   helperText,
-  showHelperError = false,
+  error,
 }: Props) {
   const [showPassword, setShowPassword] = useState(false);
 
@@ -62,7 +62,8 @@ export default function Input({
   } else if (value.length > 0 && !valid && validationType === "name") {
     helper = "Solo se permiten letras y espacios.";
     helperColor = "#FF5A5F";
-  } else if (showHelperError) {
+  } else if (error != null) {
+    helper = error;
     helperColor = "#FF5A5F";
   }
 
