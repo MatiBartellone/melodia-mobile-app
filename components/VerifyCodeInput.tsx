@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { View, TextInput, StyleSheet } from "react-native";
+import { View, TextInput, StyleSheet, NativeSyntheticEvent, TextInputKeyPressEventData } from "react-native";
 import { COLORS } from "@/constants/colors";
 
 type Props = {
@@ -12,18 +12,22 @@ export default function VerifyCodeInput({ code, setCode }: Props) {
   const [focusedIdx, setFocusedIdx] = React.useState<number | null>(null);
 
   const handleChange = (text: string, idx: number) => {
-    // Permite pegar el código completo
-    if (text.length > 1) {
-      const digits = text.split("").slice(0, 6);
-      setCode(digits.concat(Array(6 - digits.length).fill("")));
-      if (digits.length === 6) {
-        inputs.current[5]?.focus();
-      } else {
+    // Permitir pegar el código completo SOLO en el primer input
+    if (idx === 0 && text.length > 1) {
+      const digits = text.replace(/\D/g, "").slice(0, 6).split("");
+      const newCode = Array(6).fill("");
+      digits.forEach((d, i) => { newCode[i] = d; });
+      setCode(newCode);
+      // Lleva el foco al último dígito pegado
+      if (digits.length > 0 && digits.length < 6) {
         inputs.current[digits.length]?.focus();
+      } else if (digits.length === 6) {
+        inputs.current[5]?.focus();
       }
       return;
     }
 
+    // Solo permitir un dígito en los demás inputs
     if (/^\d?$/.test(text)) {
       const newCode = [...code];
       newCode[idx] = text;
@@ -38,6 +42,19 @@ export default function VerifyCodeInput({ code, setCode }: Props) {
     }
   };
 
+  const handleKeyPress = (e: NativeSyntheticEvent<TextInputKeyPressEventData>, idx: number) => {
+    if (
+      e.nativeEvent.key === "Backspace" &&
+      code[idx] === "" &&
+      idx > 0
+    ) {
+      const newCode = [...code];
+      newCode[idx - 1] = "";
+      setCode(newCode);
+      inputs.current[idx - 1]?.focus();
+    }
+  };
+
   return (
     <View style={styles.codeContainer}>
       {code.map((digit, idx) => (
@@ -47,7 +64,7 @@ export default function VerifyCodeInput({ code, setCode }: Props) {
           value={digit}
           onChangeText={text => handleChange(text, idx)}
           keyboardType="number-pad"
-          maxLength={1}
+          maxLength={idx === 0 ? 6 : 1} // SOLO el primer input permite pegar 6 dígitos
           style={[
             styles.codeInput,
             {
@@ -61,18 +78,7 @@ export default function VerifyCodeInput({ code, setCode }: Props) {
           autoFocus={idx === 0}
           placeholder="•"
           placeholderTextColor="#aaa"
-          onKeyPress={({ nativeEvent }) => {
-            if (
-              nativeEvent.key === "Backspace" &&
-              code[idx] === "" &&
-              idx > 0
-            ) {
-              const newCode = [...code];
-              newCode[idx - 1] = "";
-              setCode(newCode);
-              inputs.current[idx - 1]?.focus();
-            }
-          }}
+          onKeyPress={e => handleKeyPress(e, idx)}
         />
       ))}
     </View>
