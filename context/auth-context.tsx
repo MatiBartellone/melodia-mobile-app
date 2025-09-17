@@ -9,6 +9,8 @@ type AuthContextType = {
   signIn: () => void;
   signOut: () => void;
   logout: () => Promise<void>;
+  recoveryEmail: string | null;
+  setRecoveryEmail: (email: string | null) => void;
 };
 
 interface LoginRequest {
@@ -27,6 +29,8 @@ const AuthContext = createContext<AuthContextType>({
   signIn: () => {},
   signOut: () => {},
   logout: async () => {},
+  recoveryEmail: null,
+  setRecoveryEmail: (email: string | null) => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -34,10 +38,7 @@ export const useAuth = () => useContext(AuthContext);
 export const authService = {
   async login(credentials: LoginRequest): Promise<LoginResponse> {
     try {
-      console.log("Intentando login con URL:", `${API_AUTH_URL}/auth/login`);
-      console.log("Credentials:", credentials);
-
-      const response = await fetch(`${API_AUTH_URL}/auth/login`, {
+      const response = await fetch(`${API_AUTH_URL}/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -73,9 +74,12 @@ export const authService = {
   async refreshToken(): Promise<LoginResponse> {
     const refresh_token = await SecureStore.getItemAsync("refresh_token");
     if (!refresh_token) throw new Error("No refresh token available");
-    const response = await fetch(`${API_AUTH_URL}/auth/refresh`, {
+    const response = await fetch(`${API_AUTH_URL}/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", accept: "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        accept: "application/json",
+      },
       body: JSON.stringify({ refresh_token }),
     });
     if (!response.ok) {
@@ -103,6 +107,7 @@ function parseJwt(token: string) {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isSignedIn, setIsSignedIn] = useState<boolean | undefined>(undefined);
+  const [recoveryEmail, setRecoveryEmail] = useState<string | null>(null);
 
   // Refresca el token si está expirado al iniciar la app
   useEffect(() => {
@@ -140,7 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const refresh_token = await SecureStore.getItemAsync("refresh_token");
     if (refresh_token) {
       try {
-        await fetch(`${API_AUTH_URL}/auth/logout`, {
+        await fetch(`${API_AUTH_URL}/logout`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ refresh_token }),
@@ -155,7 +160,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ isSignedIn, signIn, signOut, logout }}>
+    <AuthContext.Provider
+      value={{
+        isSignedIn,
+        signIn,
+        signOut,
+        logout,
+        recoveryEmail,
+        setRecoveryEmail,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

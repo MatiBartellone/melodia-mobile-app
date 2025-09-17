@@ -17,7 +17,7 @@ export default function OnboardingIndex() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_AUTH_URL}/auth/check-email`, {
+      const response = await fetch(`${API_AUTH_URL}/check-email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -30,7 +30,7 @@ export default function OnboardingIndex() {
         return;
       } else {
         setData({ email });
-        router.push("/(onboarding)/step2");
+        router.push("/(onboarding)/step1");
       }
     } catch (e) {
       setError("Error de red o inesperado");
@@ -47,8 +47,8 @@ export default function OnboardingIndex() {
       <InputContainer
         label="¿Cuál es tu email?"
         placeholder="ejemplo@correo.com"
-        helperText="Tendrás que confirmar esta dirección de email más tarde."
-        buttonText="Siguiente"
+        helperText="Te enviaremos un código de verificación para continuar."
+        buttonText="Enviar código"
         keyboardType="email-address"
         validationType="email"
         onNext={handleCheckEmail}

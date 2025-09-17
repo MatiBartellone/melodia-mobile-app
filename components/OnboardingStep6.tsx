@@ -60,7 +60,7 @@ export default function OnboardingStep6Base({
   const handleAuthRegister = async () => {
     setError(null);
     try {
-      const response = await fetch(`${API_AUTH_URL}/auth/register`, {
+      const response = await fetch(`${API_AUTH_URL}/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -125,7 +125,7 @@ export default function OnboardingStep6Base({
 
   return (
     <OnboardingLayout
-      step={6}
+      step={7}
       showCreateAccountBtn
       onCreateAccount={handleRegisterFlow}
       createAccountBtnDisabled={!isFormValid || loading}

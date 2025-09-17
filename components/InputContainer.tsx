@@ -27,6 +27,7 @@ type Props = {
   isUsernameAvailable?: boolean;
   usernameError?: string;
   error?: string;
+  disableValidationMessages?: boolean; 
 };
 
 function isValidName(name: string) {
@@ -65,9 +66,9 @@ export default function InputContainer({
   usernameError,
   hideNextBtn = false,
   error,
+  disableValidationMessages = false,
 }: Props) {
   const [value, setValue] = useState(propValue);
-  const [showPassword, setShowPassword] = useState(false);
   const [showError, setShowError] = useState(false);
 
   let valid = false;
@@ -117,10 +118,10 @@ export default function InputContainer({
           {buttonText}
         </NextBtn>
       )}
-      {value.length > 0 && !valid && validationType === "email" && (
+      {!disableValidationMessages && value.length > 0 && !valid && validationType === "email" && (
         <AppText style={styles.error}>Dirección de email inválida.</AppText>
       )}
-      {value.length > 0 && !valid && validationType === "password" && (
+      {!disableValidationMessages && value.length > 0 && !valid && validationType === "password" && (
         <AppText style={styles.error}>
           La contraseña no cumple los requisitos.
         </AppText>

@@ -12,7 +12,7 @@ export default function OnboardingStep5() {
   const { setData } = useOnboarding();
 
   return (
-    <OnboardingLayout step={3}>
+    <OnboardingLayout step={4}>
       <AppText
         weight="bold"
         style={{

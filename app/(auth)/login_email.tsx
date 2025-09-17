@@ -95,6 +95,7 @@ export default function LoginIndex() {
             onNext={(value) => {
               setEmail(value);
             }}
+            disableValidationMessages
           />
           <InputContainer
             label="Contraseña"
@@ -110,7 +111,16 @@ export default function LoginIndex() {
               setPassword(value);
               handleLogin();
             }}
+            disableValidationMessages
           />
+          <TouchableOpacity
+            style={{ marginTop: 20, alignSelf: "center" }}
+            onPress={() => router.push("/(auth)/forgot_password")}
+          >
+            <AppText weight="bold" style={{ color: "#fff", textDecorationLine: "underline" }}>
+              ¿Olvidaste tu contraseña?
+            </AppText>
+          </TouchableOpacity>
         </View>
       </View>
     </AuthScreenLayout>
