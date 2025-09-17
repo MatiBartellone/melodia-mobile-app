@@ -7,7 +7,7 @@ export default function AuthRoutesLayout() {
   // Si aún no se sabe si está autenticado, no renderices nada
   if (isSignedIn === undefined) return null;
 
-  // Si está autenticado, redirige fuera de (auth)
+  // Si está autenticado, redirige a home
   if (isSignedIn) return <Redirect href="/(tabs)" />;
 
   // Si no está autenticado, muestra las pantallas de auth
