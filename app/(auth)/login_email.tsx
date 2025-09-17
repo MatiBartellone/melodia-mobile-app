@@ -39,12 +39,10 @@ export default function LoginIndex() {
       await SecureStore.setItemAsync("refresh_token", response.refresh_token);
 
       signIn();
-      router.replace("/(app)");
+      router.replace("/(tabs)");
     } catch (error: any) {
-      console.log(error.message);
-
       let backendMessage = "";
-      // Si el error viene de una respuesta fetch:
+
       if (error.response && typeof error.response.json === "function") {
         try {
           const errorData = await error.response.json();
