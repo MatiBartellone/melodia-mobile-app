@@ -1,79 +1,60 @@
 import React, { useState } from "react";
 import { useRouter } from "expo-router";
 import OnboardingLayout from "../../components/OnboardingScreenLayout";
-import { useOnboarding } from "@/context/onboarding-context";
-import { View } from "react-native";
+import { View, Dimensions, StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
-import NextBtn from "@/components/buttons/NextBtn";
-import BirthDatePicker from "@/components/BirthDatePicker";
-import { COLORS } from "@/constants/colors";
+import GhostBtn from "@/components/buttons/GhostBtn";
+import { useOnboarding } from "../../context/onboarding-context";
+import * as SecureStore from "expo-secure-store";
 
-const months = [
-  "ene.",
-  "feb.",
-  "mar.",
-  "abr.",
-  "may.",
-  "jun.",
-  "jul.",
-  "ago.",
-  "sep.",
-  "oct.",
-  "nov.",
-  "dic.",
-];
+const API_AUTH_URL =
+  process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
 
-function isValidDate(day: string, month: string, year: string) {
-  const dayNum = parseInt(day, 10);
-  const monthNum = months.indexOf(month);
-  const yearNum = parseInt(year, 10);
-
-  if (isNaN(dayNum) || isNaN(monthNum) || isNaN(yearNum)) return false;
-
-  const date = new Date(yearNum, monthNum, dayNum);
-  return (
-    date.getFullYear() === yearNum &&
-    date.getMonth() === monthNum &&
-    date.getDate() === dayNum
-  );
-}
-
-function getAge(day: string, month: string, year: string) {
-  const birthDate = new Date(
-    parseInt(year, 10),
-    months.indexOf(month),
-    parseInt(day, 10)
-  );
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const m = today.getMonth() - birthDate.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-    age--;
-  }
-  return age;
-}
-
-export default function OnboardingStep3() {
+export default function OnboardingStep5() {
   const router = useRouter();
-  const { setData } = useOnboarding();
+  const { data, setData } = useOnboarding();
+  const [error, setError] = useState<string | null>(null);
 
-  const [day, setDay] = useState("06");
-  const [month, setMonth] = useState("nov.");
-  const [year, setYear] = useState("2008");
+  const handleAuthRegister = async (role: "listener" | "artist") => {
+    setError(null);
+    try {
+      const response = await fetch(`${API_AUTH_URL}/auth/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({
+          email: data.email,
+          password: data.password,
+          role,
+        }),
+      });
 
-  const isDateValid = isValidDate(day, month, year);
-  const age = getAge(day, month, year);
-  const isValid = isDateValid && age >= 16;
+      if (!response.ok) {
+        const errorData = await response.json();
+        setError(errorData.detail || "Error al registrar usuario");
+        return;
+      }
 
-  const handleNext = () => {
-    if (isValid) {
-      const monthNum = months.indexOf(month) + 1;
-      const paddedMonth = monthNum.toString().padStart(2, "0");
-      const paddedDay = day.padStart(2, "0");
-      const birthdate = `${year}-${paddedMonth}-${paddedDay}`;
+      const { access_token, refresh_token } = await response.json();
+      console.log("Tokens recibidos:", access_token, refresh_token);
 
-      setData({ birthdate });
+      try {
+        await SecureStore.setItemAsync("access_token", access_token);
+        await SecureStore.setItemAsync("refresh_token", refresh_token);
+        console.log("Tokens guardados en SecureStore");
+      } catch (e) {
+        console.log("Error guardando en SecureStore:", e);
+        setError("No se pudo guardar el token de sesión");
+        return;
+      }
+
+      setData({ role });
       router.push("/(onboarding)/step4");
+      console.log("Navegación realizada");
+    } catch (e) {
+      setError("Error de red o inesperado");
     }
   };
 
@@ -87,31 +68,29 @@ export default function OnboardingStep3() {
           lineHeight: 45,
         }}
       >
-        ¿Cuál es tu fecha de nacimiento?
+        ¿Cómo vas a usar Melodía?
       </AppText>
-      <BirthDatePicker
-        day={day}
-        setDay={setDay}
-        month={month}
-        setMonth={setMonth}
-        year={year}
-        setYear={setYear}
-      />
-      <View style={{ alignItems: "center" }}>
-        <NextBtn onPress={handleNext} disabled={!isValid}>
-          Siguiente
-        </NextBtn>
-        {!isDateValid && (
-          <AppText style={{ color: COLORS.error, marginTop: 10, fontSize: 14 }}>
-            Fecha inexistente
-          </AppText>
-        )}
-        {isDateValid && age < 16 && (
-          <AppText style={{ color: COLORS.error, marginTop: 10, fontSize: 14 }}>
-            Debes tener al menos 16 años para continuar.
-          </AppText>
-        )}
+      <View style={styles.buttonsContainer}>
+        <GhostBtn onPress={() => handleAuthRegister("listener")}>
+          Soy oyente
+        </GhostBtn>
+        <GhostBtn onPress={() => handleAuthRegister("artist")}>
+          Soy artista
+        </GhostBtn>
       </View>
     </OnboardingLayout>
   );
 }
+
+const { width } = Dimensions.get("window");
+
+const styles = StyleSheet.create({
+  buttonsContainer: {
+    width: width * 0.8,
+    justifyContent: "center",
+    alignItems: "center",
+    alignSelf: "center",
+    marginTop: 30,
+    gap: 15,
+  },
+});

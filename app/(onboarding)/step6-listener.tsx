@@ -10,16 +10,17 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 export default function OnboardingStep6Listener() {
   const router = useRouter();
-  const { data, setData } = useOnboarding();
+  const { data, setData, registerProfile } = useOnboarding();
 
   // Estados para los campos
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
-  const [isUsernameAvailable, setIsUsernameAvailable] = useState(true); // Simulación
-  const [usernameError, setUsernameError] = useState("");
 
-  const [option1, setOption1] = useState(false);
+  const [option1, setOption1] = useState(false); // estos después los podría manejar de alguna forma
   const [option2, setOption2] = useState(false);
+
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   // Validaciones
   function isValidName(name: string) {
@@ -31,21 +32,37 @@ export default function OnboardingStep6Listener() {
     return /^[a-zA-Z0-9_]{3,20}$/.test(username);
   }
 
-  const isFullNameValid = isValidName(fullName);
-  const isUsernameValid =
-    isValidUsername(username) && isUsernameAvailable && !usernameError;
+  const isFormValid = isValidName(fullName) && isValidUsername(username);
 
-  // Puedes agregar más validaciones si tienes más campos
-
-  const isFormValid = isFullNameValid && isUsernameValid;
-
-  console.log("Onboarding data:", data);
+  const handleCreateAccount = async () => {
+    setError(null);
+    setLoading(true);
+    const payload = {
+      ...data,
+      full_name: fullName,
+      username: username,
+    };
+    try {
+      await registerProfile(payload);
+      router.push("/(onboarding)/step7-listener");
+    } catch (e) {
+      if (e instanceof Error) {
+        const [, message] = e.message.split("|");
+        setError(message || "Error inesperado");
+        console.log("Error registering profile:", e.message);
+      } else {
+        setError("Error inesperado");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <OnboardingLayout
       step={6}
       showCreateAccountBtn
-      onCreateAccount={() => router.push("/(onboarding)/step7-listener")}
+      onCreateAccount={handleCreateAccount}
       createAccountBtnDisabled={!isFormValid}
     >
       <InputContainer
@@ -65,10 +82,9 @@ export default function OnboardingStep6Listener() {
         validationType="username"
         value={username}
         onChangeText={setUsername}
-        isUsernameAvailable={isUsernameAvailable}
-        usernameError={usernameError}
         hideNextBtn
         onNext={(value) => setData({ username: value })}
+        error={error ?? undefined}
       />
 
       {/* Línea divisoria */}

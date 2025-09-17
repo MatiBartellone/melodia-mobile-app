@@ -10,7 +10,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 export default function OnboardingStep6Listener() {
   const router = useRouter();
-  const { data, setData } = useOnboarding();
+  const { data, setData, registerProfile } = useOnboarding();
 
   // Estados para los campos
   const [fullName, setFullName] = useState("");
@@ -20,6 +20,9 @@ export default function OnboardingStep6Listener() {
 
   const [option1, setOption1] = useState(false);
   const [option2, setOption2] = useState(false);
+
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   // Validaciones
   function isValidName(name: string) {
@@ -45,13 +48,35 @@ export default function OnboardingStep6Listener() {
   // El form es válido si el nombre completo es válido y el nombre artístico es válido (o vacío)
   const isFormValid = isFullNameValid && isArtistNameValid;
 
-  console.log("Onboarding data:", data);
+  const handleCreateAccount = async () => {
+    setError(null);
+    setLoading(true);
+    const payload = {
+      ...data,
+      full_name: fullName,
+      username: artistName,
+    };
+    try {
+      await registerProfile(payload);
+      router.push("/(onboarding)/step7-listener");
+    } catch (e) {
+      if (e instanceof Error) {
+        const [, message] = e.message.split("|");
+        setError(message || "Error inesperado");
+        console.log("Error registering profile:", e.message);
+      } else {
+        setError("Error inesperado");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <OnboardingLayout
       step={6}
       showCreateAccountBtn
-      onCreateAccount={() => router.push("/(onboarding)/step7-listener")}
+      onCreateAccount={handleCreateAccount}
       createAccountBtnDisabled={!isFormValid}
     >
       <InputContainer
@@ -74,7 +99,8 @@ export default function OnboardingStep6Listener() {
         isUsernameAvailable={isArtistNameAvailable}
         usernameError={artistNameError}
         hideNextBtn
-        onNext={(value) => setData({ artist_name: value })}
+        onNext={(value) => setData({ username: value })}
+        error={artistNameError}
       />
 
       {/* Línea divisoria */}

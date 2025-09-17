@@ -30,10 +30,10 @@ export const useAuth = () => useContext(AuthContext);
 export const authService = {
   async login(credentials: LoginRequest): Promise<LoginResponse> {
     try {
-      console.log('Intentando login con URL:', `${API_AUTH_URL}/login`);
+      console.log('Intentando login con URL:', `${API_AUTH_URL}/auth/login`);
       console.log('Credentials:', credentials);
-      
-      const response = await fetch(`${API_AUTH_URL}/login`, {
+
+      const response = await fetch(`${API_AUTH_URL}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

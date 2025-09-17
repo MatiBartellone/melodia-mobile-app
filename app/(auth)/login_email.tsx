@@ -7,6 +7,7 @@ import { useAuth, authService } from "../../context/auth-context";
 import AuthScreenLayout from "@/components/AuthScreenLayout";
 import AppText from "@/components/AppText";
 import { commonAuthStyles } from "@/assets/styles/auth.styles";
+import * as SecureStore from "expo-secure-store";
 
 function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -33,25 +34,34 @@ export default function LoginIndex() {
       }
 
       const response = await authService.login({ email, password });
-      
-      // Guardar tokens (AsyncStorage o el contexto de auth)
-      // await AsyncStorage.setItem('access_token', response.access_token);
-      // await AsyncStorage.setItem('refresh_token', response.refresh_token);
+
+      await SecureStore.setItemAsync("access_token", response.access_token);
+      await SecureStore.setItemAsync("refresh_token", response.refresh_token);
 
       signIn();
       router.replace("/(app)");
     } catch (error: any) {
-      console.log(error.message)
+      console.log(error.message);
 
-      if (error.message.includes('401')) {
-        setPasswordError("Email o contraseña incorrectos");
-      } else if (error.message.includes('404')) {
-        setEmailError("El email no está asociado a ninguna cuenta.");
+      let backendMessage = "";
+      // Si el error viene de una respuesta fetch:
+      if (error.response && typeof error.response.json === "function") {
+        try {
+          const errorData = await error.response.json();
+          backendMessage = errorData.detail || errorData.message || "";
+        } catch {
+          // fallback
+        }
+      } else if (error.message) {
+        const [, message] = error.message.split("|");
+        backendMessage = message || error.message;
+      }
+
+      if (backendMessage) {
+        setPasswordError(backendMessage);
       } else {
         setPasswordError("Error de conexión. Intenta nuevamente.");
       }
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -73,13 +83,12 @@ export default function LoginIndex() {
       >
         <View style={styles.content}>
           <InputContainer
-            showHelperError={true}
             label="Email"
             placeholder="ejemplo@correo.com"
             hideNextBtn
             keyboardType="email-address"
             validationType="email"
-            helperText={emailError}
+            error={emailError}
             onChangeText={(value) => {
               setEmail(value);
               if (emailError) setEmailError("");
@@ -90,11 +99,10 @@ export default function LoginIndex() {
             }}
           />
           <InputContainer
-            showHelperError={true}
             label="Contraseña"
             placeholder="********"
             buttonText={"Iniciar sesión"}
-            helperText={passwordError}
+            error={passwordError}
             onChangeText={(value) => {
               setPassword(value);
               if (passwordError) setPasswordError("");

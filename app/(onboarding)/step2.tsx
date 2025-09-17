@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useRouter } from "expo-router";
 import OnboardingLayout from "../../components/OnboardingScreenLayout";
 import InputContainer from "@/components/InputContainer";
