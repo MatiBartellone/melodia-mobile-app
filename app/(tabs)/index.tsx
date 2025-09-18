@@ -9,7 +9,7 @@ export default function HomeScreen() {
 
   const handleLogout = async () => {
     await logout();
-  router.replace("/(auth)");
+    router.replace("/(auth)");
   };
 
   return (
@@ -21,6 +21,11 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", justifyContent: "center" },
+  container: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#0B0B0B",
+  },
   title: { fontSize: 24, color: "#33A7FF", marginBottom: 24 },
 });
