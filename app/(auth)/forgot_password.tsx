@@ -34,7 +34,7 @@ export default function ForgotPassword() {
         return;
       } else {
         setRecoveryEmail(email);
-        router.push("/(auth)/verify_code");
+        router.push("/(auth)/reset_password");
       }
     } catch (e) {
       setError("Error de red o inesperado");
@@ -63,8 +63,8 @@ export default function ForgotPassword() {
           <InputContainer
             label="Ingresa tu email"
             placeholder="ejemplo@correo.com"
-            helperText="Te enviaremos un código de verificación para restablecer tu contraseña."
-            buttonText="Enviar código"
+            helperText="Te enviaremos un enlace para restablecer tu contraseña."
+            buttonText={loading ? "Enviando": "Enviar enlace"}
             keyboardType="email-address"
             validationType="email"
             onNext={handleCheckEmail}

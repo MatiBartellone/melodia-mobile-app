@@ -31,7 +31,7 @@ export default function OnboardingStep6Base({
   usernameIsOptional = false,
 }: Props) {
   const router = useRouter();
-  const { data, setData, registerProfile } = useOnboarding();
+  const { data, setData, registerProfile, resetData } = useOnboarding();
   const { signIn } = useAuth();
 
   const [fullName, setFullName] = useState("");
@@ -99,6 +99,7 @@ export default function OnboardingStep6Base({
     try {
       await registerProfile(payload);
       signIn();
+      resetData();
       router.replace("/(tabs)");
     } catch (e) {
       if (e instanceof Error) {

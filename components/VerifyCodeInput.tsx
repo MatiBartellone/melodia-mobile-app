@@ -52,7 +52,7 @@ export default function VerifyCodeInput({ code, setCode }: Props) {
             styles.codeInput,
             {
               borderColor:
-                focusedIdx === idx ? COLORS.accent : COLORS.textSecondary,
+                focusedIdx === idx ? COLORS.textPrimary : COLORS.textSecondary,
             },
           ]}
           onFocus={() => setFocusedIdx(idx)}

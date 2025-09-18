@@ -18,6 +18,7 @@ type OnboardingContextType = {
   data: OnboardingData;
   setData: (fields: Partial<OnboardingData>) => void;
   registerProfile: (customData: OnboardingData) => Promise<any>;
+  resetData: () => void;
 };
 
 const OnboardingContext = createContext<OnboardingContextType | undefined>(
@@ -29,7 +30,7 @@ export function OnboardingProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [data, setDataState] = useState<OnboardingData>({
+  const initialState: OnboardingData = {
     email: "",
     password: "",
     username: "",
@@ -37,11 +38,14 @@ export function OnboardingProvider({
     gender: "",
     role: "listener",
     full_name: "",
-  });
+  };
+  const [data, setDataState] = useState<OnboardingData>(initialState);
 
   const setData = (fields: Partial<OnboardingData>) => {
     setDataState((prev) => ({ ...prev, ...fields }));
   };
+
+  const resetData = () => setDataState(initialState);
 
   const registerProfile = async (customData?: OnboardingData) => {
     try {
@@ -82,7 +86,7 @@ export function OnboardingProvider({
   };
 
   return (
-    <OnboardingContext.Provider value={{ data, setData, registerProfile }}>
+    <OnboardingContext.Provider value={{ data, setData, registerProfile, resetData }}>
       {children}
     </OnboardingContext.Provider>
   );
