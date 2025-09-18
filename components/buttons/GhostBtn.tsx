@@ -2,6 +2,7 @@ import React from 'react';
 import { TouchableOpacity, StyleSheet, ViewStyle, StyleProp, View } from 'react-native';
 import AppText from '../AppText';
 import { Dimensions } from 'react-native';
+import { COLORS } from '@/constants/colors';
 
 const { width } = Dimensions.get('window');
 
@@ -28,7 +29,7 @@ export default function GhostBtn({ onPress, children, style, leftIcon }: Props) 
 const styles = StyleSheet.create({
   button: {
     width: '100%',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: COLORS.tertiary,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.3)',
     paddingVertical: 12,

@@ -12,8 +12,23 @@ const purpleTheme = {
     success: "#4BB543",
 }
 
-export const THEMES = {
-    purple: purpleTheme
+const galaxyTheme = {
+    primary: '#040322',
+    secondary: '#6024C0',
+    tertiary: '#48308F',
+    accent: '#120C4C',
+    accentHover: '#13102fff',
+    textPrimary: '#ffffff',
+    textSecondary: '#b3b3b3',
+    inputBg: '#2a1b3d',
+    inputBorder: '#3e2c5a',
+    error: "#FF5A5F",
+    success: "#4BB543",
 }
 
-export const COLORS = THEMES.purple;
+export const THEMES = {
+    purple: purpleTheme,
+    galaxy: galaxyTheme,
+}
+
+export const COLORS = THEMES.galaxy;
