@@ -13,7 +13,7 @@ export default function OnboardingIndex() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleCheckEmail = async (email: string) => {
+  async function checkEmailAvailable(email: string) {
     setLoading(true);
     setError(null);
     try {
@@ -23,21 +23,61 @@ export default function OnboardingIndex() {
         body: JSON.stringify({ email }),
       });
       const result = await response.json();
-      console.log('Check email response:', result);
       if (result.exists === true) {
-        setError("Este email ya está en uso.");
+        setError("El email ya está asociado a una cuenta de Melodía.");
         setLoading(false);
-        return;
-      } else {
-        setData({ email });
-        router.push("/(onboarding)/step1");
+        return false;
       }
+      return true;
+    } catch (e) {
+      setError("Error de red o inesperado");
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleEmailSubmit(email: string) {
+    const available = await checkEmailAvailable(email);
+    console.log("EXPO_PUBLIC_VERIFY_EMAIL:", process.env.EXPO_PUBLIC_VERIFY_EMAIL);
+    if (!available) return;
+    if (process.env.EXPO_PUBLIC_VERIFY_EMAIL === "false") {
+      setData({ email });
+      router.push("/(onboarding)/step1");
+      return;
+    }
+
+    await requestEmailVerification(email);
+  }
+
+  async function requestEmailVerification(email: string) {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `${API_AUTH_URL}/request-email-verification`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(result.detail || "Error al registrar usuario");
+        return;
+      }
+
+      setData({ email });
+      router.push("/(onboarding)/step1");
     } catch (e) {
       setError("Error de red o inesperado");
     } finally {
       setLoading(false);
     }
-  };
+  }
 
   return (
     <OnboardingScreenLayout
@@ -48,12 +88,14 @@ export default function OnboardingIndex() {
         label="¿Cuál es tu email?"
         placeholder="ejemplo@correo.com"
         helperText="Te enviaremos un código de verificación para continuar."
-        buttonText="Enviar código"
+        buttonText={loading ? "Enviando..." : "Enviar código"}
         keyboardType="email-address"
         validationType="email"
-        onNext={handleCheckEmail}
+        onNext={handleEmailSubmit}
         error={error ?? undefined}
-        onChangeText={() => { if (error) setError(null); }}
+        onChangeText={() => {
+          if (error) setError(null);
+        }}
       />
     </OnboardingScreenLayout>
   );
