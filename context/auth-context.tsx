@@ -60,7 +60,6 @@ export const authService = {
       }
 
       const data = await response.json();
-      console.log("Login exitoso:", data);
       return data;
     } catch (error) {
       if (error instanceof Error && error.message.includes("Failed to fetch")) {

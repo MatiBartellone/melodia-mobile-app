@@ -4,7 +4,7 @@ import { COLORS } from "@/constants/colors";
 import Svg, { Path } from "react-native-svg";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import AppText from "./AppText";
+import AppText from "../AppText";
 import { LinearGradient } from "expo-linear-gradient";
 
 // SVGs de los iconos de Spotify
@@ -71,7 +71,7 @@ function CustomTabBar({ state, navigation }: any) {
       colors={["#0B0B0B", "rgba(11,11,11,0.5)"]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
-      style={[styles.tabBar, { paddingBottom: insets.bottom }]}
+      style={[styles.tabBar, { paddingBottom: insets.bottom + 10 }]}
     >
       {icons.map((tab, idx) => {
         const isFocused = state.index === idx;
@@ -104,7 +104,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 10,
     paddingHorizontal: 24,
-    height: 70,
   },
   tabItem: {
     alignItems: "center",
