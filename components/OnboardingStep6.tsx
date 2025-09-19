@@ -9,6 +9,11 @@ import { COLORS } from "@/constants/colors";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAuth } from "@/context/auth-context";
 import * as SecureStore from "expo-secure-store";
+import {
+  isValidUsernameArtist,
+  isValidUsernameListener,
+  isValidName
+} from "@/utils/validation";
 
 const API_AUTH_URL =
   process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
@@ -41,14 +46,8 @@ export default function OnboardingStep6Base({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  function isValidName(name: string) {
-    return (
-      /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(name.trim()) && name.trim().length > 0
-    );
-  }
-  function isValidUsername(username: string) {
-    return /^[a-zA-Z0-9_]{3,20}$/.test(username);
-  }
+  const isValidUsername =
+    role === "artist" ? isValidUsernameArtist : isValidUsernameListener;
 
   const isFullNameValid = isValidName(fullName);
   const isUsernameValid = usernameIsOptional
@@ -151,6 +150,7 @@ export default function OnboardingStep6Base({
         hideNextBtn
         onNext={(value) => setData({ username: value })}
         error={error || undefined}
+        isValidUsername={isValidUsername}
       />
 
       <View style={styles.divider} />
