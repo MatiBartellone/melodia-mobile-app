@@ -17,25 +17,23 @@ export default function ForgotPassword() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleCheckEmail = async (email: string) => {
+  const handleRequestPasswordReset = async (email: string) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_AUTH_URL}/check-email`, {
+      const response = await fetch(`${API_AUTH_URL}/request-password-reset`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
       const result = await response.json();
-      console.log("Check email response:", result);
-      if (result.exists === false) {
-        setError("El email no está asociado a ninguna cuenta de Melodía.");
+      if (!response.ok) {
+        setError(result.detail || "Ocurrió un error. Intenta nuevamente.");
         setLoading(false);
         return;
-      } else {
-        setRecoveryEmail(email);
-        router.push("/(auth)/reset_password");
       }
+      setRecoveryEmail(email);
+      router.push("/(auth)/reset_password");
     } catch (e) {
       setError("Error de red o inesperado");
     } finally {
@@ -64,10 +62,10 @@ export default function ForgotPassword() {
             label="Ingresa tu email"
             placeholder="ejemplo@correo.com"
             helperText="Te enviaremos un enlace para restablecer tu contraseña."
-            buttonText={loading ? "Enviando": "Enviar enlace"}
+            buttonText={loading ? "Enviando" : "Enviar enlace"}
             keyboardType="email-address"
             validationType="email"
-            onNext={handleCheckEmail}
+            onNext={handleRequestPasswordReset}
             error={error ?? undefined}
             onChangeText={() => {
               if (error) setError(null);
