@@ -1,23 +1,21 @@
 import { Tabs } from "expo-router";
 import CustomTabBar from "@/components/tabs/TabBar";
 import { StatusBar } from "expo-status-bar";
-import { View, StyleSheet, Dimensions } from "react-native";
-import TopBarMenu from "@/components/tabs/TopBarMenu";
-import React, { useState, createContext } from "react";
-import { Feather } from "@expo/vector-icons";
+import { View, StyleSheet } from "react-native";
+import React from "react";
+import { UserProvider, useUser } from "@/context/user-context";
 
 export default function TabsLayout() {
-  const username = "jhon_doe";
-  const fullName = "Jhon Doe";
-
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" translucent backgroundColor="transparent" />
-      <Tabs
-        screenOptions={{ headerShown: false }}
-        tabBar={(props) => <CustomTabBar {...props} />}
-      />
-    </View>
+    <UserProvider>
+      <View style={styles.container}>
+        <StatusBar style="light" translucent backgroundColor="transparent" />
+        <Tabs
+          screenOptions={{ headerShown: false }}
+          tabBar={(props) => <CustomTabBar {...props} />}
+        />
+      </View>
+    </UserProvider>
   );
 }
 

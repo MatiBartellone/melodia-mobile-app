@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Image } from "react-native";
 import { COLORS } from "@/constants/colors";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TopBarMenuContext } from "@/app/(tabs)/_layout";
@@ -7,19 +7,23 @@ import AppText from "../AppText";
 
 type Props = {
   username?: string;
-  fullName?: string;
+  photo?: string;
   right?: React.ReactNode;
 };
 
-export default function Header({ username, fullName, right }: Props) {
+export default function Header({ username, photo, right }: Props) {
   const firstLetter = username ? username[0].toUpperCase() : "?";
   const insets = useSafeAreaInsets();
   const { open } = useContext(TopBarMenuContext);
-
+  
   return (
     <View style={[styles.header, { paddingTop: insets.top, height: 56 + insets.top }]}>
       <TouchableOpacity style={styles.avatar} onPress={open}>
-        <AppText style={styles.avatarText}>{firstLetter}</AppText>
+        {photo ? (
+          <Image source={{ uri: photo }} style={styles.avatarImage} />
+        ) : (
+          <AppText style={styles.avatarText}>{firstLetter}</AppText>
+        )}
       </TouchableOpacity>
       <View style={styles.right}>{right}</View>
     </View>
@@ -52,5 +56,10 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
+  },
+  avatarImage: {
+    width: 37,
+    height: 37,
+    borderRadius: 18.5,
   },
 });

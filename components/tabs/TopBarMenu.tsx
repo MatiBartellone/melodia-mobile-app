@@ -7,6 +7,7 @@ import {
   Animated,
   Dimensions,
   PanResponder,
+  Image,
 } from "react-native";
 import { COLORS } from "@/constants/colors";
 import AppText from "../AppText";
@@ -20,12 +21,14 @@ export default function TopBarMenu({
   onClose,
   username,
   fullName,
+  photo,
   items,
 }: {
   visible: boolean;
   onClose: () => void;
   username: string;
   fullName: string;
+  photo?: string;
   items: { icon: React.ReactNode; label: string; onPress: () => void }[];
 }) {
   const translateY = React.useRef(new Animated.Value(-TOPBAR_HEIGHT)).current;
@@ -94,9 +97,13 @@ export default function TopBarMenu({
         >
           <View style={styles.headerRow}>
             <View style={styles.avatarLarge}>
-              <AppText style={styles.avatarLargeText}>
-                {username[0].toUpperCase()}
-              </AppText>
+              {photo ? (
+                <Image source={{ uri: photo }} style={styles.avatarLarge} />
+              ) : (
+                <AppText style={styles.avatarLargeText}>
+                  {username[0].toUpperCase()}
+                </AppText>
+              )}
             </View>
             <View style={{ marginLeft: 16 }}>
               <AppText weight="bold" style={styles.username}>

@@ -1,11 +1,12 @@
 import { router, Tabs } from "expo-router";
 import CustomTabBar from "@/components/tabs/TabBar";
 import { StatusBar } from "expo-status-bar";
-import { View, StyleSheet, Dimensions } from "react-native";
+import { View, StyleSheet } from "react-native";
 import TopBarMenu from "@/components/tabs/TopBarMenu";
 import React, { useState, createContext } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/context/auth-context";
+import { UserProvider, useUser } from "@/context/user-context";
 
 export const TopBarMenuContext = createContext({
   open: () => {},
@@ -13,12 +14,9 @@ export const TopBarMenuContext = createContext({
 });
 
 export default function TabsLayout() {
-    const { logout } = useAuth();
-  
+  const { logout } = useAuth();
+  const { user } = useUser();
   const [topBarVisible, setTopBarVisible] = useState(false);
-
-  const username = "jhon_doe";
-  const fullName = "Jhon Doe";
 
   const handleLogout = async () => {
     await logout();
@@ -52,32 +50,35 @@ export default function TabsLayout() {
   ];
 
   return (
-    <TopBarMenuContext.Provider
-      value={{
-        open: () => setTopBarVisible(true),
-        close: () => setTopBarVisible(false),
-      }}
-    >
-      <View style={styles.container}>
-        <StatusBar style="light" translucent backgroundColor="transparent" />
-        <Tabs
-          screenOptions={{ headerShown: false }}
-          tabBar={(props) => <CustomTabBar {...props} />}
-        />
-        {/* Overlay y TopBarMenu */}
-        {topBarVisible && (
-          <>
-            <TopBarMenu
-              visible={topBarVisible}
-              onClose={() => setTopBarVisible(false)}
-              username={username}
-              fullName={fullName}
-              items={menuItems}
-            />
-          </>
-        )}
-      </View>
-    </TopBarMenuContext.Provider>
+    <UserProvider>
+      <TopBarMenuContext.Provider
+        value={{
+          open: () => setTopBarVisible(true),
+          close: () => setTopBarVisible(false),
+        }}
+      >
+        <View style={styles.container}>
+          <StatusBar style="light" translucent backgroundColor="transparent" />
+          <Tabs
+            screenOptions={{ headerShown: false }}
+            tabBar={(props) => <CustomTabBar {...props} />}
+          />
+          {/* Overlay y TopBarMenu */}
+          {topBarVisible && (
+            <>
+              <TopBarMenu
+                visible={topBarVisible}
+                onClose={() => setTopBarVisible(false)}
+                username={user.username}
+                fullName={user.fullName}
+                items={menuItems}
+                photo={user.photo}
+              />
+            </>
+          )}
+        </View>
+      </TopBarMenuContext.Provider>
+    </UserProvider>
   );
 }
 

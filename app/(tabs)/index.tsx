@@ -1,20 +1,18 @@
 import React from "react";
 import { View, StyleSheet } from "react-native";
-import { useRouter } from "expo-router";
 import Header from "@/components/tabs/Header";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
+import { useUser } from "@/context/user-context";
 
 export default function HomeScreen() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { user } = useUser();
 
   return (
     <View style={styles.container}>
       <Header
-        username="Luna"
-        fullName="Luna Doe"
+        username={user.username}
+        photo={user.photo}
       />
       <View style={styles.content}>
         <AppText weight="bold" style={styles.title}>
