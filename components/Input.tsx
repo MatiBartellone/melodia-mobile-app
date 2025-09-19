@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View, TextInput, TouchableOpacity, StyleSheet } from "react-native";
 import AppText from "./AppText";
 import { Feather } from "@expo/vector-icons";
+import { isValidEmail, isValidName, isValidPassword } from "../utils/validation";
 
 type Props = {
   value: string;
@@ -13,23 +14,8 @@ type Props = {
   usernameError?: string;
   helperText?: string | React.ReactNode;
   error?: string;
+  isValidUsername?: (username: string) => boolean;
 };
-
-function isValidName(name: string) {
-  return /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(name.trim()) && name.trim().length > 0;
-}
-
-function isValidUsername(username: string) {
-  return /^[a-zA-Z0-9_]{3,20}$/.test(username);
-}
-
-function isValidEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function isValidPassword(password: string) {
-  return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(password);
-}
 
 export default function Input({
   value,
@@ -41,6 +27,7 @@ export default function Input({
   usernameError,
   helperText,
   error,
+  isValidUsername = () => false,
 }: Props) {
   const [showPassword, setShowPassword] = useState(false);
 

@@ -8,10 +8,7 @@ import AuthScreenLayout from "@/components/AuthScreenLayout";
 import AppText from "@/components/AppText";
 import { commonAuthStyles } from "@/assets/styles/auth.styles";
 import * as SecureStore from "expo-secure-store";
-
-function isValidEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
+import { isValidEmail } from "@/utils/validation";
 
 export default function LoginIndex() {
   const router = useRouter();

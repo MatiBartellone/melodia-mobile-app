@@ -23,16 +23,27 @@ import Toast from "@/components/Toast";
 const PROFILE_SIZE = 135;
 
 export default function AccountScreen() {
-  const { user, setUser } = useUser();
+  const { user, setUser, refreshUser } = useUser();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [form, setForm] = useState(user);
 
   const initial = user.fullName ? user.fullName[0].toUpperCase() : "?";
+  const usernameLabel = user.role === "artist" ? "Nombre artístico" : "Nombre de usuario";
 
   React.useEffect(() => {
-    setForm(user);
-  }, [user]);
+    const fetchUser = async () => {
+      try {
+        await refreshUser();
+      } catch (e: any) {
+        showToast(
+          e.message || "Error al obtener los datos del usuario",
+          "error"
+        );
+      }
+    };
+    fetchUser();
+  }, []);
 
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -114,7 +125,7 @@ export default function AccountScreen() {
             }}
           />
           <UserConfigField
-            label="Nombre de usuario"
+            label={usernameLabel}
             value={form.username}
             onChange={(nuevoValor) => {
               setForm({ ...form, username: nuevoValor });
@@ -140,8 +151,8 @@ export default function AccountScreen() {
             options={[
               { label: "Masculino", value: "male" },
               { label: "Femenino", value: "female" },
-              { label: "No binario", value: "non-binary" },
-              { label: "Prefiero no decirlo", value: "prefer-not-to-say" },
+              { label: "No binario", value: "non_binary" },
+              { label: "Prefiero no decirlo", value: "prefer_not_to_say" },
               { label: "Otro", value: "other" },
             ]}
             onChange={(nuevoValor) => {
@@ -160,9 +171,9 @@ export default function AccountScreen() {
           />
           <UserConfigField
             label="Dirección"
-            value={form.adress}
+            value={form.address}
             onChange={(nuevoValor) => {
-              setForm({ ...form, adress: nuevoValor });
+              setForm({ ...form, address: nuevoValor });
             }}
           />
           <View
@@ -191,7 +202,11 @@ export default function AccountScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-      <Toast visible={toast.visible} message={toast.message} type={toast.type} />
+      <Toast
+        visible={toast.visible}
+        message={toast.message}
+        type={toast.type}
+      />
     </View>
   );
 }

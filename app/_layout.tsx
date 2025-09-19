@@ -4,6 +4,7 @@ import { AuthProvider } from "../context/auth-context";
 import * as Font from "expo-font";
 import { useEffect, useState } from "react";
 import { ActivityIndicator } from "react-native";
+import { UserProvider } from "@/context/user-context";
 
 export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
@@ -26,10 +27,12 @@ export default function RootLayout() {
   }
 
   return (
-    <AuthProvider>
-      <View style={{ flex: 1 }}>
-        <Slot />
-      </View>
-    </AuthProvider>
+    <UserProvider>
+      <AuthProvider>
+        <View style={{ flex: 1 }}>
+          <Slot />
+        </View>
+      </AuthProvider>
+    </UserProvider>
   );
 }

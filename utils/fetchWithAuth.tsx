@@ -39,3 +39,5 @@ async function fetchWithAuth(url: string, options: any = {}) {
 
   return response;
 }
+
+export default fetchWithAuth;

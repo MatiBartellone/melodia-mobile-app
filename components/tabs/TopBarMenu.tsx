@@ -33,6 +33,7 @@ export default function TopBarMenu({
 }) {
   const translateY = React.useRef(new Animated.Value(-TOPBAR_HEIGHT)).current;
   const insets = useSafeAreaInsets();
+  const initial = fullName ? fullName[0].toUpperCase() : "?";
 
   // Animación de entrada/salida
   React.useEffect(() => {
@@ -101,7 +102,7 @@ export default function TopBarMenu({
                 <Image source={{ uri: photo }} style={styles.avatarLarge} />
               ) : (
                 <AppText style={styles.avatarLargeText}>
-                  {username[0].toUpperCase()}
+                  {initial}
                 </AppText>
               )}
             </View>

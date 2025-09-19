@@ -6,7 +6,8 @@ import TopBarMenu from "@/components/tabs/TopBarMenu";
 import React, { useState, createContext } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/context/auth-context";
-import { UserProvider, useUser } from "@/context/user-context";
+import { useUser } from "@/context/user-context";
+import Toast from "@/components/Toast";
 
 export const TopBarMenuContext = createContext({
   open: () => {},
@@ -15,8 +16,33 @@ export const TopBarMenuContext = createContext({
 
 export default function TabsLayout() {
   const { logout } = useAuth();
-  const { user } = useUser();
+  const { user, refreshUser } = useUser();
   const [topBarVisible, setTopBarVisible] = useState(false);
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    message: string;
+    type: "error" | "success";
+  }>({
+    visible: false,
+    message: "",
+    type: "error",
+  });
+
+  React.useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        await refreshUser();
+      } catch (e: any) {
+        setToast({
+          visible: true,
+          message: e.message || "Error al obtener los datos del usuario",
+          type: "error",
+        });
+        setTimeout(() => setToast({ ...toast, visible: false }), 2500);
+      }
+    };
+    fetchUser();
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -50,35 +76,34 @@ export default function TabsLayout() {
   ];
 
   return (
-    <UserProvider>
-      <TopBarMenuContext.Provider
-        value={{
-          open: () => setTopBarVisible(true),
-          close: () => setTopBarVisible(false),
-        }}
-      >
-        <View style={styles.container}>
-          <StatusBar style="light" translucent backgroundColor="transparent" />
-          <Tabs
-            screenOptions={{ headerShown: false }}
-            tabBar={(props) => <CustomTabBar {...props} />}
-          />
-          {/* Overlay y TopBarMenu */}
-          {topBarVisible && (
-            <>
-              <TopBarMenu
-                visible={topBarVisible}
-                onClose={() => setTopBarVisible(false)}
-                username={user.username}
-                fullName={user.fullName}
-                items={menuItems}
-                photo={user.photo}
-              />
-            </>
-          )}
-        </View>
-      </TopBarMenuContext.Provider>
-    </UserProvider>
+    <TopBarMenuContext.Provider
+      value={{
+        open: () => setTopBarVisible(true),
+        close: () => setTopBarVisible(false),
+      }}
+    >
+      <View style={styles.container}>
+        <StatusBar style="light" translucent backgroundColor="transparent" />
+        <Tabs
+          screenOptions={{ headerShown: false }}
+          tabBar={(props) => <CustomTabBar {...props} />}
+        />
+        {/* Overlay y TopBarMenu */}
+        {topBarVisible && (
+          <>
+            <TopBarMenu
+              visible={topBarVisible}
+              onClose={() => setTopBarVisible(false)}
+              username={user.username}
+              fullName={user.fullName}
+              items={menuItems}
+              photo={user.photo}
+            />
+          </>
+        )}
+      </View>
+      <Toast visible={toast.visible} message={toast.message} type={toast.type} />
+    </TopBarMenuContext.Provider>
   );
 }
 
