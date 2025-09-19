@@ -18,9 +18,10 @@ type Props = {
   value: string;
   onChange?: (newValue: string) => void;
   editable?: boolean;
+  onEditPress?: () => void;
 };
 
-export default function UserConfigField({ label, value, onChange, editable = true }: Props) {
+export default function UserConfigField({ label, value, onChange, editable = true, onEditPress }: Props) {
   const [isEditing, setIsEditing] = useState(false);
   const [fieldValue, setFieldValue] = useState(value);
   const inputRef = useRef<TextInput>(null);
@@ -88,7 +89,7 @@ export default function UserConfigField({ label, value, onChange, editable = tru
             )}
           </View>
           {!isEditing && editable && (
-            <TouchableOpacity style={styles.editBtn} onPress={handleEdit}>
+            <TouchableOpacity style={styles.editBtn} onPress={onEditPress || handleEdit}>
               <AppText style={styles.editBtnText}>Editar</AppText>
             </TouchableOpacity>
           )}

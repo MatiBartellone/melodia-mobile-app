@@ -6,8 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import HeaderAlt from "@/components/tabs/HeaderAlt";
@@ -19,17 +17,173 @@ import UserConfigDateField from "@/components/UserConfigDateField";
 import { KeyboardAvoidingView, Platform } from "react-native";
 import NextBtn from "@/components/buttons/NextBtn";
 import Toast from "@/components/Toast";
+import fetchWithAuth from "@/utils/fetchWithAuth";
+import * as SecureStore from "expo-secure-store";
+import { Modal, TextInput, TouchableWithoutFeedback } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 
 const PROFILE_SIZE = 135;
 
 export default function AccountScreen() {
   const { user, setUser, refreshUser } = useUser();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [form, setForm] = useState(user);
 
+  const [showEmailModal, setShowEmailModal] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [canEditEmail, setCanEditEmail] = useState(false);
+
+  const handleRequestEmailVerification = async () => {
+    setShowEmailModal(true);
+    try {
+      const API_AUTH_URL =
+        process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+      const response = await fetch(
+        `${API_AUTH_URL}/request-email-verification`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ email: user.email }),
+        }
+      );
+      if (!response.ok) throw new Error("No se pudo enviar el código.");
+    } catch (e: any) {
+      showToast(e.message || "Error al solicitar código", "error");
+    }
+  };
+
+  const handleVerifyEmailCode = async () => {
+    setVerifying(true);
+    try {
+      const API_AUTH_URL =
+        process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+      const response = await fetch(`${API_AUTH_URL}/verify-email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email: user.email, code: verificationCode }),
+      });
+      if (!response.ok) throw new Error("Código incorrecto o expirado.");
+      setShowEmailModal(false);
+      setCanEditEmail(true);
+      showToast("Ya podés editar tu email.", "success");
+    } catch (e: any) {
+      showToast(e.message || "Error al verificar código", "error");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
   const initial = user.fullName ? user.fullName[0].toUpperCase() : "?";
-  const usernameLabel = user.role === "artist" ? "Nombre artístico" : "Nombre de usuario";
+  const usernameLabel =
+    user.role === "artist" ? "Nombre artístico" : "Nombre de usuario";
+
+  async function updateUserProfile(form: any, accessToken: string) {
+    const API_USERS_URL =
+      process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+    const payload = {
+      username: form.username,
+      fullName: form.fullName,
+      birthdate: form.birthdate,
+      gender: form.gender,
+      phoneNumber: form.phone,
+      address: form.address,
+    };
+
+    console.log("Fetch a: ", `${API_USERS_URL}/users/me`);
+    console.log("Payload a enviar:", payload);
+
+    console.log("Payload:", payload);
+    const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    console.log("Response status:", response.status);
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || "Error al actualizar el perfil");
+    }
+
+    return await response.json();
+  }
+
+  async function updateUserEmail(newEmail: string, accessToken: string) {
+    const API_AUTH_URL =
+      process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+    const response = await fetchWithAuth(`${API_AUTH_URL}/me/email`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ email: newEmail }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || "Error al actualizar el email");
+    }
+
+    return await response.json();
+  }
+
+  async function handleEditPhoto() {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+      base64: false,
+    });
+
+    if (result.canceled) return;
+
+    const image = result.assets[0];
+    const uri = image.uri;
+
+    const formData = new FormData();
+    formData.append("file", {
+      uri,
+      name: "profile.jpg",
+      type: "image/jpeg",
+    } as any);
+
+    try {
+      const accessToken = await SecureStore.getItemAsync("access_token");
+      const API_USERS_URL =
+        process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+      const response = await fetch(`${API_USERS_URL}/users/photo-profile`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || "Error al subir la foto");
+      }
+
+      const data = await response.json();
+      // Actualizá el usuario en el contexto y el form
+      setUser({ ...user, photo: data.photo_profile });
+      setForm({ ...form, photo: data.photo_profile });
+      showToast("Foto de perfil actualizada", "success");
+      console.log("USER:", user);
+    } catch (e: any) {
+      showToast(e.message || "Error al subir la foto", "error");
+    }
+  }
 
   React.useEffect(() => {
     const fetchUser = async () => {
@@ -60,9 +214,22 @@ export default function AccountScreen() {
     setTimeout(() => setToast({ ...toast, visible: false }), 2500);
   };
 
-  const handleSave = () => {
-    // setUser(form);
-    showToast("Perfil actualizado exitosamente", "success");
+  const handleSave = async () => {
+    try {
+      const accessToken = await SecureStore.getItemAsync("access_token");
+      if (!accessToken) throw new Error("No hay token de acceso");
+
+      if (form.email !== user.email) {
+        await updateUserEmail(form.email, accessToken);
+      }
+
+      await updateUserProfile(form, accessToken);
+      await refreshUser();
+      // setUser(form);
+      showToast("Perfil actualizado exitosamente", "success");
+    } catch (e: any) {
+      showToast(e.message || "Error al actualizar el perfil", "error");
+    }
   };
 
   const handleCancel = () => {
@@ -101,9 +268,7 @@ export default function AccountScreen() {
             )}
             <TouchableOpacity
               style={styles.editPhotoBtn}
-              onPress={() => {
-                /* lógica editar foto */
-              }}
+              onPress={handleEditPhoto}
             >
               <Feather
                 name="edit-2"
@@ -137,6 +302,9 @@ export default function AccountScreen() {
             onChange={(nuevoValor) => {
               setForm({ ...form, email: nuevoValor });
             }}
+            onEditPress={
+              canEditEmail ? undefined : handleRequestEmailVerification
+            }
           />
           <UserConfigDateField
             label="Fecha de nacimiento"
@@ -207,6 +375,76 @@ export default function AccountScreen() {
         message={toast.message}
         type={toast.type}
       />
+      <Modal
+        visible={showEmailModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowEmailModal(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setShowEmailModal(false)}>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: "rgba(0,0,0,0.5)",
+              justifyContent: "flex-end",
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: "#181818",
+                borderTopLeftRadius: 20,
+                borderTopRightRadius: 20,
+                padding: 24,
+                alignItems: "flex-start",
+              }}
+            >
+              <AppText
+                weight="bold"
+                style={{ fontSize: 20, marginBottom: 8, color: "#ccc" }}
+              >
+                Buscá el código que te enviamos
+              </AppText>
+              <AppText
+                style={{
+                  color: "#ccc",
+                  marginBottom: 24,
+                  textAlign: "left",
+                  fontSize: 16,
+                  lineHeight: 18,
+                }}
+              >
+                Para poder hacer cambios en tu cuenta, primero tenés que
+                ingresar el código que te enviamos a {user.email}.
+              </AppText>
+              <TextInput
+                style={{
+                  width: "100%",
+                  backgroundColor: "#222",
+                  borderRadius: 8,
+                  padding: 12,
+                  color: "#fff",
+                  marginBottom: 16,
+                  fontSize: 16,
+                  textAlign: "center",
+                  fontFamily: "CircularStd-Book",
+                }}
+                placeholder="Ingresar código"
+                placeholderTextColor="#888"
+                value={verificationCode}
+                onChangeText={setVerificationCode}
+                keyboardType="number-pad"
+              />
+              <NextBtn
+                onPress={handleVerifyEmailCode}
+                style={{ width: "100%" }}
+                disabled={verifying || verificationCode.length === 0}
+              >
+                Continuar
+              </NextBtn>
+            </View>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </View>
   );
 }
