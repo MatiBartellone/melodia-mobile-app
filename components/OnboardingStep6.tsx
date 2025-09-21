@@ -14,6 +14,7 @@ import {
   isValidUsernameListener,
   isValidName
 } from "@/utils/validation";
+import { useUser } from "@/context/user-context";
 
 const API_AUTH_URL =
   process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
@@ -45,6 +46,7 @@ export default function OnboardingStep6Base({
   const [option2, setOption2] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { setIsNewUser } = useUser();
 
   const isValidUsername =
     role === "artist" ? isValidUsernameArtist : isValidUsernameListener;
@@ -99,6 +101,7 @@ export default function OnboardingStep6Base({
       await registerProfile(payload);
       signIn();
       resetData();
+      setIsNewUser(true);
       router.replace("/(tabs)");
     } catch (e) {
       if (e instanceof Error) {

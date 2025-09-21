@@ -1,43 +1,57 @@
 import React, { useState } from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, ScrollView } from "react-native";
 import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
+import WelcomeModal from "@/components/modals/WelcomeModal";
 
 export default function HomeScreen() {
-  const { user, refreshUser } = useUser();
+  const { user, isNewUser, setIsNewUser } = useUser();
   const [toast, setToast] = useState<{
     visible: boolean;
     message: string;
     type: "error" | "success";
   }>({ visible: false, message: "", type: "error" });
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   React.useEffect(() => {
     const fetchUser = async () => {
-      try {
-        await refreshUser();
-      } catch (e: any) {
-        setToast({
-          visible: true,
-          message: e.message || "Error al obtener los datos del usuario",
-          type: "error",
-        });
-        setTimeout(() => setToast({ ...toast, visible: false }), 2500);
-      }
+      if (isNewUser) {
+          setShowWelcomeModal(true);
+        }
     };
     fetchUser();
-  }, []);
+  }, [isNewUser]);
+
+  const handleCloseWelcomeModal = () => {
+    setShowWelcomeModal(false);
+    setIsNewUser(false);
+  };
 
   return (
     <View style={styles.container}>
       <Header username={user.username} photo={user.photo} />
-      <View style={styles.content}>
-        <AppText weight="bold" style={styles.title}>
-          ¡Bienvenido a Melodía!
-        </AppText>
-      </View>
+      
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.content}>
+          <AppText weight="bold" style={styles.title}>
+            HomePage
+          </AppText>
+        </View>
+      </ScrollView>
+
+      <WelcomeModal
+        visible={showWelcomeModal}
+        onClose={handleCloseWelcomeModal}
+        userRole={user.role === "artist" || user.role === "listener" ? user.role : "listener"}
+        username={user.username || ""}
+      />
       <Toast
         visible={toast.visible}
         message={toast.message}
@@ -51,6 +65,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#0B0B0B",
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 20, // Espacio al final
   },
   content: {
     flex: 1,

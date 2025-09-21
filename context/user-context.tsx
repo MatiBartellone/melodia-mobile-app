@@ -7,7 +7,7 @@ type User = {
   email: string;
   birthdate: string;
   gender: string;
-  role: string,
+  role: string;
   photo: string;
   phone: string;
   address: string;
@@ -17,6 +17,8 @@ type UserContextType = {
   user: User;
   setUser: React.Dispatch<React.SetStateAction<User>>;
   refreshUser: () => Promise<void>;
+  isNewUser: boolean;
+  setIsNewUser: (isNew: boolean) => void;
 };
 
 const defaultUser: User = {
@@ -35,12 +37,15 @@ const UserContext = createContext<UserContextType>({
   user: defaultUser,
   setUser: () => {},
   refreshUser: async () => {},
+  isNewUser: false,
+  setIsNewUser: () => {},
 });
 
 export const useUser = () => useContext(UserContext);
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User>(defaultUser);
+  const [isNewUser, setIsNewUser] = useState(false);
 
   const refreshUser = async () => {
     try {
@@ -58,29 +63,30 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
       setUser({
         fullName: usersData.fullName || "-",
-        username: usersData.username || "unknown",
+        username: usersData.username || "",
         email: authData.email || "",
         role: authData.role || "",
         birthdate: usersData.birthdate || "",
         gender: usersData.gender || "",
         phone: usersData.phoneNumber || "",
         address: usersData.address || "",
-        photo: usersData.profilePhoto || "https://pm1.aminoapps.com/7838/fc2ca8f4eeeddd48b90e710621ebda8339ec10f1r1-564-564v2_hq.jpg",
-      })
+        photo:
+          usersData.profilePhoto || "",
+      });
     } catch (e) {
-      // Manejar error (puede ser logout, toast, etc.)
       setUser(defaultUser);
-      throw new Error("Error al obtener los datos del usuario");
+      throw e;
     }
   };
 
-  // Llamar al cargar el provider
   useEffect(() => {
     refreshUser();
   }, []);
 
   return (
-    <UserContext.Provider value={{ user, setUser, refreshUser }}>
+    <UserContext.Provider
+      value={{ user, setUser, refreshUser, isNewUser, setIsNewUser }}
+    >
       {children}
     </UserContext.Provider>
   );

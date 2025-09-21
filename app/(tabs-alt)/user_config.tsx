@@ -19,17 +19,16 @@ import NextBtn from "@/components/buttons/NextBtn";
 import Toast from "@/components/Toast";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
-import { Modal, TextInput, TouchableWithoutFeedback } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import EmailVerificationModal from "@/components/modals/EmailVerificationModal";
 
 const PROFILE_SIZE = 135;
 
-export default function AccountScreen() {
+export default function UserConfigScreen() {
   const { user, setUser, refreshUser } = useUser();
   const [form, setForm] = useState(user);
-
   const [showEmailModal, setShowEmailModal] = useState(false);
-  const [verificationCode, setVerificationCode] = useState("");
+  const [verificationCode] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [canEditEmail, setCanEditEmail] = useState(false);
 
@@ -107,7 +106,7 @@ export default function AccountScreen() {
     });
 
     console.log("Response status:", response.status);
-    
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.detail || "Error al actualizar el perfil");
@@ -185,20 +184,6 @@ export default function AccountScreen() {
     }
   }
 
-  React.useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        await refreshUser();
-      } catch (e: any) {
-        showToast(
-          e.message || "Error al obtener los datos del usuario",
-          "error"
-        );
-      }
-    };
-    fetchUser();
-  }, []);
-
   const [toast, setToast] = useState<{
     visible: boolean;
     message: string;
@@ -238,7 +223,7 @@ export default function AccountScreen() {
 
   return (
     <View style={styles.container}>
-      <HeaderAlt title="Tu cuenta" />
+      <HeaderAlt title="Editar perfil" backTo="/(tabs-alt)/user_profile" />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -370,81 +355,21 @@ export default function AccountScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <EmailVerificationModal
+        visible={showEmailModal}
+        onClose={() => setShowEmailModal(false)}
+        title="Buscá el código que te enviamos"
+        description={`Para poder hacer cambios en tu cuenta, primero tenés que ingresar el código que te enviamos a ${user.email}.`}
+        onVerify={handleVerifyEmailCode}
+        isLoading={verifying}
+      />
+
       <Toast
         visible={toast.visible}
         message={toast.message}
         type={toast.type}
       />
-      <Modal
-        visible={showEmailModal}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setShowEmailModal(false)}
-      >
-        <TouchableWithoutFeedback onPress={() => setShowEmailModal(false)}>
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: "rgba(0,0,0,0.5)",
-              justifyContent: "flex-end",
-            }}
-          >
-            <View
-              style={{
-                backgroundColor: "#181818",
-                borderTopLeftRadius: 20,
-                borderTopRightRadius: 20,
-                padding: 24,
-                alignItems: "flex-start",
-              }}
-            >
-              <AppText
-                weight="bold"
-                style={{ fontSize: 20, marginBottom: 8, color: "#ccc" }}
-              >
-                Buscá el código que te enviamos
-              </AppText>
-              <AppText
-                style={{
-                  color: "#ccc",
-                  marginBottom: 24,
-                  textAlign: "left",
-                  fontSize: 16,
-                  lineHeight: 18,
-                }}
-              >
-                Para poder hacer cambios en tu cuenta, primero tenés que
-                ingresar el código que te enviamos a {user.email}.
-              </AppText>
-              <TextInput
-                style={{
-                  width: "100%",
-                  backgroundColor: "#222",
-                  borderRadius: 8,
-                  padding: 12,
-                  color: "#fff",
-                  marginBottom: 16,
-                  fontSize: 16,
-                  textAlign: "center",
-                  fontFamily: "CircularStd-Book",
-                }}
-                placeholder="Ingresar código"
-                placeholderTextColor="#888"
-                value={verificationCode}
-                onChangeText={setVerificationCode}
-                keyboardType="number-pad"
-              />
-              <NextBtn
-                onPress={handleVerifyEmailCode}
-                style={{ width: "100%" }}
-                disabled={verifying || verificationCode.length === 0}
-              >
-                Continuar
-              </NextBtn>
-            </View>
-          </View>
-        </TouchableWithoutFeedback>
-      </Modal>
     </View>
   );
 }

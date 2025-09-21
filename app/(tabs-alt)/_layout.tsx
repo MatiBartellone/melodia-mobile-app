@@ -3,12 +3,11 @@ import CustomTabBar from "@/components/tabs/TabBar";
 import { StatusBar } from "expo-status-bar";
 import { View, StyleSheet } from "react-native";
 import React from "react";
-import { UserProvider } from "@/context/user-context";
 
 export default function TabsLayout() {
   return (
     <View style={styles.container}>
-      <StatusBar style="light" translucent backgroundColor="transparent" />
+      <StatusBar style="light" translucent />
       <Tabs
         screenOptions={{ headerShown: false }}
         tabBar={(props) => <CustomTabBar {...props} />}

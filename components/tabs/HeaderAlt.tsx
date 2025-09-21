@@ -7,16 +7,25 @@ import AppText from "../AppText";
 
 type Props = {
   title: string;
+  backTo?: string;
 };
 
-export default function HeaderAlt({ title }: Props) {
+export default function HeaderAlt({ title, backTo }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+
+  const handleBack = () => {
+    if (backTo) {
+      router.push(backTo as any);
+    } else {
+      router.back();
+    }
+  };
 
   return (
     <View style={[styles.header, { paddingTop: insets.top }]}>
       <View style={styles.innerRow}>
-        <TouchableOpacity onPress={router.back} style={styles.backBtn}>
+        <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
           <Feather name="arrow-left" size={24} color="#fff" />
         </TouchableOpacity>
         <AppText weight="medium" style={styles.title}>{title}</AppText>
