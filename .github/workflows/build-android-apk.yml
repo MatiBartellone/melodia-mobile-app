@@ -1,88 +1,56 @@
-name: Build Android APK (debug) - on demand
+name: Android Build
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
 
 jobs:
-  build-apk:
+  android-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      JAVA_VERSION: '17'
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Checkout repo
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
         with:
-          fetch-depth: 0
+          node-version: 20
 
-      - name: Set up JDK (Temurin)
-        uses: actions/setup-java@v4
+      - name: Set up Java 11
+        uses: actions/setup-java@v3
         with:
-          distribution: 'temurin'
-          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          java-version: 11
 
-      - name: Accept Android SDK licenses and install SDK tools
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y unzip wget
-          wget https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O /tmp/cmdline-tools.zip
-          sudo mkdir -p /usr/lib/android-sdk/cmdline-tools
-          sudo unzip -q /tmp/cmdline-tools.zip -d /usr/lib/android-sdk/cmdline-tools
-          # move to "latest" folder expected by sdkmanager
-          sudo mv /usr/lib/android-sdk/cmdline-tools/cmdline-tools /usr/lib/android-sdk/cmdline-tools/latest || true
-          export ANDROID_SDK_ROOT=/usr/lib/android-sdk
-          yes | /usr/lib/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=${ANDROID_SDK_ROOT} "platform-tools" "platforms;android-33" "build-tools;33.0.2"
-        shell: bash
-
-      - name: Set Android SDK environment variables
-        run: |
-          echo "ANDROID_SDK_ROOT=/usr/lib/android-sdk" >> $GITHUB_ENV
-          echo "ANDROID_HOME=/usr/lib/android-sdk" >> $GITHUB_ENV
-          echo "/usr/lib/android-sdk/platform-tools" >> $GITHUB_PATH
-          echo "/usr/lib/android-sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Cache node modules
+        uses: actions/cache@v3
         with:
-          node-version: '18'  # choose Node 18 for compatibility with many RN toolchains
-
-      - name: Install npm deps
-        run: |
-          npm ci
-        env:
-          CI: true
-
-      - name: Ensure android dir exists (prebuild if needed)
-        run: |
-          if [ ! -d android ]; then
-            echo "android/ not found — running expo prebuild"
-            npx expo prebuild --platform android --no-install
-          else
-            echo "android/ exists, skipping prebuild"
-          fi
-
-      - name: Make gradlew executable
-        run: |
-          chmod +x android/gradlew
-
-      - name: Run Gradle assembleDebug
-        working-directory: android
-        env:
-          ANDROID_SDK_ROOT: /usr/lib/android-sdk
-          ANDROID_HOME: /usr/lib/android-sdk
-          JAVA_HOME: ${{ runner.tool_cache }}/temurin/${{ env.JAVA_VERSION }}*/x64 || /usr/lib/jvm/java-17-openjdk-amd64
-        run: |
-          ./gradlew assembleDebug -x lint -x test --no-daemon
-
-      - name: Find APKs
-        run: |
-          echo "APK files found:"
-          find android -type f -name "*.apk" -print || true
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: melodia-android-apks
           path: |
-            android/app/build/outputs/**/*.apk
+            ~/.npm
+            node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Cache Gradle
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Expo prebuild
+        run: npx expo prebuild --clean
+
+      - name: Build Android Debug
+        run: cd android && ./gradlew assembleDebug --no-daemon
