@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 60
     env:
       JAVA_VERSION: '17'
-      ANDROID_SDK_ROOT: /usr/lib/android-sdk
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk  # fallback, overwritten below
 
     steps:
       - name: Checkout repository
@@ -23,28 +23,31 @@ jobs:
           distribution: 'temurin'
           java-version: ${{ env.JAVA_VERSION }}
 
-      - name: Install Android command line tools & sdkmanager
+      - name: Install Android command line tools & sdkmanager (into $HOME)
         run: |
+          export SDK_ROOT="$HOME/Android/Sdk"
+          echo "Using SDK_ROOT: $SDK_ROOT"
+          mkdir -p "$SDK_ROOT"
           sudo apt-get update -y
           sudo apt-get install -y unzip wget lib32z1 lib32stdc++6
-          mkdir -p $ANDROID_SDK_ROOT/cmdline-tools
           cd /tmp
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O cmdline-tools.zip
-          sudo unzip -q cmdline-tools.zip -d $ANDROID_SDK_ROOT/cmdline-tools
-          # sdkmanager binary path
-          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/cmdline-tools/bin:$PATH"
-          # Ensure ANDROID_HOME env for later steps
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
-          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
-          echo "$ANDROID_SDK_ROOT/platform-tools" >> $GITHUB_PATH
-          echo "$ANDROID_SDK_ROOT/cmdline-tools/cmdline-tools/bin" >> $GITHUB_PATH
+          unzip -q cmdline-tools.zip -d "$SDK_ROOT/cmdline-tools"
+          # move to "latest" folder expected by sdkmanager layout
+          mkdir -p "$SDK_ROOT/cmdline-tools/latest"
+          mv "$SDK_ROOT/cmdline-tools/cmdline-tools"/* "$SDK_ROOT/cmdline-tools/latest/" || true
+          # export envs for rest of job
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> $GITHUB_ENV
+          echo "ANDROID_HOME=$SDK_ROOT" >> $GITHUB_ENV
+          echo "$SDK_ROOT/platform-tools" >> $GITHUB_PATH
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> $GITHUB_PATH
 
       - name: Install Android SDK packages (non-interactive)
         run: |
-          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/cmdline-tools/bin:$PATH"
-          # Accept licenses & install packages non-interactively
-          yes | sdkmanager --sdk_root=${ANDROID_SDK_ROOT} --install "platform-tools" "platforms;android-33" "build-tools;33.0.2"
-          yes | sdkmanager --sdk_root=${ANDROID_SDK_ROOT} --licenses || true
+          export SDK_ROOT="$HOME/Android/Sdk"
+          export PATH="$SDK_ROOT/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses || true
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -73,9 +76,9 @@ jobs:
       - name: Run Gradle assembleDebug
         working-directory: android
         env:
-          ANDROID_SDK_ROOT: /usr/lib/android-sdk
-          ANDROID_HOME: /usr/lib/android-sdk
-          JAVA_HOME: ${{ runner.temp }}/hostedtoolcache/temurin/${{ env.JAVA_VERSION }}*/x64 || /usr/lib/jvm/java-17-openjdk-amd64
+          ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
+          ANDROID_HOME: ${{ github.workspace }}/android-sdk
+          JAVA_HOME: ${{ runner.tool_cache }}/temurin/${{ env.JAVA_VERSION }}*/x64 || /usr/lib/jvm/java-17-openjdk-amd64
         run: |
           ./gradlew assembleDebug -x lint -x test --no-daemon
 
