@@ -1,19 +1,14 @@
-name: Android Build
+name: Build Android APK
 
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:   # Permite correrlo manualmente desde GitHub Actions
 
 jobs:
-  android-build:
+  build-android:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repo
+      - name: Checkout repository
         uses: actions/checkout@v3
 
       - name: Set up Node.js
@@ -21,11 +16,11 @@ jobs:
         with:
           node-version: 20
 
-      - name: Set up Java 11
+      - name: Set up Java 17
         uses: actions/setup-java@v3
         with:
           distribution: temurin
-          java-version: 11
+          java-version: 17
 
       - name: Cache node modules
         uses: actions/cache@v3
@@ -52,5 +47,11 @@ jobs:
       - name: Expo prebuild
         run: npx expo prebuild --clean
 
-      - name: Build Android Debug
-        run: cd android && ./gradlew assembleDebug --no-daemon
+      - name: Build Android APK
+        run: cd android && ./gradlew assembleRelease --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v3
+        with:
+          name: Melodia-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
