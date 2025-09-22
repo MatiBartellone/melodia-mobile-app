@@ -8,10 +8,7 @@ import AuthScreenLayout from "@/components/AuthScreenLayout";
 import AppText from "@/components/AppText";
 import { commonAuthStyles } from "@/assets/styles/auth.styles";
 import * as SecureStore from "expo-secure-store";
-
-function isValidEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
+import { isValidEmail } from "@/utils/validation";
 
 export default function LoginIndex() {
   const router = useRouter();
@@ -95,6 +92,7 @@ export default function LoginIndex() {
             onNext={(value) => {
               setEmail(value);
             }}
+            disableValidationMessages
           />
           <InputContainer
             label="Contraseña"
@@ -110,7 +108,16 @@ export default function LoginIndex() {
               setPassword(value);
               handleLogin();
             }}
+            disableValidationMessages
           />
+          <TouchableOpacity
+            style={{ marginTop: 20, alignSelf: "center" }}
+            onPress={() => router.push("/(auth)/forgot_password")}
+          >
+            <AppText weight="bold" style={{ color: "#fff", textDecorationLine: "underline" }}>
+              ¿Olvidaste tu contraseña?
+            </AppText>
+          </TouchableOpacity>
         </View>
       </View>
     </AuthScreenLayout>

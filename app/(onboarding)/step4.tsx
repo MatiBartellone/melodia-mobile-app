@@ -78,7 +78,7 @@ export default function OnboardingStep3() {
   };
 
   return (
-    <OnboardingLayout step={4}>
+    <OnboardingLayout step={5}>
       <AppText
         weight="bold"
         style={{

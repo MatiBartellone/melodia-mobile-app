@@ -19,7 +19,7 @@ export default function OnboardingStep2() {
   const { data, setData } = useOnboarding();
 
   return (
-    <OnboardingLayout step={2}>
+    <OnboardingLayout step={3}>
       <InputContainer
         label="Crea una contraseña"
         placeholder="********"

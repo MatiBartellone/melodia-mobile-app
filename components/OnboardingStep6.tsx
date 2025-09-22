@@ -9,6 +9,12 @@ import { COLORS } from "@/constants/colors";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAuth } from "@/context/auth-context";
 import * as SecureStore from "expo-secure-store";
+import {
+  isValidUsernameArtist,
+  isValidUsernameListener,
+  isValidName
+} from "@/utils/validation";
+import { useUser } from "@/context/user-context";
 
 const API_AUTH_URL =
   process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
@@ -31,7 +37,7 @@ export default function OnboardingStep6Base({
   usernameIsOptional = false,
 }: Props) {
   const router = useRouter();
-  const { data, setData, registerProfile } = useOnboarding();
+  const { data, setData, registerProfile, resetData } = useOnboarding();
   const { signIn } = useAuth();
 
   const [fullName, setFullName] = useState("");
@@ -40,15 +46,10 @@ export default function OnboardingStep6Base({
   const [option2, setOption2] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { setIsNewUser } = useUser();
 
-  function isValidName(name: string) {
-    return (
-      /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(name.trim()) && name.trim().length > 0
-    );
-  }
-  function isValidUsername(username: string) {
-    return /^[a-zA-Z0-9_]{3,20}$/.test(username);
-  }
+  const isValidUsername =
+    role === "artist" ? isValidUsernameArtist : isValidUsernameListener;
 
   const isFullNameValid = isValidName(fullName);
   const isUsernameValid = usernameIsOptional
@@ -60,7 +61,7 @@ export default function OnboardingStep6Base({
   const handleAuthRegister = async () => {
     setError(null);
     try {
-      const response = await fetch(`${API_AUTH_URL}/auth/register`, {
+      const response = await fetch(`${API_AUTH_URL}/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -99,6 +100,8 @@ export default function OnboardingStep6Base({
     try {
       await registerProfile(payload);
       signIn();
+      resetData();
+      setIsNewUser(true);
       router.replace("/(tabs)");
     } catch (e) {
       if (e instanceof Error) {
@@ -125,7 +128,7 @@ export default function OnboardingStep6Base({
 
   return (
     <OnboardingLayout
-      step={6}
+      step={7}
       showCreateAccountBtn
       onCreateAccount={handleRegisterFlow}
       createAccountBtnDisabled={!isFormValid || loading}
@@ -150,6 +153,7 @@ export default function OnboardingStep6Base({
         hideNextBtn
         onNext={(value) => setData({ username: value })}
         error={error || undefined}
+        isValidUsername={isValidUsername}
       />
 
       <View style={styles.divider} />

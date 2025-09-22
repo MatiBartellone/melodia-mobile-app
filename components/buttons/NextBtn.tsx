@@ -1,25 +1,36 @@
 import React from "react";
 import { TouchableOpacity, StyleSheet } from "react-native";
 import AppText from "../AppText";
+import { COLORS } from "@/constants/colors";
 
 type Props = {
   onPress: () => void;
   children: React.ReactNode;
   disabled?: boolean;
+  style?: any;
+
 };
 
-export default function NextBtn({ onPress, children, disabled }: Props) {
+export default function NextBtn({ onPress, children, disabled, style }: Props) {
   return (
     <TouchableOpacity
       style={[
         styles.btn,
         disabled ? styles.btnDisabled : styles.btnEnabled,
+        style,
       ]}
       onPress={onPress}
       activeOpacity={0.8}
       disabled={disabled}
     >
-      <AppText weight="bold" style={styles.text}>{children}</AppText>
+      <AppText
+        weight="bold"
+        style={[
+          styles.text,
+        ]}
+      >
+        {children}
+      </AppText>
     </TouchableOpacity>
   );
 }

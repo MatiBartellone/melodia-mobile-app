@@ -1,26 +1,87 @@
-import React from "react";
-import { View, Text, StyleSheet, Button, Alert } from "react-native";
-import { useAuth } from "../../context/auth-context";
-import { useRouter } from "expo-router";
+import React, { useState } from "react";
+import { View, StyleSheet, ScrollView } from "react-native";
+import Header from "@/components/tabs/Header";
+import AppText from "@/components/AppText";
+import { COLORS } from "@/constants/colors";
+import { useUser } from "@/context/user-context";
+import Toast from "@/components/Toast";
+import WelcomeModal from "@/components/modals/WelcomeModal";
 
 export default function HomeScreen() {
-  const { logout } = useAuth();
-  const router = useRouter();
+  const { user, isNewUser, setIsNewUser } = useUser();
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    message: string;
+    type: "error" | "success";
+  }>({ visible: false, message: "", type: "error" });
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
-  const handleLogout = async () => {
-    await logout();
-  router.replace("/(auth)");
+  React.useEffect(() => {
+    const fetchUser = async () => {
+      if (isNewUser) {
+          setShowWelcomeModal(true);
+        }
+    };
+    fetchUser();
+  }, [isNewUser]);
+
+  const handleCloseWelcomeModal = () => {
+    setShowWelcomeModal(false);
+    setIsNewUser(false);
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>¡Bienvenido a Melodía!</Text>
-      <Button title="Cerrar sesión" onPress={handleLogout} />
+      <Header username={user.username} photo={user.photo} />
+      
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.content}>
+          <AppText weight="bold" style={styles.title}>
+            HomePage
+          </AppText>
+        </View>
+      </ScrollView>
+
+      <WelcomeModal
+        visible={showWelcomeModal}
+        onClose={handleCloseWelcomeModal}
+        userRole={user.role === "artist" || user.role === "listener" ? user.role : "listener"}
+        username={user.username || ""}
+      />
+      <Toast
+        visible={toast.visible}
+        message={toast.message}
+        type={toast.type}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 24, color: "#33A7FF", marginBottom: 24 },
+  container: {
+    flex: 1,
+    backgroundColor: "#0B0B0B",
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 20, // Espacio al final
+  },
+  content: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    fontSize: 28,
+    color: COLORS.textPrimary,
+    marginBottom: 24,
+    marginTop: 32,
+  },
 });

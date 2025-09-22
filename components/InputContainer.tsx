@@ -1,17 +1,9 @@
 import React, { useState } from "react";
-import {
-  View,
-  TextInput,
-  StyleSheet,
-  Dimensions,
-  TouchableOpacity,
-} from "react-native";
+import { View, StyleSheet } from "react-native";
 import NextBtn from "./buttons/NextBtn";
 import AppText from "./AppText";
-import Input from "./Input"
-import { Feather } from "@expo/vector-icons";
-
-const { width } = Dimensions.get("window");
+import Input from "./Input";
+import { isValidEmail, isValidName, isValidPassword } from "../utils/validation";
 
 type Props = {
   label: string;
@@ -27,29 +19,9 @@ type Props = {
   isUsernameAvailable?: boolean;
   usernameError?: string;
   error?: string;
+  disableValidationMessages?: boolean;
+  isValidUsername?: (username: string) => boolean;
 };
-
-function isValidName(name: string) {
-  return (
-    /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(name.trim()) && name.trim().length > 0
-  );
-}
-
-function isValidUsername(username: string) {
-  // Solo letras, números, guion bajo, 3-20 caracteres
-  return /^[a-zA-Z0-9_]{3,20}$/.test(username);
-}
-
-function isValidEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function isValidPassword(password: string) {
-  // Al menos 8 caracteres, una mayúscula, una minúscula, un número y un caracter especial
-  return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(
-    password
-  );
-}
 
 export default function InputContainer({
   label,
@@ -61,21 +33,25 @@ export default function InputContainer({
   value: propValue = "",
   onChangeText,
   validationType = "password",
-  isUsernameAvailable,
   usernameError,
   hideNextBtn = false,
   error,
+  disableValidationMessages = false,
+  isValidUsername,
 }: Props) {
   const [value, setValue] = useState(propValue);
-  const [showPassword, setShowPassword] = useState(false);
   const [showError, setShowError] = useState(false);
 
   let valid = false;
+  let usernameErrorMsg: string | undefined = undefined;
   if (validationType === "email") valid = isValidEmail(value);
   else if (validationType === "password") valid = isValidPassword(value);
   else if (validationType === "name") valid = isValidName(value);
-  else if (validationType === "username")
-    valid = isValidUsername(value) && isUsernameAvailable !== false;
+  else if (validationType === "username" && isValidUsername)
+    valid = isValidUsername(value);
+
+  if (validationType === "username" && isValidUsername)
+    valid = isValidUsername(value);
 
   React.useEffect(() => {
     setValue(propValue);
@@ -106,10 +82,10 @@ export default function InputContainer({
         placeholder={placeholder}
         keyboardType={keyboardType}
         validationType={validationType}
-        isUsernameAvailable={isUsernameAvailable}
-        usernameError={usernameError}
+        usernameError={usernameError || usernameErrorMsg}
         helperText={helperText}
         error={error}
+        isValidUsername={isValidUsername}
       />
       <View style={{ height: 20 }} />
       {!hideNextBtn && (
@@ -117,14 +93,20 @@ export default function InputContainer({
           {buttonText}
         </NextBtn>
       )}
-      {value.length > 0 && !valid && validationType === "email" && (
-        <AppText style={styles.error}>Dirección de email inválida.</AppText>
-      )}
-      {value.length > 0 && !valid && validationType === "password" && (
-        <AppText style={styles.error}>
-          La contraseña no cumple los requisitos.
-        </AppText>
-      )}
+      {!disableValidationMessages &&
+        value.length > 0 &&
+        !valid &&
+        validationType === "email" && (
+          <AppText style={styles.error}>Dirección de email inválida.</AppText>
+        )}
+      {!disableValidationMessages &&
+        value.length > 0 &&
+        !valid &&
+        validationType === "password" && (
+          <AppText style={styles.error}>
+            La contraseña no cumple los requisitos.
+          </AppText>
+        )}
     </View>
   );
 }

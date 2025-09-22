@@ -24,7 +24,7 @@ export default function OnboardingScreenLayout({
   style,
   onBackPress,
   step,
-  totalSteps = 6,
+  totalSteps = 7,
   progress,
   showCreateAccountBtn = false,
   onCreateAccount,
