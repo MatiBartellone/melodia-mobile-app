@@ -10,6 +10,7 @@ const purpleTheme = {
     inputBorder: '#3e2c5a',
     error: "#FF5A5F",
     success: "#4BB543",
+    neutral: "#9A9A9A"
 }
 
 const galaxyTheme = {
@@ -24,6 +25,7 @@ const galaxyTheme = {
     inputBorder: '#3e2c5a',
     error: "#FF5A5F",
     success: "#4BB543",
+    neutral: "#9A9A9A"
 }
 
 export const THEMES = {

@@ -31,20 +31,26 @@ export default function TabsLayout() {
   useFocusEffect(
     React.useCallback(() => {
       const fetchUser = async () => {
-        try {
-          await refreshUser();
-        } catch (e: any) {
-          setToast({
-            visible: true,
-            message: e.message || "Error al obtener los datos del usuario",
-            type: "error",
-          });
-          setTimeout(() => setToast(prev => ({ ...prev, visible: false })), 2500);
+        // Solo hacer fetch si no hay datos del usuario cargados
+        if (!user.email || !user.fullName) {
+          try {
+            await refreshUser();
+          } catch (e: any) {
+            setToast({
+              visible: true,
+              message: e.message || "Error al obtener los datos del usuario",
+              type: "error",
+            });
+            setTimeout(
+              () => setToast((prev) => ({ ...prev, visible: false })),
+              2500
+            );
+          }
         }
       };
-      
+
       fetchUser();
-    }, [refreshUser])
+    }, [user.email, user.fullName, refreshUser]) // Dependencias clave
   );
 
   const handleLogout = async () => {
@@ -106,7 +112,11 @@ export default function TabsLayout() {
           </>
         )}
       </View>
-      <Toast visible={toast.visible} message={toast.message} type={toast.type} />
+      <Toast
+        visible={toast.visible}
+        message={toast.message}
+        type={toast.type}
+      />
     </TopBarMenuContext.Provider>
   );
 }

@@ -19,6 +19,7 @@ type UserContextType = {
   refreshUser: () => Promise<void>;
   isNewUser: boolean;
   setIsNewUser: (isNew: boolean) => void;
+  clearUser: () => void;
 };
 
 const defaultUser: User = {
@@ -39,6 +40,7 @@ const UserContext = createContext<UserContextType>({
   refreshUser: async () => {},
   isNewUser: false,
   setIsNewUser: () => {},
+  clearUser: () => {},
 });
 
 export const useUser = () => useContext(UserContext);
@@ -79,13 +81,17 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const clearUser = () => {
+    setUser(defaultUser);
+  };
+
   useEffect(() => {
     refreshUser();
   }, []);
 
   return (
     <UserContext.Provider
-      value={{ user, setUser, refreshUser, isNewUser, setIsNewUser }}
+      value={{ user, setUser, refreshUser, isNewUser, setIsNewUser, clearUser}}
     >
       {children}
     </UserContext.Provider>

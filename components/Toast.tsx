@@ -7,7 +7,7 @@ import Feather from "@expo/vector-icons/build/Feather";
 type ToastProps = {
   visible: boolean;
   message: string;
-  type: "success" | "error";
+  type: "success" | "error" | "neutral";
 };
 
 export default function Toast({ visible, message, type }: ToastProps) {
@@ -15,10 +15,10 @@ export default function Toast({ visible, message, type }: ToastProps) {
   return (
     <View style={[
       styles.toast,
-      { backgroundColor: type === "success" ? COLORS.success : COLORS.error }
+      { backgroundColor: type === "success" ? COLORS.success : type === "error" ? COLORS.error : COLORS.neutral }
     ]}>
       <Feather
-        name={type === "success" ? "check-circle" : "x-circle"}
+        name={type === "error" ? "x-circle" : "check-circle"}
         size={22}
         color="#fff"
         style={{ marginRight: 8 }}

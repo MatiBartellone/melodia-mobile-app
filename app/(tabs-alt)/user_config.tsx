@@ -21,8 +21,58 @@ import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
 import * as ImagePicker from "expo-image-picker";
 import EmailVerificationModal from "@/components/modals/EmailVerificationModal";
+import { isValidName, isValidEmail } from "@/utils/validation";
 
 const PROFILE_SIZE = 135;
+
+function calculateAge(birthdate: string): number {
+  const birth = new Date(birthdate);
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+  
+  return age;
+}
+
+function validateForm(form: any): string[] {
+  const errors: string[] = [];
+  
+  // Validar campos requeridos
+  if (!form.fullName || !form.fullName.trim()) {
+    errors.push("El nombre completo es obligatorio");
+  } else if (!isValidName(form.fullName)) {
+    errors.push("El nombre completo solo puede contener letras y espacios");
+  }
+  
+  if (!form.username || !form.username.trim()) {
+    errors.push("El nombre de usuario es obligatorio");
+  }
+  
+  if (!form.email || !form.email.trim()) {
+    errors.push("El email es obligatorio");
+  } else if (!isValidEmail(form.email)) {
+    errors.push("El formato del email no es válido");
+  }
+  
+  if (!form.birthdate) {
+    errors.push("La fecha de nacimiento es obligatoria");
+  } else {
+    const age = calculateAge(form.birthdate);
+    if (age < 16) {
+      errors.push("Debes tener al menos 16 años");
+    }
+  }
+  
+  if (!form.gender) {
+    errors.push("El género es obligatorio");
+  }
+  
+  return errors;
+}
 
 export default function UserConfigScreen() {
   const { user, setUser, refreshUser } = useUser();
@@ -187,20 +237,27 @@ export default function UserConfigScreen() {
   const [toast, setToast] = useState<{
     visible: boolean;
     message: string;
-    type: "success" | "error";
+    type: "success" | "error" | "neutral";
   }>({
     visible: false,
     message: "",
     type: "success",
   });
 
-  const showToast = (message: string, type: "success" | "error") => {
+  const showToast = (message: string, type: "success" | "error" | "neutral") => {
     setToast({ visible: true, message, type });
     setTimeout(() => setToast({ ...toast, visible: false }), 2500);
   };
 
   const handleSave = async () => {
     try {
+      // Validar formulario antes de enviar
+      const validationErrors = validateForm(form);
+      if (validationErrors.length > 0) {
+        showToast(validationErrors[0], "error"); // Mostrar primer error
+        return;
+      }
+
       const accessToken = await SecureStore.getItemAsync("access_token");
       if (!accessToken) throw new Error("No hay token de acceso");
 
@@ -210,7 +267,6 @@ export default function UserConfigScreen() {
 
       await updateUserProfile(form, accessToken);
       await refreshUser();
-      // setUser(form);
       showToast("Perfil actualizado exitosamente", "success");
     } catch (e: any) {
       showToast(e.message || "Error al actualizar el perfil", "error");
@@ -219,6 +275,7 @@ export default function UserConfigScreen() {
 
   const handleCancel = () => {
     setForm(user);
+    showToast("Cambios descartados", "neutral");
   };
 
   return (

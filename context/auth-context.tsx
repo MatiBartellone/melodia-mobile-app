@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
+import { useUser } from "./user-context";
 
 const API_AUTH_URL =
   process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
@@ -107,6 +108,7 @@ function parseJwt(token: string) {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isSignedIn, setIsSignedIn] = useState<boolean | undefined>(undefined);
   const [recoveryEmail, setRecoveryEmail] = useState<string | null>(null);
+  const { clearUser } = useUser();
 
   // Refresca el token si está expirado al iniciar la app
   useEffect(() => {
@@ -150,12 +152,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({ refresh_token }),
         });
       } catch (e) {
-        // Manejo error
+        console.error("Error en logout:", e);
+      } finally {
+        await SecureStore.deleteItemAsync("access_token");
+        await SecureStore.deleteItemAsync("refresh_token");
+        clearUser();
+        setIsSignedIn(false);
       }
+    } else {
+      await SecureStore.deleteItemAsync("access_token");
+      await SecureStore.deleteItemAsync("refresh_token");
+      clearUser();
+      setIsSignedIn(false);
     }
-    await SecureStore.deleteItemAsync("access_token");
-    await SecureStore.deleteItemAsync("refresh_token");
-    setIsSignedIn(false);
   };
 
   return (
