@@ -1,4 +1,4 @@
-import { router, Tabs } from "expo-router";
+import { router, Tabs, useFocusEffect } from "expo-router";
 import CustomTabBar from "@/components/tabs/TabBar";
 import { StatusBar } from "expo-status-bar";
 import { View, StyleSheet } from "react-native";
@@ -16,7 +16,7 @@ export const TopBarMenuContext = createContext({
 
 export default function TabsLayout() {
   const { logout } = useAuth();
-  const { user } = useUser();
+  const { user, refreshUser } = useUser();
   const [topBarVisible, setTopBarVisible] = useState(false);
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -27,6 +27,25 @@ export default function TabsLayout() {
     message: "",
     type: "error",
   });
+
+  useFocusEffect(
+    React.useCallback(() => {
+      const fetchUser = async () => {
+        try {
+          await refreshUser();
+        } catch (e: any) {
+          setToast({
+            visible: true,
+            message: e.message || "Error al obtener los datos del usuario",
+            type: "error",
+          });
+          setTimeout(() => setToast(prev => ({ ...prev, visible: false })), 2500);
+        }
+      };
+      
+      fetchUser();
+    }, [refreshUser])
+  );
 
   const handleLogout = async () => {
     await logout();

@@ -9,7 +9,7 @@ import SearchBar from "@/components/SearchBar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SearchScreen() {
-  const { user, refreshUser } = useUser();
+  const { user } = useUser();
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -58,7 +58,7 @@ export default function SearchScreen() {
         ]}
       >
         <Header
-          username={user.username}
+          fullName={user.fullName}
           photo={user.photo}
           right={
             <AppText

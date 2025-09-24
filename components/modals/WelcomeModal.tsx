@@ -9,7 +9,6 @@ import {
 } from "react-native";
 import AppText from "../AppText";
 import { COLORS } from "@/constants/colors";
-import { Ionicons } from "@expo/vector-icons";
 
 interface WelcomeModalProps {
   visible: boolean;
@@ -58,11 +57,6 @@ export default function WelcomeModal({
             style={styles.backgroundImage}
             imageStyle={styles.backgroundImageStyle}
           >
-            {/* Botón de cerrar */}
-            <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-              <Ionicons name="close" size={24} color="#FFFFFF" />
-            </TouchableOpacity>
-            
             {/* Overlay semi-transparente */}
             <View style={styles.contentOverlay}>
               <View style={styles.content}>

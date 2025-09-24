@@ -32,7 +32,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <Header username={user.username} photo={user.photo} />
+      <Header fullName={user.fullName} photo={user.photo} />
       
       <ScrollView 
         style={styles.scrollView}
