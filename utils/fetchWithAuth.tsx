@@ -2,7 +2,6 @@ import { Alert } from "react-native";
 import { router } from "expo-router";
 import { authService } from "../services/authService";
 
-// Variable global para evitar múltiples sesiones expiradas
 let sessionExpiredHandled = false;
 let isShowingAlert = false;
 
@@ -18,10 +17,8 @@ const handleSessionExpired = async () => {
     isShowingAlert = true;
     sessionExpiredHandled = true;
 
-    // Limpiar tokens primero
     await authService.clearTokens();
     
-    // Forzar logout en el contexto
     if (forceLogoutCallback) {
       await forceLogoutCallback();
     }

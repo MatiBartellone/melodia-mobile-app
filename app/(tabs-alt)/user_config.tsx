@@ -42,7 +42,6 @@ function calculateAge(birthdate: string): number {
 function validateForm(form: any): string[] {
   const errors: string[] = [];
 
-  // Validar campos requeridos
   if (!form.fullName || !form.fullName.trim()) {
     errors.push("El nombre completo es obligatorio");
   } else if (!isValidName(form.fullName)) {
@@ -83,18 +82,26 @@ export default function UserConfigScreen() {
   const [verifying, setVerifying] = useState(false);
   const [canEditEmail, setCanEditEmail] = useState(false);
   
+  // Estados para manejar la foto temporalmente
+  const [tempPhoto, setTempPhoto] = useState<string | null>(null); // Foto seleccionada pero no guardada
+  const [photoToUpload, setPhotoToUpload] = useState<any>(null); // Datos de la imagen para subir
+  
   useFocusEffect(
     React.useCallback(() => {
       const fetchUserData = async () => {
         try {
-          await refreshUser(); // Siempre refresh al entrar a esta pantalla
+          await refreshUser();
+          // Resetear estados temporales cuando se refresca
+          setTempPhoto(null);
+          setPhotoToUpload(null);
+          setForm(user); // Actualizar form con los datos más recientes
         } catch (error) {
           // console.error("Error refreshing user data:", error);
         }
       };
 
       fetchUserData();
-    }, []) // Array vacío = se ejecuta solo una vez al hacer focus
+    }, [])
   );
 
   const handleRequestEmailVerification = async () => {
@@ -194,6 +201,35 @@ export default function UserConfigScreen() {
     return await response.json();
   }
 
+  // Función para subir la foto al servidor
+  async function uploadPhoto(imageData: any, accessToken: string) {
+    const API_USERS_URL =
+      process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+    
+    const formData = new FormData();
+    formData.append("file", {
+      uri: imageData.uri,
+      name: "profile.jpg",
+      type: "image/jpeg",
+    } as any);
+
+    const response = await fetchWithAuth(`${API_USERS_URL}/users/photo-profile`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || "Error al subir la foto");
+    }
+
+    return await response.json();
+  }
+
+  // Función modificada para solo seleccionar la foto, no subirla
   async function handleEditPhoto() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -206,40 +242,10 @@ export default function UserConfigScreen() {
     if (result.canceled) return;
 
     const image = result.assets[0];
-    const uri = image.uri;
-
-    const formData = new FormData();
-    formData.append("file", {
-      uri,
-      name: "profile.jpg",
-      type: "image/jpeg",
-    } as any);
-
-    try {
-      const accessToken = await SecureStore.getItemAsync("access_token");
-      const API_USERS_URL =
-        process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
-      const response = await fetch(`${API_USERS_URL}/users/photo-profile`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Error al subir la foto");
-      }
-
-      const data = await response.json();
-      // Actualizá el usuario en el contexto y el form
-      setUser({ ...user, photo: data.photo_profile });
-      setForm({ ...form, photo: data.photo_profile });
-      showToast("Foto de perfil actualizada", "success");
-    } catch (e: any) {
-      showToast(e.message || "Error al subir la foto", "error");
-    }
+    
+    // Guardar la foto temporalmente (solo para mostrar en la UI)
+    setTempPhoto(image.uri);
+    setPhotoToUpload(image);    
   }
 
   const [toast, setToast] = useState<{
@@ -265,19 +271,32 @@ export default function UserConfigScreen() {
       // Validar formulario antes de enviar
       const validationErrors = validateForm(form);
       if (validationErrors.length > 0) {
-        showToast(validationErrors[0], "error"); // Mostrar primer error
+        showToast(validationErrors[0], "error");
         return;
       }
 
       const accessToken = await SecureStore.getItemAsync("access_token");
       if (!accessToken) throw new Error("No hay token de acceso");
 
+      // 1. Actualizar email si cambió
       if (form.email !== user.email) {
         await updateUserEmail(form.email, accessToken);
       }
 
+      // 2. Actualizar perfil
       await updateUserProfile(form, accessToken);
+
+      // 3. Subir foto si hay una nueva seleccionada
+      if (photoToUpload) {
+        await uploadPhoto(photoToUpload, accessToken);
+        // Limpiar estados temporales después de subir exitosamente
+        setTempPhoto(null);
+        setPhotoToUpload(null);
+      }
+
+      // 4. Refrescar datos del usuario
       await refreshUser();
+      
       showToast("Perfil actualizado exitosamente", "success");
     } catch (e: any) {
       showToast(e.message || "Error al actualizar el perfil", "error");
@@ -285,8 +304,18 @@ export default function UserConfigScreen() {
   };
 
   const handleCancel = () => {
+    // Revertir todos los cambios al estado original
     setForm(user);
+    setTempPhoto(null); // Limpiar foto temporal
+    setPhotoToUpload(null); // Limpiar datos de foto para subir
     showToast("Cambios descartados", "neutral");
+  };
+
+  // Determinar qué foto mostrar: temporal, del usuario actual, o avatar
+  const getCurrentPhotoUri = () => {
+    if (tempPhoto) return tempPhoto; // Foto seleccionada pero no guardada
+    if (user.photo) return user.photo; // Foto actual del usuario
+    return null; // No hay foto, mostrar avatar
   };
 
   return (
@@ -306,9 +335,9 @@ export default function UserConfigScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.profileContainer}>
-            {user.photo ? (
+            {getCurrentPhotoUri() && typeof getCurrentPhotoUri() === "string" ? (
               <Image
-                source={{ uri: user.photo }}
+                source={{ uri: getCurrentPhotoUri() as string }}
                 style={styles.profileImage}
                 resizeMode="cover"
               />
@@ -332,6 +361,8 @@ export default function UserConfigScreen() {
               <AppText style={styles.editPhotoBtnText}>Editar</AppText>
             </TouchableOpacity>
           </View>
+          
+          {/* Resto del componente sin cambios */}
           <AppText weight="bold" style={styles.title}>
             Información básica
           </AppText>
@@ -494,6 +525,20 @@ const styles = StyleSheet.create({
   editPhotoBtnText: {
     color: COLORS.textPrimary,
     fontSize: 15,
+  },
+  pendingIndicator: {
+    position: "absolute",
+    top: -5,
+    right: -5,
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  pendingText: {
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "bold",
   },
   title: {
     fontSize: 20,
