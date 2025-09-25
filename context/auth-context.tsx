@@ -11,7 +11,6 @@ type AuthContextType = {
   signOut: () => void;
   logout: () => Promise<void>;
   recoveryEmail: string | null;
-  setRecoveryEmail: (email: string | null) => void;
 };
 
 interface LoginRequest {
@@ -31,7 +30,6 @@ const AuthContext = createContext<AuthContextType>({
   signOut: () => {},
   logout: async () => {},
   recoveryEmail: null,
-  setRecoveryEmail: (email: string | null) => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -175,7 +173,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signOut,
         logout,
         recoveryEmail,
-        setRecoveryEmail,
       }}
     >
       {children}
