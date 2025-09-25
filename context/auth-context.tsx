@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { authService } from "../services/authService";
 import { useUser } from "./user-context";
+import { resetSessionExpiredState, setForceLogoutCallback } from "../utils/fetchWithAuth";
 
 type AuthContextType = {
   isSignedIn: boolean | undefined;
@@ -50,9 +51,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [recoveryEmail, setRecoveryEmail] = useState<string | null>(null);
   const { clearUser } = useUser();
 
-  // Verifica y refresca el token al iniciar la app
+  // Función para forzar logout (será llamada desde fetchWithAuth)
+  const forceLogout = async () => {
+    await authService.clearTokens();
+    clearUser();
+    setIsSignedIn(false);
+  };
+
+  // Conectar el callback con fetchWithAuth
   useEffect(() => {
-    const checkAndRefreshToken = async () => {
+    setForceLogoutCallback(forceLogout);
+  }, []);
+
+  // Verificar estado inicial
+  useEffect(() => {
+    const checkAuthStatus = async () => {
       try {
         const token = await authService.getAccessToken();
         if (!token) {
@@ -65,7 +78,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             await authService.refreshToken();
             setIsSignedIn(true);
           } catch (error) {
-            console.log("No se pudo refrescar el token:", error);
             await authService.clearTokens();
             setIsSignedIn(false);
           }
@@ -73,21 +85,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setIsSignedIn(true);
         }
       } catch (error) {
-        console.log("Error verificando autenticación:", error);
         setIsSignedIn(false);
       }
     };
 
-    checkAndRefreshToken();
+    checkAuthStatus();
   }, []);
 
   const login = async (email: string, password: string) => {
     try {
       const data = await authService.login(email, password);
+      resetSessionExpiredState();
       setIsSignedIn(true);
       return data;
     } catch (error) {
-      // Re-lanzar el error para que el componente de login lo maneje
       throw error;
     }
   };
@@ -100,12 +111,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await authService.logout();
       clearUser();
       setIsSignedIn(false);
+      resetSessionExpiredState();
     } catch (error) {
       console.error("Error durante logout:", error);
-      // Asegurar que se limpia el estado local aunque falle el logout del servidor
       await authService.clearTokens();
       clearUser();
       setIsSignedIn(false);
+      resetSessionExpiredState();
     }
   };
 

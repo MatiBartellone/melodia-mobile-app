@@ -89,7 +89,7 @@ export default function UserConfigScreen() {
         try {
           await refreshUser(); // Siempre refresh al entrar a esta pantalla
         } catch (error) {
-          console.error("Error refreshing user data:", error);
+          // console.error("Error refreshing user data:", error);
         }
       };
 
@@ -157,10 +157,6 @@ export default function UserConfigScreen() {
       address: form.address,
     };
 
-    console.log("Fetch a: ", `${API_USERS_URL}/users/me`);
-    console.log("Payload a enviar:", payload);
-
-    console.log("Payload:", payload);
     const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
       method: "PUT",
       headers: {
@@ -169,8 +165,6 @@ export default function UserConfigScreen() {
       },
       body: JSON.stringify(payload),
     });
-
-    console.log("Response status:", response.status);
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
@@ -243,7 +237,6 @@ export default function UserConfigScreen() {
       setUser({ ...user, photo: data.photo_profile });
       setForm({ ...form, photo: data.photo_profile });
       showToast("Foto de perfil actualizada", "success");
-      console.log("USER:", user);
     } catch (e: any) {
       showToast(e.message || "Error al subir la foto", "error");
     }
