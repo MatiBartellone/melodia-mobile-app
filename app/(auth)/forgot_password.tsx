@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { useRouter } from "expo-router";
 import { commonAuthStyles } from "@/assets/styles/auth.styles";
 import InputContainer from "@/components/InputContainer";
-import { useAuth } from "../../context/auth-context";
 import AuthScreenLayout from "@/components/AuthScreenLayout";
 import { Dimensions, TouchableOpacity, View, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -13,7 +12,6 @@ const API_AUTH_URL =
 
 export default function ForgotPassword() {
   const router = useRouter();
-  const { setRecoveryEmail } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -33,7 +31,6 @@ export default function ForgotPassword() {
         setLoading(false);
         return;
       }
-      setRecoveryEmail(email);  
     } catch (e) {
       setError("Error de red o inesperado");
     } finally {

@@ -42,11 +42,6 @@ const handleSessionExpired = async () => {
 
 async function fetchWithAuth(url: string, options: any = {}) {  
   let accessToken = await authService.getAccessToken();
-  
-  // Si no hay token desde el inicio, no hacer la petición
-  if (!accessToken) {
-    throw new Error("No authenticated");
-  }
 
   let response = await fetch(url, {
     ...options,

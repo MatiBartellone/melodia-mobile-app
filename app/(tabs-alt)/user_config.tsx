@@ -81,8 +81,6 @@ export default function UserConfigScreen() {
   const [verificationCode] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [canEditEmail, setCanEditEmail] = useState(false);
-  
-  // Estados para manejar la foto temporalmente
   const [tempPhoto, setTempPhoto] = useState<string | null>(null); // Foto seleccionada pero no guardada
   const [photoToUpload, setPhotoToUpload] = useState<any>(null); // Datos de la imagen para subir
   
