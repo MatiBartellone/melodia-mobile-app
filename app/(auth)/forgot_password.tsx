@@ -18,7 +18,6 @@ export default function ForgotPassword() {
   const handleRequestPasswordReset = async (email: string) => {
     setLoading(true);
     setError(null);
-    router.push("/(auth)/reset_password");
     try {
       const response = await fetch(`${API_AUTH_URL}/request-password-reset`, {
         method: "POST",
@@ -31,6 +30,7 @@ export default function ForgotPassword() {
         setLoading(false);
         return;
       }
+      router.push("/(auth)/reset_password");
     } catch (e) {
       setError("Error de red o inesperado");
     } finally {

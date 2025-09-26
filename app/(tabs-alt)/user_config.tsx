@@ -18,7 +18,6 @@ import { KeyboardAvoidingView, Platform } from "react-native";
 import NextBtn from "@/components/buttons/NextBtn";
 import Toast from "@/components/Toast";
 import fetchWithAuth from "@/utils/fetchWithAuth";
-import * as SecureStore from "expo-secure-store";
 import * as ImagePicker from "expo-image-picker";
 import EmailVerificationModal from "@/components/modals/EmailVerificationModal";
 import { isValidName, isValidEmail, isValidPhone } from "@/utils/validation";
@@ -80,10 +79,9 @@ function validateForm(form: any): string[] {
 }
 
 export default function UserConfigScreen() {
-  const { user, setUser, refreshUser } = useUser();
+  const { user, refreshUser } = useUser();
   const [form, setForm] = useState(user);
   const [showEmailModal, setShowEmailModal] = useState(false);
-  const [verificationCode] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [canEditEmail, setCanEditEmail] = useState(false);
   const [tempPhoto, setTempPhoto] = useState<string | null>(null); // Foto seleccionada pero no guardada
@@ -128,17 +126,18 @@ export default function UserConfigScreen() {
     }
   };
 
-  const handleVerifyEmailCode = async () => {
+  const handleVerifyEmailCode = async (code: string) => {
     setVerifying(true);
     try {
       const API_AUTH_URL =
         process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+      console.log(code);
       const response = await fetch(`${API_AUTH_URL}/verify-email`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email: user.email, code: verificationCode }),
+        body: JSON.stringify({ email: user.email, code: code }),
       });
       if (!response.ok) throw new Error("Código incorrecto o expirado.");
       setShowEmailModal(false);
