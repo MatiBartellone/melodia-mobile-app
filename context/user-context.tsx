@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import fetchWithAuth from "@/utils/fetchWithAuth";
+import * as SecureStore from "expo-secure-store";
 
 type User = {
   fullName: string;
@@ -51,6 +52,11 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = async () => {
     try {
+      const hasToken = await SecureStore.getItemAsync("access_token");
+      if (!hasToken) {
+        console.log("No token found, skipping user refresh");
+        return;
+      }
       // Obtener email desde AUTH
       const authRes = await fetchWithAuth(
         `${process.env.EXPO_PUBLIC_AUTH_SERVICE_URL}/me`
@@ -86,7 +92,13 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    refreshUser();
+    // Solo refrescar si no hay email (usuario vacío)
+    if (!user.email) {
+      refreshUser().catch((error) => {
+        console.log("Error loading initial user data:", error);
+        // No re-throw error para prevenir crashes en mount
+      });
+    }
   }, []);
 
   return (
