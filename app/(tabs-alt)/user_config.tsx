@@ -9,11 +9,11 @@ import {
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import HeaderAlt from "@/components/tabs/HeaderAlt";
-import UserConfigField from "@/components/UserConfigField";
+import UserConfigField from "@/components/config-fields/UserConfigField";
 import { Feather } from "@expo/vector-icons";
-import UserConfigDropdown from "@/components/UserConfigDropdown";
+import UserConfigDropdown from "@/components/config-fields/UserConfigDropdown";
 import { useUser } from "@/context/user-context";
-import UserConfigDateField from "@/components/UserConfigDateField";
+import UserConfigDateField from "@/components/config-fields/UserConfigDateField";
 import { KeyboardAvoidingView, Platform } from "react-native";
 import NextBtn from "@/components/buttons/NextBtn";
 import Toast from "@/components/Toast";
@@ -21,8 +21,9 @@ import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
 import * as ImagePicker from "expo-image-picker";
 import EmailVerificationModal from "@/components/modals/EmailVerificationModal";
-import { isValidName, isValidEmail } from "@/utils/validation";
+import { isValidName, isValidEmail, isValidPhone } from "@/utils/validation";
 import { useFocusEffect } from "expo-router";
+import PhoneInput from "@/components/config-fields/UserConfigPhoneField";
 
 const PROFILE_SIZE = 135;
 
@@ -71,6 +72,10 @@ function validateForm(form: any): string[] {
     errors.push("El género es obligatorio");
   }
 
+  if (form.phone && !isValidPhone(form.phone)) {
+    errors.push("El formato del teléfono no es válido");
+  }
+
   return errors;
 }
 
@@ -83,7 +88,7 @@ export default function UserConfigScreen() {
   const [canEditEmail, setCanEditEmail] = useState(false);
   const [tempPhoto, setTempPhoto] = useState<string | null>(null); // Foto seleccionada pero no guardada
   const [photoToUpload, setPhotoToUpload] = useState<any>(null); // Datos de la imagen para subir
-  
+
   useFocusEffect(
     React.useCallback(() => {
       const fetchUserData = async () => {
@@ -162,11 +167,12 @@ export default function UserConfigScreen() {
       address: form.address,
     };
 
+    console.log("Updating user profile with payload:", payload);
+
     const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify(payload),
     });
@@ -186,7 +192,6 @@ export default function UserConfigScreen() {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify({ email: newEmail }),
     });
@@ -203,7 +208,7 @@ export default function UserConfigScreen() {
   async function uploadPhoto(imageData: any, accessToken: string) {
     const API_USERS_URL =
       process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
-    
+
     const formData = new FormData();
     formData.append("file", {
       uri: imageData.uri,
@@ -211,13 +216,13 @@ export default function UserConfigScreen() {
       type: "image/jpeg",
     } as any);
 
-    const response = await fetchWithAuth(`${API_USERS_URL}/users/photo-profile`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: formData,
-    });
+    const response = await fetchWithAuth(
+      `${API_USERS_URL}/users/photo-profile`,
+      {
+        method: "POST",
+        body: formData,
+      }
+    );
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
@@ -240,10 +245,10 @@ export default function UserConfigScreen() {
     if (result.canceled) return;
 
     const image = result.assets[0];
-    
+
     // Guardar la foto temporalmente (solo para mostrar en la UI)
     setTempPhoto(image.uri);
-    setPhotoToUpload(image);    
+    setPhotoToUpload(image);
   }
 
   const [toast, setToast] = useState<{
@@ -273,20 +278,17 @@ export default function UserConfigScreen() {
         return;
       }
 
-      const accessToken = await SecureStore.getItemAsync("access_token");
-      if (!accessToken) throw new Error("No hay token de acceso");
-
       // 1. Actualizar email si cambió
       if (form.email !== user.email) {
-        await updateUserEmail(form.email, accessToken);
+        await updateUserEmail(form.email, "");
       }
 
       // 2. Actualizar perfil
-      await updateUserProfile(form, accessToken);
+      await updateUserProfile(form, "");
 
       // 3. Subir foto si hay una nueva seleccionada
       if (photoToUpload) {
-        await uploadPhoto(photoToUpload, accessToken);
+        await uploadPhoto(photoToUpload, "");
         // Limpiar estados temporales después de subir exitosamente
         setTempPhoto(null);
         setPhotoToUpload(null);
@@ -294,7 +296,7 @@ export default function UserConfigScreen() {
 
       // 4. Refrescar datos del usuario
       await refreshUser();
-      
+
       showToast("Perfil actualizado exitosamente", "success");
     } catch (e: any) {
       showToast(e.message || "Error al actualizar el perfil", "error");
@@ -333,7 +335,8 @@ export default function UserConfigScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.profileContainer}>
-            {getCurrentPhotoUri() && typeof getCurrentPhotoUri() === "string" ? (
+            {getCurrentPhotoUri() &&
+            typeof getCurrentPhotoUri() === "string" ? (
               <Image
                 source={{ uri: getCurrentPhotoUri() as string }}
                 style={styles.profileImage}
@@ -359,7 +362,7 @@ export default function UserConfigScreen() {
               <AppText style={styles.editPhotoBtnText}>Editar</AppText>
             </TouchableOpacity>
           </View>
-          
+
           {/* Resto del componente sin cambios */}
           <AppText weight="bold" style={styles.title}>
             Información básica
@@ -412,11 +415,11 @@ export default function UserConfigScreen() {
           <AppText weight="bold" style={styles.title}>
             Información de contacto
           </AppText>
-          <UserConfigField
+          <PhoneInput
             label="Teléfono"
             value={form.phone}
-            onChange={(nuevoValor) => {
-              setForm({ ...form, phone: nuevoValor });
+            onChange={(formattedPhone, rawPhone) => {
+              setForm({ ...form, phone: formattedPhone });
             }}
           />
           <UserConfigField
