@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 
-const AUTH_SERVICE_URL = process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+const AUTH_SERVICE_URL =
+  process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
 
 interface LoginRequest {
   email: string;
@@ -74,27 +75,54 @@ export const authService = {
   },
 
   async refreshToken(): Promise<LoginResponse> {
+    console.log("🔄 refreshToken() called");
+
     const refreshToken = await this.getRefreshToken();
+    console.log("🔑 Refresh token exists:", !!refreshToken);
+
     if (!refreshToken) {
+      console.log("❌ No refresh token available");
       throw new Error("No refresh token available");
     }
 
-    const response = await fetch(`${AUTH_SERVICE_URL}/refresh`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        accept: "application/json",
-      },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    });
+    console.log("🌐 Making refresh request to:", `${AUTH_SERVICE_URL}/refresh`);
 
-    if (!response.ok) {
-      throw new Error("Failed to refresh token");
+    try {
+      const response = await fetch(`${AUTH_SERVICE_URL}/refresh`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+
+      console.log("📡 Refresh response status:", response.status);
+
+      if (!response.ok) {
+        let errorMessage = "Failed to refresh token";
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.detail || errorData.message || errorMessage;
+          console.log("❌ Refresh error details:", errorData);
+        } catch (parseError) {
+          console.log("❌ Could not parse error response");
+        }
+
+        console.log("❌ Refresh failed with message:", errorMessage);
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      console.log("✅ Refresh response data keys:", Object.keys(data));
+
+      await this.setTokens(data.access_token, data.refresh_token);
+      console.log("🔄 Tokens refreshed successfully");
+      return data;
+    } catch (fetchError) {
+      console.log("❌ Fetch error during refresh:", fetchError);
+      throw fetchError;
     }
-
-    const data = await response.json();
-    await this.setTokens(data.access_token, data.refresh_token);
-    return data;
   },
 
   async logout() {

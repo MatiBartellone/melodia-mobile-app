@@ -23,6 +23,7 @@ import EmailVerificationModal from "@/components/modals/EmailVerificationModal";
 import { isValidName, isValidEmail, isValidPhone } from "@/utils/validation";
 import { useFocusEffect } from "expo-router";
 import PhoneInput from "@/components/config-fields/UserConfigPhoneField";
+import { authService } from "@/services/authService";
 
 const PROFILE_SIZE = 135;
 
@@ -154,7 +155,7 @@ export default function UserConfigScreen() {
   const usernameLabel =
     user.role === "artist" ? "Nombre artístico" : "Nombre de usuario";
 
-  async function updateUserProfile(form: any, accessToken: string) {
+  async function updateUserProfile(form: any) {
     const API_USERS_URL =
       process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
     const payload = {
@@ -184,7 +185,7 @@ export default function UserConfigScreen() {
     return await response.json();
   }
 
-  async function updateUserEmail(newEmail: string, accessToken: string) {
+  async function updateUserEmail(newEmail: string) {
     const API_AUTH_URL =
       process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
     const response = await fetchWithAuth(`${API_AUTH_URL}/me/email`, {
@@ -200,11 +201,14 @@ export default function UserConfigScreen() {
       throw new Error(errorData.detail || "Error al actualizar el email");
     }
 
-    return await response.json();
+    const data = await response.json();
+    if (data.access_token && data.refresh_token) {
+      console.log("🔄 Saving new tokens after email update");
+      await authService.setTokens(data.access_token, data.refresh_token);
+    }
   }
-
-  // Función para subir la foto al servidor
-  async function uploadPhoto(imageData: any, accessToken: string) {
+  
+  async function uploadPhoto(imageData: any) {
     const API_USERS_URL =
       process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
 
@@ -270,30 +274,26 @@ export default function UserConfigScreen() {
 
   const handleSave = async () => {
     try {
-      // Validar formulario antes de enviar
       const validationErrors = validateForm(form);
       if (validationErrors.length > 0) {
         showToast(validationErrors[0], "error");
         return;
       }
 
-      // 1. Actualizar email si cambió
+      // Actualizar email si cambió
       if (form.email !== user.email) {
-        await updateUserEmail(form.email, "");
+        await updateUserEmail(form.email);
       }
 
-      // 2. Actualizar perfil
-      await updateUserProfile(form, "");
+      await updateUserProfile(form);
 
-      // 3. Subir foto si hay una nueva seleccionada
+      // Subir foto si hay una nueva seleccionada
       if (photoToUpload) {
-        await uploadPhoto(photoToUpload, "");
-        // Limpiar estados temporales después de subir exitosamente
+        await uploadPhoto(photoToUpload);
         setTempPhoto(null);
         setPhotoToUpload(null);
       }
 
-      // 4. Refrescar datos del usuario
       await refreshUser();
 
       showToast("Perfil actualizado exitosamente", "success");

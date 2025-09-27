@@ -1,11 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import { useRouter } from "expo-router";
 import OnboardingLayout from "../../components/OnboardingScreenLayout";
 import { View, Dimensions, StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
 import GhostBtn from "@/components/buttons/GhostBtn";
 import { useOnboarding } from "../../context/onboarding-context";
-import * as SecureStore from "expo-secure-store";
 
 export default function OnboardingStep5() {
   const router = useRouter();

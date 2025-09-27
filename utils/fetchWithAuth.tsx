@@ -2,7 +2,6 @@ import { Alert } from "react-native";
 import { router } from "expo-router";
 import { authService } from "../services/authService";
 
-let sessionExpiredHandled = false;
 let isShowingAlert = false;
 
 // Callback para forzar logout en el contexto
@@ -14,17 +13,16 @@ export const setForceLogoutCallback = (callback: () => Promise<void>) => {
 
 const handleSessionExpired = async () => {
   console.log("🔴 handleSessionExpired called");
-  if (!isShowingAlert && !sessionExpiredHandled) {
+  if (!isShowingAlert) {
     isShowingAlert = true;
-    sessionExpiredHandled = true;
     console.log("🔴 Clearing tokens and showing alert");
 
     await authService.clearTokens();
-    
+
     if (forceLogoutCallback) {
       await forceLogoutCallback();
     }
-    
+
     Alert.alert(
       "Sesión expirada",
       "Tu sesión ha expirado. Por favor, inicia sesión nuevamente.",
@@ -43,13 +41,7 @@ const handleSessionExpired = async () => {
 };
 
 async function fetchWithAuth(url: string, options: any = {}) {
-  console.log(`🔵 fetchWithAuth: Starting request to ${url}`);
-  
   let accessToken = await authService.getAccessToken();
-  console.log(`🔑 Access token exists: ${!!accessToken}`);
-  console.log(`🔑 Access token (first 20 chars): ${accessToken}...`);
-
-  console.log(`🌐 Making first request to ${url}`);
   let response = await fetch(url, {
     ...options,
     headers: {
@@ -60,17 +52,20 @@ async function fetchWithAuth(url: string, options: any = {}) {
 
   console.log(`📡 First response status: ${response.status}`);
 
-  if (response.status === 401 && !sessionExpiredHandled) {
+  if (response.status === 401) {
     console.log("🟡 Got 401, attempting token refresh...");
-    
+
     try {
       console.log("🔄 Calling authService.refreshToken()");
       const newTokens = await authService.refreshToken();
-      console.log(`✅ Refresh successful, new token exists: ${!!newTokens.access_token}`);
-      console.log(`🔑 New access token (first 20 chars): ${newTokens.access_token?.substring(0, 20)}...`);
 
-      // Reintentar con el nuevo token
-      console.log(`🌐 Retrying request to ${url} with new token`);
+      if (!newTokens?.access_token) {
+        console.log("❌ Refresh response missing access_token:", newTokens);
+        throw new Error("Invalid refresh response");
+      }
+
+      console.log(`✅ Refresh successful, new token exists`);
+
       response = await fetch(url, {
         ...options,
         headers: {
@@ -78,24 +73,26 @@ async function fetchWithAuth(url: string, options: any = {}) {
           Authorization: `Bearer ${newTokens.access_token}`,
         },
       });
-      
-      console.log(`📡 Retry response status: ${response.status}`);
-            
+
+      if (response.status === 401) {
+        await handleSessionExpired();
+        throw new Error("Sesión expirada.");
+      }
     } catch (e) {
-      console.log("❌ Token refresh failed:", e);
+      console.log(
+        "❌ Error message:",
+        e instanceof Error ? e.message : "Unknown error"
+      );
       await handleSessionExpired();
       throw new Error("Sesión expirada.");
     }
   }
 
-  console.log(`✅ fetchWithAuth completed for ${url} with status: ${response.status}`);
   return response;
 }
 
 // Función para resetear el estado cuando el usuario haga login exitoso
 export const resetSessionExpiredState = () => {
-  console.log("🔄 Resetting session expired state");
-  sessionExpiredHandled = false;
   isShowingAlert = false;
 };
 
