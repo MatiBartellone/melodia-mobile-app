@@ -1,158 +1,1074 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
-  Platform,
-  Text,
+  ScrollView,
+  Modal,
+  Switch,
+  Animated,
+  Easing,
 } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import * as DocumentPicker from "expo-document-picker";
+import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useUser } from "@/context/user-context";
 
-/**
- * UploadSong.tsx
- * Reemplaza el archivo problemático por este. Importa explícitamente StyleSheet.
- */
+// Simulación de colecciones del usuario (en real, fetch desde API)
+const mockCollections = [
+  { id: "1", title: "Mi Álbum", state: "draft" },
+  { id: "2", title: "Mi EP", state: "scheduled" },
+];
+
+// Simulador de búsqueda de artistas colaboradores
+const searchArtists = async (query: string) => {
+  if (!query) return [];
+  return [
+    { id: "1", name: "Pink Floyd" },
+    { id: "2", name: "David Gilmour" },
+    { id: "3", name: "Roger Waters" },
+  ].filter((a) => a.name.toLowerCase().includes(query.toLowerCase()));
+};
+
+const mockGenres = [
+  "Pop",
+  "Rock",
+  "Jazz",
+  "Trap",
+  "Indie",
+  "Electrónica",
+  "Reggaeton",
+  "Metal",
+];
+const mockRegions = ["AR", "BR", "CL", "UY", "US", "ES", "MX", "CO"];
 
 export default function UploadSong() {
-  const [title, setTitle] = useState("");
-  const [artist, setArtist] = useState("");
-  const [file, setFile] = useState<any>(null);
+  const { user } = useUser();
+  const [step, setStep] = useState(1);
   const router = useRouter();
+
+  const [videoFile, setVideoFile] = useState<any>(null);
+
+  // Paso 1: Datos básicos
+  const [title, setTitle] = useState("");
+  const [file, setFile] = useState<any>(null);
+
+  // Paso 2: Artistas
+  const [collabSearch, setCollabSearch] = useState("");
+  const [collabResults, setCollabResults] = useState<
+    { id: string; name: string }[]
+  >([]);
+  const [artists, setArtists] = useState<{ id: string; name: string }[]>([]);
+
+  // Paso 3: Asociación
+  const [assocType, setAssocType] = useState<"collection" | "single" | null>(
+    null
+  );
+  const [selectedCollectionId, setSelectedCollectionId] = useState<
+    string | null
+  >(null);
+
+  // Paso 4: Opciones adicionales
+  const [anticipated, setAnticipated] = useState(false);
+  const [hasVideo, setHasVideo] = useState(false);
+  const [genres, setGenres] = useState<string[]>([]);
+  const [regions, setRegions] = useState<string[]>([]);
+
+  // Modal de éxito
+  const [successModal, setSuccessModal] = useState(false);
+  const fadeAnim = useState(new Animated.Value(0))[0];
+
+  // Simulación: colecciones filtradas
+  const userCollections = mockCollections.filter(
+    (c) => c.state === "draft" || c.state === "scheduled"
+  );
+
+  // El artista principal siempre es el usuario logueado
+  useEffect(() => {
+    setArtists([{ id: user.id, name: user.fullName }]);
+  }, [user]);
+
+  // Buscar colaboradores
+  useEffect(() => {
+    let active = true;
+    if (collabSearch.length > 1) {
+      searchArtists(collabSearch).then((res) => {
+        if (active) setCollabResults(res.filter((a) => a.id !== user.id));
+      });
+    } else {
+      setCollabResults([]);
+    }
+    return () => {
+      active = false;
+    };
+  }, [collabSearch, user.id]);
 
   const pickFile = async () => {
     try {
       const res = await DocumentPicker.getDocumentAsync({
         type: "audio/*",
+        copyToCacheDirectory: true,
+        multiple: false,
       });
-      if (res.type === "success") {
-        setFile(res);
+      if (res.assets && res.assets.length > 0) {
+        setFile(res.assets[0]);
       }
-    } catch (err) {
-      Alert.alert("Error", "No se pudo seleccionar el archivo");
-    }
+    } catch (err) {}
   };
 
+  const pickVideo = async () => {
+    try {
+      const res = await DocumentPicker.getDocumentAsync({
+        type: "video/*",
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (res.assets && res.assets.length > 0) {
+        setVideoFile(res.assets[0]);
+      }
+    } catch (err) {}
+  };
+
+  // Validaciones por paso
+  const canContinue = () => {
+    if (step === 1) return !!title && !!file;
+    if (step === 2) return artists.length > 0;
+    if (step === 3) {
+      if (assocType === "collection") return !!selectedCollectionId;
+      if (assocType === "single") return true;
+      return false;
+    }
+    if (step === 4) return true; // <-- Permite avanzar siempre en el paso de switches/video
+    if (step === 5) return genres.length > 0 && regions.length > 0;
+    return true;
+  };
+
+  // Helpers para mostrar resumen limitado
+  const renderLimitedList = (arr: string[]) => {
+    if (arr.length <= 3) return arr.join(", ");
+    return arr.slice(0, 2).join(", ") + `, ...`;
+  };
+
+  // Animar modal
+  useEffect(() => {
+    if (successModal) {
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 350,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }).start();
+    } else {
+      fadeAnim.setValue(0);
+    }
+  }, [successModal]);
+
+  // Simulación de subida
   const handleUpload = async () => {
-    if (!title || !file) {
-      Alert.alert("Faltan datos", "Completa título y selecciona un archivo");
-      return;
-    }
-
-    // Placeholder: integra aquí tu lógica real de subida (S3, Firebase, API)
-    Alert.alert("Subida", "Canción subida (placeholder). Integra tu backend.");
-    router.back();
+    setSuccessModal(true);
+    // Aquí iría la lógica real de subida
   };
+
+  // UI de cada paso
+  function renderStep() {
+    switch (step) {
+      case 1:
+        return (
+          <View style={styles.card}>
+            <AppText weight="bold" style={styles.stepTitle}>
+              Datos básicos
+            </AppText>
+            <TouchableOpacity
+              onPress={pickFile}
+              style={styles.coverPicker}
+              activeOpacity={0.8}
+            >
+              {file ? (
+                <View style={{ alignItems: "center" }}>
+                  <Feather
+                    name="music"
+                    size={48}
+                    color={COLORS.primary ?? "#1DB954"}
+                  />
+                  <AppText style={{ color: "#fff", marginTop: 8 }}>
+                    {file.name ?? file.uri}
+                  </AppText>
+                  <AppText
+                    style={{ color: "#aaa", fontSize: 12, marginTop: 2 }}
+                  >
+                    {file.size ? `${file.size} bytes` : ""}
+                  </AppText>
+                </View>
+              ) : (
+                <View style={{ alignItems: "center" }}>
+                  <Feather name="music" size={48} color="#888" />
+                  <AppText
+                    style={{ color: "rgba(255,255,255,0.6)", marginTop: 8 }}
+                  >
+                    Seleccionar archivo de audio
+                  </AppText>
+                </View>
+              )}
+            </TouchableOpacity>
+            <TextInput
+              placeholder="Título"
+              placeholderTextColor="rgba(255,255,255,0.5)"
+              style={styles.input}
+              value={title}
+              onChangeText={setTitle}
+            />
+          </View>
+        );
+      case 2:
+        return (
+          <View style={styles.card}>
+            <AppText weight="bold" style={styles.stepTitle}>
+              Artistas
+            </AppText>
+            <AppText style={{ color: "#aaa", marginBottom: 8 }}>
+              El primer artista sos vos. Agregá colaboradores si corresponde.
+            </AppText>
+            <View style={styles.artistTagMain}>
+              <Feather name="user" size={18} color="#fff" />
+              <AppText style={{ color: "#fff", marginLeft: 6 }}>
+                {user.fullName}
+              </AppText>
+              <AppText
+                style={{
+                  color: "#fff",
+                  marginLeft: 8,
+                  fontSize: 12,
+                  opacity: 0.7,
+                }}
+              >
+                (Principal)
+              </AppText>
+            </View>
+            <TextInput
+              placeholder="Buscar colaborador"
+              placeholderTextColor="rgba(255,255,255,0.5)"
+              style={[styles.input, { marginTop: 18 }]}
+              value={collabSearch}
+              onChangeText={setCollabSearch}
+            />
+            {collabResults.length > 0 && (
+              <View style={styles.collabResults}>
+                {collabResults.map((a) => (
+                  <TouchableOpacity
+                    key={a.id}
+                    style={styles.collabResultItem}
+                    onPress={() => {
+                      if (!artists.some((ar) => ar.id === a.id)) {
+                        setArtists([...artists, a]);
+                        setCollabSearch("");
+                        setCollabResults([]);
+                      }
+                    }}
+                  >
+                    <Feather
+                      name="user-plus"
+                      size={16}
+                      color={COLORS.primary ?? "#1DB954"}
+                    />
+                    <AppText style={{ color: "#fff", marginLeft: 8 }}>
+                      {a.name}
+                    </AppText>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+            <View
+              style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 12 }}
+            >
+              {artists.slice(1).map((a) => (
+                <View key={a.id} style={styles.artistTag}>
+                  <AppText style={{ color: "#fff" }}>{a.name}</AppText>
+                  <TouchableOpacity
+                    onPress={() =>
+                      setArtists(artists.filter((ar) => ar.id !== a.id))
+                    }
+                  >
+                    <AppText style={{ color: "#fff", marginLeft: 6 }}>
+                      ×
+                    </AppText>
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          </View>
+        );
+      case 3:
+        return (
+          <View style={styles.card}>
+            <AppText weight="bold" style={styles.stepTitleWhite}>
+              ¿Dónde querés asociar la canción?
+            </AppText>
+            <View style={{ gap: 16, marginTop: 12 }}>
+              <TouchableOpacity
+                style={[
+                  styles.optionBtn,
+                  assocType === "collection" && styles.optionBtnActive,
+                ]}
+                onPress={() => setAssocType("collection")}
+              >
+                <Feather
+                  name="folder"
+                  size={22}
+                  color={assocType === "collection" ? "#fff" : "#aaa"}
+                />
+                <AppText
+                  weight="bold"
+                  style={{ color: "#fff", marginLeft: 12, fontSize: 17 }}
+                >
+                  A una colección existente
+                </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.optionBtn,
+                  assocType === "single" && styles.optionBtnActive,
+                ]}
+                onPress={() => setAssocType("single")}
+              >
+                <Feather
+                  name="music"
+                  size={22}
+                  color={assocType === "single" ? "#fff" : "#aaa"}
+                />
+                <AppText
+                  weight="bold"
+                  style={{ color: "#fff", marginLeft: 12, fontSize: 17 }}
+                >
+                  Crear como single
+                </AppText>
+              </TouchableOpacity>
+            </View>
+            {assocType === "collection" && (
+              <>
+                <AppText
+                  style={{
+                    color: "#fff",
+                    marginTop: 22,
+                    marginBottom: 8,
+                    fontWeight: "bold",
+                    fontSize: 16,
+                  }}
+                >
+                  Seleccioná una colección:
+                </AppText>
+                <View style={{ gap: 12 }}>
+                  {userCollections.length === 0 && (
+                    <AppText style={{ color: "#aaa", marginTop: 8 }}>
+                      No tenés colecciones en draft/scheduled.
+                    </AppText>
+                  )}
+                  {userCollections.map((col) => (
+                    <TouchableOpacity
+                      key={col.id}
+                      style={[
+                        styles.collectionItem,
+                        selectedCollectionId === col.id &&
+                          styles.collectionItemActive,
+                      ]}
+                      onPress={() => setSelectedCollectionId(col.id)}
+                      activeOpacity={0.85}
+                    >
+                      <View style={styles.collectionCoverSim}>
+                        <Feather name="image" size={28} color="#aaa" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <AppText
+                          weight="bold"
+                          style={{ color: "#fff", fontSize: 16 }}
+                        >
+                          {col.title}
+                        </AppText>
+                        <AppText
+                          style={{ color: "#aaa", fontSize: 13, marginTop: 2 }}
+                        >
+                          Estado:{" "}
+                          {col.state === "draft"
+                            ? "Borrador"
+                            : col.state === "scheduled"
+                            ? "Programada"
+                            : col.state}
+                        </AppText>
+                      </View>
+                      {selectedCollectionId === col.id && (
+                        <Feather
+                          name="check-circle"
+                          size={22}
+                          color={COLORS.primary ?? "#1DB954"}
+                          style={{ marginLeft: 8 }}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </>
+            )}
+            {assocType === "single" && (
+              <View style={styles.infoCard}>
+                <Feather
+                  name="info"
+                  size={20}
+                  color={COLORS.primary ?? "#1DB954"}
+                />
+                <AppText
+                  style={{ color: "#fff", marginLeft: 10, fontSize: 15 }}
+                >
+                  Se creará una colección single automáticamente para esta
+                  canción.
+                </AppText>
+              </View>
+            )}
+          </View>
+        );
+      // Pantalla 4: switches y carga de video
+      case 4:
+        return (
+          <View style={styles.card}>
+            <AppText weight="bold" style={styles.stepTitleWhite}>
+              Opciones adicionales
+            </AppText>
+            <View style={styles.switchRow}>
+              <AppText style={styles.switchLabelWhite}>Anticipada</AppText>
+              <Switch
+                value={anticipated}
+                onValueChange={setAnticipated}
+                thumbColor={anticipated ? COLORS.primary : "#eee"}
+                trackColor={{ true: COLORS.primary, false: "#888" }}
+              />
+            </View>
+            <View style={styles.switchRow}>
+              <AppText style={styles.switchLabelWhite}>¿Tiene video?</AppText>
+              <Switch
+                value={hasVideo}
+                onValueChange={setHasVideo}
+                thumbColor={hasVideo ? COLORS.primary : "#eee"}
+                trackColor={{ true: COLORS.primary, false: "#888" }}
+              />
+            </View>
+            {hasVideo && (
+              <TouchableOpacity
+                onPress={pickVideo}
+                style={styles.coverPicker}
+                activeOpacity={0.8}
+              >
+                {videoFile ? (
+                  <View style={{ alignItems: "center" }}>
+                    <Feather
+                      name="video"
+                      size={48}
+                      color={COLORS.primary ?? "#1DB954"}
+                    />
+                    <AppText style={{ color: "#fff", marginTop: 8 }}>
+                      {videoFile.name ?? videoFile.uri}
+                    </AppText>
+                    <AppText
+                      style={{ color: "#aaa", fontSize: 12, marginTop: 2 }}
+                    >
+                      {videoFile.size ? `${videoFile.size} bytes` : ""}
+                    </AppText>
+                  </View>
+                ) : (
+                  <View style={{ alignItems: "center" }}>
+                    <Feather name="video" size={48} color="#888" />
+                    <AppText
+                      style={{ color: "rgba(255,255,255,0.6)", marginTop: 8 }}
+                    >
+                      Seleccionar archivo de video (demo)
+                    </AppText>
+                  </View>
+                )}
+              </TouchableOpacity>
+            )}
+          </View>
+        );
+
+      // Pantalla 5: regiones y géneros (sin botón grande)
+      case 5:
+        return (
+          <View style={styles.card}>
+            <AppText weight="bold" style={styles.stepTitleWhite}>
+              Regiones y géneros
+            </AppText>
+            <AppText style={{ color: "#fff", marginBottom: 8, marginTop: 4 }}>
+              Seleccioná las regiones donde estará disponible y los géneros de
+              la canción.
+            </AppText>
+            <AppText
+              weight="bold"
+              style={[styles.stepTitleWhite, { marginTop: 8 }]}
+            >
+              Géneros
+            </AppText>
+            <View style={styles.chipRow}>
+              {mockGenres.map((g) => (
+                <TouchableOpacity
+                  key={g}
+                  style={[styles.chip, genres.includes(g) && styles.chipActive]}
+                  onPress={() =>
+                    setGenres(
+                      genres.includes(g)
+                        ? genres.filter((x) => x !== g)
+                        : [...genres, g]
+                    )
+                  }
+                >
+                  <AppText
+                    style={{
+                      color: genres.includes(g) ? "#fff" : "#aaa",
+                      fontWeight: "bold",
+                      fontSize: 16,
+                    }}
+                  >
+                    {g}
+                  </AppText>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <AppText
+              weight="bold"
+              style={[styles.stepTitleWhite, { marginTop: 18 }]}
+            >
+              Regiones
+            </AppText>
+            <View style={styles.chipRow}>
+              {mockRegions.map((r) => (
+                <TouchableOpacity
+                  key={r}
+                  style={[
+                    styles.chip,
+                    regions.includes(r) && styles.chipActive,
+                  ]}
+                  onPress={() =>
+                    setRegions(
+                      regions.includes(r)
+                        ? regions.filter((x) => x !== r)
+                        : [...regions, r]
+                    )
+                  }
+                >
+                  <AppText
+                    style={{
+                      color: regions.includes(r) ? "#fff" : "#aaa",
+                      fontWeight: "bold",
+                      fontSize: 16,
+                    }}
+                  >
+                    {r}
+                  </AppText>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        );
+
+      // Pantalla 6: resumen final (igual que antes, solo cambia el número de paso)
+      case 6:
+        return (
+          <View style={[styles.card, styles.confirmCard]}>
+            <AppText
+              weight="bold"
+              style={[
+                styles.stepTitleWhite,
+                { fontSize: 22, marginBottom: 24 },
+              ]}
+            >
+              <Feather
+                name="music"
+                size={22}
+                color={COLORS.primary ?? "#1DB954"}
+              />{" "}
+              Confirmá tu canción
+            </AppText>
+            <View style={styles.summaryRow}>
+              <Feather
+                name="disc"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
+              <AppText style={styles.summaryLabelWhite}>Título:</AppText>
+              <AppText weight="bold" style={styles.summaryValueWhite}>
+                {title}
+              </AppText>
+            </View>
+            <View style={styles.summaryRow}>
+              <Feather
+                name="users"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
+              <AppText style={styles.summaryLabelWhite}>Artistas:</AppText>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {artists.map((a) => (
+                  <AppText
+                    key={a.id}
+                    weight="bold"
+                    style={[
+                      styles.summaryValueWhite,
+                      {
+                        backgroundColor: "rgba(29,185,84,0.12)",
+                        borderRadius: 8,
+                        paddingHorizontal: 8,
+                        marginRight: 4,
+                      },
+                    ]}
+                  >
+                    {a.name}
+                  </AppText>
+                ))}
+              </View>
+            </View>
+            <View style={styles.summaryRow}>
+              <Feather
+                name="file"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
+              <AppText style={styles.summaryLabelWhite}>Archivo:</AppText>
+              <AppText weight="bold" style={styles.summaryValueWhite}>
+                {file?.name ?? file?.uri}
+              </AppText>
+            </View>
+            <View style={styles.summaryRow}>
+              <MaterialIcons
+                name="album"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
+              <AppText style={styles.summaryLabelWhite}>Colección:</AppText>
+              <AppText weight="bold" style={styles.summaryValueWhite}>
+                {assocType === "single"
+                  ? "Single (nueva)"
+                  : userCollections.find((c) => c.id === selectedCollectionId)
+                      ?.title ?? ""}
+              </AppText>
+            </View>
+            <View style={styles.summaryRow}>
+              <Feather
+                name="star"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
+              <AppText style={styles.summaryLabelWhite}>Anticipada:</AppText>
+              <AppText weight="bold" style={styles.summaryValueWhite}>
+                {anticipated ? "Sí" : "No"}
+              </AppText>
+            </View>
+            <View style={styles.summaryRow}>
+              <Feather
+                name="video"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
+              <AppText style={styles.summaryLabelWhite}>Video:</AppText>
+              <AppText weight="bold" style={styles.summaryValueWhite}>
+                {hasVideo ? "Sí" : "No"}
+              </AppText>
+            </View>
+            {hasVideo && videoFile && (
+              <View style={styles.summaryRow}>
+                <Feather
+                  name="film"
+                  size={20}
+                  color={COLORS.primary ?? "#1DB954"}
+                />
+                <AppText style={styles.summaryLabelWhite}>
+                  Archivo video:
+                </AppText>
+                <AppText weight="bold" style={styles.summaryValueWhite}>
+                  {videoFile.name ?? videoFile.uri}
+                </AppText>
+              </View>
+            )}
+            <View style={styles.summaryRow}>
+              <Feather
+                name="music"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
+              <AppText style={styles.summaryLabelWhite}>Géneros:</AppText>
+              <AppText weight="bold" style={styles.summaryValueWhite}>
+                {renderLimitedList(genres)}
+              </AppText>
+            </View>
+            <View style={styles.summaryRow}>
+              <Feather
+                name="globe"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
+              <AppText style={styles.summaryLabelWhite}>Regiones:</AppText>
+              <AppText weight="bold" style={styles.summaryValueWhite}>
+                {renderLimitedList(regions)}
+              </AppText>
+            </View>
+            <TouchableOpacity
+              style={[styles.primaryBtn, { marginTop: 32 }]}
+              onPress={handleUpload}
+              activeOpacity={0.85}
+            >
+              <AppText weight="bold" style={{ color: "#fff", fontSize: 18 }}>
+                Subir canción
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        );
+      default:
+        return null;
+    }
+  }
 
   return (
-    <View style={styles.container}>
-      <AppText weight="bold" style={styles.heading}>
-        Subir canción
-      </AppText>
-
-      <TextInput
-        placeholder="Título"
-        placeholderTextColor="rgba(255,255,255,0.5)"
-        style={styles.input}
-        value={title}
-        onChangeText={setTitle}
-      />
-
-      <TextInput
-        placeholder="Artista"
-        placeholderTextColor="rgba(255,255,255,0.5)"
-        style={styles.input}
-        value={artist}
-        onChangeText={setArtist}
-      />
-
-      <TouchableOpacity
-        style={styles.selectBtn}
-        onPress={pickFile}
-        activeOpacity={0.85}
+    <>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 32 }}
       >
-        <AppText weight="bold">
-          {file ? `Archivo: ${file.name ?? file.uri}` : "Seleccionar archivo"}
-        </AppText>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={styles.primaryBtn}
-        onPress={handleUpload}
-        activeOpacity={0.85}
-      >
-        <AppText weight="bold" style={{ color: "#fff" }}>
-          Subir
-        </AppText>
-      </TouchableOpacity>
-
-      <Text style={styles.note}>
-        Tip: permite mp3, wav, flac. Valida tamaño/calidad en backend.
-      </Text>
-
-      {/* Mostrar info simple del archivo seleccionado (debug friendly) */}
-      {file ? (
-        <View style={styles.fileInfo}>
-          <Text style={styles.fileText}>Nombre: {file.name ?? file.uri}</Text>
-          <Text style={styles.fileText}>
-            Tamaño: {file.size ? `${file.size} bytes` : "desconocido"}
-          </Text>
-          <Text style={styles.fileText}>Tipo: {file.mimeType ?? file.type}</Text>
+        {renderStep()}
+        <View style={styles.navRow}>
+          {step > 1 && (
+            <TouchableOpacity
+              style={styles.secondaryBtn}
+              onPress={() => setStep(step - 1)}
+            >
+              <AppText style={{ color: "#fff" }}>Atrás</AppText>
+            </TouchableOpacity>
+          )}
+          {step < 6 && (
+            <TouchableOpacity
+              style={[styles.primaryBtn, { opacity: canContinue() ? 1 : 0.5 }]}
+              onPress={() => canContinue() && setStep(step + 1)}
+              disabled={!canContinue()}
+            >
+              <AppText weight="bold" style={{ color: "#fff" }}>
+                Siguiente
+              </AppText>
+            </TouchableOpacity>
+          )}
         </View>
-      ) : null}
-    </View>
+      </ScrollView>
+      <Modal visible={successModal} transparent animationType="none">
+        <Animated.View style={[styles.modalBg, { opacity: fadeAnim }]}>
+          <View style={styles.modalCard}>
+            <Feather
+              name="check-circle"
+              size={54}
+              color={COLORS.primary ?? "#1DB954"}
+            />
+            <AppText
+              weight="bold"
+              style={{
+                color: "#fff",
+                fontSize: 22,
+                marginTop: 18,
+                marginBottom: 8,
+              }}
+            >
+              ¡Canción subida!
+            </AppText>
+            <AppText
+              style={{
+                color: "#aaa",
+                fontSize: 16,
+                marginBottom: 8,
+                textAlign: "center",
+              }}
+            >
+              Tu canción fue subida con éxito.
+            </AppText>
+            <TouchableOpacity
+              style={styles.modalBtn}
+              onPress={() => {
+                setSuccessModal(false);
+                router.back();
+              }}
+            >
+              <AppText weight="bold" style={{ color: "#fff", fontSize: 16 }}>
+                OK
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
+      </Modal>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    paddingTop: 8,
+  card: {
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderRadius: 18,
+    padding: 20,
+    marginTop: 24,
+    marginHorizontal: 4,
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
   },
-  heading: {
-    fontSize: 18,
+  confirmCard: {
+    borderWidth: 2,
+    borderColor: COLORS.primary ?? "#1DB954",
+    backgroundColor: "rgba(29,185,84,0.08)",
+  },
+  stepTitle: { fontSize: 20, color: "#fff", marginBottom: 16, marginTop: 8 },
+  stepTitleLabel: {
+    fontSize: 17,
+    color: COLORS.primary ?? "#1DB954",
+    marginBottom: 8,
+    marginTop: 8,
+    fontWeight: "bold",
+    letterSpacing: 0.5,
+  },
+  stepTitleWhite: {
+    fontSize: 20,
     color: "#fff",
+    marginBottom: 16,
+    marginTop: 8,
+    fontWeight: "bold",
+  },
+  coverPicker: {
+    marginTop: 12,
+    height: 160,
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.03)",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
   },
   input: {
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
+    borderColor: "rgba(255,255,255,0.10)",
     padding: 12,
     borderRadius: 8,
     color: "#fff",
     marginTop: 12,
+    backgroundColor: "rgba(255,255,255,0.06)",
   },
-  selectBtn: {
-    marginTop: 12,
-    backgroundColor: "rgba(255,255,255,0.03)",
-    padding: 12,
-    borderRadius: 8,
+  typeRow: { flexDirection: "row", gap: 8, marginTop: 12 },
+  typeBtn: {
+    flexDirection: "row",
     alignItems: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    marginRight: 8,
+    minWidth: 100,
+    maxWidth: 130,
+    justifyContent: "center",
+  },
+  typeBtnActive: {
+    backgroundColor: COLORS.primary ?? "#1DB954",
+  },
+  optionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderRadius: 12,
+    paddingVertical: 18,
+    paddingHorizontal: 18,
+    marginHorizontal: 0,
+    width: "100%",
+    marginBottom: 0,
+    shadowColor: "#000",
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  optionBtnActive: {
+    backgroundColor: COLORS.primary ?? "#1DB954",
+  },
+  collectionItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#232323",
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 2,
+    borderWidth: 2,
+    borderColor: "transparent",
+    gap: 14,
+  },
+  collectionItemActive: {
+    borderColor: COLORS.primary ?? "#1DB954",
+    backgroundColor: "rgba(29,185,84,0.10)",
+  },
+  collectionCoverSim: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    backgroundColor: "#181818",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  infoCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(29,185,84,0.10)",
+    borderRadius: 10,
+    padding: 14,
+    marginTop: 22,
+    marginBottom: 8,
+  },
+  artistTagMain: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.primary ?? "#1DB954",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginTop: 8,
+    marginBottom: 4,
+    alignSelf: "flex-start",
+  },
+  artistTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#222",
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginRight: 8,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: COLORS.primary ?? "#1DB954",
+  },
+  collabResults: {
+    backgroundColor: "#181818",
+    borderRadius: 10,
+    marginTop: 4,
+    marginBottom: 4,
+    padding: 6,
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  collabResultItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.04)",
+  },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 },
+  chip: {
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    marginTop: 4,
+    marginRight: 8,
+  },
+  chipActive: {
+    backgroundColor: COLORS.primary ?? "#1DB954",
+  },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 16,
+    marginBottom: 4,
+    justifyContent: "space-between",
+  },
+  switchLabel: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  switchLabelWhite: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  navRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 32,
+    gap: 12,
+    marginHorizontal: 4,
   },
   primaryBtn: {
-    marginTop: 18,
     backgroundColor: COLORS.primary ?? "#1DB954",
     padding: 14,
     borderRadius: 12,
     alignItems: "center",
+    flex: 1,
+    shadowColor: "#1DB954",
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
   },
-  note: {
-    color: "rgba(255,255,255,0.5)",
-    marginTop: 12,
-    fontSize: 12,
+  secondaryBtn: {
+    backgroundColor: "rgba(255,255,255,0.08)",
+    padding: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    flex: 1,
   },
-  fileInfo: {
-    marginTop: 12,
-    padding: 10,
-    borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.02)",
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 14,
+    gap: 8,
   },
-  fileText: {
-    color: "rgba(255,255,255,0.8)",
-    fontSize: 12,
-    marginTop: 4,
+  summaryLabel: {
+    color: "#aaa",
+    marginLeft: 8,
+    minWidth: 70,
+    fontSize: 15,
+  },
+  summaryValue: {
+    color: "#fff",
+    fontSize: 16,
+    marginLeft: 4,
+  },
+  summaryLabelWhite: {
+    color: "#fff",
+    marginLeft: 8,
+    minWidth: 70,
+    fontSize: 15,
+  },
+  summaryValueWhite: {
+    color: "#fff",
+    fontSize: 16,
+    marginLeft: 4,
+  },
+  modalBg: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.85)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalCard: {
+    backgroundColor: "#181f1b",
+    borderRadius: 22,
+    padding: 32,
+    alignItems: "center",
+    width: 320,
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    borderWidth: 2,
+    borderColor: COLORS.primary ?? "#1DB954",
+  },
+  modalBtn: {
+    marginTop: 18,
+    backgroundColor: COLORS.primary ?? "#1DB954",
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 32,
+    alignItems: "center",
   },
 });
