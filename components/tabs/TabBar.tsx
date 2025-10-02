@@ -4,21 +4,23 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "../AppText";
 import { LinearGradient } from "expo-linear-gradient";
-import { HomeIcon, SearchIcon, LibraryIcon } from "@/utils/icons";
+import { HomeIcon, SearchIcon, LibraryIcon, CreateIcon } from "@/utils/icons";
 
 function CustomTabBar({ state }: any) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
-  const icons: {
-    icon: any;
-    label: string;
-    route: "/(tabs)" | "/(tabs)/search" | "/(tabs)/library";
-  }[] = [
-    { icon: HomeIcon, label: "Inicio", route: "/(tabs)" },
-    { icon: SearchIcon, label: "Buscar", route: "/(tabs)/search" },
-    { icon: LibraryIcon, label: "Biblioteca", route: "/(tabs)/library" },
-  ];
+const icons: {
+  icon: any;
+  label: string;
+  route: string;
+}[] = [
+  { icon: HomeIcon, label: "Inicio", route: "/(tabs)" },
+  { icon: SearchIcon, label: "Buscar", route: "/(tabs)/search" },
+  { icon: LibraryIcon, label: "Biblioteca", route: "/(tabs)/library" },
+  { icon: CreateIcon, label: "Crear", route: "/(tabs)/create" },
+];
+
 
   return (
     <LinearGradient
