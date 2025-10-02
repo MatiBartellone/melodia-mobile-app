@@ -36,7 +36,7 @@ export default function CrearIndex() {
         <Card
           title="Crear colección"
           subtitle="Álbumes, EPs o playlists oficiales"
-          to="/(create)/create-collection"
+          to="/create/create-collection"
           colors={[COLORS.primary , COLORS.tertiary]}
           icon={<Feather name="layers" size={28} color="#fff" />}
         />
@@ -44,7 +44,7 @@ export default function CrearIndex() {
         <Card
           title="Subir canción"
           subtitle="Súbela en alta calidad y agrega metadatos"
-          to="/(create)/upload-song"
+          to="/create/upload-song"
           colors={[COLORS.tertiary , COLORS.primary]}
           icon={<Feather name="upload" size={28} color="#fff" />}
         />
@@ -52,7 +52,7 @@ export default function CrearIndex() {
         <Card
           title="Publicar colección"
           subtitle="Revisa y publica tus colecciones"
-          to="/(create)/publish"
+          to="/create/publish"
           colors={[COLORS.primary , COLORS.tertiary]}
           icon={<Feather name="check-circle" size={28} color="#fff" />}
         />
@@ -60,7 +60,7 @@ export default function CrearIndex() {
         <Card
           title="Programar colección"
           subtitle="Elige fecha y hora para publicar"
-          to="/(create)/schedule"
+          to="/create/schedule"
           colors={[COLORS.tertiary, COLORS.primary]}
           icon={<Feather name="clock" size={28} color="#fff" />}
         />
