@@ -1,0 +1,185 @@
+import * as SecureStore from "expo-secure-store";
+
+const CATALOG_SERVICE_URL =
+  process.env.EXPO_PUBLIC_CATALOG_SERVICE_URL || "http://localhost:8004";
+
+type UUID = string;
+
+export interface CollectionCreateRequest {
+  title: string;
+  type: string; // album | single | compilation
+  artists_ids?: UUID[];
+  artists_names?: string[];
+  regions?: string[]; // codes e.g. ["AR","CL"]
+  genres?: string[];
+  state?: string | null;
+}
+
+export interface SongCreateRequest {
+  title: string;
+  artists_ids?: UUID[];
+  artists_names?: string[];
+  collection_id?: string | null;
+  track_number?: number | null;
+  has_video?: boolean | null;
+  anticipated?: boolean | null;
+  regions?: string[];
+  genres?: string[];
+}
+
+interface CreateIdResponse {
+  id: string;
+}
+
+export interface CollectionPublishRequest {
+  publish_date?: string | null; // ISO 8601 e.g. "2020-01-01T00:00:00Z"
+}
+
+const allowedAudioMimes = ["audio/mpeg", "audio/mp3"];
+
+const getAccessToken = async (): Promise<string | null> =>
+  await SecureStore.getItemAsync("access_token");
+
+const handleJsonResponse = async (response: Response) => {
+  const text = await response.text();
+  let json: any = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch (e) {
+    // no es json
+  }
+
+  if (!response.ok) {
+    const msg =
+      (json && (json.detail || json.message || json.error)) ||
+      text ||
+      response.statusText;
+    throw new Error(`${response.status}|${msg}`);
+  }
+
+  // devolver json si existe, sino texto
+  return json ?? text;
+};
+
+export const catalogService = {
+  // === Helpers ===
+  async authHeaders(): Promise<Record<string, string>> {
+    const token = await getAccessToken();
+    return token ? { Authorization: `Bearer ${token}`, Accept: "application/json" } : { Accept: "application/json" };
+  },
+
+  // === Collections ===
+  async createCollection(payload: CollectionCreateRequest): Promise<CreateIdResponse> {
+    const headers = {
+      "Content-Type": "application/json",
+      ...(await this.authHeaders()),
+    };
+
+    const res = await fetch(`${CATALOG_SERVICE_URL}/collection`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+
+    return await handleJsonResponse(res);
+  },
+
+  /**
+   * POST /collection/{id}/publish
+   * Body: { publish_date?: string }  (según swagger)
+   */
+  async publishCollection(id: string, publishDate?: string | null): Promise<any> {
+    const headers = {
+      "Content-Type": "application/json",
+      ...(await this.authHeaders()),
+    };
+
+    const body: CollectionPublishRequest | undefined = publishDate ? { publish_date: publishDate } : undefined;
+
+    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(id)}/publish`, {
+      method: "POST",
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+
+    return await handleJsonResponse(res);
+  },
+
+  /**
+   * POST /collection/{id}/schedule  (sin body)
+   */
+  async scheduleCollection(id: string): Promise<any> {
+    const headers = {
+      ...(await this.authHeaders()),
+      // No Content-Type ni body
+    };
+
+    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(id)}/schedule`, {
+      method: "POST",
+      headers,
+    });
+
+    return await handleJsonResponse(res);
+  },
+
+  // === Songs (multipart required) ===
+  /**
+   * Crea canción con multipart/form-data: campo "metadata" (JSON string) + "file"
+   * file: { uri, name, type } típico de RN/Expo
+   *
+   * IMPORTANTE: tu handler requiere multipart y valida mime == audio/mpeg|audio/mp3
+   */
+  async createSongWithFile(metadata: SongCreateRequest, file: { uri: string; name: string; type: string }): Promise<CreateIdResponse> {
+    // quick client-side mime check (coincide con handler)
+    if (!allowedAudioMimes.includes(file.type)) {
+      throw new Error(`invalid-mime|expected one of ${allowedAudioMimes.join(", ")}, got: ${file.type}`);
+    }
+
+    const token = await getAccessToken();
+    const form = new FormData();
+
+    form.append("metadata", JSON.stringify(metadata) as any);
+    // RN expects this shape for files. Keep ts-ignore to allow the object.
+    // @ts-ignore
+    form.append("file", {
+      uri: file.uri,
+      name: file.name,
+      type: file.type,
+    });
+
+    const headers: Record<string, string> = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      // NO Content-Type: let fetch / RN set multipart boundary
+      Accept: "application/json",
+    };
+
+    const res = await fetch(`${CATALOG_SERVICE_URL}/songs`, {
+      method: "POST",
+      headers,
+      body: form as any,
+    });
+
+    return await handleJsonResponse(res);
+  },
+
+  // === Regions & Genres ===
+  async availableRegions(): Promise<any> {
+    const headers = await this.authHeaders();
+    const res = await fetch(`${CATALOG_SERVICE_URL}/available-regions`, {
+      method: "GET",
+      headers,
+    });
+    return await handleJsonResponse(res);
+  },
+
+  async availableGenres(): Promise<any> {
+    const headers = await this.authHeaders();
+    const res = await fetch(`${CATALOG_SERVICE_URL}/available-genres`, {
+      method: "GET",
+      headers,
+    });
+    return await handleJsonResponse(res);
+  },
+};
+
+export default catalogService;
