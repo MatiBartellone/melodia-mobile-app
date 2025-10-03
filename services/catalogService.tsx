@@ -75,7 +75,7 @@ export const catalogService = {
       ...(await this.authHeaders()),
     };
 
-    const res = await fetch(`${CATALOG_SERVICE_URL}/collection`, {
+    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/`, {
       method: "POST",
       headers,
       body: JSON.stringify(payload),
@@ -94,12 +94,15 @@ export const catalogService = {
       ...(await this.authHeaders()),
     };
 
-    const body: CollectionPublishRequest | undefined = publishDate ? { publish_date: publishDate } : undefined;
+    // The backend expects a JSON payload (it calls ShouldBindJSON). Always send
+    // a JSON object. If publishDate is not provided, send an empty object so
+    // binding succeeds and publish_date will be nil on the server side.
+    const body: CollectionPublishRequest = publishDate ? { publish_date: publishDate } : {};
 
     const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(id)}/publish`, {
       method: "POST",
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: JSON.stringify(body),
     });
 
     return await handleJsonResponse(res);
@@ -108,15 +111,20 @@ export const catalogService = {
   /**
    * POST /collection/{id}/schedule  (sin body)
    */
-  async scheduleCollection(id: string): Promise<any> {
+  async scheduleCollection(id: string, publishDateIso?: string | null): Promise<any> {
+
+    // Backend ScheduleCollection expects a JSON body with publish_date.
     const headers = {
+      "Content-Type": "application/json",
       ...(await this.authHeaders()),
-      // No Content-Type ni body
     };
+
+    const body = publishDateIso ? { publish_date: publishDateIso } : {};
 
     const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(id)}/schedule`, {
       method: "POST",
       headers,
+      body: JSON.stringify(body),
     });
 
     return await handleJsonResponse(res);
@@ -153,7 +161,7 @@ export const catalogService = {
       Accept: "application/json",
     };
 
-    const res = await fetch(`${CATALOG_SERVICE_URL}/songs`, {
+    const res = await fetch(`${CATALOG_SERVICE_URL}/songs/`, {
       method: "POST",
       headers,
       body: form as any,
@@ -175,6 +183,27 @@ export const catalogService = {
   async availableGenres(): Promise<any> {
     const headers = await this.authHeaders();
     const res = await fetch(`${CATALOG_SERVICE_URL}/available-genres`, {
+      method: "GET",
+      headers,
+    });
+    return await handleJsonResponse(res);
+  },
+
+  // List collections for an artist (optionally filtered by state)
+  async listCollectionsByArtist(artistID: string, state?: string): Promise<any> {
+    const headers = await this.authHeaders();
+    const qs = state ? `?state=${encodeURIComponent(state)}` : "";
+    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/artist/${encodeURIComponent(artistID)}${qs}`, {
+      method: "GET",
+      headers,
+    });
+    return await handleJsonResponse(res);
+  },
+
+  // List songs for a collection
+  async listCollectionSongs(collectionID: string): Promise<any> {
+    const headers = await this.authHeaders();
+    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionID)}/songs`, {
       method: "GET",
       headers,
     });

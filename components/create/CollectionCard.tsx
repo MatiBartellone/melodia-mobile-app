@@ -22,6 +22,8 @@ export default function CollectionCard({
   onPress?: () => void;
 }) {
   const maxSongsToShow = 4;
+  // Defensive: ensure songs is always an array to avoid runtime errors
+  const songsArr = Array.isArray(songs) ? songs : [];
   return (
     <TouchableOpacity
       style={[
@@ -50,7 +52,7 @@ export default function CollectionCard({
         ))}
       </View>
       <AppText style={styles.songCount}>
-        {songs.length} canción{songs.length !== 1 ? "es" : ""}
+        {songsArr.length} canción{songsArr.length !== 1 ? "es" : ""}
       </AppText>
       {genre && (
         <AppText style={styles.genre}>
@@ -59,15 +61,15 @@ export default function CollectionCard({
       )}
       <View style={{ marginTop: 10, width: "100%" }}>
         <AppText weight="bold" style={styles.songsLabel}>Canciones</AppText>
-        {songs.slice(0, maxSongsToShow).map(song => (
+        {songsArr.slice(0, maxSongsToShow).map(song => (
           <View key={song.id} style={styles.songRow}>
             <Feather name="music" size={15} color={COLORS.secondary} />
             <AppText style={styles.songTitle}>{song.title}</AppText>
           </View>
         ))}
-        {songs.length > maxSongsToShow && (
+        {songsArr.length > maxSongsToShow && (
           <AppText style={styles.moreSongs}>
-            +{songs.length - maxSongsToShow} más
+            +{songsArr.length - maxSongsToShow} más
           </AppText>
         )}
       </View>

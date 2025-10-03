@@ -9,6 +9,9 @@ import {
   Switch,
   Animated,
   Easing,
+  Alert,
+  ActivityIndicator,
+  FlatList,
 } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
@@ -17,12 +20,11 @@ import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useUser } from "@/context/user-context";
 import ConfirmModal from "@/components/create/ConfirmModal";
+import catalogService from "@/services/catalogService";
+import CompactCollectionCard from "@/components/create/CompactCollectionCard";
 
-// Simulación de colecciones del usuario (en real, fetch desde API)
-const mockCollections = [
-  { id: "1", title: "Mi Álbum", state: "draft" },
-  { id: "2", title: "Mi EP", state: "scheduled" },
-];
+import * as ImagePicker from "expo-image-picker";
+// collections will be fetched from the API
 
 // Simulador de búsqueda de artistas colaboradores
 const searchArtists = async (query: string) => {
@@ -34,17 +36,9 @@ const searchArtists = async (query: string) => {
   ].filter((a) => a.name.toLowerCase().includes(query.toLowerCase()));
 };
 
-const mockGenres = [
-  "Pop",
-  "Rock",
-  "Jazz",
-  "Trap",
-  "Indie",
-  "Electrónica",
-  "Reggaeton",
-  "Metal",
-];
-const mockRegions = ["AR", "BR", "CL", "UY", "US", "ES", "MX", "CO"];
+// defaults while loading
+const defaultGenres: string[] = [];
+const defaultRegions: string[] = [];
 
 export default function UploadSong() {
   const { user } = useUser();
@@ -77,19 +71,68 @@ export default function UploadSong() {
   const [hasVideo, setHasVideo] = useState(false);
   const [genres, setGenres] = useState<string[]>([]);
   const [regions, setRegions] = useState<string[]>([]);
+  const [availableGenres, setAvailableGenres] = useState<string[]>(defaultGenres);
+  const [availableRegions, setAvailableRegions] = useState<string[]>(defaultRegions);
+  const [userCollections, setUserCollections] = useState<any[]>([]);
+  const [optionsLoading, setOptionsLoading] = useState(true);
 
   // Modal de éxito
   const [successModal, setSuccessModal] = useState(false);
   const fadeAnim = useState(new Animated.Value(0))[0];
 
-  // Simulación: colecciones filtradas
-  const userCollections = mockCollections.filter(
-    (c) => c.state === "draft" || c.state === "scheduled"
-  );
+  // Create single inline modal state
+  const [createSingleModalVisible, setCreateSingleModalVisible] = useState(false);
+  const [singleCover, setSingleCover] = useState<any>(null);
+  const [singleTitle, setSingleTitle] = useState("");
+  const [creatingCollection, setCreatingCollection] = useState(false);
+
+  // Load user's collections and available options
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        setOptionsLoading(true);
+        // fetch genres and regions
+        const genresPromise = catalogService.availableGenres();
+        const regionsPromise = catalogService.availableRegions();
+        const colsPromise = user.id ? catalogService.listCollectionsByArtist(user.id) : Promise.resolve({ items: [] });
+        const [genresRes, regionsRes, colsRes] = await Promise.all([genresPromise, regionsPromise, colsPromise]);
+
+        if (!active) return;
+
+        const parseList = (v: any): string[] => {
+          if (!v) return [];
+          if (Array.isArray(v))
+            return v.map((it: any) => (typeof it === "string" ? it : it.code ?? it.name ?? JSON.stringify(it)));
+          return [];
+        };
+
+  setAvailableGenres(parseList(genresRes));
+  setAvailableRegions(parseList(regionsRes));
+
+        // colsRes expected { items: [...], total }
+        const items = colsRes && colsRes.items ? colsRes.items : [];
+        // keep only draft or scheduled
+        setUserCollections(items.filter((it: any) => it.state === "Borrador" || it.state === "Programado" || it.state === "draft" || it.state === "scheduled"));
+      } catch (err) {
+        console.error("Error loading options/collections", err);
+        setAvailableGenres([]);
+        setAvailableRegions([]);
+        setUserCollections([]);
+      } finally {
+        if (active) setOptionsLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user.id]);
 
   // El artista principal siempre es el usuario logueado
   useEffect(() => {
-    setArtists([{ id: user.id, name: user.fullName }]);
+    if (user.id) {
+      setArtists([{ id: user.id, name: user.fullName }]);
+    }
   }, [user]);
 
   // Buscar colaboradores
@@ -133,6 +176,55 @@ export default function UploadSong() {
     } catch (err) {}
   };
 
+  // Pick a cover specifically for the inline "create single" modal
+  const pickCoverForSingle = async () => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== "granted") return;
+      const res = await ImagePicker.launchImageLibraryAsync({
+        allowsEditing: true,
+        quality: 0.8,
+        aspect: [1, 1],
+      });
+      if (!res.canceled) {
+        // @ts-ignore
+        setSingleCover(res.assets[0]);
+      }
+    } catch (err) {
+      console.error("Error picking cover for single", err);
+    }
+  };
+
+  // Create the collection (single) and continue the upload
+  const handleCreateCollectionAndUpload = async () => {
+    if (!singleTitle && !title) return Alert.alert("Error", "El título del single es requerido");
+    setCreatingCollection(true);
+    try {
+      const payload: any = {
+        title: singleTitle || title,
+        type: "single",
+        artists_ids: artists.map((a) => a.id),
+        artists_names: artists.map((a) => a.name),
+        state: "Borrador",
+      };
+
+      const res = await catalogService.createCollection(payload);
+      const newId = res?.id || (typeof res === "string" ? res : null);
+      if (!newId) throw new Error("No se recibió id de la colección");
+      setSelectedCollectionId(newId);
+      setCreateSingleModalVisible(false);
+      // small delay then continue upload passing the new collection id directly
+      setTimeout(() => {
+        handleUpload(newId);
+      }, 200);
+    } catch (err: any) {
+      console.error("Error creando colección (single)", err);
+      Alert.alert("Error", err?.message || String(err));
+    } finally {
+      setCreatingCollection(false);
+    }
+  };
+
   // Validaciones por paso
   const canContinue = () => {
     if (step === 1) return !!title && !!file;
@@ -168,9 +260,81 @@ export default function UploadSong() {
   }, [successModal]);
 
   // Simulación de subida
-  const handleUpload = async () => {
-    setSuccessModal(true);
-    // Aquí iría la lógica real de subida
+  const [uploading, setUploading] = useState(false);
+
+  const handleUpload = async (overrideCollectionId?: string) => {
+    if (!file) return Alert.alert("Error", "Seleccioná un archivo de audio.");
+    // If user selected 'single' association but hasn't an existing collection,
+    // show the inline modal to create the single first (unless override provided).
+    if (assocType === "single" && !selectedCollectionId && !overrideCollectionId) {
+      setSingleTitle(title || file.name || "");
+      setCreateSingleModalVisible(true);
+      return;
+    }
+    setUploading(true);
+    try {
+      // Build metadata according to SongCreateRequest
+      const metadata: any = {
+        title,
+        artists_ids: artists.map((a) => a.id),
+        artists_names: artists.map((a) => a.name),
+        // for both 'collection' and 'single', if we have a selectedCollectionId use it
+        collection_id: overrideCollectionId ?? selectedCollectionId ?? null,
+        anticipated: anticipated || undefined,
+        has_video: hasVideo || undefined,
+        regions: regions.length > 0 ? regions : undefined,
+        genres: genres.length > 0 ? genres : undefined,
+      };
+
+      // The file object from DocumentPicker usually has uri, name, mimeType
+      const filePayload = { uri: file.uri, name: file.name ?? `song_${Date.now()}.mp3`, type: file.mimeType ?? file.type ?? "audio/mpeg" } as any;
+
+      const res = await catalogService.createSongWithFile(metadata, filePayload);
+      if (res && res.id) {
+        setSuccessModal(true);
+      } else {
+        Alert.alert("Error", "No se pudo subir la canción.");
+      }
+    } catch (err: any) {
+      console.error("Upload error", err);
+      const msg = err?.message || String(err);
+      Alert.alert("Error subiendo canción", msg);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Publish a collection now
+  const handlePublishCollection = async (collectionId: string) => {
+    if (!collectionId) return;
+    try {
+      setOptionsLoading(true);
+      await catalogService.publishCollection(collectionId);
+      // update local state
+      setUserCollections((prev) => prev.map((c) => (c.id === collectionId ? { ...c, state: "published" } : c)));
+      Alert.alert("Colección publicada", "La colección fue publicada correctamente.");
+    } catch (err: any) {
+      console.error("Error publishing collection", err);
+      Alert.alert("Error al publicar", err?.message || String(err));
+    } finally {
+      setOptionsLoading(false);
+    }
+  };
+
+  // Schedule a collection (server will decide date)
+  const handleScheduleCollection = async (collectionId: string) => {
+    if (!collectionId) return;
+    try {
+      setOptionsLoading(true);
+      await catalogService.scheduleCollection(collectionId);
+      setUserCollections((prev) => prev.map((c) => (c.id === collectionId ? { ...c, state: "scheduled" } : c)));
+      Alert.alert("Colección programada", "La colección fue programada correctamente.");
+    } catch (err: any) {
+      console.error("Error scheduling collection", err);
+      Alert.alert("Error al programar", err?.message || String(err));
+    } finally {
+      setOptionsLoading(false);
+    }
   };
 
   // UI de cada paso
@@ -366,48 +530,23 @@ export default function UploadSong() {
                       No tenés colecciones en draft/scheduled.
                     </AppText>
                   )}
-                  {userCollections.map((col) => (
-                    <TouchableOpacity
-                      key={col.id}
-                      style={[
-                        styles.collectionItem,
-                        selectedCollectionId === col.id &&
-                          styles.collectionItemActive,
-                      ]}
-                      onPress={() => setSelectedCollectionId(col.id)}
-                      activeOpacity={0.85}
-                    >
-                      <View style={styles.collectionCoverSim}>
-                        <Feather name="image" size={28} color="#aaa" />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <AppText
-                          weight="bold"
-                          style={{ color: "#fff", fontSize: 16 }}
-                        >
-                          {col.title}
-                        </AppText>
-                        <AppText
-                          style={{ color: "#aaa", fontSize: 13, marginTop: 2 }}
-                        >
-                          Estado:{" "}
-                          {col.state === "draft"
-                            ? "Borrador"
-                            : col.state === "scheduled"
-                            ? "Programada"
-                            : col.state}
-                        </AppText>
-                      </View>
-                      {selectedCollectionId === col.id && (
-                        <Feather
-                          name="check-circle"
-                          size={22}
-                          color={COLORS.primary ?? "#1DB954"}
-                          style={{ marginLeft: 8 }}
-                        />
-                      )}
-                    </TouchableOpacity>
-                  ))}
+                  <FlatList
+                    data={userCollections}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    keyExtractor={(item) => item.id}
+                    contentContainerStyle={{ paddingVertical: 6, paddingHorizontal: 2 }}
+                    renderItem={({ item }) => (
+                      <CompactCollectionCard
+                        id={item.id}
+                        cover={item.cover ?? null}
+                        title={item.title}
+                        state={item.state}
+                        selected={selectedCollectionId === item.id}
+                        onPress={() => setSelectedCollectionId(item.id)}
+                      />
+                    )}
+                  />
                 </View>
               </>
             )}
@@ -508,7 +647,7 @@ export default function UploadSong() {
               Géneros
             </AppText>
             <View style={styles.chipRow}>
-              {mockGenres.map((g) => (
+              {availableGenres.map((g: string) => (
                 <TouchableOpacity
                   key={g}
                   style={[styles.chip, genres.includes(g) && styles.chipActive]}
@@ -539,7 +678,7 @@ export default function UploadSong() {
               Regiones
             </AppText>
             <View style={styles.chipRow}>
-              {mockRegions.map((r) => (
+              {availableRegions.map((r: string) => (
                 <TouchableOpacity
                   key={r}
                   style={[
@@ -710,13 +849,18 @@ export default function UploadSong() {
               </AppText>
             </View>
             <TouchableOpacity
-              style={[styles.primaryBtn, { marginTop: 32 }]}
-              onPress={handleUpload}
+              style={[styles.primaryBtn, { marginTop: 32, opacity: uploading ? 0.6 : 1 }]}
+              onPress={() => handleUpload()}
               activeOpacity={0.85}
+              disabled={uploading}
             >
-              <AppText weight="bold" style={{ color: "#fff", fontSize: 18 }}>
-                Subir canción
-              </AppText>
+              {uploading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <AppText weight="bold" style={{ color: "#fff", fontSize: 18 }}>
+                  Subir canción
+                </AppText>
+              )}
             </TouchableOpacity>
           </View>
         );
@@ -754,6 +898,46 @@ export default function UploadSong() {
           )}
         </View>
       </ScrollView>
+      {/* Create Single Modal */}
+      <Modal visible={createSingleModalVisible} transparent animationType="fade">
+        <View style={styles.modalBg}>
+          <View style={styles.modalCard}>
+            <AppText weight="bold" style={{ fontSize: 18, color: "#fff" }}>
+              Crear single
+            </AppText>
+            <AppText style={{ color: "#aaa", marginTop: 8, textAlign: "center" }}>
+              Antes de subir la canción necesitamos crear una colección de tipo
+              single. Elegí una portada y confirmá el título.
+            </AppText>
+
+            <TouchableOpacity onPress={pickCoverForSingle} style={[styles.coverPicker, { width: 220, height: 220, marginTop: 14 }]}>
+              {singleCover ? (
+                // @ts-ignore
+                <AppText style={{ color: "#fff" }}>Portada seleccionada</AppText>
+              ) : (
+                <AppText style={{ color: "#aaa" }}>Seleccionar portada</AppText>
+              )}
+            </TouchableOpacity>
+
+            <TextInput
+              placeholder="Título del single"
+              placeholderTextColor="rgba(255,255,255,0.5)"
+              style={[styles.input, { width: 260, marginTop: 12 }]}
+              value={singleTitle}
+              onChangeText={setSingleTitle}
+            />
+
+            <View style={{ flexDirection: "row", gap: 12, marginTop: 16 }}>
+              <TouchableOpacity style={[styles.modalBtn, { backgroundColor: "rgba(255,255,255,0.08)" }]} onPress={() => { setCreateSingleModalVisible(false); }}>
+                <AppText style={{ color: "#fff" }}>Cancelar</AppText>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.modalBtn} onPress={handleCreateCollectionAndUpload} disabled={creatingCollection}>
+                {creatingCollection ? <ActivityIndicator color="#fff" /> : <AppText weight="bold" style={{ color: "#fff" }}>Crear y subir</AppText>}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <ConfirmModal
         visible={successModal}
         icon={<Feather name="check-circle" size={54} color={COLORS.primary ?? "#1DB954"} />}
@@ -1018,6 +1202,13 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.85)",
     justifyContent: "center",
     alignItems: "center",
+  },
+  smallBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
   },
   modalCard: {
     backgroundColor: "#181f1b",

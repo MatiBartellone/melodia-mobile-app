@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   TouchableOpacity,
@@ -7,75 +7,117 @@ import {
   Image,
   Platform,
   FlatList,
+  ActivityIndicator,
 } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import BirthDatePicker from "@/components/BirthDatePicker";
+import CompactDateTimePicker from "@/components/CompactDateTimePicker";
 import ConfirmModal from "@/components/create/ConfirmModal";
 import CollectionCard from "@/components/create/CollectionCard";
+import { useUser } from "@/context/user-context";
+import catalogService from "@/services/catalogService";
 
-// Simulación de álbumes del usuario (en real, fetch desde API)
-const mockAlbums = [
-  {
-    id: "1",
-    title: "Mi nuevo EP",
-    cover: null,
-    state: "draft",
-    artists: [{ id: "1", name: "Pink Floyd" }],
-    songs: [
-      { id: "1", title: "Tema 1" },
-      { id: "2", title: "Tema 2" },
-    ],
-    genre: "Rock",
-  },
-  {
-    id: "3",
-    title: "Otro álbum",
-    cover: null,
-    state: "draft",
-    artists: [{ id: "3", name: "Roger Waters" }],
-    songs: [
-      { id: "3", title: "Canción A" },
-      { id: "4", title: "Canción B" },
-      { id: "5", title: "Canción C" },
-      { id: "6", title: "Canción D" },
-      { id: "7", title: "Canción E" },
-      { id: "8", title: "Canción F" },
-    ],
-    genre: "Indie",
-  },
-];
 
 export default function Publish() {
   const router = useRouter();
+  const { user } = useUser();
   const [step, setStep] = useState(1);
 
   // Paso 1: Selección de álbum
-  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(mockAlbums[0]?.id ?? null);
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
+  const [albums, setAlbums] = useState<any[]>([]);
+  const [loadingAlbums, setLoadingAlbums] = useState(true);
 
-  // Paso 2: Fecha de publicación
-  const [publishNow, setPublishNow] = useState(true);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      if (!user.id) return;
+      setLoadingAlbums(true);
+      try {
+        // fetch all collections for the artist and filter client-side for draft/scheduled
+        const res = await catalogService.listCollectionsByArtist(user.id);
+        const items = res && res.items ? res.items : [];
+        const accept = ["Borrador", "Programado", "draft", "scheduled"];
+        const filtered = items.filter((a: any) => accept.includes(a.state));
+
+        // Fetch songs for each collection in parallel and attach to the collection object
+        const withSongs = await Promise.all(
+          filtered.map(async (col: any) => {
+            try {
+              const songsRes = await catalogService.listCollectionSongs(col.id);
+              let songs: any[] = [];
+              if (songsRes) {
+                if (Array.isArray(songsRes.items)) songs = songsRes.items;
+                else if (Array.isArray(songsRes)) songs = songsRes;
+                else songs = [];
+              }
+              return { ...col, songs };
+            } catch (e) {
+              // on error, attach empty songs array but don't fail the whole flow
+              console.warn("Failed to fetch songs for collection", col.id, e);
+              return { ...col, songs: [] };
+            }
+          })
+        );
+
+        if (active) setAlbums(withSongs);
+        if (active && withSongs.length > 0 && !selectedAlbumId) setSelectedAlbumId(withSongs[0].id);
+      } catch (err) {
+        console.error("Error fetching albums", err);
+        if (active) setAlbums([]);
+      } finally {
+        if (active) setLoadingAlbums(false);
+      }
+    })();
+    return () => { active = false };
+  }, [user.id]);
+
+  // Paso 2: Fecha de publicación — only "publish now" for this flow
+  const [publishNow] = useState(true);
   const [publishDate, setPublishDate] = useState<Date>(new Date());
-  const [showDatePicker, setShowDatePicker] = useState(false);
 
   // Modal éxito
   const [successModal, setSuccessModal] = useState(false);
+  const [publishing, setPublishing] = useState(false);
 
-  const albums = mockAlbums.filter(a => a.state === "draft" && a.songs.length > 0);
-  const selectedAlbum = albums.find(a => a.id === selectedAlbumId);
+  const selectedAlbum = albums.find((a: any) => a.id === selectedAlbumId);
 
   // Validaciones por paso
   const canContinue = () => {
     if (step === 1) return !!selectedAlbum;
-    if (step === 2) return !!selectedAlbum && (publishNow || publishDate);
+    if (step === 2) {
+      // Require at least one song to be able to publish
+      if (!selectedAlbum) return false;
+      const hasSongs = Array.isArray(selectedAlbum.songs) && selectedAlbum.songs.length > 0;
+      return hasSongs && publishNow;
+    }
     return true;
   };
 
-  // Simulación de publicación
+  // Publicar colección: llama al endpoint y muestra modal solo si fue exitoso
   const handlePublish = async () => {
-    setSuccessModal(true);
+    if (!selectedAlbumId) return;
+    // If publishing now, call without date. If publishing with a date (backdate), pass ISO.
+    const publishDateIso = !publishNow && publishDate ? publishDate.toISOString() : undefined;
+    setPublishing(true);
+    try {
+      await catalogService.publishCollection(selectedAlbumId, publishDateIso ?? null);
+      // Update local state: mark collection as published
+      setAlbums((prev) => prev.map((c) => (c.id === selectedAlbumId ? { ...c, state: "Publicado" } : c)));
+      setSuccessModal(true);
+    } catch (err: any) {
+      console.error("Error publishing collection", err);
+      // Show user-friendly error
+      const msg = err?.message || String(err);
+      // Using Alert from react-native
+      try { (require("react-native")).Alert.alert("Error al publicar", msg); } catch (e) { console.error(e); }
+    } finally {
+      setPublishing(false);
+    }
   };
 
   // UI de cada paso
@@ -90,36 +132,36 @@ export default function Publish() {
             <AppText style={{ color: "#aaa", marginBottom: 12 }}>
               Solo se muestran álbumes en borrador con canciones.
             </AppText>
-            {albums.length === 0 ? (
+              {loadingAlbums ? (
+                <ActivityIndicator color={COLORS.primary} />
+              ) : albums.length === 0 ? (
               <AppText style={{ color: "#aaa", marginTop: 8 }}>
                 No hay álbumes para publicar.
               </AppText>
-            ) : (
-              <FlatList
-                data={albums}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                keyExtractor={item => item.id}
-                contentContainerStyle={{ gap: 18, paddingVertical: 8, paddingHorizontal: 2 }}
-                style={{ marginBottom: 8 }}
-                renderItem={({ item }) => {
-                  const isSelected = selectedAlbumId === item.id;
-                  const maxSongsToShow = 4;
-                  return (
-                    <CollectionCard
-                    cover={item.cover}
-                    title={item.title}
-                    artists={item.artists}
-                    songs={item.songs}
-                    genre={item.genre}
-                    selected={isSelected}
-                    onPress={() => setSelectedAlbumId(item.id)}
-                    >                 
-                    </CollectionCard>
-                  );
-                }}
-              />
-            )}
+              ) : (
+                <FlatList
+                  data={albums}
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  keyExtractor={(item) => item.id}
+                  contentContainerStyle={{ gap: 18, paddingVertical: 8, paddingHorizontal: 2 }}
+                  style={{ marginBottom: 8 }}
+                  renderItem={({ item }) => {
+                    const isSelected = selectedAlbumId === item.id;
+                    return (
+                      <CollectionCard
+                        cover={item.cover}
+                        title={item.title}
+                        artists={item.artists ?? []}
+                        songs={item.songs ?? []}
+                        genre={item.genre}
+                        selected={isSelected}
+                        onPress={() => setSelectedAlbumId(item.id)}
+                      />
+                    );
+                  }}
+                />
+              )}
           </View>
         );
       case 2:
@@ -128,69 +170,29 @@ export default function Publish() {
             <AppText weight="bold" style={styles.stepTitle}>
               ¿Cuándo querés publicar el álbum?
             </AppText>
-            <View style={styles.optionsRow}>
-              <TouchableOpacity
-                style={[
-                  styles.optionBtn,
-                  publishNow && styles.optionBtnActive,
-                ]}
-                onPress={() => setPublishNow(true)}
-              >
-                <Feather name="zap" size={18} color={publishNow ? "#fff" : "#aaa"} />
-                <AppText weight="bold" style={{ color: publishNow ? "#fff" : "#aaa", marginLeft: 10 }}>
-                  Publicar ahora
-                </AppText>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.optionBtn,
-                  !publishNow && styles.optionBtnActive,
-                ]}
-                onPress={() => setPublishNow(false)}
-              >
-                <Feather name="calendar" size={18} color={!publishNow ? "#fff" : "#aaa"} />
-                <AppText weight="bold" style={{ color: !publishNow ? "#fff" : "#aaa", marginLeft: 10 }}>
-                  Elegir fecha pasada
-                </AppText>
-              </TouchableOpacity>
+            <View style={{ marginBottom: 12 }}>
+              <AppText style={{ color: "#aaa" }}>La acción de publicación se realizará inmediatamente al confirmar.</AppText>
+              <View style={{ marginTop: 12, flexDirection: "row", alignItems: "center" }}>
+                <Feather name="zap" size={18} color={COLORS.secondary} />
+                <AppText weight="bold" style={{ color: "#fff", marginLeft: 10 }}>Publicar ahora</AppText>
+              </View>
             </View>
-            {!publishNow && (
-              <TouchableOpacity
-                style={styles.dateBtn}
-                onPress={() => setShowDatePicker(true)}
-              >
-                <Feather name="calendar" size={18} color={COLORS.secondary} />
-                <AppText style={{ color: "#fff", marginLeft: 10, fontSize: 16 }}>
-                  {publishDate.toLocaleDateString()} {publishDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                </AppText>
-              </TouchableOpacity>
-            )}
-            {showDatePicker && (
-              <DateTimePicker
-                value={publishDate}
-                mode="datetime"
-                display={Platform.OS === "ios" ? "inline" : "default"}
-                onChange={(_event, date) => {
-                  setShowDatePicker(false);
-                  if (date) {
-                    setPublishDate(date);
-                  }
-                }}
-                maximumDate={new Date()}
-              />
-            )}
             {selectedAlbum && (
               <View style={{ marginTop: 32, marginBottom: 10, maxHeight: 180 }}>
                 <AppText weight="bold" style={{ color: "#fff", fontSize: 16, marginBottom: 8 }}>
                   Canciones del álbum
                 </AppText>
                 <ScrollView style={{ maxHeight: 140 }}>
-                  {selectedAlbum.songs.map(song => (
-                    <View key={song.id} style={styles.songRow}>
-                      <Feather name="music" size={18} color={COLORS.secondary} />
-                      <AppText style={{ color: "#fff", marginLeft: 10 }}>{song.title}</AppText>
-                    </View>
-                  ))}
+                            {(selectedAlbum.songs || []).length > 0 ? (
+                              (selectedAlbum.songs || []).map((song: any) => (
+                      <View key={song.id} style={styles.songRow}>
+                        <Feather name="music" size={18} color={COLORS.secondary} />
+                        <AppText style={{ color: "#fff", marginLeft: 10 }}>{song.title}</AppText>
+                      </View>
+                    ))
+                  ) : (
+                    <AppText style={{ color: "#aaa" }}>Esta colección no tiene canciones todavía.</AppText>
+                  )}
                 </ScrollView>
               </View>
             )}
@@ -225,11 +227,15 @@ export default function Publish() {
           )}
           {step === 2 && (
             <TouchableOpacity
-              style={[styles.primaryBtn, { opacity: canContinue() ? 1 : 0.5 }]}
+              style={[styles.primaryBtn, { opacity: canContinue() && !publishing ? 1 : 0.5 }]}
               onPress={handlePublish}
-              disabled={!canContinue()}
+              disabled={!canContinue() || publishing}
             >
-              <AppText weight="bold" style={{ color: "#fff" }}>Publicar álbum</AppText>
+              {publishing ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <AppText weight="bold" style={{ color: "#fff" }}>Publicar álbum</AppText>
+              )}
             </TouchableOpacity>
           )}
         </View>

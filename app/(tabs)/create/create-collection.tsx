@@ -16,6 +16,8 @@ import { useRouter } from "expo-router";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { useUser } from "@/context/user-context";
 import ConfirmModal from "@/components/create/ConfirmModal";
+import SummaryRow from "@/components/create/SummaryRow";
+import { Chip } from "@/components/create/Chip";
 import catalogService from "@/services/catalogService";
 
 // Simulador de búsqueda de artistas colaboradores
@@ -99,7 +101,11 @@ export default function CreateCollection() {
 
   // El artista principal siempre es el usuario logueado
   useEffect(() => {
-    setArtists([{ id: user.id, name: user.fullName }]);
+    if (user.id) {
+      setArtists([{ id: user.id, name: user.fullName }]);
+    } else {
+      setArtists([]);
+    }
   }, [user]);
 
   // Buscar colaboradores
@@ -341,27 +347,12 @@ export default function CreateCollection() {
             </AppText>
             <View style={styles.chipRow}>
               {availableGenres.map((g, i) => (
-                <TouchableOpacity
+                <Chip
                   key={`genre-${String(g) ?? i}`}
-                  style={[styles.chip, genres.includes(g) && styles.chipActive]}
-                  onPress={() =>
-                    setGenres(
-                      genres.includes(g)
-                        ? genres.filter((x) => x !== g)
-                        : [...genres, g]
-                    )
-                  }
-                >
-                  <AppText
-                    style={{
-                      color: genres.includes(g) ? "#fff" : "#aaa",
-                      fontWeight: "bold",
-                      fontSize: 16,
-                    }}
-                  >
-                    {g}
-                  </AppText>
-                </TouchableOpacity>
+                  label={String(g)}
+                  selected={genres.includes(g)}
+                  onPress={() => setGenres(genres.includes(g) ? genres.filter((x) => x !== g) : [...genres, g])}
+                />
               ))}
             </View>
             <AppText
@@ -372,30 +363,12 @@ export default function CreateCollection() {
             </AppText>
             <View style={styles.chipRow}>
               {availableRegions.map((r, i) => (
-                <TouchableOpacity
+                <Chip
                   key={`region-${String(r) ?? i}`}
-                  style={[
-                    styles.chip,
-                    regions.includes(r) && styles.chipActive,
-                  ]}
-                  onPress={() =>
-                    setRegions(
-                      regions.includes(r)
-                        ? regions.filter((x) => x !== r)
-                        : [...regions, r]
-                    )
-                  }
-                >
-                  <AppText
-                    style={{
-                      color: regions.includes(r) ? "#fff" : "#aaa",
-                      fontWeight: "bold",
-                      fontSize: 16,
-                    }}
-                  >
-                    {r}
-                  </AppText>
-                </TouchableOpacity>
+                  label={String(r)}
+                  selected={regions.includes(r)}
+                  onPress={() => setRegions(regions.includes(r) ? regions.filter((x) => x !== r) : [...regions, r])}
+                />
               ))}
             </View>
           </View>
@@ -414,88 +387,18 @@ export default function CreateCollection() {
               />{" "}
               Confirmá tu colección
             </AppText>
-            <View style={styles.summaryRow}>
-              <Feather
-                name="disc"
-                size={20}
-                color={COLORS.primary ?? "#1DB954"}
-              />
-              <AppText style={styles.summaryLabel}>Título:</AppText>
-              <AppText weight="bold" style={styles.summaryValue}>
-                {title}
-              </AppText>
-            </View>
-            <View style={styles.summaryRow}>
-              <MaterialIcons
-                name="album"
-                size={20}
-                color={COLORS.primary ?? "#1DB954"}
-              />
-              <AppText style={styles.summaryLabel}>Tipo:</AppText>
-              <AppText weight="bold" style={styles.summaryValue}>
-                {type}
-              </AppText>
-            </View>
-            <View style={styles.summaryRow}>
-              <Feather
-                name="users"
-                size={20}
-                color={COLORS.primary ?? "#1DB954"}
-              />
-              <AppText style={styles.summaryLabel}>Artistas:</AppText>
+            <SummaryRow icon={<Feather name="disc" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Título:" value={<AppText weight="bold">{title}</AppText>} />
+            <SummaryRow icon={<MaterialIcons name="album" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Tipo:" value={<AppText weight="bold">{type}</AppText>} />
+            <SummaryRow icon={<Feather name="users" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Artistas:" value={
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {artists.map((a, i) => (
-                  <AppText
-                    key={`summary-artist-${a.id ?? i}`}
-                    weight="bold"
-                    style={[
-                      styles.summaryValue,
-                      {
-                        backgroundColor: "rgba(29,185,84,0.12)",
-                        borderRadius: 8,
-                        paddingHorizontal: 8,
-                        marginRight: 4,
-                      },
-                    ]}
-                  >
-                    {a.name}
-                  </AppText>
+                  <AppText key={`summary-artist-${a.id ?? i}`} weight="bold" style={{ backgroundColor: "rgba(29,185,84,0.12)", borderRadius: 8, paddingHorizontal: 8, marginRight: 4 }}>{a.name}</AppText>
                 ))}
               </View>
-            </View>
-            <View style={styles.summaryRow}>
-              <Feather
-                name="music"
-                size={20}
-                color={COLORS.primary ?? "#1DB954"}
-              />
-              <AppText style={styles.summaryLabel}>Géneros:</AppText>
-              <AppText weight="bold" style={styles.summaryValue}>
-                {renderLimitedList(genres)}
-              </AppText>
-            </View>
-            <View style={styles.summaryRow}>
-              <Feather
-                name="globe"
-                size={20}
-                color={COLORS.primary ?? "#1DB954"}
-              />
-              <AppText style={styles.summaryLabel}>Regiones:</AppText>
-              <AppText weight="bold" style={styles.summaryValue}>
-                {renderLimitedList(regions)}
-              </AppText>
-            </View>
-            <View style={styles.summaryRow}>
-              <Feather
-                name="flag"
-                size={20}
-                color={COLORS.primary ?? "#1DB954"}
-              />
-              <AppText style={styles.summaryLabel}>Estado:</AppText>
-              <AppText weight="bold" style={styles.summaryValue}>
-                {state}
-              </AppText>
-            </View>
+            } />
+            <SummaryRow icon={<Feather name="music" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Géneros:" value={<AppText weight="bold">{renderLimitedList(genres)}</AppText>} />
+            <SummaryRow icon={<Feather name="globe" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Regiones:" value={<AppText weight="bold">{renderLimitedList(regions)}</AppText>} />
+            <SummaryRow icon={<Feather name="flag" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Estado:" value={<AppText weight="bold">{state}</AppText>} />
             {cover && (
               <View style={{ alignItems: "center", marginTop: 24 }}>
                 <Image

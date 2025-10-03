@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   TouchableOpacity,
@@ -7,86 +7,120 @@ import {
   Image,
   Platform,
   FlatList,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import BirthDatePicker from "@/components/BirthDatePicker";
+import CompactDateTimePicker from "@/components/CompactDateTimePicker";
 import ConfirmModal from "@/components/create/ConfirmModal";
 import CollectionCard from "@/components/create/CollectionCard";
+import { useUser } from "@/context/user-context";
+import catalogService from "@/services/catalogService";
 
-// Simulación de álbumes del usuario (en real, fetch desde API)
-const mockAlbums = [
-  {
-    id: "1",
-    title: "Mi nuevo EP",
-    cover: null,
-    state: "draft",
-    artists: [{ id: "1", name: "Pink Floyd" }],
-    songs: [
-      { id: "1", title: "Tema 1" },
-      { id: "2", title: "Tema 2" },
-    ],
-    genre: "Rock",
-  },
-  {
-    id: "3",
-    title: "Otro álbum",
-    cover: null,
-    state: "draft",
-    artists: [{ id: "3", name: "Roger Waters" }],
-    songs: [
-      { id: "3", title: "Canción A" },
-      { id: "4", title: "Canción B" },
-      { id: "5", title: "Canción C" },
-      { id: "6", title: "Canción D" },
-      { id: "7", title: "Canción E" },
-      { id: "8", title: "Canción F" },
-    ],
-    genre: "Indie",
-  },
-];
 
 export default function Schedule() {
   const router = useRouter();
+  const { user } = useUser();
   const [step, setStep] = useState(1);
 
   // Paso 1: Selección de álbum
-  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(
-    mockAlbums[0]?.id ?? null
-  );
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
+  const [albums, setAlbums] = useState<any[]>([]);
+  const [loadingAlbums, setLoadingAlbums] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      if (!user.id) return;
+      setLoadingAlbums(true);
+      try {
+        const res = await catalogService.listCollectionsByArtist(user.id);
+        const items = res && res.items ? res.items : [];
+        const accept = ["Borrador", "draft"];
+        const filtered = items.filter((a: any) => accept.includes(a.state));
+
+        const withSongs = await Promise.all(
+          filtered.map(async (col: any) => {
+            try {
+              const songsRes = await catalogService.listCollectionSongs(col.id);
+              let songs: any[] = [];
+              if (songsRes) {
+                if (Array.isArray(songsRes.items)) songs = songsRes.items;
+                else if (Array.isArray(songsRes)) songs = songsRes;
+                else songs = [];
+              }
+              return { ...col, songs };
+            } catch (e) {
+              console.warn("Failed to fetch songs for collection", col.id, e);
+              return { ...col, songs: [] };
+            }
+          })
+        );
+
+        if (active) setAlbums(withSongs);
+        if (active && withSongs.length > 0 && !selectedAlbumId) setSelectedAlbumId(withSongs[0].id);
+      } catch (err) {
+        console.error("Error fetching albums", err);
+        if (active) setAlbums([]);
+      } finally {
+        if (active) setLoadingAlbums(false);
+      }
+    })();
+    return () => { active = false };
+  }, [user.id]);
 
   // Paso 2: Fecha de publicación (solo futura)
   const [scheduleDate, setScheduleDate] = useState<Date | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [compactPickerVisible, setCompactPickerVisible] = useState(false);
+  const [day, setDay] = useState("01");
+  const [month, setMonth] = useState("ene.");
+  const [year, setYear] = useState(new Date().getFullYear().toString());
 
   // Modal éxito
   const [successModal, setSuccessModal] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
 
-  const albums = mockAlbums.filter(
-    (a) => a.state === "draft" && a.songs.length > 0
-  );
-  const selectedAlbum = albums.find((a) => a.id === selectedAlbumId);
+  const selectedAlbum = albums.find((a: any) => a.id === selectedAlbumId);
 
   // Validaciones por paso
   const canContinue = () => {
     if (step === 1) return !!selectedAlbum;
-    if (step === 2)
-      return !!selectedAlbum && !!scheduleDate && scheduleDate > new Date();
+    if (step === 2) {
+      if (!selectedAlbum || !scheduleDate) return false;
+      const songsArr = Array.isArray(selectedAlbum.songs) ? selectedAlbum.songs : [];
+      const hasSongs = songsArr.length > 0;
+      return hasSongs && scheduleDate > new Date();
+    }
     return true;
   };
 
-  // Simulación de programación
+  // Programar colección: llama al endpoint y muestra modal solo si fue exitoso
   const handleSchedule = async () => {
-    setSuccessModal(true);
+    if (!selectedAlbumId) return;
+    if (!scheduleDate || scheduleDate <= new Date()) return Alert.alert("Fecha inválida", "Seleccioná una fecha futura para programar.");
+    setScheduling(true);
+    try {
+      await catalogService.scheduleCollection(selectedAlbumId, scheduleDate.toISOString());
+      setSuccessModal(true);
+    } catch (err: any) {
+      console.error("Error scheduling collection", err);
+      Alert.alert("Error al programar", err?.message || String(err));
+    } finally {
+      setScheduling(false);
+    }
   };
 
   // UI de cada paso
   function renderStep() {
     switch (step) {
       case 1:
-        return (
+      return (
           <View style={styles.card}>
             <AppText weight="bold" style={styles.stepTitle}>
               Seleccioná el álbum a programar
@@ -94,36 +128,31 @@ export default function Schedule() {
             <AppText style={{ color: "#aaa", marginBottom: 12 }}>
               Solo se muestran álbumes en borrador con canciones.
             </AppText>
-            {albums.length === 0 ? (
+            {loadingAlbums ? (
+              <ActivityIndicator color={COLORS.primary} />
+            ) : albums.length === 0 ? (
               <AppText style={{ color: "#aaa", marginTop: 8 }}>
                 No hay álbumes para programar.
               </AppText>
             ) : (
-              <FlatList
+                <FlatList
                 data={albums}
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 keyExtractor={(item) => item.id}
-                contentContainerStyle={{
-                  gap: 18,
-                  paddingVertical: 8,
-                  paddingHorizontal: 2,
-                }}
+                contentContainerStyle={{ gap: 18, paddingVertical: 8, paddingHorizontal: 2 }}
                 style={{ marginBottom: 8 }}
-                renderItem={({ item }) => {
-                  const isSelected = selectedAlbumId === item.id;
-                  return (
-                    <CollectionCard
-                      cover={item.cover}
-                      title={item.title}
-                      artists={item.artists}
-                      songs={item.songs}
-                      genre={item.genre}
-                      selected={isSelected}
-                      onPress={() => setSelectedAlbumId(item.id)}
-                    ></CollectionCard>
-                  );
-                }}
+                renderItem={({ item }) => (
+                  <CollectionCard
+                    cover={item.cover ?? null}
+                    title={item.title}
+                    artists={item.artists ?? []}
+                    songs={item.songs ?? []}
+                    genre={item.genre}
+                    selected={selectedAlbumId === item.id}
+                    onPress={() => setSelectedAlbumId(item.id)}
+                  />
+                )}
               />
             )}
           </View>
@@ -136,7 +165,7 @@ export default function Schedule() {
             </AppText>
             <TouchableOpacity
               style={styles.dateBtn}
-              onPress={() => setShowDatePicker(true)}
+              onPress={() => setCompactPickerVisible(true)}
             >
               <Feather name="calendar" size={18} color={COLORS.secondary} />
               <AppText style={{ color: "#fff", marginLeft: 10, fontSize: 16 }}>
@@ -148,24 +177,12 @@ export default function Schedule() {
                   : "Elegir fecha y hora"}
               </AppText>
             </TouchableOpacity>
-            {showDatePicker && (
-              <DateTimePicker
-                value={
-                  scheduleDate && scheduleDate > new Date()
-                    ? scheduleDate
-                    : new Date(Date.now() + 60 * 1000)
-                }
-                mode="datetime"
-                display={Platform.OS === "ios" ? "inline" : "default"}
-                onChange={(_event, date) => {
-                  setShowDatePicker(false);
-                  if (date && date > new Date()) {
-                    setScheduleDate(date);
-                  }
-                }}
-                minimumDate={new Date(Date.now() + 60 * 1000)}
-              />
-            )}
+            <CompactDateTimePicker
+              visible={compactPickerVisible}
+              initial={scheduleDate ?? undefined}
+              onClose={() => setCompactPickerVisible(false)}
+              onConfirm={(d) => { setScheduleDate(d); setCompactPickerVisible(false); }}
+            />
             {selectedAlbum && (
               <View style={{ marginTop: 32, marginBottom: 10, maxHeight: 180 }}>
                 <AppText
@@ -175,18 +192,22 @@ export default function Schedule() {
                   Canciones del álbum
                 </AppText>
                 <ScrollView style={{ maxHeight: 140 }}>
-                  {selectedAlbum.songs.map((song) => (
-                    <View key={song.id} style={styles.songRow}>
-                      <Feather
-                        name="music"
-                        size={18}
-                        color={COLORS.secondary}
-                      />
-                      <AppText style={{ color: "#fff", marginLeft: 10 }}>
-                        {song.title}
-                      </AppText>
-                    </View>
-                  ))}
+                  {(() => {
+                    const songsArr = Array.isArray(selectedAlbum.songs) ? selectedAlbum.songs : [];
+                    if (songsArr.length === 0) return <AppText style={{ color: "#aaa" }}>Esta colección no tiene canciones todavía.</AppText>;
+                    return songsArr.map((song: any) => (
+                      <View key={song.id} style={styles.songRow}>
+                        <Feather
+                          name="music"
+                          size={18}
+                          color={COLORS.secondary}
+                        />
+                        <AppText style={{ color: "#fff", marginLeft: 10 }}>
+                          {song.title}
+                        </AppText>
+                      </View>
+                    ));
+                  })()}
                 </ScrollView>
               </View>
             )}
@@ -226,13 +247,17 @@ export default function Schedule() {
           )}
           {step === 2 && (
             <TouchableOpacity
-              style={[styles.primaryBtn, { opacity: canContinue() ? 1 : 0.5 }]}
+              style={[styles.primaryBtn, { opacity: canContinue() && !scheduling ? 1 : 0.5 }]}
               onPress={handleSchedule}
-              disabled={!canContinue()}
+              disabled={!canContinue() || scheduling}
             >
-              <AppText weight="bold" style={{ color: "#fff" }}>
-                Programar álbum
-              </AppText>
+              {scheduling ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <AppText weight="bold" style={{ color: "#fff" }}>
+                  Programar álbum
+                </AppText>
+              )}
             </TouchableOpacity>
           )}
         </View>

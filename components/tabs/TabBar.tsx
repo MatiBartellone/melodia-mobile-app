@@ -22,6 +22,9 @@ const icons: {
 ];
 
 
+  // Determine current route path for robust focus detection
+  const currentRoute = state?.routes && state.routes[state.index] ? state.routes[state.index].name : undefined;
+
   return (
     <LinearGradient
       colors={["#0B0B0B", "rgba(11,11,11,0.5)"]}
@@ -30,7 +33,9 @@ const icons: {
       style={[styles.tabBar, { paddingBottom: insets.bottom + 10 }]}
     >
       {icons.map((tab, idx) => {
-        const isFocused = state.index === idx;
+        // Match by route string so order changes don't break selection
+  const routeName = state?.routes && state.routes[state.index] ? state.routes[state.index].name : "";
+  const isFocused = routeName === tab.route || (typeof routeName === "string" && routeName.startsWith(tab.route));
         const color = isFocused ? "#fff" : COLORS.textSecondary;
         const Icon = tab.icon;
         return (
