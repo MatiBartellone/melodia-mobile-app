@@ -1,5 +1,14 @@
 import React, { useState, useEffect } from "react";
-import { View, TextInput, TouchableOpacity, StyleSheet, Image, ScrollView } from "react-native";
+import {
+  View,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Image,
+  ScrollView,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
 import AppText from "@/components/AppText";
 import * as ImagePicker from "expo-image-picker";
 import { COLORS } from "@/constants/colors";
@@ -7,6 +16,7 @@ import { useRouter } from "expo-router";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { useUser } from "@/context/user-context";
 import ConfirmModal from "@/components/create/ConfirmModal";
+import catalogService from "@/services/catalogService";
 
 // Simulador de búsqueda de artistas colaboradores
 const searchArtists = async (query: string) => {
@@ -15,7 +25,7 @@ const searchArtists = async (query: string) => {
     { id: "1", name: "Pink Floyd" },
     { id: "2", name: "David Gilmour" },
     { id: "3", name: "Roger Waters" },
-  ].filter(a => a.name.toLowerCase().includes(query.toLowerCase()));
+  ].filter((a) => a.name.toLowerCase().includes(query.toLowerCase()));
 };
 
 export default function CreateCollection() {
@@ -29,7 +39,9 @@ export default function CreateCollection() {
 
   // Paso 2
   const [collabSearch, setCollabSearch] = useState("");
-  const [collabResults, setCollabResults] = useState<{ id: string; name: string }[]>([]);
+  const [collabResults, setCollabResults] = useState<
+    { id: string; name: string }[]
+  >([]);
   const [artists, setArtists] = useState<{ id: string; name: string }[]>([]);
 
   // Paso 3
@@ -44,12 +56,45 @@ export default function CreateCollection() {
   // Modal de éxito
   const [successModal, setSuccessModal] = useState(false);
 
+  // Loading / submission
+  const [loading, setLoading] = useState(false);
+
   const router = useRouter();
 
-  // Cargar géneros y regiones del backend (simulado)
+  // Cargar géneros y regiones del backend
+  const [optionsLoading, setOptionsLoading] = useState(true);
   useEffect(() => {
-    setAvailableGenres(["Pop", "Rock", "Jazz", "Trap", "Indie", "Electrónica", "Reggaeton"]);
-    setAvailableRegions(["AR", "CL", "UY", "BR", "US", "ES", "MX", "CO"]);
+    let active = true;
+    (async () => {
+      try {
+        const [genresRes, regionsRes] = await Promise.all([
+          catalogService.availableGenres(),
+          catalogService.availableRegions(),
+        ]);
+        if (!active) return;
+        const parseList = (v: any): string[] => {
+          if (!v) return [];
+          if (Array.isArray(v))
+            return v.map((it: any) =>
+              typeof it === "string"
+                ? it
+                : it.code ?? it.name ?? JSON.stringify(it)
+            );
+          return [];
+        };
+        setAvailableGenres(parseList(genresRes));
+        setAvailableRegions(parseList(regionsRes));
+      } catch (err) {
+        console.error("No se pudieron cargar genres/regions", err);
+        setAvailableGenres([]);
+        setAvailableRegions([]);
+      } finally {
+        if (active) setOptionsLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // El artista principal siempre es el usuario logueado
@@ -61,13 +106,15 @@ export default function CreateCollection() {
   useEffect(() => {
     let active = true;
     if (collabSearch.length > 1) {
-      searchArtists(collabSearch).then(res => {
-        if (active) setCollabResults(res.filter(a => a.id !== user.id));
+      searchArtists(collabSearch).then((res) => {
+        if (active) setCollabResults(res.filter((a) => a.id !== user.id));
       });
     } else {
       setCollabResults([]);
     }
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [collabSearch, user.id]);
 
   const pickImage = async () => {
@@ -97,9 +144,39 @@ export default function CreateCollection() {
     return arr.slice(0, 2).join(", ") + `, ...`;
   };
 
-  // Simulación de creación
+  // Creación real
   const handleCreate = async () => {
-    setSuccessModal(true);
+    // Validación extra por si
+    if (!title) return Alert.alert("Error", "El título es requerido");
+    if (!type) return Alert.alert("Error", "El tipo es requerido");
+    if (genres.length === 0 || regions.length === 0)
+      return Alert.alert("Error", "Seleccioná al menos un género y una región");
+
+    setLoading(true);
+    try {
+      const payload = {
+        title,
+        type,
+        artists_ids: artists.map((a) => a.id),
+        artists_names: artists.map((a) => a.name),
+        regions,
+        genres,
+        state,
+      };
+
+      const res = await catalogService.createCollection(payload);
+      // res debería tener { id }
+      console.log("Collection created:", res);
+      setSuccessModal(true);
+    } catch (err: any) {
+      console.error("Error creando colección", err);
+      const msg = err?.message
+        ? String(err.message)
+        : "Error al crear la colección";
+      Alert.alert("Error", msg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // UI de cada paso
@@ -108,14 +185,24 @@ export default function CreateCollection() {
       case 1:
         return (
           <View style={styles.card}>
-            <AppText weight="bold" style={styles.stepTitle}>Datos básicos</AppText>
-            <TouchableOpacity onPress={pickImage} style={styles.coverPicker} activeOpacity={0.8}>
+            <AppText weight="bold" style={styles.stepTitle}>
+              Datos básicos
+            </AppText>
+            <TouchableOpacity
+              onPress={pickImage}
+              style={styles.coverPicker}
+              activeOpacity={0.8}
+            >
               {cover ? (
                 <Image source={{ uri: cover.uri }} style={styles.coverImage} />
               ) : (
                 <View style={{ alignItems: "center" }}>
                   <Feather name="image" size={48} color="#888" />
-                  <AppText style={{ color: "rgba(255,255,255,0.6)", marginTop: 8 }}>Seleccionar portada</AppText>
+                  <AppText
+                    style={{ color: "rgba(255,255,255,0.6)", marginTop: 8 }}
+                  >
+                    Seleccionar portada
+                  </AppText>
                 </View>
               )}
             </TouchableOpacity>
@@ -130,19 +217,39 @@ export default function CreateCollection() {
               {[
                 { label: "Álbum", value: "album", icon: "album" },
                 { label: "Single", value: "single", icon: "music-note" },
-                { label: "Compilado", value: "compilation", icon: "library-music" },
+                {
+                  label: "Compilado",
+                  value: "compilation",
+                  icon: "library-music",
+                },
               ].map((t) => (
                 <TouchableOpacity
                   key={t.value}
                   style={[
                     styles.typeBtn,
                     type === t.value && styles.typeBtnActive,
-                    t.value === "compilation" && { minWidth: 110, maxWidth: 120, paddingHorizontal: 10 }
+                    t.value === "compilation" && {
+                      minWidth: 110,
+                      maxWidth: 120,
+                      paddingHorizontal: 10,
+                    },
                   ]}
                   onPress={() => setType(t.value)}
                 >
-                  <MaterialIcons name={t.icon as any} size={20} color={type === t.value ? "#fff" : "#aaa"} />
-                  <AppText style={{ color: type === t.value ? "#fff" : "#aaa", marginLeft: 6, fontSize: 15 }}>{t.label}</AppText>
+                  <MaterialIcons
+                    name={t.icon as any}
+                    size={20}
+                    color={type === t.value ? "#fff" : "#aaa"}
+                  />
+                  <AppText
+                    style={{
+                      color: type === t.value ? "#fff" : "#aaa",
+                      marginLeft: 6,
+                      fontSize: 15,
+                    }}
+                  >
+                    {t.label}
+                  </AppText>
                 </TouchableOpacity>
               ))}
             </View>
@@ -151,12 +258,27 @@ export default function CreateCollection() {
       case 2:
         return (
           <View style={styles.card}>
-            <AppText weight="bold" style={styles.stepTitle}>Artistas</AppText>
-            <AppText style={{ color: "#aaa", marginBottom: 8 }}>El primer artista sos vos. Agregá colaboradores si corresponde.</AppText>
+            <AppText weight="bold" style={styles.stepTitle}>
+              Artistas
+            </AppText>
+            <AppText style={{ color: "#aaa", marginBottom: 8 }}>
+              El primer artista sos vos. Agregá colaboradores si corresponde.
+            </AppText>
             <View style={styles.artistTagMain}>
               <Feather name="user" size={18} color="#fff" />
-              <AppText style={{ color: "#fff", marginLeft: 6 }}>{user.fullName}</AppText>
-              <AppText style={{ color: "#fff", marginLeft: 8, fontSize: 12, opacity: 0.7 }}>(Principal)</AppText>
+              <AppText style={{ color: "#fff", marginLeft: 6 }}>
+                {user.fullName}
+              </AppText>
+              <AppText
+                style={{
+                  color: "#fff",
+                  marginLeft: 8,
+                  fontSize: 12,
+                  opacity: 0.7,
+                }}
+              >
+                (Principal)
+              </AppText>
             </View>
             <TextInput
               placeholder="Buscar colaborador"
@@ -167,30 +289,44 @@ export default function CreateCollection() {
             />
             {collabResults.length > 0 && (
               <View style={styles.collabResults}>
-                {collabResults.map(a => (
+                {collabResults.map((a, i) => (
                   <TouchableOpacity
-                    key={a.id}
+                    key={`collab-${a.id ?? i}`}
                     style={styles.collabResultItem}
                     onPress={() => {
-                      if (!artists.some(ar => ar.id === a.id)) {
+                      if (!artists.some((ar) => ar.id === a.id)) {
                         setArtists([...artists, a]);
                         setCollabSearch("");
                         setCollabResults([]);
                       }
                     }}
                   >
-                    <Feather name="user-plus" size={16} color={COLORS.primary ?? "#1DB954"} />
-                    <AppText style={{ color: "#fff", marginLeft: 8 }}>{a.name}</AppText>
+                    <Feather
+                      name="user-plus"
+                      size={16}
+                      color={COLORS.primary ?? "#1DB954"}
+                    />
+                    <AppText style={{ color: "#fff", marginLeft: 8 }}>
+                      {a.name}
+                    </AppText>
                   </TouchableOpacity>
                 ))}
               </View>
             )}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 12 }}>
-              {artists.slice(1).map((a) => (
-                <View key={a.id} style={styles.artistTag}>
+            <View
+              style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 12 }}
+            >
+              {artists.slice(1).map((a, i) => (
+                <View key={`artist-${a.id ?? i}`} style={styles.artistTag}>
                   <AppText style={{ color: "#fff" }}>{a.name}</AppText>
-                  <TouchableOpacity onPress={() => setArtists(artists.filter(ar => ar.id !== a.id))}>
-                    <AppText style={{ color: "#fff", marginLeft: 6 }}>×</AppText>
+                  <TouchableOpacity
+                    onPress={() =>
+                      setArtists(artists.filter((ar) => ar.id !== a.id))
+                    }
+                  >
+                    <AppText style={{ color: "#fff", marginLeft: 6 }}>
+                      ×
+                    </AppText>
                   </TouchableOpacity>
                 </View>
               ))}
@@ -200,31 +336,65 @@ export default function CreateCollection() {
       case 3:
         return (
           <View style={styles.card}>
-            <AppText weight="bold" style={styles.stepTitleLabel}>Géneros</AppText>
+            <AppText weight="bold" style={styles.stepTitleLabel}>
+              Géneros
+            </AppText>
             <View style={styles.chipRow}>
-              {availableGenres.map((g) => (
+              {availableGenres.map((g, i) => (
                 <TouchableOpacity
-                  key={g}
+                  key={`genre-${String(g) ?? i}`}
                   style={[styles.chip, genres.includes(g) && styles.chipActive]}
                   onPress={() =>
-                    setGenres(genres.includes(g) ? genres.filter(x => x !== g) : [...genres, g])
+                    setGenres(
+                      genres.includes(g)
+                        ? genres.filter((x) => x !== g)
+                        : [...genres, g]
+                    )
                   }
                 >
-                  <AppText style={{ color: genres.includes(g) ? "#fff" : "#aaa", fontWeight: "bold", fontSize: 16 }}>{g}</AppText>
+                  <AppText
+                    style={{
+                      color: genres.includes(g) ? "#fff" : "#aaa",
+                      fontWeight: "bold",
+                      fontSize: 16,
+                    }}
+                  >
+                    {g}
+                  </AppText>
                 </TouchableOpacity>
               ))}
             </View>
-            <AppText weight="bold" style={[styles.stepTitleLabel, { marginTop: 18 }]}>Regiones</AppText>
+            <AppText
+              weight="bold"
+              style={[styles.stepTitleLabel, { marginTop: 18 }]}
+            >
+              Regiones
+            </AppText>
             <View style={styles.chipRow}>
-              {availableRegions.map((r) => (
+              {availableRegions.map((r, i) => (
                 <TouchableOpacity
-                  key={r}
-                  style={[styles.chip, regions.includes(r) && styles.chipActive]}
+                  key={`region-${String(r) ?? i}`}
+                  style={[
+                    styles.chip,
+                    regions.includes(r) && styles.chipActive,
+                  ]}
                   onPress={() =>
-                    setRegions(regions.includes(r) ? regions.filter(x => x !== r) : [...regions, r])
+                    setRegions(
+                      regions.includes(r)
+                        ? regions.filter((x) => x !== r)
+                        : [...regions, r]
+                    )
                   }
                 >
-                  <AppText style={{ color: regions.includes(r) ? "#fff" : "#aaa", fontWeight: "bold", fontSize: 16 }}>{r}</AppText>
+                  <AppText
+                    style={{
+                      color: regions.includes(r) ? "#fff" : "#aaa",
+                      fontWeight: "bold",
+                      fontSize: 16,
+                    }}
+                  >
+                    {r}
+                  </AppText>
                 </TouchableOpacity>
               ))}
             </View>
@@ -233,57 +403,137 @@ export default function CreateCollection() {
       case 4:
         return (
           <View style={[styles.card, styles.confirmCard]}>
-            <AppText weight="bold" style={[styles.stepTitle, { fontSize: 22, marginBottom: 24 }]}>
-              <Feather name="check-circle" size={22} color={COLORS.primary ?? "#1DB954"} /> Confirmá tu colección
+            <AppText
+              weight="bold"
+              style={[styles.stepTitle, { fontSize: 22, marginBottom: 24 }]}
+            >
+              <Feather
+                name="check-circle"
+                size={22}
+                color={COLORS.primary ?? "#1DB954"}
+              />{" "}
+              Confirmá tu colección
             </AppText>
             <View style={styles.summaryRow}>
-              <Feather name="disc" size={20} color={COLORS.primary ?? "#1DB954"} />
+              <Feather
+                name="disc"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
               <AppText style={styles.summaryLabel}>Título:</AppText>
-              <AppText weight="bold" style={styles.summaryValue}>{title}</AppText>
+              <AppText weight="bold" style={styles.summaryValue}>
+                {title}
+              </AppText>
             </View>
             <View style={styles.summaryRow}>
-              <MaterialIcons name="album" size={20} color={COLORS.primary ?? "#1DB954"} />
+              <MaterialIcons
+                name="album"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
               <AppText style={styles.summaryLabel}>Tipo:</AppText>
-              <AppText weight="bold" style={styles.summaryValue}>{type}</AppText>
+              <AppText weight="bold" style={styles.summaryValue}>
+                {type}
+              </AppText>
             </View>
             <View style={styles.summaryRow}>
-              <Feather name="users" size={20} color={COLORS.primary ?? "#1DB954"} />
+              <Feather
+                name="users"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
               <AppText style={styles.summaryLabel}>Artistas:</AppText>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {artists.map(a => (
-                  <AppText key={a.id} weight="bold" style={[styles.summaryValue, { backgroundColor: "rgba(29,185,84,0.12)", borderRadius: 8, paddingHorizontal: 8, marginRight: 4 }]}>
+                {artists.map((a, i) => (
+                  <AppText
+                    key={`summary-artist-${a.id ?? i}`}
+                    weight="bold"
+                    style={[
+                      styles.summaryValue,
+                      {
+                        backgroundColor: "rgba(29,185,84,0.12)",
+                        borderRadius: 8,
+                        paddingHorizontal: 8,
+                        marginRight: 4,
+                      },
+                    ]}
+                  >
                     {a.name}
                   </AppText>
                 ))}
               </View>
             </View>
             <View style={styles.summaryRow}>
-              <Feather name="music" size={20} color={COLORS.primary ?? "#1DB954"} />
+              <Feather
+                name="music"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
               <AppText style={styles.summaryLabel}>Géneros:</AppText>
-              <AppText weight="bold" style={styles.summaryValue}>{renderLimitedList(genres)}</AppText>
+              <AppText weight="bold" style={styles.summaryValue}>
+                {renderLimitedList(genres)}
+              </AppText>
             </View>
             <View style={styles.summaryRow}>
-              <Feather name="globe" size={20} color={COLORS.primary ?? "#1DB954"} />
+              <Feather
+                name="globe"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
               <AppText style={styles.summaryLabel}>Regiones:</AppText>
-              <AppText weight="bold" style={styles.summaryValue}>{renderLimitedList(regions)}</AppText>
+              <AppText weight="bold" style={styles.summaryValue}>
+                {renderLimitedList(regions)}
+              </AppText>
             </View>
             <View style={styles.summaryRow}>
-              <Feather name="flag" size={20} color={COLORS.primary ?? "#1DB954"} />
+              <Feather
+                name="flag"
+                size={20}
+                color={COLORS.primary ?? "#1DB954"}
+              />
               <AppText style={styles.summaryLabel}>Estado:</AppText>
-              <AppText weight="bold" style={styles.summaryValue}>{state}</AppText>
+              <AppText weight="bold" style={styles.summaryValue}>
+                {state}
+              </AppText>
             </View>
             {cover && (
               <View style={{ alignItems: "center", marginTop: 24 }}>
-                <Image source={{ uri: cover.uri }} style={{ width: 120, height: 120, borderRadius: 16, borderWidth: 2, borderColor: COLORS.primary ?? "#1DB954" }} />
-                <AppText style={{ color: "#aaa", marginTop: 8 }}>Portada seleccionada</AppText>
+                <Image
+                  source={{ uri: cover.uri }}
+                  style={{
+                    width: 120,
+                    height: 120,
+                    borderRadius: 16,
+                    borderWidth: 2,
+                    borderColor: COLORS.primary ?? "#1DB954",
+                  }}
+                />
+                <AppText style={{ color: "#aaa", marginTop: 8 }}>
+                  Portada seleccionada
+                </AppText>
               </View>
             )}
             <TouchableOpacity
-              style={[styles.primaryBtn, { marginTop: 32 }]}
+              style={[
+                styles.primaryBtn,
+                {
+                  marginTop: 32,
+                  flexDirection: "row",
+                  justifyContent: "center",
+                  alignItems: "center",
+                },
+              ]}
               onPress={handleCreate}
               activeOpacity={0.85}
+              disabled={loading}
             >
-              <AppText weight="bold" style={{ color: "#fff", fontSize: 18 }}>Crear colección</AppText>
+              {loading ? (
+                <ActivityIndicator />
+              ) : (
+                <AppText weight="bold" style={{ color: "#fff", fontSize: 18 }}>
+                  Crear colección
+                </AppText>
+              )}
             </TouchableOpacity>
           </View>
         );
@@ -294,11 +544,17 @@ export default function CreateCollection() {
 
   return (
     <>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 32 }}
+      >
         {renderStep()}
         <View style={styles.navRow}>
           {step > 1 && (
-            <TouchableOpacity style={styles.secondaryBtn} onPress={() => setStep(step - 1)}>
+            <TouchableOpacity
+              style={styles.secondaryBtn}
+              onPress={() => setStep(step - 1)}
+            >
               <AppText style={{ color: "#fff" }}>Atrás</AppText>
             </TouchableOpacity>
           )}
@@ -308,14 +564,22 @@ export default function CreateCollection() {
               onPress={() => canContinue() && setStep(step + 1)}
               disabled={!canContinue()}
             >
-              <AppText weight="bold" style={{ color: "#fff" }}>Siguiente</AppText>
+              <AppText weight="bold" style={{ color: "#fff" }}>
+                Siguiente
+              </AppText>
             </TouchableOpacity>
           )}
         </View>
       </ScrollView>
       <ConfirmModal
         visible={successModal}
-        icon={<Feather name="check-circle" size={54} color={COLORS.primary ?? "#1DB954"} />}
+        icon={
+          <Feather
+            name="check-circle"
+            size={54}
+            color={COLORS.primary ?? "#1DB954"}
+          />
+        }
         title="¡Colección creada!"
         message="Tu colección fue creada con éxito."
         buttonText="OK"
@@ -327,7 +591,6 @@ export default function CreateCollection() {
     </>
   );
 }
-
 
 const styles = StyleSheet.create({
   card: {
@@ -514,13 +777,5 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 32,
     alignItems: "center",
-  },
-  stepTitleLabel: {
-    fontSize: 17,
-    color: COLORS.primary ?? "#1DB954",
-    marginBottom: 8,
-    marginTop: 8,
-    fontWeight: "bold",
-    letterSpacing: 0.5,
   },
 });
