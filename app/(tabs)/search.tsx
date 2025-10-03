@@ -6,6 +6,7 @@ import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
 import SearchBar from "@/components/SearchBar";
+import SearchOverlay from "./search/SearchOverlay";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SearchScreen() {
@@ -19,6 +20,7 @@ export default function SearchScreen() {
     type: "error" | "success";
   }>({ visible: false, message: "", type: "error" });
   const [searchText, setSearchText] = useState("");
+  const [showOverlay, setShowOverlay] = useState(false);
 
   // Interpolaciones para las animaciones
   const headerOpacity = scrollY.interpolate({
@@ -85,8 +87,10 @@ export default function SearchScreen() {
         <SearchBar
           value={searchText}
           onChangeText={setSearchText}
-          onSearch={(text) => console.log("Buscando:", text)}
+          onFocus={() => setShowOverlay(true)}
+          onSearch={(text) => { setSearchText(text); setShowOverlay(true); }}
           placeholder="Buscar canciones, artistas..."
+          autoFocus={false}
         />
       </Animated.View>
 
@@ -109,8 +113,10 @@ export default function SearchScreen() {
           <SearchBar
             value={searchText}
             onChangeText={setSearchText}
-            onSearch={(text) => console.log("Buscando:", text)}
+            onFocus={() => setShowOverlay(true)}
+            onSearch={(text) => { setSearchText(text); setShowOverlay(true); }}
             placeholder="Buscar canciones, artistas..."
+            autoFocus={false}
           />
         </View>
 
@@ -126,6 +132,7 @@ export default function SearchScreen() {
         message={toast.message}
         type={toast.type}
       />
+      <SearchOverlay visible={showOverlay} onClose={() => setShowOverlay(false)} />
     </View>
   );
 }
