@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Modal, StyleSheet, TouchableOpacity, Text, SafeAreaView } from 'react-native';
 import SearchBar from '@/components/SearchBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSearch } from './hooks/useSearch';
+import SearchTabs from './SearchTabs';
+import ResultsList from '@/components/search/ResultsList';
 import { COLORS } from '@/constants/colors';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const { query, setQuery, activeType, setActiveType, loading, error, results } = useSearch(3000);
+
+  const profiles = results.profiles ?? [];
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -21,11 +25,17 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
           </TouchableOpacity>
         </View>
 
+        {query?.trim() ? (
+            <View style={styles.header}>
+              <Text style={{ color: COLORS.textPrimary, fontWeight: '700', fontSize: 18 }}>Buscar</Text>
+                <SearchTabs active={activeType} onChange={setActiveType} />
+            </View>
+        ) : null}
+
         <View style={styles.content}>
           {!query ? (
             <View style={{ padding: 16 }}>
               <Text style={{ color: COLORS.textPrimary, fontWeight: '700', fontSize: 18 }}>Recent searches</Text>
-              
             </View>
           ) : (
             <View style={{ flex: 1, padding: 16 }}>

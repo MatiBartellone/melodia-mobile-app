@@ -1,0 +1,11 @@
+type Opts = { signal?: AbortSignal };
+const USERS_SERVICE_URL = process.env.EXPO_PUBLIC_USERS_SERVICE_URL ?? '';
+
+export async function fetchUsers(query: string, opts?: Opts) {
+  const url = `${USERS_SERVICE_URL}/users?search=${encodeURIComponent(query)}&limit=20`;
+  const res = await fetch(url, { signal: opts?.signal });
+  if (!res.ok) return null;
+  return await res.json();
+}
+
+export default { fetchUsers };
