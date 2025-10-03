@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { View, TextInput, TouchableOpacity, StyleSheet, Image, ScrollView, Modal, Animated, Easing } from "react-native";
+import { View, TextInput, TouchableOpacity, StyleSheet, Image, ScrollView } from "react-native";
 import AppText from "@/components/AppText";
 import * as ImagePicker from "expo-image-picker";
 import { COLORS } from "@/constants/colors";
 import { useRouter } from "expo-router";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { useUser } from "@/context/user-context";
+import ConfirmModal from "@/components/create/ConfirmModal";
 
 // Simulador de búsqueda de artistas colaboradores
 const searchArtists = async (query: string) => {
@@ -42,7 +43,6 @@ export default function CreateCollection() {
 
   // Modal de éxito
   const [successModal, setSuccessModal] = useState(false);
-  const fadeAnim = useState(new Animated.Value(0))[0];
 
   const router = useRouter();
 
@@ -96,25 +96,6 @@ export default function CreateCollection() {
     if (arr.length <= 3) return arr.join(", ");
     return arr.slice(0, 2).join(", ") + `, ...`;
   };
-
-  // Animar modal
-  useEffect(() => {
-    if (successModal) {
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 350,
-        easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
-      }).start();
-      const timeout = setTimeout(() => {
-        setSuccessModal(false);
-        router.push("/(tabs)/create");
-      }, 2000);
-      return () => clearTimeout(timeout);
-    } else {
-      fadeAnim.setValue(0);
-    }
-  }, [successModal]);
 
   // Simulación de creación
   const handleCreate = async () => {
@@ -332,29 +313,21 @@ export default function CreateCollection() {
           )}
         </View>
       </ScrollView>
-      <Modal visible={successModal} transparent animationType="none">
-        <Animated.View style={[styles.modalBg, { opacity: fadeAnim }]}>
-          <View style={styles.modalCard}>
-            <Feather name="check-circle" size={54} color={COLORS.primary ?? "#1DB954"} />
-            <AppText weight="bold" style={{ color: "#fff", fontSize: 22, marginTop: 18, marginBottom: 8 }}>¡Colección creada!</AppText>
-            <AppText style={{ color: "#aaa", fontSize: 16, marginBottom: 8, textAlign: "center" }}>
-              Tu colección fue creada con éxito.
-            </AppText>
-            <TouchableOpacity
-              style={styles.modalBtn}
-              onPress={() => {
-                setSuccessModal(false);
-                router.push("/(tabs)/create");
-              }}
-            >
-              <AppText weight="bold" style={{ color: "#fff", fontSize: 16 }}>OK</AppText>
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
-      </Modal>
+      <ConfirmModal
+        visible={successModal}
+        icon={<Feather name="check-circle" size={54} color={COLORS.primary ?? "#1DB954"} />}
+        title="¡Colección creada!"
+        message="Tu colección fue creada con éxito."
+        buttonText="OK"
+        onClose={() => {
+          setSuccessModal(false);
+          router.push("/(tabs)/create");
+        }}
+      />
     </>
   );
 }
+
 
 const styles = StyleSheet.create({
   card: {

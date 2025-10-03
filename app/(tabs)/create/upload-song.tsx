@@ -16,6 +16,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useUser } from "@/context/user-context";
+import ConfirmModal from "@/components/create/ConfirmModal";
 
 // Simulación de colecciones del usuario (en real, fetch desde API)
 const mockCollections = [
@@ -753,49 +754,17 @@ export default function UploadSong() {
           )}
         </View>
       </ScrollView>
-      <Modal visible={successModal} transparent animationType="none">
-        <Animated.View style={[styles.modalBg, { opacity: fadeAnim }]}>
-          <View style={styles.modalCard}>
-            <Feather
-              name="check-circle"
-              size={54}
-              color={COLORS.primary ?? "#1DB954"}
-            />
-            <AppText
-              weight="bold"
-              style={{
-                color: "#fff",
-                fontSize: 22,
-                marginTop: 18,
-                marginBottom: 8,
-              }}
-            >
-              ¡Canción subida!
-            </AppText>
-            <AppText
-              style={{
-                color: "#aaa",
-                fontSize: 16,
-                marginBottom: 8,
-                textAlign: "center",
-              }}
-            >
-              Tu canción fue subida con éxito.
-            </AppText>
-            <TouchableOpacity
-              style={styles.modalBtn}
-              onPress={() => {
-                setSuccessModal(false);
-                router.back();
-              }}
-            >
-              <AppText weight="bold" style={{ color: "#fff", fontSize: 16 }}>
-                OK
-              </AppText>
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
-      </Modal>
+      <ConfirmModal
+        visible={successModal}
+        icon={<Feather name="check-circle" size={54} color={COLORS.primary ?? "#1DB954"} />}
+        title="¡Canción subida!"
+        message="Tu canción fue subida con éxito."
+        buttonText="OK"
+        onClose={() => {
+          setSuccessModal(false);
+          router.back();
+        }}
+      />
     </>
   );
 }

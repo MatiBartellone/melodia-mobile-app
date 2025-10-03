@@ -4,11 +4,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Modal,
   Image,
   Platform,
-  Animated,
-  Easing,
   FlatList,
 } from "react-native";
 import AppText from "@/components/AppText";
@@ -16,6 +13,8 @@ import { COLORS } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import ConfirmModal from "@/components/create/ConfirmModal";
+import CollectionCard from "@/components/create/CollectionCard";
 
 // Simulación de álbumes del usuario (en real, fetch desde API)
 const mockAlbums = [
@@ -63,7 +62,6 @@ export default function Publish() {
 
   // Modal éxito
   const [successModal, setSuccessModal] = useState(false);
-  const fadeAnim = useState(new Animated.Value(0))[0];
 
   const albums = mockAlbums.filter(a => a.state === "draft" && a.songs.length > 0);
   const selectedAlbum = albums.find(a => a.id === selectedAlbumId);
@@ -74,25 +72,6 @@ export default function Publish() {
     if (step === 2) return !!selectedAlbum && (publishNow || publishDate);
     return true;
   };
-
-  // Animar modal
-  React.useEffect(() => {
-    if (successModal) {
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 350,
-        easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
-      }).start();
-      const timeout = setTimeout(() => {
-        setSuccessModal(false);
-        router.push("/(tabs)/create");
-      }, 1800);
-      return () => clearTimeout(timeout);
-    } else {
-      fadeAnim.setValue(0);
-    }
-  }, [successModal]);
 
   // Simulación de publicación
   const handlePublish = async () => {
@@ -127,69 +106,16 @@ export default function Publish() {
                   const isSelected = selectedAlbumId === item.id;
                   const maxSongsToShow = 4;
                   return (
-                    <TouchableOpacity
-                      style={[
-                        styles.albumCard,
-                        isSelected && styles.albumCardActive,
-                      ]}
-                      onPress={() => setSelectedAlbumId(item.id)}
-                      activeOpacity={0.85}
-                    >
-                      {item.cover ? (
-                        <Image source={{ uri: item.cover }} style={styles.albumCardCover} />
-                      ) : (
-                        <View style={styles.albumCardCover}>
-                          <Feather name="image" size={38} color="#aaa" />
-                        </View>
-                      )}
-                      <AppText weight="bold" style={{ color: "#fff", fontSize: 16, marginTop: 10, textAlign: "center" }}>
-                        {item.title}
-                      </AppText>
-                      <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 2, marginBottom: 2, justifyContent: "center" }}>
-                        {item.artists.map(a => (
-                          <AppText
-                            key={a.id}
-                            style={{
-                              color: "#fff",
-                              backgroundColor: "rgba(29,185,84,0.12)",
-                              borderRadius: 8,
-                              paddingHorizontal: 8,
-                              marginRight: 6,
-                              fontSize: 12,
-                              marginBottom: 2,
-                            }}
-                          >
-                            {a.name}
-                          </AppText>
-                        ))}
-                      </View>
-                      <AppText style={{ color: "#aaa", fontSize: 13, marginTop: 2 }}>
-                        {item.songs.length} canción{item.songs.length !== 1 ? "es" : ""}
-                      </AppText>
-                      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4, justifyContent: "center" }}>
-                        {item.genre && (
-                          <AppText style={{ color: "#aaa", fontSize: 12 }}>
-                            <Feather name="tag" size={12} color="#aaa" /> {item.genre}
-                          </AppText>
-                        )}
-                      </View>
-                      <View style={{ marginTop: 10, width: "100%" }}>
-                        <AppText weight="bold" style={{ color: "#fff", fontSize: 13, marginBottom: 4 }}>
-                          Canciones
-                        </AppText>
-                        {item.songs.slice(0, maxSongsToShow).map(song => (
-                          <View key={song.id} style={styles.songRowCard}>
-                            <Feather name="music" size={15} color={COLORS.secondary} />
-                            <AppText style={{ color: "#fff", marginLeft: 7, fontSize: 13 }}>{song.title}</AppText>
-                          </View>
-                        ))}
-                        {item.songs.length > maxSongsToShow && (
-                          <AppText style={{ color: "#aaa", fontSize: 12, marginTop: 2 }}>
-                            +{item.songs.length - maxSongsToShow} más
-                          </AppText>
-                        )}
-                      </View>
-                    </TouchableOpacity>
+                    <CollectionCard
+                    cover={item.cover}
+                    title={item.title}
+                    artists={item.artists}
+                    songs={item.songs}
+                    genre={item.genre}
+                    selected={isSelected}
+                    onPress={() => setSelectedAlbumId(item.id)}
+                    >                 
+                    </CollectionCard>
                   );
                 }}
               />
@@ -308,26 +234,17 @@ export default function Publish() {
           )}
         </View>
       </ScrollView>
-      <Modal visible={successModal} transparent animationType="none">
-        <Animated.View style={[styles.modalBg, { opacity: fadeAnim }]}>
-          <View style={styles.modalCard}>
-            <Feather name="check-circle" size={54} color={COLORS.primary ?? "#1DB954"} />
-            <AppText weight="bold" style={{ color: "#fff", fontSize: 22, marginTop: 18, marginBottom: 8 }}>¡Álbum publicado!</AppText>
-            <AppText style={{ color: "#aaa", fontSize: 16, marginBottom: 8, textAlign: "center" }}>
-              Tu álbum fue publicado con éxito.
-            </AppText>
-            <TouchableOpacity
-              style={styles.modalBtn}
-              onPress={() => {
-                setSuccessModal(false);
-                router.push("/(tabs)/create");
-              }}
-            >
-              <AppText weight="bold" style={{ color: "#fff", fontSize: 16 }}>OK</AppText>
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
-      </Modal>
+      <ConfirmModal
+        visible={successModal}
+        icon={<Feather name="check-circle" size={54} color={COLORS.primary ?? "#1DB954"} />}
+        title="¡Álbum publicado!"
+        message="Tu álbum fue publicado con éxito."
+        buttonText="OK"
+        onClose={() => {
+          setSuccessModal(false);
+          router.push("/(tabs)/create");
+        }}
+      />
     </>
   );
 }
@@ -444,32 +361,5 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     flex: 1,
-  },
-  modalBg: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.85)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalCard: {
-    backgroundColor: "#181f1b",
-    borderRadius: 22,
-    padding: 32,
-    alignItems: "center",
-    width: 320,
-    shadowColor: "#000",
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    borderWidth: 2,
-    borderColor: COLORS.primary ?? "#1DB954",
-  },
-  modalBtn: {
-    marginTop: 18,
-    backgroundColor: COLORS.primary ?? "#1DB954",
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 32,
-    alignItems: "center",
   },
 });

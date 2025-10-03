@@ -1,0 +1,125 @@
+import React from "react";
+import { View, TouchableOpacity, Image, StyleSheet } from "react-native";
+import AppText from "../AppText";
+import { Feather } from "@expo/vector-icons";
+import { COLORS } from "@/constants/colors";
+
+export default function CollectionCard({
+  cover,
+  title,
+  artists,
+  songs,
+  genre,
+  selected,
+  onPress,
+}: {
+  cover?: string | null;
+  title: string;
+  artists: { id: string; name: string }[];
+  songs: { id: string; title: string }[];
+  genre?: string;
+  selected?: boolean;
+  onPress?: () => void;
+}) {
+  const maxSongsToShow = 4;
+  return (
+    <TouchableOpacity
+      style={[
+        styles.card,
+        selected && styles.cardActive,
+      ]}
+      onPress={onPress}
+      activeOpacity={0.85}
+    >
+      {cover ? (
+        <Image source={{ uri: cover }} style={styles.cover} />
+      ) : (
+        <View style={styles.cover}>
+          <Feather name="image" size={38} color="#aaa" />
+        </View>
+      )}
+      <AppText weight="bold" style={styles.title}>{title}</AppText>
+      <View style={styles.artistsRow}>
+        {artists.map(a => (
+          <AppText
+            key={a.id}
+            style={styles.artistTag}
+          >
+            {a.name}
+          </AppText>
+        ))}
+      </View>
+      <AppText style={styles.songCount}>
+        {songs.length} canción{songs.length !== 1 ? "es" : ""}
+      </AppText>
+      {genre && (
+        <AppText style={styles.genre}>
+          <Feather name="tag" size={12} color="#aaa" /> {genre}
+        </AppText>
+      )}
+      <View style={{ marginTop: 10, width: "100%" }}>
+        <AppText weight="bold" style={styles.songsLabel}>Canciones</AppText>
+        {songs.slice(0, maxSongsToShow).map(song => (
+          <View key={song.id} style={styles.songRow}>
+            <Feather name="music" size={15} color={COLORS.secondary} />
+            <AppText style={styles.songTitle}>{song.title}</AppText>
+          </View>
+        ))}
+        {songs.length > maxSongsToShow && (
+          <AppText style={styles.moreSongs}>
+            +{songs.length - maxSongsToShow} más
+          </AppText>
+        )}
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    width: 210,
+    height: 320,
+    backgroundColor: "#232323",
+    borderRadius: 14,
+    padding: 16,
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: "transparent",
+    marginBottom: 2,
+    justifyContent: "flex-start",
+    position: "relative",
+  },
+  cardActive: {
+    borderColor: COLORS.primary ?? "#1DB954",
+    backgroundColor: "rgba(29,185,84,0.10)",
+    shadowColor: "#1DB954",
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  cover: {
+    width: 80,
+    height: 80,
+    borderRadius: 10,
+    backgroundColor: "#181818",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: { color: "#fff", fontSize: 16, marginTop: 10, textAlign: "center" },
+  artistsRow: { flexDirection: "row", flexWrap: "wrap", marginTop: 2, marginBottom: 2, justifyContent: "center" },
+  artistTag: {
+    color: "#fff",
+    backgroundColor: "rgba(29,185,84,0.12)",
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    marginRight: 6,
+    fontSize: 12,
+    marginBottom: 2,
+  },
+  songCount: { color: "#aaa", fontSize: 13, marginTop: 2 },
+  genre: { color: "#aaa", fontSize: 12, marginTop: 4 },
+  songsLabel: { color: "#fff", fontSize: 13, marginBottom: 4 },
+  songRow: { flexDirection: "row", alignItems: "center", marginBottom: 2, marginLeft: 2 },
+  songTitle: { color: "#fff", marginLeft: 7, fontSize: 13 },
+  moreSongs: { color: "#aaa", fontSize: 12, marginTop: 2 },
+});

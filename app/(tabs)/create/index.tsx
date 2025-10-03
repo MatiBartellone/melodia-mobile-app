@@ -37,7 +37,7 @@ export default function CrearIndex() {
           title="Crear colección"
           subtitle="Álbumes, EPs o playlists oficiales"
           to="/create/create-collection"
-          colors={[COLORS.primary , COLORS.tertiary]}
+          colors={[COLORS.tertiary , COLORS.primary]}
           icon={<Feather name="layers" size={28} color="#fff" />}
         />
 
@@ -53,7 +53,7 @@ export default function CrearIndex() {
           title="Publicar colección"
           subtitle="Revisa y publica tus colecciones"
           to="/create/publish"
-          colors={[COLORS.primary , COLORS.tertiary]}
+          colors={[COLORS.tertiary , COLORS.primary]}
           icon={<Feather name="check-circle" size={28} color="#fff" />}
         />
 
