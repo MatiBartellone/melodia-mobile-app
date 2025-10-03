@@ -34,6 +34,13 @@ export default function CrearIndex() {
     <View style={{ flex: 1 }}>
       <View style={{ gap: 12 }}>
         <Card
+          title="Mi contenido"
+          subtitle="Tus álbumes, singles y playlists"
+          to="/create/my-content"
+          colors={[COLORS.tertiary , COLORS.primary]}
+          icon={<Feather name="music" size={28} color="#fff" />}
+        />
+        <Card
           title="Crear colección"
           subtitle="Álbumes, EPs o playlists oficiales"
           to="/create/create-collection"
