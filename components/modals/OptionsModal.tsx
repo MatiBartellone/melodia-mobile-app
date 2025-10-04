@@ -8,11 +8,13 @@ export default function OptionsModal({
   title,
   onClose,
   children,
+  showCloseButton = true,
 }: {
   visible: boolean;
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  showCloseButton?: boolean;
 }) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -37,9 +39,11 @@ export default function OptionsModal({
           <ScrollView contentContainerStyle={styles.body}>
             {children}
           </ScrollView>
-          <TouchableOpacity style={styles.modalBtn} onPress={onClose}>
-            <AppText weight="bold" style={styles.btnText}>Cerrar</AppText>
-          </TouchableOpacity>
+          {showCloseButton && (
+            <TouchableOpacity style={styles.modalBtn} onPress={onClose}>
+              <AppText weight="bold" style={styles.btnText}>Cerrar</AppText>
+            </TouchableOpacity>
+          )}
         </View>
       </Animated.View>
     </Modal>

@@ -262,6 +262,20 @@ export const catalogService = {
     return await handleJsonResponse(res);
   },
 
+  // Update song (partial). Accepts fields like { track_number: 2 }
+  async updateSong(songId: string, payload: any): Promise<any> {
+    const headers = {
+      "Content-Type": "application/json",
+      ...(await this.authHeaders()),
+    };
+    const res = await fetch(`${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songId)}`, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(payload),
+    });
+    return await handleJsonResponse(res);
+  },
+
   // Update collection metadata (PUT /collection/:id)
   async updateCollection(collectionId: string, payload: any): Promise<any> {
     const headers = {

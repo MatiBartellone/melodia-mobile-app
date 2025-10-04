@@ -49,6 +49,8 @@ export default function EditCollection() {
   const [showCoverModal, setShowCoverModal] = useState(false);
   const [coverEdit, setCoverEdit] = useState<any>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [reorderModalVisible, setReorderModalVisible] = useState(false);
+  const [reorderSongs, setReorderSongs] = useState<any[]>([]);
   // success modal (reuse ConfirmModal from create flows)
   const [successModal, setSuccessModal] = useState(false);
 
@@ -172,7 +174,11 @@ export default function EditCollection() {
     <ScrollView contentContainerStyle={styles.container}>
       <AppText weight="bold" style={styles.header}>Editar colección</AppText>
       <View style={{ gap: 12 }}>
-        <TouchableOpacity onPress={() => { setCoverEdit(collection?.cover ? { uri: collection.cover } : null); setShowCoverModal(true); }} style={styles.rowBtn}>
+        <TouchableOpacity onPress={() => {
+            // if user already chose a new cover in this session, keep it; otherwise preload current cover
+            if (!coverEdit) setCoverEdit(collection?.cover ? { uri: collection.cover } : null);
+            setShowCoverModal(true);
+          }} style={styles.rowBtn}>
           <AppText style={styles.rowBtnText}>Portada</AppText>
         </TouchableOpacity>
 
@@ -181,14 +187,13 @@ export default function EditCollection() {
           <AppText weight="bold" style={{ color: '#fff', marginBottom: 8 }}>Metadatos</AppText>
           <TextInput value={titleEdit} onChangeText={setTitleEdit} style={styles.input} placeholder="Título" placeholderTextColor="rgba(255,255,255,0.5)" />
           <TextInput value={descriptionEdit} onChangeText={setDescriptionEdit} style={[styles.input, { height: 100 }]} placeholder="Descripción" placeholderTextColor="rgba(255,255,255,0.5)" multiline />
-          <AppText style={{ color: '#ccc', marginTop: 6, marginBottom: 4 }}>Artistas</AppText>
+          
           <View style={{ marginTop: 8, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <TouchableOpacity onPress={() => setShowArtistsModal(true)} style={[styles.rowBtn, { paddingHorizontal: 16 }]}>
               <AppText style={styles.rowBtnText}>Editar artistas</AppText>
             </TouchableOpacity>
             <AppText style={{ color: '#888' }}>{artistsEditList.length ? `${artistsEditList.length} seleccionados` : 'Ninguno'}</AppText>
           </View>
-          <AppText style={{ color: '#ccc', marginTop: 8 }}>Géneros</AppText>
           <View style={{ marginTop: 8, flexDirection: 'row', gap: 8 }}>
             <TouchableOpacity onPress={() => setShowGenresModal(true)} style={[styles.rowBtn, { paddingHorizontal: 16 }]}>
               <AppText style={styles.rowBtnText}>Editar géneros</AppText>
@@ -196,7 +201,6 @@ export default function EditCollection() {
             <AppText style={{ color: '#888', alignSelf: 'center' }}>{genresEdit.length ? `${genresEdit.length} seleccionados` : 'Ninguno'}</AppText>
           </View>
 
-          <AppText style={{ color: '#ccc', marginTop: 12 }}>Regiones</AppText>
           <View style={{ marginTop: 8, flexDirection: 'row', gap: 8 }}>
             <TouchableOpacity onPress={() => setShowRegionsModal(true)} style={[styles.rowBtn, { paddingHorizontal: 16 }]}>
               <AppText style={styles.rowBtnText}>Editar regiones</AppText>
@@ -206,7 +210,6 @@ export default function EditCollection() {
 
             {isScheduled && (
               <>
-                <AppText style={{ color: '#ccc', marginTop: 12 }}>Fecha programada</AppText>
                 <View style={{ marginTop: 8, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                   <TouchableOpacity onPress={() => setPublishPickerVisible(true)} style={[styles.rowBtn, { paddingHorizontal: 16 }]}>
                     <AppText style={styles.rowBtnText}>Editar fecha programada</AppText>
@@ -215,6 +218,29 @@ export default function EditCollection() {
                 </View>
               </>
             )}
+            <View style={{ marginTop: 12 }}>
+              <TouchableOpacity onPress={async () => {
+                // open reorder modal: only fetch from server if the user doesn't already have an in-memory order
+                setReorderModalVisible(true);
+                if (reorderSongs && reorderSongs.length > 0) return;
+                try {
+                  const res = await catalogService.listCollectionSongs(id);
+                  let items: any[] = [];
+                  if (res) {
+                    if (Array.isArray(res.items)) items = res.items;
+                    else if (Array.isArray(res)) items = res;
+                  }
+                  // normalize with track_number or fallback to index
+                  const norm = items.map((s: any, i: number) => ({ id: s.id, title: s.title || s.name || 'Untitled', track_number: s.track_number ?? (i + 1) }));
+                  setReorderSongs(norm.sort((a, b) => (a.track_number || 0) - (b.track_number || 0)));
+                } catch (err) {
+                  console.error('Failed loading songs for reorder', err);
+                  setReorderSongs([]);
+                }
+              }} style={[styles.rowBtn, { paddingHorizontal: 16 }]}>
+                <AppText style={styles.rowBtnText}>Editar orden de canciones</AppText>
+              </TouchableOpacity>
+            </View>
         </View>
 
         {/* Actions */}
@@ -250,6 +276,14 @@ export default function EditCollection() {
                   await catalogService.uploadCollectionCover(id, { uri: coverEdit.uri, name: coverEdit.fileName ?? coverEdit.uri.split('/').pop() ?? 'cover.jpg', type: coverEdit.type ?? 'image/jpeg' });
                 } catch (uerr) {
                   console.warn('cover upload failed', uerr);
+                }
+              }
+              // If the user reordered songs in the reorder modal, persist those changes now
+              if (reorderSongs && reorderSongs.length) {
+                try {
+                  await Promise.all(reorderSongs.map((it) => catalogService.updateSong(it.id, { track_number: it.track_number })));
+                } catch (orderErr) {
+                  console.warn('Failed to persist song order', orderErr);
                 }
               }
               await loadCollection();
@@ -343,29 +377,7 @@ export default function EditCollection() {
           </View>
         </TouchableOpacity>
         <AppText style={{ color: '#999', marginTop: 10 }}>Podés subir la portada directamente desde este modal.</AppText>
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-          <TouchableOpacity onPress={() => { setCoverEdit(null); setShowCoverModal(false); }} style={[styles.rowBtn, { flex: 1 }]}> 
-            <AppText style={styles.rowBtnText}>Cerrar</AppText>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={async () => {
-            if (!coverEdit || !coverEdit.uri) return Alert.alert('Seleccioná una portada primero');
-            setUploadingCover(true);
-            try {
-              await catalogService.uploadCollectionCover(id, { uri: coverEdit.uri, name: coverEdit.fileName ?? coverEdit.uri.split('/').pop() ?? 'cover.jpg', type: coverEdit.type ?? 'image/jpeg' });
-              Alert.alert('Listo', 'Portada actualizada');
-              setShowCoverModal(false);
-              setCoverEdit(null);
-              await loadCollection();
-            } catch (e:any) {
-              console.error('cover upload failed', e);
-              Alert.alert('Error', e?.message || String(e));
-            } finally {
-              setUploadingCover(false);
-            }
-          }} style={[styles.rowBtn, { flex: 1, backgroundColor: COLORS.primary || '#1DB954', alignItems: 'center', justifyContent: 'center' }]}>
-            {uploadingCover ? <AppText style={{ color: '#fff' }}>Subiendo...</AppText> : <AppText style={{ color: '#fff' }}>Subir</AppText>}
-          </TouchableOpacity>
-        </View>
+        {/* Footer actions removed: cover upload will be handled by main 'Aplicar cambios' */}
       </OptionsModal>
 
       {/* Publish date editor modal (inline, same pattern as artists/genres/regions) */}
@@ -378,6 +390,46 @@ export default function EditCollection() {
         onClose={() => setPublishPickerVisible(false)}
         onConfirm={(d: Date) => { setPublishDate(d); setPublishPickerVisible(false); }}
       />
+
+      {/* Reorder modal */}
+  <OptionsModal visible={reorderModalVisible} title="Reordenar canciones" onClose={() => setReorderModalVisible(false)}>
+        {reorderSongs.length === 0 ? (
+          <AppText style={{ color: '#888' }}>No hay canciones para reordenar.</AppText>
+        ) : (
+          <View>
+            {reorderSongs.map((s, idx) => (
+              <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <AppText style={{ color: '#fff' }}>{s.track_number}. {s.title}</AppText>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <TouchableOpacity onPress={() => {
+                    if (idx === 0) return;
+                    const copy = [...reorderSongs];
+                    const tmp = copy[idx-1];
+                    copy[idx-1] = copy[idx];
+                    copy[idx] = tmp;
+                    // renumber
+                    setReorderSongs(copy.map((it, i) => ({ ...it, track_number: i + 1 })));
+                  }} style={[styles.rowBtn, { paddingHorizontal: 10 }]}>
+                    <AppText style={styles.rowBtnText}>↑</AppText>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => {
+                    if (idx === reorderSongs.length - 1) return;
+                    const copy = [...reorderSongs];
+                    const tmp = copy[idx+1];
+                    copy[idx+1] = copy[idx];
+                    copy[idx] = tmp;
+                    setReorderSongs(copy.map((it, i) => ({ ...it, track_number: i + 1 })));
+                  }} style={[styles.rowBtn, { paddingHorizontal: 10 }]}>
+                    <AppText style={styles.rowBtnText}>↓</AppText>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
+
+            {/* Footer actions removed: rely on header close and main 'Aplicar cambios' to persist ordering */}
+          </View>
+        )}
+      </OptionsModal>
     </ScrollView>
 
       <ConfirmModal

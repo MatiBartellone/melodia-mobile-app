@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Image, FlatList, ActivityIndicator, TouchableOpacity } from "react-native";
+import { View, StyleSheet, Image, FlatList, ActivityIndicator, TouchableOpacity, Modal, TextInput, Alert } from "react-native";
 import AppText from "@/components/AppText";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import catalogService from "@/services/catalogService";
@@ -23,6 +23,8 @@ export default function CollectionDetail() {
   const [loading, setLoading] = useState(true);
   const [collection, setCollection] = useState<any | null>(null);
   const [songs, setSongs] = useState<any[]>([]);
+  const [editingTrackId, setEditingTrackId] = useState<string | null>(null);
+  const [editingTrackValue, setEditingTrackValue] = useState<string>("");
   // edit handled in separate screen
   const { user } = useUser();
 
@@ -49,13 +51,22 @@ export default function CollectionDetail() {
           if (Array.isArray(songsRes.items)) items = songsRes.items;
           else if (Array.isArray(songsRes)) items = songsRes;
         }
-        const norm = items.map((s: any) => ({
+        const norm = items.map((s: any, i: number) => ({
           id: s.id,
           title: s.title || s.name || "Untitled",
           duration_ms: s.duration_ms ?? s.duration ?? null,
           artists: s.artists_names || s.artists || [],
+          track_number: typeof s.track_number === 'number' ? s.track_number : undefined,
+          _orig_index: i,
         }));
-        if (active) setSongs(norm);
+        // sort by track_number ascending; undefined track_number go to the end and keep original order
+        norm.sort((a, b) => {
+          if (a.track_number == null && b.track_number == null) return a._orig_index - b._orig_index;
+          if (a.track_number == null) return 1;
+          if (b.track_number == null) return -1;
+          return a.track_number - b.track_number;
+        });
+        if (active) setSongs(norm.map(({ _orig_index, ...rest }) => rest));
       } catch (err) {
         console.error("Failed to load songs for detail", err);
         if (active) setSongs([]);
@@ -124,7 +135,7 @@ export default function CollectionDetail() {
             keyExtractor={(s) => s.id}
             renderItem={({ item, index }) => (
               <View style={styles.songRow}>
-                <AppText style={styles.trackIndex}>{index + 1}</AppText>
+                  <AppText style={styles.trackIndex}>{item.track_number ?? index + 1}</AppText>
                 <View style={{ flex: 1 }}>
                   <AppText style={styles.songTitle}>{item.title}</AppText>
                   <AppText style={styles.songMeta}>{(item.artists || []).join(", ")}</AppText>
@@ -133,6 +144,7 @@ export default function CollectionDetail() {
               </View>
             )}
           />
+ 
         </View>
       )}
     </View>
