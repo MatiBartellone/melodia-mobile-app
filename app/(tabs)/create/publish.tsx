@@ -155,6 +155,7 @@ export default function Publish() {
                         artists={item.artists ?? []}
                         songs={item.songs ?? []}
                         genre={item.genre}
+                        type={item.type}
                         selected={isSelected}
                         onPress={() => setSelectedAlbumId(item.id)}
                       />

@@ -9,6 +9,7 @@ export default function CompactCollectionCard({
   cover,
   title,
   state,
+  type,
   selected,
   onPress,
 }: {
@@ -16,6 +17,7 @@ export default function CompactCollectionCard({
   cover?: string | null;
   title: string;
   state?: string;
+  type?: string;
   selected?: boolean;
   onPress?: () => void;
 }) {
@@ -35,11 +37,18 @@ export default function CompactCollectionCard({
       <AppText style={styles.title} numberOfLines={1}>
         {title}
       </AppText>
-      {state && (
-        <View style={styles.badge}>
-          <AppText style={styles.badgeText}>{state === "draft" || state === "Borrador" ? "Borrador" : state === "scheduled" || state === "Programado" ? "Programada" : state}</AppText>
-        </View>
-      )}
+      <View style={styles.badgeColumn}>
+        {state && (
+          <View style={styles.badge}>
+            <AppText style={styles.badgeText}>{state === "draft" || state === "Borrador" ? "Borrador" : state === "scheduled" || state === "Programado" ? "Programada" : state}</AppText>
+          </View>
+        )}
+        {type && (
+          <View style={[styles.typeBadge, { marginTop: 6 }]}>
+            <AppText style={styles.typeBadgeText}>{type === "single" ? "Single" : type}</AppText>
+          </View>
+        )}
+      </View>
     </TouchableOpacity>
   );
 }
@@ -47,7 +56,7 @@ export default function CompactCollectionCard({
 const styles = StyleSheet.create({
   card: {
     width: 120,
-    height: 140,
+    height: 170,
     backgroundColor: "#232323",
     borderRadius: 12,
     padding: 10,
@@ -84,4 +93,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   badgeText: { color: "#aaa", fontSize: 11 },
+  typeBadge: {
+    marginTop: 6,
+    backgroundColor: "rgba(255,255,255,0.02)",
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  typeBadgeText: { color: "#ccc", fontSize: 11 },
+  badgeColumn: { flexDirection: 'column', alignItems: 'center', marginTop: 6 },
 });

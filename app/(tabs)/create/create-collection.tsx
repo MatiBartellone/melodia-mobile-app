@@ -217,7 +217,10 @@ export default function CreateCollection() {
               activeOpacity={0.8}
             >
               {cover ? (
-                <Image source={{ uri: cover.uri }} style={styles.coverImage} />
+                // visually enforce square preview without changing the picked image
+                <View style={styles.squarePreview} pointerEvents="none">
+                  <Image source={{ uri: cover.uri }} style={styles.squareImage} />
+                </View>
               ) : (
                 <View style={{ alignItems: "center" }}>
                   <Feather name="image" size={48} color="#888" />
@@ -540,7 +543,7 @@ const styles = StyleSheet.create({
   },
   coverPicker: {
     marginTop: 12,
-    height: 160,
+    height: 300,
     borderRadius: 12,
     backgroundColor: "rgba(255,255,255,0.03)",
     alignItems: "center",
@@ -550,6 +553,20 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.08)",
   },
   coverImage: { width: "100%", height: "100%" },
+  squarePreview: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 12,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.04)",
+  },
+  squareImage: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
+  },
   input: {
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.10)",

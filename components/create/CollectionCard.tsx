@@ -10,6 +10,7 @@ export default function CollectionCard({
   artists,
   songs,
   genre,
+  type,
   selected,
   onPress,
 }: {
@@ -18,6 +19,7 @@ export default function CollectionCard({
   artists: { id: string; name: string }[];
   songs: { id: string; title: string }[];
   genre?: string;
+  type?: string;
   selected?: boolean;
   onPress?: () => void;
 }) {
@@ -58,6 +60,11 @@ export default function CollectionCard({
         <AppText style={styles.genre}>
           <Feather name="tag" size={12} color="#aaa" /> {genre}
         </AppText>
+      )}
+      {type && (
+        <View style={styles.typeWrap}>
+          <AppText style={styles.typeText}>{type === "single" ? "Single" : type}</AppText>
+        </View>
       )}
       <View style={{ marginTop: 10, width: "100%" }}>
         <AppText weight="bold" style={styles.songsLabel}>Canciones</AppText>
@@ -120,6 +127,8 @@ const styles = StyleSheet.create({
   },
   songCount: { color: "#aaa", fontSize: 13, marginTop: 2 },
   genre: { color: "#aaa", fontSize: 12, marginTop: 4 },
+  typeWrap: { marginTop: 6, backgroundColor: "rgba(255,255,255,0.02)", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  typeText: { color: "#ccc", fontSize: 12 },
   songsLabel: { color: "#fff", fontSize: 13, marginBottom: 4 },
   songRow: { flexDirection: "row", alignItems: "center", marginBottom: 2, marginLeft: 2 },
   songTitle: { color: "#fff", marginLeft: 7, fontSize: 13 },

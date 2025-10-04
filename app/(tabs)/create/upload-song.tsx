@@ -24,6 +24,7 @@ import catalogService from "@/services/catalogService";
 import CompactCollectionCard from "@/components/create/CompactCollectionCard";
 
 import * as ImagePicker from "expo-image-picker";
+import { Image } from "react-native";
 // collections will be fetched from the API
 
 // Simulador de búsqueda de artistas colaboradores
@@ -112,8 +113,27 @@ export default function UploadSong() {
 
         // colsRes expected { items: [...], total }
         const items = colsRes && colsRes.items ? colsRes.items : [];
-        // keep only draft or scheduled
-        setUserCollections(items.filter((it: any) => it.state === "Borrador" || it.state === "Programado" || it.state === "draft" || it.state === "scheduled"));
+        // For each single, fetch its songs to determine if it's available
+        const withCounts = await Promise.all(items.map(async (col: any) => {
+          try {
+            if (col.type === "single") {
+              const songsRes = await catalogService.listCollectionSongs(col.id);
+              const songs = songsRes && songsRes.items ? songsRes.items : [];
+              return { ...col, songs_count: songs.length };
+            }
+          } catch (e) {
+            console.warn("Failed to fetch songs for collection", col.id, e);
+          }
+          return { ...col, songs_count: undefined };
+        }));
+
+        // keep only draft or scheduled and exclude singles that already have a song
+        setUserCollections(withCounts.filter((it: any) => {
+          const okState = it.state === "Borrador" || it.state === "Programado" || it.state === "draft" || it.state === "scheduled";
+          if (!okState) return false;
+          if (it.type === "single" && it.songs_count && it.songs_count > 0) return false;
+          return true;
+        }));
       } catch (err) {
         console.error("Error loading options/collections", err);
         setAvailableGenres([]);
@@ -245,6 +265,13 @@ export default function UploadSong() {
     return arr.slice(0, 2).join(", ") + `, ...`;
   };
 
+  // Format bytes to MB with 2 decimals
+  const formatBytesToMB = (bytes?: number | null) => {
+    if (!bytes && bytes !== 0) return "";
+    const mb = Number(bytes) / 1024 / 1024;
+    return `${mb.toFixed(2)} MB`;
+  };
+
   // Animar modal
   useEffect(() => {
     if (successModal) {
@@ -364,7 +391,7 @@ export default function UploadSong() {
                   <AppText
                     style={{ color: "#aaa", fontSize: 12, marginTop: 2 }}
                   >
-                    {file.size ? `${file.size} bytes` : ""}
+                    {file.size ? formatBytesToMB(file.size) : ""}
                   </AppText>
                 </View>
               ) : (
@@ -542,6 +569,7 @@ export default function UploadSong() {
                         cover={item.cover ?? null}
                         title={item.title}
                         state={item.state}
+                        type={item.type}
                         selected={selectedCollectionId === item.id}
                         onPress={() => setSelectedCollectionId(item.id)}
                       />
@@ -611,7 +639,7 @@ export default function UploadSong() {
                     <AppText
                       style={{ color: "#aaa", fontSize: 12, marginTop: 2 }}
                     >
-                      {videoFile.size ? `${videoFile.size} bytes` : ""}
+                      {videoFile.size ? formatBytesToMB(videoFile.size) : ""}
                     </AppText>
                   </View>
                 ) : (
@@ -910,14 +938,20 @@ export default function UploadSong() {
               single. Elegí una portada y confirmá el título.
             </AppText>
 
-            <TouchableOpacity onPress={pickCoverForSingle} style={[styles.coverPicker, { width: 220, height: 220, marginTop: 14 }]}>
-              {singleCover ? (
-                // @ts-ignore
-                <AppText style={{ color: "#fff" }}>Portada seleccionada</AppText>
-              ) : (
-                <AppText style={{ color: "#aaa" }}>Seleccionar portada</AppText>
-              )}
-            </TouchableOpacity>
+            <View style={{ marginTop: 14, alignItems: "center" }}>
+              <TouchableOpacity onPress={pickCoverForSingle} style={[styles.coverPicker, { width: 220, height: 220 }]}>
+                {!singleCover && (
+                  <AppText style={{ color: "#aaa" }}>Seleccionar portada</AppText>
+                )}
+                {singleCover && (
+                  // visually enforce a square preview without changing the picked image
+                  <View style={styles.squarePreview} pointerEvents="none">
+                    {/* @ts-ignore */}
+                    <Image source={{ uri: singleCover.uri || singleCover.uri }} style={styles.squareImage} />
+                  </View>
+                )}
+              </TouchableOpacity>
+            </View>
 
             <TextInput
               placeholder="Título del single"
@@ -1230,5 +1264,19 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 32,
     alignItems: "center",
+  },
+  squarePreview: {
+    width: 220,
+    height: 220,
+    borderRadius: 12,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.05)",
+  },
+  squareImage: {
+    width: 220,
+    height: 220,
+    resizeMode: "cover",
   },
 });

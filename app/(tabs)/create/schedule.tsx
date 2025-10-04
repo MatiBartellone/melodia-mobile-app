@@ -149,6 +149,7 @@ export default function Schedule() {
                     artists={item.artists ?? []}
                     songs={item.songs ?? []}
                     genre={item.genre}
+                    type={item.type}
                     selected={selectedAlbumId === item.id}
                     onPress={() => setSelectedAlbumId(item.id)}
                   />
