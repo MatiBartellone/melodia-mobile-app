@@ -88,7 +88,7 @@ export default function CollectionDetail() {
                 <AppText style={styles.artistsText}>{(collection.artists_names || collection.artists || []).join(", ")}</AppText>
 
                 <View style={styles.metaRow}>
-                  <AppText style={styles.metaPill}>Tipo: {collection.type}</AppText>
+                  <AppText style={styles.metaPill}>{collection.type}</AppText>
                   {collection.published_at ? (
                     <AppText style={styles.metaPill}>Publicada: {new Date(collection.published_at).toLocaleDateString()}</AppText>
                   ) : collection.state && collection.state.toLowerCase().includes('program') ? (

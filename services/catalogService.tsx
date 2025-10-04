@@ -170,6 +170,52 @@ export const catalogService = {
     return await handleJsonResponse(res);
   },
 
+  // Upload collection cover (multipart/form-data)
+  async uploadCollectionCover(collectionId: string, file: { uri: string; name: string; type: string }): Promise<any> {
+    const allowedImageMimes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    let mime = file.type;
+    // Some platforms return generic 'image' or undefined; try to infer from filename
+    if (!mime || mime === 'image') {
+      const ext = (file.name || file.uri || '').split('.').pop()?.toLowerCase();
+      switch (ext) {
+        case 'jpg':
+        case 'jpeg':
+          mime = 'image/jpeg';
+          break;
+        case 'png':
+          mime = 'image/png';
+          break;
+        case 'webp':
+          mime = 'image/webp';
+          break;
+        default:
+          // default to jpeg (most common)
+          mime = 'image/jpeg';
+      }
+    }
+    if (!allowedImageMimes.includes(mime)) {
+      throw new Error(`invalid-mime|expected one of ${allowedImageMimes.join(", ")}, got: ${mime}`);
+    }
+
+    const token = await getAccessToken();
+    const form = new FormData();
+  // @ts-ignore
+  form.append("file", { uri: file.uri, name: file.name, type: mime });
+
+    const headers: Record<string, string> = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      Accept: "application/json",
+    };
+
+    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionId)}/cover`, {
+      method: "POST",
+      headers,
+      body: form as any,
+    });
+
+    return await handleJsonResponse(res);
+  },
+
   // === Regions & Genres ===
   async availableRegions(): Promise<any> {
     const headers = await this.authHeaders();
@@ -197,7 +243,12 @@ export const catalogService = {
       method: "GET",
       headers,
     });
-    return await handleJsonResponse(res);
+    const json = await handleJsonResponse(res);
+    // normalize to legacy client shape: set `cover` from `cover_url` if present
+    if (json && json.items && Array.isArray(json.items)) {
+      json.items = json.items.map((it: any) => ({ ...it, cover: it.cover ?? it.cover_url ?? null }));
+    }
+    return json;
   },
 
   // List songs for a collection

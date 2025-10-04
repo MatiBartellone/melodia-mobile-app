@@ -173,6 +173,23 @@ export default function CreateCollection() {
       const res = await catalogService.createCollection(payload);
       // res debería tener { id }
       console.log("Collection created:", res);
+
+      // If user picked a cover, upload it to the catalog service
+      if (cover && res?.id) {
+        try {
+          const up = await catalogService.uploadCollectionCover(res.id, {
+            uri: cover.uri,
+            name: cover.fileName ?? cover.uri.split('/').pop() ?? `cover.jpg`,
+            type: cover.type ?? 'image/jpeg',
+          });
+          console.log('Cover uploaded', up);
+        } catch (err) {
+          console.warn('Cover upload failed', err);
+          // show a non-blocking alert but still show success for collection creation
+          Alert.alert('Colección creada', 'La colección se creó, pero la carga de la portada falló. Podés intentarlo más tarde.');
+        }
+      }
+
       setSuccessModal(true);
     } catch (err: any) {
       console.error("Error creando colección", err);
