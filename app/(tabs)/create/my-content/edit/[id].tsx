@@ -13,6 +13,7 @@ import { COLORS } from "@/constants/colors";
 import ConfirmModal from '@/components/create/ConfirmModal';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useUser } from "@/context/user-context";
+import ArtistSearch from "@/components/inputs/ArtistSearch";
 
 export default function EditCollection() {
   const params = useLocalSearchParams();
@@ -35,8 +36,7 @@ export default function EditCollection() {
   const [descriptionEdit, setDescriptionEdit] = useState("");
   const [artistsEdit, setArtistsEdit] = useState("");
   const [artistsEditList, setArtistsEditList] = useState<{ id: string; name: string }[]>([]);
-  const [collabSearch, setCollabSearch] = useState("");
-  const [collabResults, setCollabResults] = useState<{ id: string; name: string }[]>([]);
+  // artist search handled by ArtistSearch component
   const [regionsEdit, setRegionsEdit] = useState<string[]>([]);
   const [genresEdit, setGenresEdit] = useState<string[]>([]);
 
@@ -120,31 +120,7 @@ export default function EditCollection() {
     return () => { active = false };
   }, [id, user?.id]);
 
-  // Local artist search (same stub used in create flow). Replace with real API if available.
-  const searchArtists = async (query: string) => {
-    if (!query) return [];
-    return [
-      { id: "1", name: "Pink Floyd" },
-      { id: "2", name: "David Gilmour" },
-      { id: "3", name: "Roger Waters" },
-    ].filter((a) => a.name.toLowerCase().includes(query.toLowerCase()));
-  };
-
-  // Collab search effect
-  useEffect(() => {
-    let active = true;
-    if (collabSearch.length > 1) {
-      searchArtists(collabSearch).then((res) => {
-        if (!active) return;
-        // filter out main user and already-selected
-        const filtered = res.filter((a) => a.id !== user.id && !artistsEditList.some(ar => ar.name === a.name));
-        setCollabResults(filtered);
-      });
-    } else {
-      setCollabResults([]);
-    }
-    return () => { active = false; }
-  }, [collabSearch, user.id, artistsEditList]);
+  // collab search replaced by ArtistSearch component
 
   const handleSave = async () => {
     setSaving(true);
@@ -331,24 +307,17 @@ export default function EditCollection() {
           </View>
         </View>
 
-        <TextInput placeholder="Buscar colaborador" placeholderTextColor="rgba(255,255,255,0.5)" style={[styles.input, { marginBottom: 8 }]} value={collabSearch} onChangeText={setCollabSearch} />
-        {collabResults.length > 0 && (
-          <View style={{ backgroundColor: '#181818', borderRadius: 8, padding: 8, marginBottom: 8 }}>
-            {collabResults.map((a, i) => (
-              <TouchableOpacity key={`collab-${a.id}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8 }} onPress={() => {
-                if (!artistsEditList.some(ar => ar.name === a.name)) {
-                  setArtistsEditList(prev => [...prev, a]);
-                  setArtistsEdit((prev) => [...prev.split(',').map(s => s.trim()).filter(Boolean), a.name].join(', '));
-                  setCollabSearch('');
-                  setCollabResults([]);
-                }
-              }}>
-                <Feather name="user-plus" size={16} color={COLORS.primary || '#1DB954'} />
-                <AppText style={{ color: '#fff', marginLeft: 8 }}>{a.name}</AppText>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
+        <ArtistSearch
+          placeholder="Buscar colaborador"
+          onSelect={(a) => {
+            if (!a) return;
+            if (!artistsEditList.some(ar => ar.name === a.fullName)) {
+              const newA = { id: a.id, name: a.fullName };
+              setArtistsEditList(prev => [...prev, newA]);
+              setArtistsEdit((prev) => [...prev.split(',').map(s => s.trim()).filter(Boolean), newA.name].join(', '));
+            }
+          }}
+        />
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {artistsEditList.slice(1).map((a, i) => (

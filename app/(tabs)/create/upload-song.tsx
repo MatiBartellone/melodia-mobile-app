@@ -19,6 +19,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useUser } from "@/context/user-context";
+import ArtistSearch from "@/components/inputs/ArtistSearch";
 import ConfirmModal from "@/components/create/ConfirmModal";
 import catalogService from "@/services/catalogService";
 import CompactCollectionCard from "@/components/create/CompactCollectionCard";
@@ -27,15 +28,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Image } from "react-native";
 // collections will be fetched from the API
 
-// Simulador de búsqueda de artistas colaboradores
-const searchArtists = async (query: string) => {
-  if (!query) return [];
-  return [
-    { id: "1", name: "Pink Floyd" },
-    { id: "2", name: "David Gilmour" },
-    { id: "3", name: "Roger Waters" },
-  ].filter((a) => a.name.toLowerCase().includes(query.toLowerCase()));
-};
+
 
 // defaults while loading
 const defaultGenres: string[] = [];
@@ -53,10 +46,6 @@ export default function UploadSong() {
   const [file, setFile] = useState<any>(null);
 
   // Paso 2: Artistas
-  const [collabSearch, setCollabSearch] = useState("");
-  const [collabResults, setCollabResults] = useState<
-    { id: string; name: string }[]
-  >([]);
   const [artists, setArtists] = useState<{ id: string; name: string }[]>([]);
 
   // Paso 3: Asociación
@@ -155,20 +144,7 @@ export default function UploadSong() {
     }
   }, [user]);
 
-  // Buscar colaboradores
-  useEffect(() => {
-    let active = true;
-    if (collabSearch.length > 1) {
-      searchArtists(collabSearch).then((res) => {
-        if (active) setCollabResults(res.filter((a) => a.id !== user.id));
-      });
-    } else {
-      setCollabResults([]);
-    }
-    return () => {
-      active = false;
-    };
-  }, [collabSearch, user.id]);
+  // collaborator search handled by ArtistSearch component
 
   const pickFile = async () => {
     try {
@@ -450,39 +426,15 @@ export default function UploadSong() {
                 (Principal)
               </AppText>
             </View>
-            <TextInput
+            <ArtistSearch
               placeholder="Buscar colaborador"
-              placeholderTextColor="rgba(255,255,255,0.5)"
-              style={[styles.input, { marginTop: 18 }]}
-              value={collabSearch}
-              onChangeText={setCollabSearch}
+              onSelect={(a) => {
+                if (!a) return;
+                if (!artists.some((ar) => ar.id === a.id)) {
+                  setArtists([...artists, { id: a.id, name: a.fullName }]);
+                }
+              }}
             />
-            {collabResults.length > 0 && (
-              <View style={styles.collabResults}>
-                {collabResults.map((a) => (
-                  <TouchableOpacity
-                    key={a.id}
-                    style={styles.collabResultItem}
-                    onPress={() => {
-                      if (!artists.some((ar) => ar.id === a.id)) {
-                        setArtists([...artists, a]);
-                        setCollabSearch("");
-                        setCollabResults([]);
-                      }
-                    }}
-                  >
-                    <Feather
-                      name="user-plus"
-                      size={16}
-                      color={COLORS.primary ?? "#1DB954"}
-                    />
-                    <AppText style={{ color: "#fff", marginLeft: 8 }}>
-                      {a.name}
-                    </AppText>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
             <View
               style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 12 }}
             >

@@ -15,20 +15,13 @@ import { COLORS } from "@/constants/colors";
 import { useRouter } from "expo-router";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { useUser } from "@/context/user-context";
+import ArtistSearch from "@/components/inputs/ArtistSearch";
 import ConfirmModal from "@/components/create/ConfirmModal";
 import SummaryRow from "@/components/create/SummaryRow";
 import { Chip } from "@/components/create/Chip";
 import catalogService from "@/services/catalogService";
 
-// Simulador de búsqueda de artistas colaboradores
-const searchArtists = async (query: string) => {
-  if (!query) return [];
-  return [
-    { id: "1", name: "Pink Floyd" },
-    { id: "2", name: "David Gilmour" },
-    { id: "3", name: "Roger Waters" },
-  ].filter((a) => a.name.toLowerCase().includes(query.toLowerCase()));
-};
+
 
 export default function CreateCollection() {
   const { user } = useUser();
@@ -41,10 +34,6 @@ export default function CreateCollection() {
   const [description, setDescription] = useState("");
 
   // Paso 2
-  const [collabSearch, setCollabSearch] = useState("");
-  const [collabResults, setCollabResults] = useState<
-    { id: string; name: string }[]
-  >([]);
   const [artists, setArtists] = useState<{ id: string; name: string }[]>([]);
 
   // Paso 3
@@ -109,20 +98,7 @@ export default function CreateCollection() {
     }
   }, [user]);
 
-  // Buscar colaboradores
-  useEffect(() => {
-    let active = true;
-    if (collabSearch.length > 1) {
-      searchArtists(collabSearch).then((res) => {
-        if (active) setCollabResults(res.filter((a) => a.id !== user.id));
-      });
-    } else {
-      setCollabResults([]);
-    }
-    return () => {
-      active = false;
-    };
-  }, [collabSearch, user.id]);
+  // collaborator search is handled by ArtistSearch component
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -316,39 +292,15 @@ export default function CreateCollection() {
                 (Principal)
               </AppText>
             </View>
-            <TextInput
+            <ArtistSearch
               placeholder="Buscar colaborador"
-              placeholderTextColor="rgba(255,255,255,0.5)"
-              style={[styles.input, { marginTop: 18 }]}
-              value={collabSearch}
-              onChangeText={setCollabSearch}
+              onSelect={(a) => {
+                if (!a) return;
+                if (!artists.some((ar) => ar.id === a.id)) {
+                  setArtists([...artists, { id: a.id, name: a.fullName }]);
+                }
+              }}
             />
-            {collabResults.length > 0 && (
-              <View style={styles.collabResults}>
-                {collabResults.map((a, i) => (
-                  <TouchableOpacity
-                    key={`collab-${a.id ?? i}`}
-                    style={styles.collabResultItem}
-                    onPress={() => {
-                      if (!artists.some((ar) => ar.id === a.id)) {
-                        setArtists([...artists, a]);
-                        setCollabSearch("");
-                        setCollabResults([]);
-                      }
-                    }}
-                  >
-                    <Feather
-                      name="user-plus"
-                      size={16}
-                      color={COLORS.primary ?? "#1DB954"}
-                    />
-                    <AppText style={{ color: "#fff", marginLeft: 8 }}>
-                      {a.name}
-                    </AppText>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
             <View
               style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 12 }}
             >
