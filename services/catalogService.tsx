@@ -10,6 +10,7 @@ export interface CollectionCreateRequest {
   type: string; // album | single | compilation
   artists_ids?: UUID[];
   artists_names?: string[];
+  description?: string | null;
   regions?: string[]; // codes e.g. ["AR","CL"]
   genres?: string[];
   state?: string | null;
@@ -257,6 +258,21 @@ export const catalogService = {
     const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionID)}/songs`, {
       method: "GET",
       headers,
+    });
+    return await handleJsonResponse(res);
+  },
+
+  // Update collection metadata (PUT /collection/:id)
+  async updateCollection(collectionId: string, payload: any): Promise<any> {
+    const headers = {
+      "Content-Type": "application/json",
+      ...(await this.authHeaders()),
+    };
+
+    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionId)}`, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(payload),
     });
     return await handleJsonResponse(res);
   },

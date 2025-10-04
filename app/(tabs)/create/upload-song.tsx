@@ -227,12 +227,23 @@ export default function UploadSong() {
         artists_names: artists.map((a) => a.name),
         state: "Borrador",
       };
+      // include selected genres/regions from the song options if present
+      if (genres && genres.length) payload.genres = genres;
+      if (regions && regions.length) payload.regions = regions;
 
       const res = await catalogService.createCollection(payload);
       const newId = res?.id || (typeof res === "string" ? res : null);
       if (!newId) throw new Error("No se recibió id de la colección");
       setSelectedCollectionId(newId);
       setCreateSingleModalVisible(false);
+      // if the user picked a cover for the single, upload it to the created collection
+      if (singleCover && singleCover.uri) {
+        try {
+          await catalogService.uploadCollectionCover(newId, { uri: singleCover.uri, name: singleCover.fileName ?? singleCover.uri.split('/').pop() ?? 'cover.jpg', type: singleCover.type ?? 'image/jpeg' });
+        } catch (uerr) {
+          console.warn('Failed to upload cover for new single', uerr);
+        }
+      }
       // small delay then continue upload passing the new collection id directly
       setTimeout(() => {
         handleUpload(newId);
@@ -588,7 +599,7 @@ export default function UploadSong() {
                 <AppText
                   style={{ color: "#fff", marginLeft: 10, fontSize: 15 }}
                 >
-                  Se creará una colección single automáticamente para esta
+                  Se creará una colección single al final para esta
                   canción.
                 </AppText>
               </View>

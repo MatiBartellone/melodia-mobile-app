@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Image, FlatList, ActivityIndicator } from "react-native";
+import { View, StyleSheet, Image, FlatList, ActivityIndicator, TouchableOpacity } from "react-native";
 import AppText from "@/components/AppText";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import catalogService from "@/services/catalogService";
@@ -23,6 +23,7 @@ export default function CollectionDetail() {
   const [loading, setLoading] = useState(true);
   const [collection, setCollection] = useState<any | null>(null);
   const [songs, setSongs] = useState<any[]>([]);
+  // edit handled in separate screen
   const { user } = useUser();
 
   useEffect(() => {
@@ -74,29 +75,48 @@ export default function CollectionDetail() {
           {collection && (
             <View style={styles.header}> 
               <View style={styles.coverContainer}>
-                {collection.cover ? (
-                  <Image source={{ uri: collection.cover }} style={styles.headerCover} resizeMode="cover" />
-                ) : (
-                  <View style={[styles.headerCover, styles.coverPlaceholder]}>
-                    <AppText style={{ color: '#666' }}>No cover</AppText>
-                  </View>
-                )}
+                <View style={styles.coverCard}>
+                  {collection.cover ? (
+                    <Image source={{ uri: collection.cover }} style={styles.headerCover} resizeMode="cover" />
+                  ) : (
+                    <View style={[styles.headerCover, styles.coverPlaceholder]}>
+                      <AppText style={{ color: '#666' }}>No cover</AppText>
+                    </View>
+                  )}
+                </View>
+                {/* Edit handled in separate screen */}
               </View>
 
               <View style={styles.titleBlock}>
                 <AppText weight="bold" style={styles.titleText}>{collection.title}</AppText>
                 <AppText style={styles.artistsText}>{(collection.artists_names || collection.artists || []).join(", ")}</AppText>
+                {collection.description ? (
+                  <AppText style={{ color: '#ccc', marginTop: 8 }}>{collection.description}</AppText>
+                ) : null}
 
                 <View style={styles.metaRow}>
                   <AppText style={styles.metaPill}>{collection.type}</AppText>
+                  {Array.isArray(collection.genres) && collection.genres.map((g: string) => (
+                    <AppText key={g} style={styles.metaPill}>{String(g).toLowerCase()}</AppText>
+                  ))}
                   {collection.published_at ? (
                     <AppText style={styles.metaPill}>Publicada: {new Date(collection.published_at).toLocaleDateString()}</AppText>
+                  ) : collection.scheduled_date ? (
+                    <AppText style={styles.metaPill}>Programada: {new Date(collection.scheduled_date).toLocaleDateString()}</AppText>
                   ) : collection.state && collection.state.toLowerCase().includes('program') ? (
                     <AppText style={styles.metaPill}>Programada</AppText>
                   ) : null}
                 </View>
+
+                <View style={{ marginTop: 10, alignSelf: 'flex-start' }}>
+                  <TouchableOpacity onPress={() => router.push({ pathname: `/create/my-content/edit/${encodeURIComponent(collection.id)}` } as any)} style={styles.editBtn}>
+                    <AppText style={{ color: '#fff', fontSize: 14 }}>Editar</AppText>
+                  </TouchableOpacity>
+                </View>
               </View>
+              
             </View>
+            
           )}
 
           <FlatList
@@ -124,6 +144,20 @@ const styles = StyleSheet.create({
   headerCover: { width: 220, height: 220, borderRadius: 8, overflow: 'hidden' },
   coverContainer: { alignItems: 'center', justifyContent: 'center', width: '100%' },
   coverPlaceholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#111' },
+  coverCard: {
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    // subtle shadow but not a solid block
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 4,
+    marginBottom: 6,
+  },
   titleBlock: { marginTop: 12 },
   titleText: { fontSize: 24, color: '#fff' },
   artistsText: { color: '#ccc', marginTop: 6 },
@@ -134,4 +168,5 @@ const styles = StyleSheet.create({
   songTitle: { color: '#fff', fontSize: 16 },
   songMeta: { color: '#999', fontSize: 12 },
   songDuration: { color: '#aaa', marginLeft: 12, width: 64, textAlign: 'right' },
+  editBtn: { paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 8, minWidth: 92, alignItems: 'center' }
 });

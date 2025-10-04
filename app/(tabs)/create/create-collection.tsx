@@ -38,6 +38,7 @@ export default function CreateCollection() {
   const [title, setTitle] = useState("");
   const [type, setType] = useState("album");
   const [cover, setCover] = useState<any>(null);
+  const [description, setDescription] = useState("");
 
   // Paso 2
   const [collabSearch, setCollabSearch] = useState("");
@@ -163,6 +164,7 @@ export default function CreateCollection() {
       const payload = {
         title,
         type,
+        description,
         artists_ids: artists.map((a) => a.id),
         artists_names: artists.map((a) => a.name),
         regions,
@@ -238,6 +240,14 @@ export default function CreateCollection() {
               style={styles.input}
               value={title}
               onChangeText={setTitle}
+            />
+            <TextInput
+              placeholder="Descripción (opcional)"
+              placeholderTextColor="rgba(255,255,255,0.5)"
+              style={[styles.input, { marginTop: 8 }]}
+              value={description}
+              onChangeText={setDescription}
+              multiline
             />
             <View style={styles.typeRow}>
               {[
