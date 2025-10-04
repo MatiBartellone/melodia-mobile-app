@@ -6,9 +6,22 @@ import { COLORS } from "@/constants/colors";
 import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { useUser } from "@/context/user-context";
+import { useRouter } from "expo-router";
+import { useEffect } from "react";
 
 export default function CreateLightLayout() {
   const { user } = useUser();
+  const router = useRouter();
+
+  // Redirect non-artist users away from the create section to prevent direct access
+  useEffect(() => {
+    if (user && user.role && user.role !== "artist") {
+      router.replace("/(tabs)");
+    }
+  }, [user, router]);
+
+  // If user role is unknown yet, render an empty container to avoid flicker.
+  if (!user || !user.role) return <View style={styles.container} />;
 
   return (
     <View style={styles.container}>

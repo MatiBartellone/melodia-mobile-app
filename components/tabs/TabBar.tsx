@@ -3,6 +3,7 @@ import { COLORS } from "@/constants/colors";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "../AppText";
+import { useUser } from "@/context/user-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { HomeIcon, SearchIcon, LibraryIcon, CreateIcon } from "@/utils/icons";
 
@@ -10,7 +11,7 @@ function CustomTabBar({ state }: any) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
-const icons: {
+const iconsBase: {
   icon: any;
   label: string;
   route: string;
@@ -18,12 +19,17 @@ const icons: {
   { icon: HomeIcon, label: "Inicio", route: "/(tabs)" },
   { icon: SearchIcon, label: "Buscar", route: "/(tabs)/search" },
   { icon: LibraryIcon, label: "Biblioteca", route: "/(tabs)/library" },
-  { icon: CreateIcon, label: "Crear", route: "/(tabs)/create" },
 ];
+
+// Create icon is conditionally appended based on user role
+const createIcon = { icon: CreateIcon, label: "Crear", route: "/(tabs)/create" };
 
 
   // Determine current route path for robust focus detection
   const currentRoute = state?.routes && state.routes[state.index] ? state.routes[state.index].name : undefined;
+  const { user } = useUser();
+  const icons = [...iconsBase];
+  if (user && user.role === "artist") icons.push(createIcon);
 
   return (
     <LinearGradient
