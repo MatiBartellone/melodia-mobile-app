@@ -8,6 +8,8 @@ import {
   Platform,
   FlatList,
   ActivityIndicator,
+  Modal,
+  Dimensions,
 } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
@@ -15,7 +17,6 @@ import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import BirthDatePicker from "@/components/BirthDatePicker";
-import CompactDateTimePicker from "@/components/CompactDateTimePicker";
 import ConfirmModal from "@/components/create/ConfirmModal";
 import CollectionCard from "@/components/create/CollectionCard";
 import { useUser } from "@/context/user-context";
@@ -76,9 +77,31 @@ export default function Publish() {
     return () => { active = false };
   }, [user.id]);
 
-  // Paso 2: Fecha de publicación — only "publish now" for this flow
-  const [publishNow] = useState(true);
+  // Paso 2: Fecha de publicación — allow "publish now" or select a past release date
+  const [publishNow, setPublishNow] = useState(true);
   const [publishDate, setPublishDate] = useState<Date>(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  // BirthDatePicker state: day, month, year strings
+  const [bdDay, setBdDay] = useState<string>(String(new Date().getDate()).padStart(2, "0"));
+  const [bdMonth, setBdMonth] = useState<string>(() => {
+    const m = new Date().getMonth();
+    const months = [
+      "ene.",
+      "feb.",
+      "mar.",
+      "abr.",
+      "may.",
+      "jun.",
+      "jul.",
+      "ago.",
+      "sep.",
+      "oct.",
+      "nov.",
+      "dic.",
+    ];
+    return months[m];
+  });
+  const [bdYear, setBdYear] = useState<string>(String(new Date().getFullYear()));
 
   // Modal éxito
   const [successModal, setSuccessModal] = useState(false);
@@ -93,7 +116,9 @@ export default function Publish() {
       // Require at least one song to be able to publish
       if (!selectedAlbum) return false;
       const hasSongs = Array.isArray(selectedAlbum.songs) && selectedAlbum.songs.length > 0;
-      return hasSongs && publishNow;
+      // Allow when publishing now OR when a valid (past) date is selected
+      const isValidPastDate = !!publishDate && publishDate.getTime() <= new Date().getTime();
+      return hasSongs && (publishNow || isValidPastDate);
     }
     return true;
   };
@@ -172,11 +197,87 @@ export default function Publish() {
               ¿Cuándo querés publicar el álbum?
             </AppText>
             <View style={{ marginBottom: 12 }}>
-              <AppText style={{ color: "#aaa" }}>La acción de publicación se realizará inmediatamente al confirmar.</AppText>
-              <View style={{ marginTop: 12, flexDirection: "row", alignItems: "center" }}>
-                <Feather name="zap" size={18} color={COLORS.secondary} />
-                <AppText weight="bold" style={{ color: "#fff", marginLeft: 10 }}>Publicar ahora</AppText>
+              <AppText style={{ color: "#aaa" }}>Elegí si querés publicar ahora o asignar una fecha de lanzamiento pasada.</AppText>
+              <View style={{ flexDirection: "column", gap: 12, marginTop: 12 }}>
+                <TouchableOpacity
+                  style={[styles.optionBtnFull, publishNow ? styles.optionBtnActive : null]}
+                  onPress={() => { setPublishNow(true); }}
+                >
+                  <Feather name="zap" size={18} color={publishNow ? "#fff" : COLORS.secondary} />
+                  <AppText weight="bold" style={{ color: publishNow ? "#fff" : "#fff", marginLeft: 10 }}>Publicar ahora</AppText>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.optionBtnFull, !publishNow ? styles.optionBtnActive : null]}
+                  onPress={() => { setPublishNow(false); setShowDatePicker(true); }}
+                >
+                  <Feather name="calendar" size={18} color={!publishNow ? "#fff" : COLORS.secondary} />
+                  <AppText weight="bold" style={{ color: !publishNow ? "#fff" : "#fff", marginLeft: 10 }}>Seleccionar fecha pasada</AppText>
+                </TouchableOpacity>
               </View>
+
+              {!publishNow && (
+                <TouchableOpacity
+                  style={styles.dateBtn}
+                  onPress={() => {
+                    // initialize BD picker from publishDate
+                    const d = publishDate || new Date();
+                    setBdDay(String(d.getDate()).padStart(2, "0"));
+                    const monthsArr = [
+                      "ene.","feb.","mar.","abr.","may.","jun.","jul.","ago.","sep.","oct.","nov.","dic."];
+                    setBdMonth(monthsArr[d.getMonth()]);
+                    setBdYear(String(d.getFullYear()));
+                    setShowDatePicker(true);
+                  }}
+                >
+                  <Feather name="calendar" size={18} color={COLORS.secondary} />
+                  <AppText style={{ color: "#fff", marginLeft: 10 }}>{publishDate ? publishDate.toLocaleDateString() : "Elegir fecha"}</AppText>
+                </TouchableOpacity>
+              )}
+
+              {showDatePicker && (
+                <Modal visible={showDatePicker} animationType="fade" transparent>
+                  <View style={modalStyles.bg}>
+                    <View style={[modalStyles.card, { width: Math.min(340, Math.round(Dimensions.get('window').width * 0.9)) }]}>
+                      <AppText weight="bold" style={{ fontSize: 16, color: "#fff" }}>Elegí día, mes y año</AppText>
+                      <View style={{ width: '100%', marginTop: 12 }}>
+                        <BirthDatePicker
+                          day={bdDay}
+                          setDay={setBdDay}
+                          month={bdMonth}
+                          setMonth={setBdMonth}
+                          year={bdYear}
+                          setYear={setBdYear}
+                        />
+                      </View>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, width: '100%' }}>
+                        <TouchableOpacity onPress={() => setShowDatePicker(false)} style={modalStyles.btnSecondary}>
+                          <AppText style={{ color: '#ccc' }}>Cancelar</AppText>
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => {
+                          // build date from bdDay/bdMonth/bdYear
+                          const monthsArr = [
+                            'ene.','feb.','mar.','abr.','may.','jun.','jul.','ago.','sep.','oct.','nov.','dic.'
+                          ];
+                          const monthIdx = monthsArr.indexOf(bdMonth);
+                          const chosen = new Date(parseInt(bdYear,10), monthIdx >=0 ? monthIdx : 0, parseInt(bdDay,10));
+                          // ensure chosen is not in the future
+                          const now = new Date();
+                          if (chosen.getTime() > now.getTime()) {
+                            // clamp to today
+                            chosen.setFullYear(now.getFullYear(), now.getMonth(), now.getDate());
+                          }
+                          setPublishDate(chosen);
+                          setPublishNow(false);
+                          setShowDatePicker(false);
+                        }} style={modalStyles.btnPrimary}>
+                          <AppText weight="bold" style={{ color: '#fff' }}>Aceptar</AppText>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  </View>
+                </Modal>
+              )}
             </View>
             {selectedAlbum && (
               <View style={{ marginTop: 32, marginBottom: 10, maxHeight: 180 }}>
@@ -331,6 +432,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 0,
   },
+  optionBtnFull: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    width: "100%",
+    justifyContent: "flex-start",
+  },
   optionBtnActive: {
     backgroundColor: COLORS.primary ?? "#1DB954",
   },
@@ -369,4 +480,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flex: 1,
   },
+});
+
+const modalStyles = StyleSheet.create({
+  bg: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", alignItems: "center" },
+  card: { backgroundColor: "#121212", padding: 12, borderRadius: 12, width: 360, alignItems: "center", borderWidth: 1, borderColor: COLORS.primary },
+  btnPrimary: { backgroundColor: COLORS?.primary, paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8 },
+  btnSecondary: { paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8 },
 });

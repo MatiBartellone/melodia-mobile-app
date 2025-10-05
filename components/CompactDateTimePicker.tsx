@@ -40,6 +40,7 @@ export default function CompactDateTimePicker({ visible, initial, onClose, onCon
   const [minute, setMinute] = useState(pad(now.getMinutes()));
 
   const days = Array.from({ length: 31 }, (_, i) => pad(i + 1));
+  // years: allow a reasonable forward range but keep UI similar to BirthDatePicker
   const years = Array.from({ length: 30 }, (_, i) => (now.getFullYear() + i).toString());
   const hours = Array.from({ length: 24 }, (_, i) => pad(i));
   const minutes = Array.from({ length: 60 }, (_, i) => pad(i));
@@ -56,15 +57,15 @@ export default function CompactDateTimePicker({ visible, initial, onClose, onCon
         <View style={[styles.card, { width: modalWidth }] }>
           <AppText weight="bold" style={{ fontSize: 16, color: "#fff" }}>Elegí fecha y hora</AppText>
           <View style={{ width: "100%", marginTop: 12 }}>
-            <View style={{ flexDirection: "row", justifyContent: "center", gap: 8 }}>
-              <WheelPicker data={days} onSelect={setDay} initialIndex={parseInt(day, 10) - 1} itemHeight={34} visibleItems={3} width={68} fontSize={14} />
-              <WheelPicker data={months} onSelect={setMonth} initialIndex={months.indexOf(month)} itemHeight={34} visibleItems={3} width={92} fontSize={14} />
-              <WheelPicker data={years} onSelect={setYear} initialIndex={0} itemHeight={34} visibleItems={3} width={92} fontSize={14} />
-            </View>
-            <View style={{ flexDirection: "row", justifyContent: "center", gap: 8, marginTop: 10 }}>
-              <WheelPicker data={hours} onSelect={setHour} initialIndex={parseInt(hour, 10)} itemHeight={34} visibleItems={3} width={92} fontSize={14} />
-              <WheelPicker data={minutes} onSelect={setMinute} initialIndex={parseInt(minute, 10)} itemHeight={34} visibleItems={3} width={92} fontSize={14} />
-            </View>
+            <View style={{ flexDirection: "row", justifyContent: "center", gap: 8, paddingVertical: 18 }}>
+                <WheelPicker data={days} onSelect={setDay} initialIndex={parseInt(day, 10) - 1} itemHeight={40} visibleItems={3} width={72} fontSize={16} />
+                <WheelPicker data={months} onSelect={setMonth} initialIndex={months.indexOf(month)} itemHeight={40} visibleItems={3} width={110} fontSize={16} />
+                <WheelPicker data={years} onSelect={setYear} initialIndex={0} itemHeight={40} visibleItems={3} width={110} fontSize={16} />
+              </View>
+              <View style={{ flexDirection: "row", justifyContent: "center", gap: 8, marginTop: 6 }}>
+                <WheelPicker data={hours} onSelect={setHour} initialIndex={parseInt(hour, 10)} itemHeight={36} visibleItems={3} width={88} fontSize={14} />
+                <WheelPicker data={minutes} onSelect={setMinute} initialIndex={parseInt(minute, 10)} itemHeight={36} visibleItems={3} width={88} fontSize={14} />
+              </View>
           </View>
 
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 16, width: "100%" }}>
