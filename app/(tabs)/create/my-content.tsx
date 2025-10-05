@@ -97,7 +97,7 @@ export default function MyContent() {
               <View style={[styles.stateBadge, item.state && item.state.toLowerCase().includes('bor') ? { backgroundColor: 'rgba(255,255,255,0.04)' } : { backgroundColor: 'rgba(29,185,84,0.08)' }]}>
                 <AppText style={{ color: '#ccc', fontSize: 12 }}>{item.state ?? '—'}</AppText>
               </View>
-              <AppText style={styles.colMeta}>{`  •  ${count} canciones`}</AppText>
+              <AppText style={styles.colMeta}>{`    ${count === 0 ? 'sin canciones' : count === 1 ? '1 canción' : `${count} canciones`}`}</AppText>
             </View>
           </View>
         </TouchableOpacity>

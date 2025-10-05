@@ -14,11 +14,12 @@ import * as ImagePicker from "expo-image-picker";
 import { COLORS } from "@/constants/colors";
 import { useRouter } from "expo-router";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
+import { LinearGradient } from 'expo-linear-gradient';
 import { useUser } from "@/context/user-context";
 import ArtistSearch from "@/components/inputs/ArtistSearch";
 import ConfirmModal from "@/components/create/ConfirmModal";
 import SummaryRow from "@/components/create/SummaryRow";
-import { Chip } from "@/components/create/Chip";
+import SelectionSection from '@/components/create/SelectionSection';
 import catalogService from "@/services/catalogService";
 
 
@@ -324,63 +325,42 @@ export default function CreateCollection() {
       case 3:
         return (
           <View style={styles.card}>
-            <AppText weight="bold" style={styles.stepTitleLabel}>
-              Géneros
-            </AppText>
-            <View style={styles.chipRow}>
-              {availableGenres.map((g, i) => (
-                <Chip
-                  key={`genre-${String(g) ?? i}`}
-                  label={String(g)}
-                  selected={genres.includes(g)}
-                  onPress={() => setGenres(genres.includes(g) ? genres.filter((x) => x !== g) : [...genres, g])}
-                />
-              ))}
-            </View>
-            <AppText
-              weight="bold"
-              style={[styles.stepTitleLabel, { marginTop: 18 }]}
-            >
-              Regiones
-            </AppText>
-            <View style={styles.chipRow}>
-              {availableRegions.map((r, i) => (
-                <Chip
-                  key={`region-${String(r) ?? i}`}
-                  label={String(r)}
-                  selected={regions.includes(r)}
-                  onPress={() => setRegions(regions.includes(r) ? regions.filter((x) => x !== r) : [...regions, r])}
-                />
-              ))}
-            </View>
+            <SelectionSection
+              mainTitle="Regiones y géneros"
+              description="Seleccioná las regiones donde estará disponible y los géneros de la colección."
+              groups={[
+                { title: 'Géneros', options: availableGenres, selected: genres, onToggle: (g: string) => setGenres(genres.includes(g) ? genres.filter((x) => x !== g) : [...genres, g]) },
+                { title: 'Regiones', options: availableRegions, selected: regions, onToggle: (r: string) => setRegions(regions.includes(r) ? regions.filter((x) => x !== r) : [...regions, r]) },
+              ]}
+            />
           </View>
         );
       case 4:
         return (
-          <View style={[styles.card, styles.confirmCard]}>
-            <AppText
-              weight="bold"
-              style={[styles.stepTitle, { fontSize: 22, marginBottom: 24 }]}
-            >
-              <Feather
-                name="check-circle"
-                size={22}
-                color={COLORS.primary ?? "#1DB954"}
-              />{" "}
-              Confirmá tu colección
-            </AppText>
-            <SummaryRow icon={<Feather name="disc" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Título:" value={<AppText weight="bold">{title}</AppText>} />
-            <SummaryRow icon={<MaterialIcons name="album" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Tipo:" value={<AppText weight="bold">{type}</AppText>} />
-            <SummaryRow icon={<Feather name="users" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Artistas:" value={
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {artists.map((a, i) => (
-                  <AppText key={`summary-artist-${a.id ?? i}`} weight="bold" style={{ backgroundColor: "rgba(29,185,84,0.12)", borderRadius: 8, paddingHorizontal: 8, marginRight: 4 }}>{a.name}</AppText>
-                ))}
-              </View>
-            } />
-            <SummaryRow icon={<Feather name="music" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Géneros:" value={<AppText weight="bold">{renderLimitedList(genres)}</AppText>} />
-            <SummaryRow icon={<Feather name="globe" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Regiones:" value={<AppText weight="bold">{renderLimitedList(regions)}</AppText>} />
-            <SummaryRow icon={<Feather name="flag" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Estado:" value={<AppText weight="bold">{state}</AppText>} />
+              <View style={[styles.card, styles.confirmCard]}>
+                <AppText
+                  weight="bold"
+                  style={[styles.stepTitle, { fontSize: 22, marginBottom: 24 }]}
+                >
+                  <Feather
+                    name="check-circle"
+                    size={22}
+                    color={COLORS.primary ?? "#1DB954"}
+                  />{" "}
+                  Confirmá tu colección
+                </AppText>
+                <SummaryRow icon={<Feather name="disc" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Título:" value={<AppText weight="bold">{title}</AppText>} />
+                <SummaryRow icon={<MaterialIcons name="album" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Tipo:" value={<AppText weight="bold">{type}</AppText>} />
+                <SummaryRow icon={<Feather name="users" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Artistas:" value={
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                    {artists.map((a, i) => (
+                      <AppText key={`summary-artist-${a.id ?? i}`} weight="bold" style={{ backgroundColor: "rgba(29,185,84,0.12)", borderRadius: 8, paddingHorizontal: 8, marginRight: 4 }}>{a.name}</AppText>
+                    ))}
+                  </View>
+                } />
+                <SummaryRow icon={<Feather name="music" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Géneros:" value={<AppText weight="bold">{renderLimitedList(genres)}</AppText>} />
+                <SummaryRow icon={<Feather name="globe" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Regiones:" value={<AppText weight="bold">{renderLimitedList(regions)}</AppText>} />
+                <SummaryRow icon={<Feather name="flag" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Estado:" value={<AppText weight="bold">{state}</AppText>} />
             {cover && (
               <View style={{ alignItems: "center", marginTop: 24 }}>
                 <Image

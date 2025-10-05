@@ -17,6 +17,7 @@ import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import * as DocumentPicker from "expo-document-picker";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
+import SelectionSection from '@/components/create/SelectionSection';
 import { useRouter } from "expo-router";
 import { useUser } from "@/context/user-context";
 import ArtistSearch from "@/components/inputs/ArtistSearch";
@@ -624,78 +625,14 @@ export default function UploadSong() {
       case 5:
         return (
           <View style={styles.card}>
-            <AppText weight="bold" style={styles.stepTitleWhite}>
-              Regiones y géneros
-            </AppText>
-            <AppText style={{ color: "#fff", marginBottom: 8, marginTop: 4 }}>
-              Seleccioná las regiones donde estará disponible y los géneros de
-              la canción.
-            </AppText>
-            <AppText
-              weight="bold"
-              style={[styles.stepTitleWhite, { marginTop: 8 }]}
-            >
-              Géneros
-            </AppText>
-            <View style={styles.chipRow}>
-              {availableGenres.map((g: string) => (
-                <TouchableOpacity
-                  key={g}
-                  style={[styles.chip, genres.includes(g) && styles.chipActive]}
-                  onPress={() =>
-                    setGenres(
-                      genres.includes(g)
-                        ? genres.filter((x) => x !== g)
-                        : [...genres, g]
-                    )
-                  }
-                >
-                  <AppText
-                    style={{
-                      color: genres.includes(g) ? "#fff" : "#aaa",
-                      fontWeight: "bold",
-                      fontSize: 16,
-                    }}
-                  >
-                    {g}
-                  </AppText>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <AppText
-              weight="bold"
-              style={[styles.stepTitleWhite, { marginTop: 18 }]}
-            >
-              Regiones
-            </AppText>
-            <View style={styles.chipRow}>
-              {availableRegions.map((r: string) => (
-                <TouchableOpacity
-                  key={r}
-                  style={[
-                    styles.chip,
-                    regions.includes(r) && styles.chipActive,
-                  ]}
-                  onPress={() =>
-                    setRegions(
-                      regions.includes(r)
-                        ? regions.filter((x) => x !== r)
-                        : [...regions, r]
-                    )
-                  }
-                >
-                  <AppText
-                    style={{
-                      color: regions.includes(r) ? "#fff" : "#aaa",
-                      fontWeight: "bold",
-                      fontSize: 16,
-                    }}
-                  >
-                    {r}
-                  </AppText>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <SelectionSection
+              mainTitle="Regiones y géneros"
+              description="Seleccioná las regiones donde estará disponible y los géneros de la canción."
+              groups={[
+                { title: 'Géneros', options: availableGenres, selected: genres, onToggle: (g) => setGenres(genres.includes(g) ? genres.filter((x) => x !== g) : [...genres, g]) },
+                { title: 'Regiones', options: availableRegions, selected: regions, onToggle: (r) => setRegions(regions.includes(r) ? regions.filter((x) => x !== r) : [...regions, r]) },
+              ]}
+            />
           </View>
         );
 
