@@ -71,8 +71,8 @@ export default function SearchScreen() {
           ) : (
             playlists.map((playlist) => (
               <TouchableOpacity key={playlist.id} style={styles.playlistCard}>
-                {playlist.image_url ? (
-                  <Image source={{ uri: playlist.image_url }} style={styles.playlistImage} />
+                {playlist.frontpage_image_url ? (
+                  <Image source={{ uri: playlist.frontpage_image_url }} style={styles.playlistImage} />
                 ) : (
                   <View style={[styles.playlistImage, styles.placeholderImage]}>
                     <AppText style={{ color: "#888" }}>Sin imagen</AppText>
