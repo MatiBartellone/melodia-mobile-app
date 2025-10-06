@@ -6,6 +6,7 @@ import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import ArtistNavBar from "./ArtistNavBar";
+import ArtistInfoSection from "./ArtistInfoSection";
 
 interface ArtistProfileViewProps {
   user: ReturnType<typeof useUser>['user'];
@@ -63,14 +64,7 @@ export default function ArtistProfileView({
           </View>
         );
       case 'informacion':
-        return (
-          <View style={styles.tabContent}>
-            <AppText style={styles.tabContentText}>Información del artista</AppText>
-            <AppText style={[styles.tabContentText, { marginTop: 20 }]}>
-              Biografía, géneros musicales, discografía, etc.
-            </AppText>
-          </View>
-        );
+        return <ArtistInfoSection />;
       default:
         return null;
     }

@@ -12,6 +12,7 @@ type User = {
   photo: string;
   phone: string;
   address: string;
+  bio: string;
 };
 
 type UserContextType = {
@@ -33,6 +34,7 @@ const defaultUser: User = {
   phone: "",
   address: "",
   photo: "",
+  bio: "",
 };
 
 const UserContext = createContext<UserContextType>({
@@ -80,6 +82,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         address: usersData.address || "",
         photo:
           usersData.profilePhoto || "",
+        bio: usersData.bio || "",
       });
     } catch (e) {
       setUser(defaultUser);
