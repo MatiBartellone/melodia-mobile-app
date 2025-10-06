@@ -37,10 +37,11 @@ export function useSearch(debounceMs = 3000) {
                     fetchUsers(query, { signal: ctrlUsers.signal }),
                 ]);
 
-                const profiles = (usersRes?.items ?? []).map((u: any) => ({ id: u.id, type: 'profile', title: u.username, image: u.photo ?? undefined }));
+                const profiles = (usersRes?.users ?? []).map((u: any) => ({ id: u.id, type: 'profile', title: u.username, image: u.profilePhoto ?? undefined }));
                 const grouped = { profiles };
                 setResults(grouped);
             } catch (err: any) {
+                console.error('Search error', err);
                 if (err.name !== 'AbortError') setError(err.message || 'Error buscando resultados');
             } finally {
                 setLoading(false);
