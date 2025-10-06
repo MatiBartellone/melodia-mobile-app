@@ -1,21 +1,20 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Modal, StyleSheet, TouchableOpacity, Text, SafeAreaView } from 'react-native';
+import React from 'react';
+import { View, Modal, StyleSheet, TouchableOpacity, Text } from 'react-native';
 import SearchBar from '@/components/SearchBar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSearch } from './hooks/useSearch';
 import SearchTabs from './SearchTabs';
 import ResultsList from '@/components/search/ResultsList';
 import { COLORS } from '@/constants/colors';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const insets = useSafeAreaInsets();
   const { query, setQuery, activeType, setActiveType, loading, error, results } = useSearch(3000);
 
   const profiles = results.profiles ?? [];
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={[styles.container, { paddingTop: insets.top }]}> 
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}> 
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <SearchBar value={query} style={{ backgroundColor: '#353535', borderWidth: 0, paddingVertical: -10 }} onChangeText={setQuery} placeholder="Buscar" autoFocus />
@@ -27,7 +26,6 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
 
         {query?.trim() ? (
             <View style={styles.header}>
-              <Text style={{ color: COLORS.textPrimary, fontWeight: '700', fontSize: 18 }}>Buscar</Text>
                 <SearchTabs active={activeType} onChange={setActiveType} />
             </View>
         ) : null}
@@ -40,7 +38,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
           ) : (
             <View style={{ flex: 1, padding: 16 }}>
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              <Text style={{ color: COLORS.textPrimary, fontWeight: '700', fontSize: 18 }}>Resultados para '{query}'</Text>
+              <ResultsList items={profiles} />
             </View>
           )}
         </View>
