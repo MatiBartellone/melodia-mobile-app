@@ -7,12 +7,11 @@ import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
 import { playlistService } from "@/services/playlistService";
 import { Playlist } from "@/types/playlist";
-
+import { MusicalNoteIcon } from "@/utils/icons";
 export default function SearchScreen() {
   const { user } = useUser();
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [loading,setLoading] = useState(true);
-
   const [toast, setToast] = useState({
     visible: false,
     message: "",
@@ -41,6 +40,21 @@ export default function SearchScreen() {
     fetchPlaylists();
   }, []);
 
+  const handleCreatePlaylist = async () => {
+    try {
+      const newPlaylistName = "Nueva Playlist";
+      setLoading(true);
+      const newPlaylist = await playlistService.createPlaylist(newPlaylistName);
+      setPlaylists(prev => [newPlaylist, ...prev]);
+      showToast("Playlist creada exitosamente", "success");
+    } catch (error: any) {
+      console.error("Error creando playlist:", error);
+      showToast(error.message || "Error al crear playlist", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
       {/* Header del usuario */}
@@ -66,16 +80,37 @@ export default function SearchScreen() {
         <View style={styles.content}>
           {loading ? (
             <ActivityIndicator size="large" color={COLORS.textPrimary} />
-          ) : playlists.length === 0 ? (
-            <AppText style={styles.emptyText}>No hay playlists aún</AppText>
           ) : (
-            playlists.map((playlist) => (
+            <>
+              {/*crear playlist */}
+              <TouchableOpacity
+                style={styles.playlistCard}
+                onPress={() => {
+                  console.log("Crear nueva playlist");
+                  handleCreatePlaylist();
+                }}
+              >
+                <View style={[styles.playlistImage, styles.placeholderImage]}>
+                  <AppText style={{ color: "#888" ,fontSize: 35}}>+</AppText>
+                </View>
+                <View style={styles.playlistInfo}>
+                  <AppText weight="bold" style={styles.playlistName}>
+                    Crear Playlist
+                  </AppText>
+                  <AppText style={styles.playlistDetails}>
+                    Empieza a organizar tu música
+                  </AppText>
+                </View>
+              </TouchableOpacity>
+
+            {/* playlists existentes*/}
+            {playlists.map((playlist) => (
               <TouchableOpacity key={playlist.id} style={styles.playlistCard}>
                 {playlist.frontpage_image_url ? (
                   <Image source={{ uri: playlist.frontpage_image_url }} style={styles.playlistImage} />
                 ) : (
                   <View style={[styles.playlistImage, styles.placeholderImage]}>
-                    <AppText style={{ color: "#888" }}>Sin imagen</AppText>
+                      <MusicalNoteIcon color="#888" />
                   </View>
                 )}
                 <View style={styles.playlistInfo}>
@@ -87,8 +122,9 @@ export default function SearchScreen() {
                   </AppText>
                 </View>
               </TouchableOpacity>
-            ))
-          )}
+            ))}
+          </>
+        )}
         </View>
       </ScrollView>
 

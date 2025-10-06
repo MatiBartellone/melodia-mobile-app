@@ -1,4 +1,4 @@
-import { PlaylistList } from "@/types/playlist"; // si tenés el type definido
+import { PlaylistList, Playlist } from "@/types/playlist"; // si tenés el type definido
 import fetchWithAuth from "@/utils/fetchWithAuth";
 
 export const playlistService = {
@@ -10,7 +10,27 @@ export const playlistService = {
         }
         const data = await response.json();
         return {playlists:data.playlists || []};
+    },
+    async createPlaylist(name: string): Promise<Playlist> {
+        const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/playlist`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name }),
+        });
+        if (!response.ok) {
+            let errorMessage = "Error al crear playlist";
+            try {
+                const errorData = await response.json();
+                errorMessage = errorData.detail || errorData.message || errorData.error || errorMessage;
+                console.log("Error del servidor:", errorData);
+            } catch (parseError) {
+                console.log("No se pudo parsear el error del servidor:", parseError);
+                errorMessage = `Error ${response.status}: ${response.statusText}`;
+            }
+            throw new Error(errorMessage);
+        }
+        const data = await response.json();
+        return data;
     }
-
 
 };
