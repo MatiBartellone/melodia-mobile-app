@@ -1,22 +1,49 @@
-import React, { useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import React, { useState,useEffect } from "react";
+import { View, StyleSheet, ScrollView, Image,TouchableOpacity,ActivityIndicator} from "react-native";
 import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
+import { playlistService } from "@/services/playlistService";
+import { Playlist } from "@/types/playlist";
 
 export default function SearchScreen() {
   const { user } = useUser();
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [loading,setLoading] = useState(true);
 
-  const [toast, setToast] = useState<{
-    visible: boolean;
-    message: string;
-    type: "error" | "success";
-  }>({ visible: false, message: "", type: "error" });
+  const [toast, setToast] = useState({
+    visible: false,
+    message: "",
+    type: "error" as "error" | "success",
+  });
+
+  const showToast = (message: string, type: "error" | "success") => {
+    setToast({ visible: true, message, type });
+    setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 3000);
+  };
+
+  useEffect(() => {
+    const fetchPlaylists = async () => {
+      try {
+        const data = await playlistService.getPlaylists();
+        setPlaylists(data.playlists);
+        showToast("Playlists obtenidas exitosamente", "success");
+      } catch (error: any) {
+        console.error("Error fetching playlists:", error);
+        showToast(error.message || "Error al obtener playlists", "error");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPlaylists();
+  }, []);
 
   return (
     <View style={styles.container}>
+      {/* Header del usuario */}
       <Header
         fullName={user.fullName}
         photo={user.photo}
@@ -29,15 +56,39 @@ export default function SearchScreen() {
           </AppText>
         }
       />
+
+      {/* Scroll View */}
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.content}>
-          <AppText weight="bold" style={styles.title}>
-            LibraryPage
-          </AppText>
+          {loading ? (
+            <ActivityIndicator size="large" color={COLORS.textPrimary} />
+          ) : playlists.length === 0 ? (
+            <AppText style={styles.emptyText}>No hay playlists aún</AppText>
+          ) : (
+            playlists.map((playlist) => (
+              <TouchableOpacity key={playlist.id} style={styles.playlistCard}>
+                {playlist.image_url ? (
+                  <Image source={{ uri: playlist.image_url }} style={styles.playlistImage} />
+                ) : (
+                  <View style={[styles.playlistImage, styles.placeholderImage]}>
+                    <AppText style={{ color: "#888" }}>Sin imagen</AppText>
+                  </View>
+                )}
+                <View style={styles.playlistInfo}>
+                  <AppText weight="bold" style={styles.playlistName}>
+                    {playlist.name}
+                  </AppText>
+                  <AppText style={styles.playlistDetails}>
+                    {playlist.cant_songs} canciones {playlist.public ? "· Pública" : "· Privada"}
+                  </AppText>
+                </View>
+              </TouchableOpacity>
+            ))
+          )}
         </View>
       </ScrollView>
 
@@ -59,19 +110,42 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: 20,
   },
-  initialSearchBar: {
-    marginTop: 8,
-  },
   content: {
     flex: 1,
+    padding: 16,
+  },
+  emptyText: {
+    color: "#777",
+    textAlign: "center",
+    marginTop: 40,
+  },
+  playlistCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 16,
+    backgroundColor: "#111",
+    borderRadius: 12,
+    padding: 12,
+  },
+  playlistImage: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    backgroundColor: "#222",
+  },
+  placeholderImage: {
     alignItems: "center",
     justifyContent: "center",
-    paddingTop: 20,
   },
-  title: {
-    fontSize: 28,
+  playlistInfo: {
+    marginLeft: 12,
+  },
+  playlistName: {
     color: COLORS.textPrimary,
-    marginBottom: 24,
-    marginTop: 32,
+    fontSize: 16,
+  },
+  playlistDetails: {
+    color: "#888",
+    fontSize: 13,
   },
 });
