@@ -50,6 +50,29 @@ function LibraryIcon({ color }: { color: string }) {
   );
 }
 
+function CreateIcon({ color }: { color: string }) {
+  return (
+    <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+      {/* Línea vertical */}
+      <Path
+        d="M12 5v14"
+        stroke={color}
+        strokeWidth={3}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Línea horizontal */}
+      <Path
+        d="M5 12h14"
+        stroke={color}
+        strokeWidth={3}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 function MusicalNoteIcon({ color = "#CCC", size = 20 }: { color?: string; size?: number }) {
   return (
     <Svg
@@ -69,5 +92,4 @@ function MusicalNoteIcon({ color = "#CCC", size = 20 }: { color?: string; size?:
   );
 }
 
-
-export { HomeIcon, SearchIcon, LibraryIcon, MusicalNoteIcon };
+export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon };
