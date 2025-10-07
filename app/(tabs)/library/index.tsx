@@ -10,6 +10,7 @@ import { Playlist } from "@/types/playlist";
 import { MusicalNoteIcon } from "@/utils/icons";
 import SlidePanel from "@/components/SlidePanel";
 import InputContainer from "@/components/InputContainer";
+import { useRouter } from "expo-router";
 
 export default function SearchScreen() {
   const { user } = useUser();
@@ -22,8 +23,10 @@ export default function SearchScreen() {
   });
   const [slidePanelVisible, setSlidePanelVisible] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
+  const router = useRouter();
 
   const showToast = (message: string, type: "error" | "success") => {
+    if (type === "success") return;
     setToast({ visible: true, message, type });
     setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 3000);
   };
@@ -45,12 +48,19 @@ export default function SearchScreen() {
     fetchPlaylists();
   }, []);
 
-  const handleCreatePlaylist = async (newPlaylistName:string) => {
+  const handleCreatePlaylist = async (newPlaylistName: string) => {
     try {
       setLoading(true);
       const newPlaylist = await playlistService.createPlaylist(newPlaylistName);
+      
       setPlaylists(prev => [newPlaylist, ...prev]);
-      showToast("Playlist creada exitosamente", "success");
+  
+      // redirigir a detalle de playlist
+      router.push({
+        pathname: "/(tabs)/library/[playlistId]",
+        params: { playlistId: newPlaylist.id }
+      });
+  
     } catch (error: any) {
       console.error("Error creando playlist:", error);
       showToast(error.message || "Error al crear playlist", "error");
@@ -58,6 +68,7 @@ export default function SearchScreen() {
       setLoading(false);
     }
   };
+  
 
   return (
     <View style={styles.container}>
@@ -65,6 +76,24 @@ export default function SearchScreen() {
       <Header
         fullName={user.fullName}
         photo={user.photo}
+        rightCorner={
+          <TouchableOpacity
+            onPress={() => {
+              setSlidePanelVisible(true);
+            }}
+            style={styles.headerButton}
+          >
+            <AppText 
+              weight="book"
+              style={{ 
+                color: COLORS.textPrimary, 
+                fontSize: 35, 
+                lineHeight: 20 
+              }}>
+              +
+            </AppText>
+          </TouchableOpacity>
+        }
         right={
           <AppText
             weight="bold"
@@ -73,6 +102,7 @@ export default function SearchScreen() {
             Biblioteca
           </AppText>
         }
+
       />
 
       {/* Scroll View */}
@@ -217,5 +247,14 @@ const styles = StyleSheet.create({
   playlistDetails: {
     color: "#888",
     fontSize: 13,
+  },
+  headerButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "transparent",
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 16,
   },
 });
