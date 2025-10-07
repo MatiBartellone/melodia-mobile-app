@@ -10,6 +10,7 @@ import { HomeIcon, SearchIcon, LibraryIcon, CreateIcon } from "@/utils/icons";
 function CustomTabBar({ state }: any) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const PLAYER_BAR_HEIGHT = 64;
 
 const iconsBase: {
   icon: any;
@@ -36,7 +37,7 @@ const createIcon = { icon: CreateIcon, label: "Crear", route: "/(tabs)/create" }
       colors={["#0B0B0B", "rgba(11,11,11,0.5)"]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
-      style={[styles.tabBar, { paddingBottom: insets.bottom + 10 }]}
+      style={[styles.tabBar, { paddingBottom: insets.bottom + PLAYER_BAR_HEIGHT, zIndex: 1 }]}
     >
       {icons.map((tab, idx) => {
         // Match by route string so order changes don't break selection
