@@ -6,6 +6,9 @@ import catalogService from "@/services/catalogService";
 import { useRouter } from 'expo-router';
 import playerStore from './playerStore';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
+import { COLORS } from "@/constants/colors";
+import FullScreenPlayer from "./FullScreenPlayer";
 
 const HARD_CODED_SONG_ID = "68e168a2d0e30f33747725ec";
 const HARD_CODED_COLLECTION_ID = "68e1689cd0e30f33747725eb";
@@ -13,8 +16,9 @@ const HARD_CODED_COLLECTION_ID = "68e1689cd0e30f33747725eb";
 export default function PlayerBar() {
   const insets = useSafeAreaInsets();
   const PLAYER_BAR_HEIGHT = 64;
-  // place player flush with safe-area bottom; TabBar will add padding to push its icons above
-  const bottomOffset = insets.bottom || 0;
+  const TAB_BAR_HEIGHT = 60; // Altura aproximada de la TabBar
+  // place player above the TabBar, not flush with bottom
+  const bottomOffset = (insets.bottom || 0) + TAB_BAR_HEIGHT;
   const [isPlaying, setIsPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(1);
@@ -30,6 +34,7 @@ export default function PlayerBar() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const soundRef = useRef<any>(null);
+
   useEffect(() => {
     let mounted = true;
     console.log("PlayerBar: mounted");
@@ -199,123 +204,112 @@ export default function PlayerBar() {
     })();
   }, []);
 
+  // Funciones para el modal (FullScreenPlayer)
+  const handleSeekStart = (x: number, width: number) => {
+    const ratio = Math.max(0, Math.min(1, x / width));
+    const ms = Math.floor(ratio * duration);
+    setIsSeeking(true);
+    setPosition(ms);
+  };
+
+  const handleSeekMove = (x: number, width: number) => {
+    const ratio = Math.max(0, Math.min(1, x / width));
+    const ms = Math.floor(ratio * duration);
+    setPosition(ms);
+  };
+
+  const handleSeekEnd = async (x: number, width: number) => {
+    const ratio = Math.max(0, Math.min(1, x / width));
+    const ms = Math.floor(ratio * duration);
+    setIsSeeking(false);
+    setPosition(ms);
+    try { 
+      await playerStore.setPositionAsync(ms); 
+    } catch (e) { 
+      console.warn('seek failed', e); 
+    }
+  };
+
   return (
     <View style={[styles.container, { bottom: bottomOffset, zIndex: 50 }]} pointerEvents="box-none">
-      {/* Compact bar: no seek interactions here. Tap to open full-screen player (separate screen). */}
-      <Pressable
-        onPress={() => {
-          console.log('PlayerBar: bar pressed (open modal)');
-          // open modal in-place; only create/load if the store is empty or URL differs
-          if (playbackUrl) {
-            if (!playerStore.sound || playerStore.playbackUrl !== playbackUrl) {
-              playerStore.createOrLoad(playbackUrl).catch((e) => console.warn('playerStore createOrLoad failed', e));
-            }
-          }
-          openModal();
-        }}
-        style={{ paddingVertical: 6 }}
-      >
-        <View style={styles.compactRow}>
-          <View style={styles.barContainerInnerCompact}>
-            <View style={[styles.progress, { width: `${Math.max(0, Math.min(100, progress * 100))}%` }]} />
+      {/* PlayerBar con márgenes laterales */}
+      <View style={styles.playerBarWrapper}>
+        <LinearGradient
+          colors={["#0B0B0B", COLORS.primary, "#0B0B0B"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.playerBarContainer}
+        >
+          {/* Contenido principal */}
+          <Pressable 
+            onPress={() => {
+              console.log('PlayerBar: content pressed (open modal)');
+              if (playbackUrl) {
+                if (!playerStore.sound || playerStore.playbackUrl !== playbackUrl) {
+                  playerStore.createOrLoad(playbackUrl).catch(e => console.warn('playerStore createOrLoad failed', e));
+                }
+              }
+              openModal();
+            }} 
+            style={styles.content}
+          >
+            <Image source={coverUrl ? { uri: coverUrl } : require("@/assets/images/melodia-logo-white.png")} style={styles.cover} />
+            <View style={styles.meta}>
+              <Text numberOfLines={1} style={styles.title}>{songTitle}</Text>
+              <Text numberOfLines={1} style={styles.artist}>{artistName}</Text>
+            </View>
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : loadError ? (
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <TouchableOpacity onPress={handleRetry} style={styles.smallBtn}>
+                  <Text style={{ color: "#fff" }}>Reintentar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={handleOpen} style={styles.smallBtn}>
+                  <Text style={{ color: "#fff" }}>Abrir</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity onPress={togglePlay} style={styles.playBtn}>
+                <Feather name={isPlaying ? "pause" : "play"} size={20} color="#fff" />
+              </TouchableOpacity>
+            )}
+          </Pressable>
+          
+          {/* Barra de progreso en la parte inferior */}
+          <View style={styles.progressBarContainer}>
+            <View style={styles.progressBarBackground}>
+              <LinearGradient
+                colors={["#0B0B0B", COLORS.secondary, COLORS.tertiary]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[styles.progressBar, { width: `${Math.max(0, Math.min(100, progress * 100))}%` }]}
+              />
+            </View>
           </View>
-        </View>
-      </Pressable>
-
-      <View style={[styles.content, { height: PLAYER_BAR_HEIGHT }]} pointerEvents="auto"> 
-  <Pressable onPress={() => { console.log('PlayerBar: content pressed (open modal)'); if (playbackUrl) { if (!playerStore.sound || playerStore.playbackUrl !== playbackUrl) playerStore.createOrLoad(playbackUrl).catch(e => console.warn('playerStore createOrLoad failed', e)); } openModal(); }} style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-          <Image source={coverUrl ? { uri: coverUrl } : require("@/assets/images/melodia-logo-white.png")} style={styles.cover} />
-          <View style={styles.meta}>
-            <Text numberOfLines={1} style={styles.title}>{songTitle}</Text>
-            <Text numberOfLines={1} style={styles.artist}>{artistName}</Text>
-          </View>
-        </Pressable>
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : loadError ? (
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <TouchableOpacity onPress={handleRetry} style={styles.smallBtn}>
-              <Text style={{ color: "#fff" }}>Reintentar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={handleOpen} style={styles.smallBtn}>
-              <Text style={{ color: "#fff" }}>Abrir</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <TouchableOpacity onPress={togglePlay} style={styles.playBtn}>
-            <Feather name={isPlaying ? "pause" : "play"} size={20} color="#fff" />
-          </TouchableOpacity>
-        )}
+        </LinearGradient>
       </View>
 
-      {/* Full-screen player is implemented in a separate screen: /app/player.tsx */}
-      <Modal visible={modalVisible} animationType="slide" onRequestClose={closeModal}>
-        <View style={styles.modalContainer}>
-          <TouchableOpacity style={styles.modalClose} onPress={closeModal}>
-            <Text style={{ color: '#fff' }}>Cerrar</Text>
-          </TouchableOpacity>
-          <View style={styles.modalContent}>
-            <Image source={coverUrl ? { uri: coverUrl } : require("@/assets/images/melodia-logo-white.png")} style={styles.modalCover} />
-            <Text style={[styles.title, { fontSize: 22, marginTop: 18 }]} numberOfLines={1}>{songTitle}</Text>
-            <Text style={[styles.artist, { fontSize: 16 }]} numberOfLines={1}>{artistName}</Text>
-
-            {/* Seek bar with times */}
-            <View style={{ width: '95%', marginTop: 20 }}>
-              <View
-                style={{ height: 10, justifyContent: 'center' }}
-                onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
-                onStartShouldSetResponder={() => true}
-                onResponderGrant={(evt) => {
-                  // synchronous read of locationX
-                  const x = evt.nativeEvent.locationX;
-                  const w = barWidth || 1;
-                  const ratio = Math.max(0, Math.min(1, x / w));
-                  const ms = Math.floor(ratio * duration);
-                  setIsSeeking(true);
-                  setPosition(ms);
-                }}
-                onResponderMove={(evt) => {
-                  const x = evt.nativeEvent.locationX;
-                  const w = barWidth || 1;
-                  const ratio = Math.max(0, Math.min(1, x / w));
-                  const ms = Math.floor(ratio * duration);
-                  setPosition(ms);
-                }}
-                onResponderRelease={async (evt) => {
-                  const x = evt.nativeEvent.locationX;
-                  const w = barWidth || 1;
-                  const ratio = Math.max(0, Math.min(1, x / w));
-                  const ms = Math.floor(ratio * duration);
-                  setIsSeeking(false);
-                  setPosition(ms);
-                  try { await playerStore.setPositionAsync(ms); } catch (e) { console.warn('seek failed', e); }
-                }}
-              >
-                <View style={styles.barContainerInner}>
-                  <View style={[styles.progress, { width: `${Math.max(0, Math.min(100, (duration>0?position/duration:0) * 100))}%`, height: 6 }]} />
-                </View>
-              </View>
-              <View style={styles.timeRow}>
-                <Text style={styles.timeText}>{formatMs(position)}</Text>
-                <Text style={styles.timeText}>{formatMs(duration)}</Text>
-              </View>
-            </View>
-
-            {/* Controls row */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 28 }}>
-              <TouchableOpacity onPress={async () => { try { await playerStore.setPositionAsync(0); } catch (e) { console.warn(e); } }} style={styles.controlBtn}>
-                <Feather name="skip-back" size={28} color="#fff" />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={togglePlay} style={[styles.playCircle, { marginHorizontal: 28 }]}>
-                <Feather name={isPlaying ? 'pause' : 'play'} size={28} color="#fff" />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => console.log('next pressed')} style={styles.controlBtn}>
-                <Feather name="skip-forward" size={28} color="#fff" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {/* Modal de pantalla completa */}
+      <FullScreenPlayer
+        visible={modalVisible}
+        onClose={closeModal}
+        songTitle={songTitle}
+        artistName={artistName}
+        coverUrl={coverUrl}
+        isPlaying={isPlaying}
+        position={position}
+        duration={duration}
+        barWidth={barWidth}
+        onTogglePlay={togglePlay}
+        onSeekStart={handleSeekStart}
+        onSeekMove={handleSeekMove}
+        onSeekEnd={handleSeekEnd}
+        onBarLayout={setBarWidth}
+        onSkipBack={() => {}}
+        onSkipForward={() => {}}
+        formatTime={formatMs}
+      />
     </View>
   );
 }
@@ -326,22 +320,41 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "#0B0B0B",
-    minHeight: 56,
     zIndex: 9999,
     elevation: 20,
   },
-  barContainer: {
-    height: 3,
-    backgroundColor: "#1a1a1a",
-    width: "100%",
+  playerBarWrapper: {
+    paddingHorizontal: 16, // Márgenes laterales
   },
-  
+  playerBarContainer: {
+    borderRadius: 12,
+    overflow: "hidden",
+    elevation: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+  },
   content: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 6,
-    paddingHorizontal: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    height: 64,
+  },
+  progressBarContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  progressBarBackground: {
+    height: 3,
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    borderRadius: 1.5,
+    overflow: "hidden",
+  },
+  progressBar: {
+    height: "100%",
+    borderRadius: 1.5,
   },
   cover: {
     width: 40,
