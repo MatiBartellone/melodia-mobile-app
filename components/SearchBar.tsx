@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   TextInput,
   TouchableOpacity,
   StyleSheet,
   Animated,
+  Pressable,
 } from 'react-native';
 import { SearchIcon } from '@/utils/icons';
 import { COLORS } from '@/constants/colors';
@@ -12,6 +13,7 @@ import { COLORS } from '@/constants/colors';
 interface SearchBarProps {
   placeholder?: string;
   onSearch?: (text: string) => void;
+  onFocus?: () => void;
   onChangeText?: (text: string) => void;
   value?: string;
   style?: any;
@@ -21,6 +23,7 @@ interface SearchBarProps {
 export default function SearchBar({
   placeholder = "¿Qué querés escuchar?",
   onSearch,
+  onFocus,
   onChangeText,
   value,
   style,
@@ -28,6 +31,7 @@ export default function SearchBar({
 }: SearchBarProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [animatedValue] = useState(new Animated.Value(0));
+  const inputRef = useRef<TextInput | null>(null);
 
   const handleFocus = () => {
     setIsFocused(true);
@@ -36,6 +40,7 @@ export default function SearchBar({
       duration: 200,
       useNativeDriver: false,
     }).start();
+    onFocus?.();
   };
 
   const handleBlur = () => {
@@ -59,31 +64,34 @@ export default function SearchBar({
   });
 
   return (
-    <Animated.View style={[styles.container, { borderColor }, style]}>
-      <TextInput
-        style={styles.input}
-        placeholder={placeholder}
-        placeholderTextColor="#888888"
-        value={value}
-        onChangeText={onChangeText}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        onSubmitEditing={handleSearch}
-        autoFocus={autoFocus}
-        returnKeyType="search"
-        selectionColor={COLORS.textPrimary}
-      />
-      <TouchableOpacity 
-        style={styles.searchButton} 
-        onPress={handleSearch}
-        activeOpacity={0.7}
-      >
-        <SearchIcon 
-          color={isFocused ? COLORS.textPrimary : '#888888'} 
-          size={20} 
+    <Pressable onPress={() => inputRef.current?.focus()}>
+      <Animated.View style={[styles.container, { borderColor }, style]}>
+        <TextInput
+          ref={inputRef}
+          style={styles.input}
+          placeholder={placeholder}
+          placeholderTextColor="#888888"
+          value={value}
+          onChangeText={onChangeText}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+          onSubmitEditing={handleSearch}
+          autoFocus={autoFocus}
+          returnKeyType="search"
+          selectionColor={COLORS.textPrimary}
         />
-      </TouchableOpacity>
-    </Animated.View>
+        <TouchableOpacity 
+          style={styles.searchButton} 
+          onPress={handleSearch}
+          activeOpacity={0.7}
+        >
+          <SearchIcon 
+            color={isFocused ? COLORS.textPrimary : '#888888'} 
+            size={20} 
+          />
+        </TouchableOpacity>
+      </Animated.View>
+    </Pressable>
   );
 }
 
