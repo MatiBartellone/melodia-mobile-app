@@ -7,7 +7,7 @@ import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
 import { playlistService } from "@/services/playlistService";
 import { Playlist } from "@/types/playlist";
-import { MusicalNoteIcon } from "@/utils/icons";
+import { MusicalNoteIcon, SearchIcon } from "@/utils/icons";
 import SlidePanel from "@/components/SlidePanel";
 import InputContainer from "@/components/InputContainer";
 import { useRouter } from "expo-router";
@@ -95,7 +95,7 @@ export default function SearchScreen() {
       <Header
         fullName={user.fullName}
         photo={user.photo}
-        rightCorner={
+        firstRightCorner={
           <TouchableOpacity
             onPress={() => {
               setSlidePanelVisible(true);
@@ -112,6 +112,19 @@ export default function SearchScreen() {
             >
               +
             </AppText>
+          </TouchableOpacity>
+        }
+        secondRightCorner={
+          <TouchableOpacity
+            onPress={() => {
+              console.log("Aqui se debe mostrar la pagina de bpusqueda, muy parecida a la que hizo fran")
+            }}
+            style={styles.headerButton}
+          >
+            <SearchIcon
+              color={COLORS.textPrimary}
+              size={21}
+            />
           </TouchableOpacity>
         }
         right={
@@ -145,7 +158,7 @@ export default function SearchScreen() {
               }}
             >
               <View style={[styles.playlistImage, styles.placeholderImage]}>
-                <AppText style={{ color: "#fff", fontSize: 30 }}>+</AppText>
+                <AppText style={{ color: COLORS.textPrimary, fontSize: 30 }}>+</AppText>
               </View>
               <View style={styles.playlistInfo}>
                 <AppText weight="bold" style={styles.playlistName}>
@@ -175,7 +188,7 @@ export default function SearchScreen() {
                 />
               ) : (
                 <View style={[styles.playlistImage, styles.placeholderImage]}>
-                  <MusicalNoteIcon color="#fff" />
+                  <MusicalNoteIcon color={COLORS.textPrimary} />
                 </View>
               )}
               <View style={styles.playlistInfo}>
@@ -203,7 +216,7 @@ export default function SearchScreen() {
         />
       )}
   
-      {/* Mantiene los demás componentes que ya tenías */}
+
       <Toast visible={toast.visible} message={toast.message} type={toast.type} />
   
       <SlidePanel
@@ -212,7 +225,7 @@ export default function SearchScreen() {
         direction="bottom"
         panelHeight={260}
       >
-        <AppText style={{ color: "#fff", fontSize: 18, marginBottom: 12 }}>
+        <AppText style={{ color: COLORS.textPrimary, fontSize: 18, marginBottom: 12 }}>
           Nueva Playlist
         </AppText>
   
