@@ -55,7 +55,6 @@ export default function SearchScreen() {
       
       setPlaylists(prev => [newPlaylist, ...prev]);
   
-      // redirigir a detalle de playlist
       router.push({
         pathname: "/(tabs)/library/[playlistId]",
         params: { playlistId: newPlaylist.id }
@@ -122,7 +121,6 @@ export default function SearchScreen() {
                 onPress={() => {
                   console.log("Crear nueva playlist");
                   setSlidePanelVisible(true);
-                  // handleCreatePlaylist();
                 }}
               >
                 <View style={[styles.playlistImage, styles.placeholderImage]}>
@@ -140,9 +138,21 @@ export default function SearchScreen() {
 
             {/* playlists existentes*/}
             {playlists.map((playlist) => (
-              <TouchableOpacity key={playlist.id} style={styles.playlistCard}>
+              <TouchableOpacity
+                key={playlist.id}
+                style={styles.playlistCard}
+                onPress={() => {
+                  router.push({
+                    pathname: "/(tabs)/library/[playlistId]",
+                    params: { playlistId: playlist.id }
+                  });
+                }}
+              >
                 {playlist.frontpage_image_url ? (
-                  <Image source={{ uri: playlist.frontpage_image_url }} style={styles.playlistImage} />
+                  <Image 
+                  source={{ uri: playlist.frontpage_image_url }}
+                  style={styles.playlistImage} 
+                  />
                 ) : (
                   <View style={[styles.playlistImage, styles.placeholderImage]}>
                       <MusicalNoteIcon color="#888" />
