@@ -8,6 +8,9 @@ import Toast from "@/components/Toast";
 import { playlistService } from "@/services/playlistService";
 import { Playlist } from "@/types/playlist";
 import { MusicalNoteIcon } from "@/utils/icons";
+import SlidePanel from "@/components/SlidePanel";
+import InputContainer from "@/components/InputContainer";
+
 export default function SearchScreen() {
   const { user } = useUser();
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
@@ -17,6 +20,8 @@ export default function SearchScreen() {
     message: "",
     type: "error" as "error" | "success",
   });
+  const [slidePanelVisible, setSlidePanelVisible] = useState(false);
+  const [newPlaylistName, setNewPlaylistName] = useState("");
 
   const showToast = (message: string, type: "error" | "success") => {
     setToast({ visible: true, message, type });
@@ -40,9 +45,8 @@ export default function SearchScreen() {
     fetchPlaylists();
   }, []);
 
-  const handleCreatePlaylist = async () => {
+  const handleCreatePlaylist = async (newPlaylistName:string) => {
     try {
-      const newPlaylistName = "Nueva Playlist";
       setLoading(true);
       const newPlaylist = await playlistService.createPlaylist(newPlaylistName);
       setPlaylists(prev => [newPlaylist, ...prev]);
@@ -87,7 +91,8 @@ export default function SearchScreen() {
                 style={styles.playlistCard}
                 onPress={() => {
                   console.log("Crear nueva playlist");
-                  handleCreatePlaylist();
+                  setSlidePanelVisible(true);
+                  // handleCreatePlaylist();
                 }}
               >
                 <View style={[styles.playlistImage, styles.placeholderImage]}>
@@ -133,6 +138,35 @@ export default function SearchScreen() {
         message={toast.message}
         type={toast.type}
       />
+      <SlidePanel
+        visible={slidePanelVisible}
+        onClose={() => setSlidePanelVisible(false)}
+        direction="bottom"
+        panelHeight={260}
+      >
+        <AppText style={{ color: "#fff", fontSize: 18, marginBottom: 12 }}>
+          Nueva Playlist
+        </AppText>
+
+        {/* Campo de texto con botón "Crear" */}
+        <InputContainer
+          label="Nombre"
+          placeholder="Ej. Mis canciones favoritas"
+          validationType="name" // usa la validación de nombres
+          buttonText="Crear Playlist"
+          value={newPlaylistName}
+          onChangeText={setNewPlaylistName}
+          onNext={async (val) => {
+            if (!val.trim()) return;
+            await handleCreatePlaylist(val);
+            setNewPlaylistName("");
+            setSlidePanelVisible(false);
+          }}
+        />
+
+</SlidePanel>
+
+
     </View>
   );
 }
