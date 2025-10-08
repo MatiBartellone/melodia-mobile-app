@@ -9,6 +9,7 @@ type Props = {
   username?: string;
   photo?: string;
   right?: React.ReactNode;
+  rightCorner?: React.ReactNode;
 };
 
 export default function Header({ username, photo, right }: Props) {
@@ -26,6 +27,7 @@ export default function Header({ username, photo, right }: Props) {
         )}
       </TouchableOpacity>
       <View style={styles.right}>{right}</View>
+      <View style={styles.rightCorner}>{rightCorner}</View>
     </View>
   );
 }
@@ -61,5 +63,11 @@ const styles = StyleSheet.create({
     width: 37,
     height: 37,
     borderRadius: 18.5,
+  },
+  rightCorner: {
+    marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: -8, // Ajusta este valor negativo para moverlo más hacia la derecha
   },
 });

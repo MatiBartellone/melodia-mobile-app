@@ -1,5 +1,6 @@
 import { Slot } from "expo-router";
 import { View } from "react-native";
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from "../context/auth-context";
 import * as Font from "expo-font";
 import { useEffect, useState } from "react";
@@ -29,9 +30,11 @@ export default function RootLayout() {
   return (
     <UserProvider>
       <AuthProvider>
-        <View style={{ flex: 1 }}>
-          <Slot />
-        </View>
+        <SafeAreaProvider>
+          <View style={{ flex: 1 }}>
+            <Slot />
+          </View>
+        </SafeAreaProvider>
       </AuthProvider>
     </UserProvider>
   );
