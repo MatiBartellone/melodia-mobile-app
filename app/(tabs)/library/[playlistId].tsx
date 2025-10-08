@@ -14,9 +14,8 @@ export default function PlaylistDetailScreen() {
   useEffect(() => {
     const fetchPlaylist = async () => {
       try {
-        const data = await playlistService.getPlaylists();
-        const found = data.playlists.find(p => p.id === playlistId);
-        setPlaylist(found || null);
+        const data = await playlistService.getPlaylistById(playlistId);
+        setPlaylist(data || null);
       } catch (error) {
         console.error("Error fetching playlist:", error);
       } finally {
