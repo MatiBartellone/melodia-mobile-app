@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import playerStore from '@/components/playerStore';
+import playerStore from '@/components/player/playerStore';
 import { Feather } from '@expo/vector-icons';
 
 export default function PlayerScreen() {

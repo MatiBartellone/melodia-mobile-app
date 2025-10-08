@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/colors';
-import AppText from './AppText';
+import AppText from '@/components/AppText';
 
 interface FullScreenPlayerProps {
   visible: boolean;

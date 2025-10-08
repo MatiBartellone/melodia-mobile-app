@@ -5,32 +5,65 @@ type StatusCallback = (status: any) => void;
 class PlayerStore {
   sound: Audio.Sound | null = null;
   playbackUrl: string | null = null;
+  currentSongId: string | null = null;
   statusCb: StatusCallback | null = null;
   // optional metadata for the currently loaded track
   title: string | null = null;
   artist: string | null = null;
   coverUrl: string | null = null;
 
-  async createOrLoad(url: string) {
-    if (this.sound && this.playbackUrl === url) {
-      return this.sound;
+  /**
+   * createOrLoad supports two signatures for backward compatibility:
+   *  - createOrLoad(url)
+   *  - createOrLoad(songId, url)
+   * If songId is provided, we prefer idempotency by songId so signed-url rotations
+   * don't force reloads for the same song.
+   */
+  async createOrLoad(arg1: string, arg2?: string) {
+    let songId: string | null = null;
+    let url: string | null = null;
+    if (typeof arg2 === 'undefined') {
+      url = arg1;
+    } else {
+      songId = arg1;
+      url = arg2;
     }
+
+    console.log('playerStore.createOrLoad called', { songId, url, currentSongId: this.currentSongId });
+
     if (this.sound) {
+      // if we have a loaded sound and the songId matches, reuse it
+      if (songId && this.currentSongId === songId) {
+        console.log('playerStore: reusing existing sound by songId', songId);
+        return this.sound;
+      }
+      // fallback: if no songId provided, compare by url
+      if (!songId && url && this.playbackUrl === url) {
+        console.log('playerStore: reusing existing sound by url');
+        return this.sound;
+      }
+      // otherwise unload existing sound first
       try {
+        console.log('playerStore: unloading previous sound');
         await this.sound.unloadAsync();
-      } catch {}
+      } catch (e) {
+        console.warn('playerStore: unload failed', e);
+      }
       this.sound = null;
+      this.playbackUrl = null;
+      this.currentSongId = null;
     }
+
+    if (!url) throw new Error('playerStore.createOrLoad: url required');
+
     const { sound } = await Audio.Sound.createAsync({ uri: url }, { shouldPlay: false });
     this.sound = sound;
     this.playbackUrl = url;
+    this.currentSongId = songId ?? null;
     if (this.statusCb) {
       this.sound.setOnPlaybackStatusUpdate(this.statusCb);
     }
-    // reset metadata when loading a new URL; callers may set it after fetching
-    this.title = this.title ?? null;
-    this.artist = this.artist ?? null;
-    this.coverUrl = this.coverUrl ?? null;
+    console.log('playerStore: loaded sound', { songId: this.currentSongId });
     return this.sound;
   }
 
@@ -65,9 +98,13 @@ class PlayerStore {
   }
   async unload() {
     if (!this.sound) return;
-    try { await this.sound.unloadAsync(); } catch (e) { console.warn('playerStore.unload', e); }
+    try {
+      console.log('playerStore: unloading sound for', this.currentSongId);
+      await this.sound.unloadAsync();
+    } catch (e) { console.warn('playerStore.unload', e); }
     this.sound = null;
     this.playbackUrl = null;
+    this.currentSongId = null;
   }
 }
 

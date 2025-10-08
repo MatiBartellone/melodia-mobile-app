@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { View, Text, Image, StyleSheet, TouchableOpacity, ActivityIndicator, Linking, Pressable, Modal } from "react-native";
+import { View, Text, Image, StyleSheet, TouchableOpacity, ActivityIndicator, Linking, Pressable } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
 import catalogService from "@/services/catalogService";
@@ -23,8 +23,12 @@ export default function PlayerBar() {
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(1);
   const [barWidth, setBarWidth] = useState(0);
+  const barLeftRef = useRef(0);
   const [isSeeking, setIsSeeking] = useState(false);
   const [thumbActive, setThumbActive] = useState(false);
+  const isSeekingRef = useRef(false);
+  const rafRef = useRef<number | null>(null);
+  const latestPosRef = useRef<number>(0);
   const router = useRouter();
   const [modalVisible, setModalVisible] = useState(false);
   const [playbackUrl, setPlaybackUrl] = useState<string | null>(null);
@@ -38,6 +42,27 @@ export default function PlayerBar() {
   useEffect(() => {
     let mounted = true;
     console.log("PlayerBar: mounted");
+
+    // If the playerStore already has the requested song loaded, reuse it and avoid network calls.
+    // This prevents repeated calls to the playback endpoint when PlayerBar remounts.
+    if (playerStore.currentSongId === HARD_CODED_SONG_ID && playerStore.sound) {
+      console.log('PlayerBar: player already loaded for songId, reusing without network call');
+      setLoading(false);
+      setLoadError(false);
+      setPlaybackUrl(playerStore.playbackUrl);
+      setCoverUrl(playerStore.coverUrl ?? null);
+      setSongTitle(playerStore.title ?? 'Título');
+      setArtistName(playerStore.artist ?? '');
+      // attach status callback so UI stays in sync
+      playerStore.setStatusCallback((status: any) => {
+        if (!status) return;
+        // use ref to avoid closure staleness and to not override during active seeking
+        if (!isSeekingRef.current) setPosition(status.positionMillis ?? 0);
+        setDuration(status.durationMillis ?? 1);
+        setIsPlaying((status as any).isPlaying ?? false);
+      });
+      return () => { mounted = false; };
+    }
 
     const loadMetadataAndUrl = async () => {
       setLoading(true);
@@ -78,13 +103,13 @@ export default function PlayerBar() {
               console.warn("PlayerBar Range GET failed:", rerr);
             }
 
-            // Create or reuse shared player via playerStore
-            await playerStore.createOrLoad(resp.playback);
+            // Create or reuse shared player via playerStore (use songId to avoid reloads when signed URL rotates)
+            await playerStore.createOrLoad(HARD_CODED_SONG_ID, resp.playback);
             soundRef.current = playerStore.sound;
             playerStore.setStatusCallback((status: any) => {
               if (!status) return;
               // while user is dragging, avoid clobbering the visual position
-              if (!isSeeking) setPosition(status.positionMillis ?? 0);
+              if (!isSeekingRef.current) setPosition(status.positionMillis ?? 0);
               setDuration(status.durationMillis ?? 1);
               setIsPlaying((status as any).isPlaying ?? false);
             });
@@ -173,11 +198,11 @@ export default function PlayerBar() {
         const resp = await catalogService.getSongPlayback(HARD_CODED_SONG_ID);
         if (resp && resp.playback) {
           setPlaybackUrl(resp.playback);
-          await playerStore.createOrLoad(resp.playback);
+          await playerStore.createOrLoad(HARD_CODED_SONG_ID, resp.playback);
           soundRef.current = playerStore.sound;
           playerStore.setStatusCallback((status: any) => {
             if (!status) return;
-            setPosition(status.positionMillis ?? 0);
+            if (!isSeekingRef.current) setPosition(status.positionMillis ?? 0);
             setDuration(status.durationMillis ?? 1);
             setIsPlaying((status as any).isPlaying ?? false);
           });
@@ -205,30 +230,69 @@ export default function PlayerBar() {
   }, []);
 
   // Funciones para el modal (FullScreenPlayer)
-  const handleSeekStart = (x: number, width: number) => {
+  // now accept pageX (absolute), compute local x using measured left
+  const handleSeekStart = (pageX: number) => {
+    const x = pageX - (barLeftRef.current || 0);
+    const width = Math.max(1, barWidth);
     const ratio = Math.max(0, Math.min(1, x / width));
     const ms = Math.floor(ratio * duration);
     setIsSeeking(true);
-    setPosition(ms);
+    isSeekingRef.current = true;
+    latestPosRef.current = ms;
+    // schedule a frame to update UI
+    if (rafRef.current == null) {
+      rafRef.current = requestAnimationFrame(() => {
+        setPosition(latestPosRef.current);
+        rafRef.current = null;
+      });
+    }
   };
 
-  const handleSeekMove = (x: number, width: number) => {
+  const handleSeekMove = (pageX: number) => {
+    const x = pageX - (barLeftRef.current || 0);
+    const width = Math.max(1, barWidth);
     const ratio = Math.max(0, Math.min(1, x / width));
     const ms = Math.floor(ratio * duration);
-    setPosition(ms);
+    latestPosRef.current = ms;
+    // throttle updates to RAF
+    if (rafRef.current == null) {
+      rafRef.current = requestAnimationFrame(() => {
+        setPosition(latestPosRef.current);
+        rafRef.current = null;
+      });
+    }
   };
 
-  const handleSeekEnd = async (x: number, width: number) => {
+  const handleSeekEnd = async (pageX: number) => {
+    const x = pageX - (barLeftRef.current || 0);
+    const width = Math.max(1, barWidth);
     const ratio = Math.max(0, Math.min(1, x / width));
     const ms = Math.floor(ratio * duration);
     setIsSeeking(false);
+    isSeekingRef.current = false;
+    // cancel pending RAF and flush
+    if (rafRef.current != null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
     setPosition(ms);
-    try { 
-      await playerStore.setPositionAsync(ms); 
-    } catch (e) { 
-      console.warn('seek failed', e); 
+    try {
+      await playerStore.setPositionAsync(ms);
+    } catch (e) {
+      console.warn('seek failed', e);
     }
   };
+
+  // cleanup RAF on unmount
+  useEffect(() => {
+    return () => {
+      if (rafRef.current != null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      isSeekingRef.current = false;
+    };
+  }, []);
 
   return (
     <View style={[styles.container, { bottom: bottomOffset, zIndex: 50 }]} pointerEvents="box-none">
@@ -246,7 +310,7 @@ export default function PlayerBar() {
               console.log('PlayerBar: content pressed (open modal)');
               if (playbackUrl) {
                 if (!playerStore.sound || playerStore.playbackUrl !== playbackUrl) {
-                  playerStore.createOrLoad(playbackUrl).catch(e => console.warn('playerStore createOrLoad failed', e));
+                  playerStore.createOrLoad(HARD_CODED_SONG_ID, playbackUrl).catch(e => console.warn('playerStore createOrLoad failed', e));
                 }
               }
               openModal();
@@ -305,7 +369,18 @@ export default function PlayerBar() {
         onSeekStart={handleSeekStart}
         onSeekMove={handleSeekMove}
         onSeekEnd={handleSeekEnd}
-        onBarLayout={setBarWidth}
+  onBarLayout={(layout) => {
+          // support two shapes: a number (width) from the restored FullScreenPlayer
+          // or an object { width, pageX } used by the previous gesture-based implementation
+          if (typeof layout === 'number') {
+            setBarWidth(layout);
+            barLeftRef.current = 0;
+          } else {
+            const l: any = layout;
+            setBarWidth(l.width ?? l);
+            barLeftRef.current = l.pageX ?? 0;
+          }
+        }}
         onSkipBack={() => {}}
         onSkipForward={() => {}}
         formatTime={formatMs}
