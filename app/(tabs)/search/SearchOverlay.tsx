@@ -11,6 +11,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
   const { query, setQuery, activeType, setActiveType, loading, error, results } = useSearch(3000);
 
   const users = results.users ?? [];
+  const playlists = results.playlists ?? [];
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -38,7 +39,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
           ) : (
             <View style={{ flex: 1, padding: 16 }}>
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              <ResultsList items={users} />
+              <ResultsList items={[...users, ...playlists]} />
             </View>
           )}
         </View>

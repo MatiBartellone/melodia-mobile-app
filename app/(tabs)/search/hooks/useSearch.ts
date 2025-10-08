@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchUsers } from '../services/searchService';
+import { playlistService } from "@/services/playlistService";
 
 function parseRole(role: string) {
     switch (role) {
@@ -40,16 +41,19 @@ export function useSearch(debounceMs = 3000) {
       cancelOngoing();
 
             //la idea es dejarlo asi para que sea escalable a la busqueda unificada
+            const ctrlPlaylists = new AbortController();
             const ctrlUsers = new AbortController();
-            controllersRef.current = [ctrlUsers];
+            controllersRef.current = [ctrlUsers, ctrlPlaylists];
 
             try {
-                const [usersRes] = await Promise.all([
+                const [usersRes, playlistsRes] = await Promise.all([
                     fetchUsers(query, { signal: ctrlUsers.signal }),
+                    playlistService.searchPlaylists(query, { signal: ctrlPlaylists.signal }),
                 ]);
 
                 const users = (usersRes?.users ?? []).map((u: any) => ({ id: u.id, type: parseRole(u.role), title: u.username, image: u.profilePhoto ?? undefined }));
-                const grouped = { users: users };
+                const playlists = (playlistsRes?.playlists ?? []).map((p: any) => ({ id: p.id, type: 'Playlist', title: p.name, image: p.frontpage_image_url ?? undefined }));
+                const grouped = { users, playlists };
                 setResults(grouped);
             } catch (err: any) {
                 console.error('Search error', err);
