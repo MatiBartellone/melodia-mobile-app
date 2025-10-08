@@ -1,5 +1,5 @@
 import React, { useState,useEffect } from "react";
-import { View, StyleSheet, ScrollView, Image,TouchableOpacity,ActivityIndicator} from "react-native";
+import { View, StyleSheet, FlatList, Image,TouchableOpacity,ActivityIndicator} from "react-native";
 import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
@@ -16,11 +16,15 @@ export default function SearchScreen() {
   const { user } = useUser();
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [loading,setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
   const [toast, setToast] = useState({
     visible: false,
     message: "",
     type: "error" as "error" | "success",
   });
+
   const [slidePanelVisible, setSlidePanelVisible] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const router = useRouter();
@@ -31,22 +35,38 @@ export default function SearchScreen() {
     setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 3000);
   };
 
-  useEffect(() => {
-    const fetchPlaylists = async () => {
-      try {
-        const data = await playlistService.getPlaylists();
-        setPlaylists(data.playlists);
-        showToast("Playlists obtenidas exitosamente", "success");
-      } catch (error: any) {
-        console.error("Error fetching playlists:", error);
-        showToast(error.message || "Error al obtener playlists", "error");
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchPlaylists = async(pageNumber =1)=>{
+    try{
+      if (pageNumber==1) setLoading(true);
+      else setLoadingMore(true)
 
-    fetchPlaylists();
+      const data = await playlistService.getPlaylists(pageNumber,10,true);
+      if (data.playlists.length===0) setHasMore(false);
+      if(pageNumber ===1) setPlaylists(data.playlists);
+      else setPlaylists(prev=>[...prev,...data.playlists]);
+    }catch(error: any){
+      console.error("Error fetching playlists:", error);
+      showToast(error.message || "Error al obtener playlists", "error");
+    }finally{
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  
+  };
+
+  useEffect(() => {
+    fetchPlaylists(1);
   }, []);
+
+  const handleLoadMore =()=>{
+    console.log("trata de cargar más")
+    if (!loadingMore && hasMore){
+      console.log("está cargando más, la pagina anterior era ",page)
+      const nextPage = page +1;
+      fetchPlaylists(nextPage);
+      setPage(nextPage);
+    }
+  }
 
   const handleCreatePlaylist = async (newPlaylistName: string) => {
     try {
@@ -82,13 +102,14 @@ export default function SearchScreen() {
             }}
             style={styles.headerButton}
           >
-            <AppText 
+            <AppText
               weight="book"
-              style={{ 
-                color: COLORS.textPrimary, 
-                fontSize: 35, 
-                lineHeight: 20 
-              }}>
+              style={{
+                color: COLORS.textPrimary,
+                fontSize: 35,
+                lineHeight: 20,
+              }}
+            >
               +
             </AppText>
           </TouchableOpacity>
@@ -101,83 +122,90 @@ export default function SearchScreen() {
             Biblioteca
           </AppText>
         }
-
       />
+  
+      {/* 🔽 Reemplaza el ScrollView por este bloque */}
+      {loading ? (
+        <ActivityIndicator
+          size="large"
+          color={COLORS.textPrimary}
+          style={{ marginTop: 40 }}
+        />
+      ) : (
+        <FlatList
+          data={playlists}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.scrollContent}
+          ListHeaderComponent={
+            <TouchableOpacity
+              style={styles.playlistCard}
+              onPress={() => {
+                console.log("Crear nueva playlist");
+                setSlidePanelVisible(true);
+              }}
+            >
+              <View style={[styles.playlistImage, styles.placeholderImage]}>
+                <AppText style={{ color: "#fff", fontSize: 30 }}>+</AppText>
+              </View>
+              <View style={styles.playlistInfo}>
+                <AppText weight="bold" style={styles.playlistName}>
+                  Crear Playlist
+                </AppText>
+                <AppText style={styles.playlistDetails}>
+                  Empieza a organizar tu música
+                </AppText>
+              </View>
+            </TouchableOpacity>
+          }
 
-      {/* Scroll View */}
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
-          {loading ? (
-            <ActivityIndicator size="large" color={COLORS.textPrimary} />
-          ) : (
-            <>
-              {/*crear playlist */}
-              <TouchableOpacity
-                style={styles.playlistCard}
-                onPress={() => {
-                  console.log("Crear nueva playlist");
-                  setSlidePanelVisible(true);
-                }}
-              >
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={styles.playlistCard}
+              onPress={() =>
+                router.push({
+                  pathname: "/(tabs)/library/[playlistId]",
+                  params: { playlistId: item.id },
+                })
+              }
+            >
+              {item.frontpage_image_url ? (
+                <Image
+                  source={{ uri: item.frontpage_image_url }}
+                  style={styles.playlistImage}
+                />
+              ) : (
                 <View style={[styles.playlistImage, styles.placeholderImage]}>
-                  <AppText style={{ color: "#888" ,fontSize: 35}}>+</AppText>
+                  <MusicalNoteIcon color="#fff" />
                 </View>
-                <View style={styles.playlistInfo}>
-                  <AppText weight="bold" style={styles.playlistName}>
-                    Crear Playlist
-                  </AppText>
-                  <AppText style={styles.playlistDetails}>
-                    Empieza a organizar tu música
-                  </AppText>
-                </View>
-              </TouchableOpacity>
-
-            {/* playlists existentes*/}
-            {playlists.map((playlist) => (
-              <TouchableOpacity
-                key={playlist.id}
-                style={styles.playlistCard}
-                onPress={() => {
-                  router.push({
-                    pathname: "/(tabs)/library/[playlistId]",
-                    params: { playlistId: playlist.id }
-                  });
-                }}
-              >
-                {playlist.frontpage_image_url ? (
-                  <Image 
-                  source={{ uri: playlist.frontpage_image_url }}
-                  style={styles.playlistImage} 
-                  />
-                ) : (
-                  <View style={[styles.playlistImage, styles.placeholderImage]}>
-                      <MusicalNoteIcon color="#888" />
-                  </View>
-                )}
-                <View style={styles.playlistInfo}>
-                  <AppText weight="bold" style={styles.playlistName}>
-                    {playlist.name}
-                  </AppText>
-                  <AppText style={styles.playlistDetails}>
-                    {playlist.cant_songs} canciones {playlist.public ? "· Pública" : "· Privada"}
-                  </AppText>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </>
-        )}
-        </View>
-      </ScrollView>
-
-      <Toast
-        visible={toast.visible}
-        message={toast.message}
-        type={toast.type}
-      />
+              )}
+              <View style={styles.playlistInfo}>
+                <AppText weight="bold" style={styles.playlistName}>
+                  {item.name}
+                </AppText>
+                <AppText style={styles.playlistDetails}>
+                  {item.cant_songs} canciones{" "}
+                  {item.public ? "· Pública" : "· Privada"}
+                </AppText>
+              </View>
+            </TouchableOpacity>
+          )}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.7}
+          ListFooterComponent={
+            loadingMore ? (
+              <ActivityIndicator
+                size="small"
+                color={COLORS.textPrimary}
+                style={{ margin: 10 }}
+              />
+            ) : null
+          }
+        />
+      )}
+  
+      {/* Mantiene los demás componentes que ya tenías */}
+      <Toast visible={toast.visible} message={toast.message} type={toast.type} />
+  
       <SlidePanel
         visible={slidePanelVisible}
         onClose={() => setSlidePanelVisible(false)}
@@ -187,12 +215,11 @@ export default function SearchScreen() {
         <AppText style={{ color: "#fff", fontSize: 18, marginBottom: 12 }}>
           Nueva Playlist
         </AppText>
-
-        {/* Campo de texto con botón "Crear" */}
+  
         <InputContainer
           label="Nombre"
           placeholder="Ej. Mis canciones favoritas"
-          validationType="name" // usa la validación de nombres
+          validationType="name"
           buttonText="Crear Playlist"
           value={newPlaylistName}
           onChangeText={setNewPlaylistName}
@@ -203,12 +230,9 @@ export default function SearchScreen() {
             setSlidePanelVisible(false);
           }}
         />
-
-</SlidePanel>
-
-
+      </SlidePanel>
     </View>
-  );
+  );  
 }
 
 const styles = StyleSheet.create({
