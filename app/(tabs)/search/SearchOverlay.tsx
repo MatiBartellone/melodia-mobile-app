@@ -9,6 +9,19 @@ import { COLORS } from '@/constants/colors';
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { query, setQuery, activeType, setActiveType, loading, error, results } = useSearch(3000);
 
+  const handleResultPress = (item: any) => {
+    const lowerType = item.type.toLowerCase();
+    
+    if (lowerType.includes('perfil') || lowerType.includes('artista')) {
+      console.debug(`Clicked on ${item.type} with ID ${item.id}`);
+      // router.push(`lunaaaaaaaa/${item.id}`);
+    } else if (lowerType.includes('canción')) {
+      console.debug(`Playing song: ${item.title}`);
+    } else if (lowerType.includes('playlist')) {
+      console.debug(`Opening playlist: ${item.title}`);
+    }
+  };
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}> 
@@ -39,7 +52,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               showsVerticalScrollIndicator={false}
             >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              <ResultsList items={results || []} />
+              <ResultsList items={results || []} onPress={handleResultPress} />
             </ScrollView>
           )}
         </View>
