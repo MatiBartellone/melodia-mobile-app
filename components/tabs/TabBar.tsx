@@ -3,22 +3,33 @@ import { COLORS } from "@/constants/colors";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "../AppText";
+import { useUser } from "@/context/user-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { HomeIcon, SearchIcon, LibraryIcon } from "@/utils/icons";
+import { HomeIcon, SearchIcon, LibraryIcon, CreateIcon } from "@/utils/icons";
 
 function CustomTabBar({ state }: any) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
-  const icons: {
-    icon: any;
-    label: string;
-    route: "/(tabs)" | "/(tabs)/search" | "/(tabs)/library";
-  }[] = [
-    { icon: HomeIcon, label: "Inicio", route: "/(tabs)" },
-    { icon: SearchIcon, label: "Buscar", route: "/(tabs)/search" },
-    { icon: LibraryIcon, label: "Biblioteca", route: "/(tabs)/library" },
-  ];
+const iconsBase: {
+  icon: any;
+  label: string;
+  route: string;
+}[] = [
+  { icon: HomeIcon, label: "Inicio", route: "/(tabs)" },
+  { icon: SearchIcon, label: "Buscar", route: "/(tabs)/search" },
+  { icon: LibraryIcon, label: "Biblioteca", route: "/(tabs)/library" },
+];
+
+// Create icon is conditionally appended based on user role
+const createIcon = { icon: CreateIcon, label: "Crear", route: "/(tabs)/create" };
+
+
+  // Determine current route path for robust focus detection
+  const currentRoute = state?.routes && state.routes[state.index] ? state.routes[state.index].name : undefined;
+  const { user } = useUser();
+  const icons = [...iconsBase];
+  if (user && user.role === "artist") icons.push(createIcon);
 
   return (
     <LinearGradient
@@ -28,7 +39,9 @@ function CustomTabBar({ state }: any) {
       style={[styles.tabBar, { paddingBottom: insets.bottom + 10 }]}
     >
       {icons.map((tab, idx) => {
-        const isFocused = state.index === idx;
+        // Match by route string so order changes don't break selection
+  const routeName = state?.routes && state.routes[state.index] ? state.routes[state.index].name : "";
+  const isFocused = routeName === tab.route || (typeof routeName === "string" && routeName.startsWith(tab.route));
         const color = isFocused ? "#fff" : COLORS.textSecondary;
         const Icon = tab.icon;
         return (

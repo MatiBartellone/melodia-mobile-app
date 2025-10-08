@@ -3,6 +3,7 @@ import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
 
 type User = {
+  id?: string;
   fullName: string;
   username: string;
   email: string;
@@ -24,6 +25,7 @@ type UserContextType = {
 };
 
 const defaultUser: User = {
+  id: "",
   fullName: "",
   username: "",
   email: "",
@@ -70,6 +72,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       const usersData = await usersRes.json();
 
       setUser({
+        id: usersData.id || usersData.userId || authData.sub || "",
         fullName: usersData.fullName || "-",
         username: usersData.username || "",
         email: authData.email || "",
@@ -78,8 +81,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         gender: usersData.gender || "",
         phone: usersData.phoneNumber || "",
         address: usersData.address || "",
-        photo:
-          usersData.profilePhoto || "",
+        photo: usersData.profilePhoto || "",
       });
     } catch (e) {
       setUser(defaultUser);
