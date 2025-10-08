@@ -38,7 +38,7 @@ export class SearchOrchestrator {
         id: s.id,
         type: `Canción • ${s.artist}`,
         title: s.title,
-        image: undefined,
+        image: s.cover_url ?? undefined,
       }));
       return { songs };
     },
@@ -47,7 +47,7 @@ export class SearchOrchestrator {
         id: a.id,
         type: `Álbum • ${a.artist}`,
         title: a.title,
-        image: a.cover ?? undefined,
+        image: a.cover_url ?? undefined,
       }));
       return { albums };
     },
@@ -56,7 +56,7 @@ export class SearchOrchestrator {
         id: i.id,
         type: i.type === 'song' ? `Canción • ${i.artist}` : `Álbum • ${i.artist}`,
         title: i.title,
-        image: i.cover ?? undefined,
+        image: i.cover_url ?? undefined,
       }));
       return { items };
     },
