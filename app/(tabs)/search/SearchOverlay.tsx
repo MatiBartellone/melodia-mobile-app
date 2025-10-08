@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Modal, StyleSheet, TouchableOpacity, Text } from 'react-native';
+import { View, Modal, StyleSheet, TouchableOpacity, Text, ScrollView } from 'react-native';
 import SearchBar from '@/components/SearchBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSearch, ResultsList } from '@/features/search';
@@ -33,10 +33,14 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               <Text style={{ color: COLORS.textPrimary, fontWeight: '700', fontSize: 18 }}>Recent searches</Text>
             </View>
           ) : (
-            <View style={{ flex: 1, padding: 16 }}>
+            <ScrollView 
+              style={{ flex: 1 }} 
+              contentContainerStyle={{ padding: 16 }}
+              showsVerticalScrollIndicator={false}
+            >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
               <ResultsList items={results || []} />
-            </View>
+            </ScrollView>
           )}
         </View>
       </SafeAreaView>
