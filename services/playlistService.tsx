@@ -4,13 +4,14 @@ import fetchWithAuth from "@/utils/fetchWithAuth";
 export const playlistService = {
     //  funciones para obtener, crear, actualizar playlists
     async getPlaylists(): Promise<PlaylistList > {
-        const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/playlist/mine`);
+        const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/playlist/search?mine=true`)
         if (!response.ok) {
           throw new Error("Error al obtener playlists");
         }
         const data = await response.json();
         return {playlists:data.playlists || []};
     },
+
     async createPlaylist(name: string): Promise<Playlist> {
         const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/playlist`, {
             method: "POST",
