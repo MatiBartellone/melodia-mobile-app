@@ -21,14 +21,17 @@ interface ListenerUserProfileProps {
   insets: any;
   onBack: () => void;
   onEdit: () => void;
+  user: any;
+  isOwnProfile: boolean;
 }
 
 export default function ListenerUserProfile({
   insets,
   onBack,
   onEdit,
+  user,
+  isOwnProfile,
 }: ListenerUserProfileProps) {
-  const { user } = useUser();
   const scrollY = useRef(new Animated.Value(0)).current;
 
   // Handlers específicos del oyente

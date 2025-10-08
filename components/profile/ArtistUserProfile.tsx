@@ -22,14 +22,17 @@ interface ArtistUserProfileProps {
   insets: any;
   onBack: () => void;
   onEdit: () => void;
+  user: any;
+  isOwnProfile: boolean;
 }
 
 export default function ArtistUserProfile({
   insets,
   onBack,
   onEdit,
+  user,
+  isOwnProfile,
 }: ArtistUserProfileProps) {
-  const { user } = useUser();
   const scrollY = useRef(new Animated.Value(0)).current;
   const [activeTab, setActiveTab] = useState('musica');
 
@@ -71,13 +74,6 @@ export default function ArtistUserProfile({
     inputRange: [stickyThreshold - 10, stickyThreshold + 10],
     outputRange: [1, 0],
     extrapolate: "clamp",
-  });
-
-  console.log('Debug navbar from ArtistUserProfile:', {
-    bannerHeight,
-    navBarOriginalPosition,
-    navBarStickyPosition,
-    stickyThreshold
   });
 
   return (

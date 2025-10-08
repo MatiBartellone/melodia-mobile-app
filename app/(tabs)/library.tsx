@@ -18,7 +18,7 @@ export default function SearchScreen() {
   return (
     <View style={styles.container}>
       <Header
-        fullName={user.fullName}
+        username={user.username}
         photo={user.photo}
         right={
           <AppText

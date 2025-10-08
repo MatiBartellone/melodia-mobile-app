@@ -58,7 +58,7 @@ export default function SearchScreen() {
         ]}
       >
         <Header
-          fullName={user.fullName}
+          username={user.username}
           photo={user.photo}
           right={
             <AppText
