@@ -10,7 +10,7 @@ import { COLORS } from '@/constants/colors';
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { query, setQuery, activeType, setActiveType, loading, error, results } = useSearch(3000);
 
-  const profiles = results.profiles ?? [];
+  const users = results.users ?? [];
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -38,7 +38,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
           ) : (
             <View style={{ flex: 1, padding: 16 }}>
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              <ResultsList items={profiles} />
+              <ResultsList items={users} />
             </View>
           )}
         </View>

@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchUsers } from '../services/searchService';
 
+function parseRole(role: string) {
+    switch (role) {
+        case 'listener':
+            return 'Perfil';
+        case 'artist':
+            return 'Artista';
+        default:
+            return role;
+    }
+}
+
 export type SearchType = 'all' | 'songs' | 'albums' | 'artists' | 'playlists' | 'profiles' | 'genres';
 export type SearchItem = { id: string; type: string; title: string; image?: string };
 
@@ -37,8 +48,8 @@ export function useSearch(debounceMs = 3000) {
                     fetchUsers(query, { signal: ctrlUsers.signal }),
                 ]);
 
-                const profiles = (usersRes?.users ?? []).map((u: any) => ({ id: u.id, type: 'profile', title: u.username, image: u.profilePhoto ?? undefined }));
-                const grouped = { profiles };
+                const users = (usersRes?.users ?? []).map((u: any) => ({ id: u.id, type: parseRole(u.role), title: u.username, image: u.profilePhoto ?? undefined }));
+                const grouped = { users: users };
                 setResults(grouped);
             } catch (err: any) {
                 console.error('Search error', err);
