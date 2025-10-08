@@ -6,7 +6,7 @@ import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
 import SearchBar from "@/components/SearchBar";
-import SearchOverlay from "./search/SearchOverlay";
+import SearchOverlay from "./SearchOverlay";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SearchScreen() {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, TouchableOpacity, Text, View, StyleSheet } from 'react-native';
-import { SearchType } from './hooks/useSearch';
+import { SearchType } from '@/features/search';
 
 const TABS: { key: SearchType; label: string }[] = [
   { key: 'all', label: 'Todo' },
