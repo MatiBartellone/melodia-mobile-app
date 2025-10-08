@@ -2,9 +2,8 @@ import React from 'react';
 import { View, Modal, StyleSheet, TouchableOpacity, Text } from 'react-native';
 import SearchBar from '@/components/SearchBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useSearch } from './hooks/useSearch';
+import { useSearch, ResultsList } from '@/features/search';
 import SearchTabs from './SearchTabs';
-import ResultsList from '@/components/search/ResultsList';
 import { COLORS } from '@/constants/colors';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {

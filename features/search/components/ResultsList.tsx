@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
-import type { SearchItem } from '../../app/(tabs)/search/hooks/useSearch';
+import type { SearchItem } from '../types';
 
 export default function ResultsList({ items, onPress }: { items: SearchItem[]; onPress?: (i: SearchItem) => void }) {
   return (
