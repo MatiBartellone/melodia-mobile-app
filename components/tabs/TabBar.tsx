@@ -10,40 +10,50 @@ import { HomeIcon, SearchIcon, LibraryIcon, CreateIcon } from "@/utils/icons";
 function CustomTabBar({ state }: any) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  
+  const iconsBase: {
+    icon: any;
+    label: string;
+    route: string;
+  }[] = [
+    { icon: HomeIcon, label: "Inicio", route: "/(tabs)" },
+    { icon: SearchIcon, label: "Buscar", route: "/(tabs)/search" },
+    { icon: LibraryIcon, label: "Biblioteca", route: "/(tabs)/library" },
+  ];
 
-const iconsBase: {
-  icon: any;
-  label: string;
-  route: string;
-}[] = [
-  { icon: HomeIcon, label: "Inicio", route: "/(tabs)" },
-  { icon: SearchIcon, label: "Buscar", route: "/(tabs)/search" },
-  { icon: LibraryIcon, label: "Biblioteca", route: "/(tabs)/library" },
-];
+  const createIcon = { icon: CreateIcon, label: "Crear", route: "/(tabs)/create" };
 
-// Create icon is conditionally appended based on user role
-const createIcon = { icon: CreateIcon, label: "Crear", route: "/(tabs)/create" };
-
-
-  // Determine current route path for robust focus detection
-  const currentRoute = state?.routes && state.routes[state.index] ? state.routes[state.index].name : undefined;
   const { user } = useUser();
   const icons = [...iconsBase];
   if (user && user.role === "artist") icons.push(createIcon);
 
+  // Obtener la ruta actual
+  const currentRoute = state.routes[state.index]?.name;
+
   return (
     <LinearGradient
-      colors={["#0B0B0B", "rgba(11,11,11,0.5)"]}
+      colors={["rgba(11,11,11,0.3)", "rgba(11,11,11,0.8)", "#0B0B0B"]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
-      style={[styles.tabBar, { paddingBottom: insets.bottom + 10 }]}
+      style={[styles.tabBar, { paddingBottom: insets.bottom, zIndex: 1 }]}
     >
-      {icons.map((tab, idx) => {
-        // Match by route string so order changes don't break selection
-  const routeName = state?.routes && state.routes[state.index] ? state.routes[state.index].name : "";
-  const isFocused = routeName === tab.route || (typeof routeName === "string" && routeName.startsWith(tab.route));
+      {icons.map((tab, _) => {
+        // Lógica para detectar el tab activo
+        let isFocused = false;
+        
+        if (tab.route === "/(tabs)") {
+          isFocused = currentRoute === "index" || currentRoute === "(tabs)";
+        } else if (tab.route === "/(tabs)/search") {
+          isFocused = currentRoute === "search" || currentRoute?.includes("search");
+        } else if (tab.route === "/(tabs)/library") {
+          isFocused = currentRoute === "library" || currentRoute?.includes("library");
+        } else if (tab.route === "/(tabs)/create") {
+          isFocused = currentRoute === "create" || currentRoute?.includes("create");
+        }
+
         const color = isFocused ? "#fff" : COLORS.textSecondary;
         const Icon = tab.icon;
+        
         return (
           <TouchableOpacity
             key={tab.label}

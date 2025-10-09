@@ -8,6 +8,8 @@ import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
+import PlayerBar from "@/components/player/PlayerBar";
+import { useHasTrack } from '@/components/player/playerStoreHook';
 
 export const TopBarMenuContext = createContext({
   open: () => {},
@@ -98,6 +100,7 @@ export default function TabsLayout() {
           screenOptions={{ headerShown: false }}
           tabBar={(props) => <CustomTabBar {...props} />}
         />
+  {useHasTrack() ? <PlayerBar /> : null}
         {/* Overlay y TopBarMenu */}
         {topBarVisible && (
           <>
