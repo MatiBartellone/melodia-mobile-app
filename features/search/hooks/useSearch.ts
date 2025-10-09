@@ -22,7 +22,8 @@ export function useSearch(debounceMs = 3000) {
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (!query.trim()) { 
-      setResults([]); 
+      setResults([]);
+      setTopResult(undefined);
       setLoading(false); 
       setError(null); 
       cancelOngoing(); 
