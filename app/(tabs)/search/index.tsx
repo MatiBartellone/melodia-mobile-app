@@ -87,10 +87,11 @@ export default function SearchScreen() {
         <SearchBar
           value={searchText}
           onChangeText={setSearchText}
-          onFocus={() => setShowOverlay(true)}
           onSearch={(text) => { setSearchText(text); setShowOverlay(true); }}
           placeholder="Buscar canciones, artistas..."
           autoFocus={false}
+          onPress={() => setShowOverlay(true)}
+          editable={false}
         />
       </Animated.View>
 
@@ -113,10 +114,11 @@ export default function SearchScreen() {
           <SearchBar
             value={searchText}
             onChangeText={setSearchText}
-            onFocus={() => setShowOverlay(true)}
             onSearch={(text) => { setSearchText(text); setShowOverlay(true); }}
             placeholder="Buscar canciones, artistas..."
             autoFocus={false}
+            onPress={() => setShowOverlay(true)}
+            editable={false}
           />
         </View>
 
