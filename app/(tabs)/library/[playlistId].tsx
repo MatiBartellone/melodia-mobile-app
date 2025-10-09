@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Image, TouchableOpacity } from "react-native";
+import { View, StyleSheet, Image, TouchableOpacity, ScrollView } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { playlistService } from "@/services/playlistService";
 import { Playlist } from "@/types/playlist";
-import { MusicalNoteIcon } from "@/utils/icons";
+import { MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon } from "@/utils/icons";
+import HeaderAlt from "@/components/tabs/HeaderAlt";
+import {playlistDetailStyles} from "./styles";
+
 export default function PlaylistDetailScreen() {
   const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
@@ -31,6 +34,8 @@ export default function PlaylistDetailScreen() {
 
   return (
     <View style={styles.container}>
+      <HeaderAlt transparent/>
+
       {/* Imagen / placeholder */}
       {playlist.frontpage_image_url ? (
         <Image source={{ uri: playlist.frontpage_image_url }} style={styles.image} />
@@ -45,20 +50,75 @@ export default function PlaylistDetailScreen() {
         {playlist.name}
       </AppText>
 
-      {/* Botón compartir */}
-      <TouchableOpacity style={styles.shareButton} onPress={() => {}}>
-        <AppText style={styles.shareText}>Compartir</AppText>
+      <View style={styles.playlistInfo}>
+        <AppText style={playlistDetailStyles.playlistDetails}>
+          {playlist.cant_songs} canciones{" "}
+          {playlist.public ? "· Pública" : "· Privada"}
+        </AppText>
+      </View>
+
+      <View style={styles.actionsContainer}>
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.buttonsContainer}
+        >
+          <TouchableOpacity style={styles.actionButton} onPress={() => {}}>
+            <ShareIcon color={COLORS.textPrimary} size={21} />
+            <AppText style={{ color: COLORS.textPrimary, marginLeft: 8 }}>Compartir</AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.actionButton} onPress={() => {}}>
+            <LockIcon color={COLORS.textPrimary} size={21} />
+            <AppText style={{ color: COLORS.textPrimary, marginLeft: 8 }}>Hacer privada</AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.actionButton} onPress={() => {playlistService.deletePlaylist(playlistId)}}>
+            <DeleteIcon color={COLORS.textPrimary} size={21} />
+            <AppText style={{ color: COLORS.textPrimary, marginLeft: 8 }}>Eliminar</AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.actionButton} onPress={() => {}}>
+            <EditIcon color={COLORS.textPrimary} size={21} />
+            <AppText style={{ color: COLORS.textPrimary, marginLeft: 8 }}>Editar</AppText>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+
+      <TouchableOpacity style={styles.addSongsButton} onPress={() => {playlistService.addSongToPlaylist(playlistId, "canciónIdExample")}}>
+        <AppText style={styles.addSongsText}>+  Agregar a esta playlist</AppText>
       </TouchableOpacity>
+
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  actionsContainer: {
+    width: '100%',
+    marginTop: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  buttonsContainer: {
+    flexDirection: 'row',
+    paddingVertical: 8,
+    paddingHorizontal: 18,
+  },
+  actionButton: {
+    marginRight: 10,
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   container: {
-    flex: 1,
+    flex: 2,
     backgroundColor: "#0B0B0B",
     alignItems: "center",
-    padding: 16,
+
   },
   loading: {
     color: COLORS.textPrimary,
@@ -84,14 +144,44 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginBottom: 24,
   },
+  addSongsButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    backgroundColor: "white",
+    borderRadius: 12,
+  },
+  addSongsText: {
+    color: "black",
+    fontSize: 14,
+    fontWeight: "bold",
+    textAlign: "center",
+  },
   shareButton: {
     paddingHorizontal: 24,
     paddingVertical: 12,
-    backgroundColor: "#444",
+    backgroundColor: "transparent",
     borderRadius: 12,
   },
-  shareText: {
-    color: "#fff",
+
+  playlistInfo: {
+    marginTop: -18,
+    marginBottom: 15,
+  },
+  playlistName: {
+    color: COLORS.textPrimary,
     fontSize: 16,
   },
+  privateButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    backgroundColor: "transparent",
+    borderRadius: 12,
+  },
+  deleteButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    backgroundColor: "transparent",
+    borderRadius: 12,
+  },
+
 });
