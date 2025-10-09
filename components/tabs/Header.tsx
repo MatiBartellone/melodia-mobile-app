@@ -12,7 +12,7 @@ type Props = {
   rightCorner?: React.ReactNode;
 };
 
-export default function Header({ username, photo, right }: Props) {
+export default function Header({ username, photo, right, rightCorner }: Props) {
   const firstLetter = username ? username[0].toUpperCase() : "?";
   const insets = useSafeAreaInsets();
   const { open } = useContext(TopBarMenuContext);

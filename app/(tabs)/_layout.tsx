@@ -63,7 +63,7 @@ export default function TabsLayout() {
       icon: <Feather name="user" size={24} color="#fff" />,
       label: "Ver perfil",
       onPress: () => {
-        router.push("/(tabs-alt)/user_profile");
+        router.push("/(tabs-alt)/me");
         setTopBarVisible(false);
       },
     },

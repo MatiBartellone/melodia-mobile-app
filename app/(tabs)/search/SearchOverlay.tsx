@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSearch, ResultsList } from '@/features/search';
 import SearchTabs from './SearchTabs';
 import { COLORS } from '@/constants/colors';
+import { router } from 'expo-router';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { query, setQuery, activeType, setActiveType, loading, error, results } = useSearch(3000);
@@ -14,7 +15,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
     
     if (lowerType.includes('perfil') || lowerType.includes('artista')) {
       console.debug(`Clicked on ${item.type} with ID ${item.id}`);
-      // router.push(`lunaaaaaaaa/${item.id}`);
+      router.push(`/(tabs-alt)/${item.id}`);
     } else if (lowerType.includes('canción')) {
       console.debug(`Playing song: ${item.title}`);
     } else if (lowerType.includes('playlist')) {

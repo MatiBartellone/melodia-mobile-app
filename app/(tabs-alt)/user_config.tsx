@@ -319,7 +319,7 @@ export default function UserConfigScreen() {
 
   return (
     <View style={styles.container}>
-      <HeaderAlt title="Editar perfil" backTo="/(tabs-alt)/user_profile" />
+      <HeaderAlt title="Editar perfil" backTo="/(tabs-alt)/me" />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
