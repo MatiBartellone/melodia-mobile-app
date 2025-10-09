@@ -87,23 +87,26 @@ export default function UserConfigScreen() {
   const [canEditEmail, setCanEditEmail] = useState(false);
   const [tempPhoto, setTempPhoto] = useState<string | null>(null); // Foto seleccionada pero no guardada
   const [photoToUpload, setPhotoToUpload] = useState<any>(null); // Datos de la imagen para subir
+  const [artistPhotos, setArtistPhotos] = useState<string[]>([]);
+  const [socialLinks, setSocialLinks] = useState<string[]>([]);
+  const [tempSocialLinks, setTempSocialLinks] = useState<string[]>([]);
 
   useFocusEffect(
     React.useCallback(() => {
       const fetchUserData = async () => {
         try {
           await refreshUser();
-          // Resetear estados temporales cuando se refresca
+          await loadArtistData();
           setTempPhoto(null);
           setPhotoToUpload(null);
-          setForm(user); // Actualizar form con los datos más recientes
+          setForm(user);
         } catch (error) {
           // console.error("Error refreshing user data:", error);
         }
       };
 
       fetchUserData();
-    }, [])
+    }, [user.role])
   );
 
   const handleRequestEmailVerification = async () => {
@@ -207,7 +210,7 @@ export default function UserConfigScreen() {
       await authService.setTokens(data.access_token, data.refresh_token);
     }
   }
-  
+
   async function uploadPhoto(imageData: any) {
     const API_USERS_URL =
       process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
@@ -252,6 +255,100 @@ export default function UserConfigScreen() {
     // Guardar la foto temporalmente (solo para mostrar en la UI)
     setTempPhoto(image.uri);
     setPhotoToUpload(image);
+  }
+
+  // Agregar funciones para manejar fotos de artista
+  async function addArtistPhoto() {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 3], // Aspecto diferente para fotos de galería
+      quality: 0.8,
+    });
+
+    if (result.canceled) return;
+
+    try {
+      const formData = new FormData();
+      formData.append("file", {
+        uri: result.assets[0].uri,
+        name: "artist_photo.jpg",
+        type: "image/jpeg",
+      } as any);
+
+      const API_USERS_URL =
+        process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+      const response = await fetchWithAuth(
+        `${API_USERS_URL}/users/artist/photos`,
+        {
+          method: "PUT",
+          body: formData,
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || "Error al subir la foto");
+      }
+
+      // Recargar fotos
+      await loadArtistData();
+      showToast("Foto agregada exitosamente", "success");
+    } catch (e: any) {
+      showToast(e.message || "Error al subir la foto", "error");
+    }
+  }
+
+  async function updateSocialLinks() {
+    try {
+      // ✅ Filtrar links vacíos antes de enviar
+      const validLinks = tempSocialLinks.filter((link) => link.trim() !== "");
+
+      const API_USERS_URL =
+        process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+      const response = await fetchWithAuth(
+        `${API_USERS_URL}/users/artist/social-links`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ links: validLinks }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || "Error al actualizar links");
+      }
+
+      setSocialLinks([...validLinks]);
+      setTempSocialLinks([...validLinks]);
+      showToast("Links actualizados exitosamente", "success");
+    } catch (e: any) {
+      showToast(e.message || "Error al actualizar links", "error");
+    }
+  }
+
+  // Cargar datos específicos de artista
+  async function loadArtistData() {
+    if (user.role !== "artist") return;
+
+    try {
+      const API_USERS_URL =
+        process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+
+      // Cargar datos del artista (incluyendo fotos y links)
+      const response = await fetchWithAuth(
+        `${API_USERS_URL}/users/artist/${user.id}`
+      );
+      if (response.ok) {
+        const artistData = await response.json();
+        setArtistPhotos(artistData.photos || []);
+        setSocialLinks(artistData.links || []);
+        setTempSocialLinks(artistData.links || []);
+      }
+    } catch (error) {
+      console.error("Error loading artist data:", error);
+    }
   }
 
   const [toast, setToast] = useState<{
@@ -411,6 +508,13 @@ export default function UserConfigScreen() {
               setForm({ ...form, gender: nuevoValor });
             }}
           />
+          <UserConfigField
+            label="Biografía"
+            value={form.bio}
+            onChange={(nuevoValor) => {
+              setForm({ ...form, bio: nuevoValor });
+            }}
+          />
           <AppText weight="bold" style={styles.title}>
             Información de contacto
           </AppText>
@@ -428,6 +532,89 @@ export default function UserConfigScreen() {
               setForm({ ...form, address: nuevoValor });
             }}
           />
+
+          {user.role === "artist" && (
+            <>
+              {/* Sección de Fotos de Galería */}
+              <AppText weight="bold" style={styles.title}>
+                Galería de fotos
+              </AppText>
+              <View style={styles.artistPhotosContainer}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  {artistPhotos.map((photo, index) => (
+                    <Image
+                      key={index}
+                      source={{ uri: photo }}
+                      style={styles.artistPhoto}
+                    />
+                  ))}
+                  {artistPhotos.length < 5 && (
+                    <TouchableOpacity
+                      style={styles.addPhotoBtn}
+                      onPress={addArtistPhoto}
+                    >
+                      <Feather
+                        name="plus"
+                        size={24}
+                        color={COLORS.textSecondary}
+                      />
+                      <AppText style={styles.addPhotoText}>
+                        Agregar foto
+                      </AppText>
+                    </TouchableOpacity>
+                  )}
+                </ScrollView>
+                <AppText style={styles.photoHint}>
+                  Podés subir hasta 5 fotos ({artistPhotos.length}/5)
+                </AppText>
+              </View>
+
+              {/* Sección de Redes Sociales */}
+              <AppText weight="bold" style={styles.title}>
+                Redes sociales
+              </AppText>
+              <View style={styles.socialLinksContainer}>
+                {tempSocialLinks.map((link, index) => (
+                  <View key={index} style={styles.socialLinkItem}>
+                    <View style={styles.socialLinkInputContainer}>
+                      <UserConfigField
+                        label={`Link ${index + 1}`}
+                        value={link}
+                        onChange={(newValue) => {
+                          const newLinks = [...tempSocialLinks];
+                          newLinks[index] = newValue;
+                          setTempSocialLinks(newLinks);
+                        }}
+                      />
+                    </View>
+                  </View>
+                ))}
+
+                {tempSocialLinks.length < 5 && (
+                  <TouchableOpacity
+                    style={styles.addLinkBtn}
+                    onPress={() => setTempSocialLinks([...tempSocialLinks, ""])}
+                  >
+                    <Feather name="plus" size={16} color={COLORS.tertiary} />
+                    <AppText style={styles.addLinkText}>
+                      Agregar red social
+                    </AppText>
+                  </TouchableOpacity>
+                )}
+
+                {/* Botón para guardar solo los links sociales */}
+                <TouchableOpacity
+                  style={styles.saveSocialBtn}
+                  onPress={updateSocialLinks}
+                >
+                  <AppText style={styles.saveSocialText}>
+                    Actualizar redes sociales
+                  </AppText>
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
+
           <View
             style={{
               width: "100%",
@@ -544,5 +731,84 @@ const styles = StyleSheet.create({
     fontSize: 20,
     color: COLORS.textPrimary,
     marginBottom: 18,
+  },
+
+  // Estilos para fotos de artista
+  artistPhotosContainer: {
+    width: "100%",
+    marginBottom: 24,
+  },
+  artistPhoto: {
+    width: 80,
+    height: 80,
+    borderRadius: 8,
+    marginRight: 12,
+    backgroundColor: COLORS.secondary,
+  },
+  addPhotoBtn: {
+    width: 80,
+    height: 80,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: COLORS.textSecondary,
+    borderStyle: "dashed",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+  addPhotoText: {
+    color: COLORS.textSecondary,
+    fontSize: 10,
+    textAlign: "center",
+    marginTop: 4,
+  },
+  photoHint: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    marginTop: 8,
+  },
+
+  // Estilos para redes sociales
+  socialLinksContainer: {
+    width: "100%",
+    marginBottom: 24,
+  },
+  socialLinkItem: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    marginBottom: 12,
+    width: "100%",
+    maxWidth: "100%", // ✅ Asegurar que no exceda el contenedor
+  },
+  socialLinkInputContainer: {
+    flex: 1, // ✅ Toma todo el espacio disponible
+    
+  },
+  addLinkBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: COLORS.tertiary,
+    borderRadius: 8,
+    marginBottom: 16,
+  },
+  addLinkText: {
+    color: COLORS.tertiary,
+    marginLeft: 8,
+  },
+  saveSocialBtn: {
+    backgroundColor: COLORS.tertiary,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  saveSocialText: {
+    color: "#fff",
+    fontWeight: "600",
   },
 });

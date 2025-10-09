@@ -23,7 +23,7 @@ interface ArtistInfoSectionProps {
     bio?: string;
     monthly_listeners?: number;
     photos?: string[];
-    social_links?: string[];
+    links?: string[];
   };
 }
 
@@ -49,7 +49,7 @@ export default function ArtistInformationSection({ user }: ArtistInfoSectionProp
   const monthlyListeners = user.monthly_listeners || 0;
   const bio = user.bio || "Cri cri ...";
   const photos = user.photos || [];
-  const socialLinks = user.social_links || [];
+  const socialLinks = user.links || [];
 
   const handlePhotoScroll = (event: any) => {
     const offsetX = event.nativeEvent.contentOffset.x;
