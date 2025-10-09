@@ -7,7 +7,7 @@ import PlayerBar from '@/components/player/PlayerBar';
 import { useHasTrack } from '@/components/player/playerStoreHook';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useSearch, ResultsList, TopResultCard, SearchBar } from '@/features/search';
+import { useSearch, ResultsList, TopResultCard } from '@/features/search';
 import SearchTabs from './SearchTabs';
 import { COLORS } from '@/constants/colors';
 
@@ -75,13 +75,6 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               showsVerticalScrollIndicator={false}
             >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              {/* <ResultsList items={results || []} onPress={handleResultPress} onPressIn={(item) => {
-                const lowerType = (item.type || '').toLowerCase();
-                if (lowerType.includes('canción') || lowerType.includes('cancion') || lowerType.includes('song')) {
-                  // prefetch the audio to reduce startup latency
-                  playerStore.prefetchSongById(item.id).catch(e => console.warn('prefetch failed', e));
-                }
-              }} /> */}
               <ResultsList items={results || []} onPress={handleResultPress} />
             </ScrollView>
           )}
