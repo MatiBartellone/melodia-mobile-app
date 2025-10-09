@@ -6,29 +6,41 @@ import { useRouter } from "expo-router";
 import AppText from "../AppText";
 
 type Props = {
-  title: string;
+  title?: string;
   backTo?: string;
+  backgroundColor?: string;
+  transparent?: boolean;
 };
 
-export default function HeaderAlt({ title, backTo }: Props) {
+export default function HeaderAlt({ title, backTo,transparent,backgroundColor }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
   const handleBack = () => {
-    if (backTo) {
-      router.push(backTo as any);
-    } else {
-      router.back();
-    }
+    if (backTo) router.push(backTo as any);
+    else router.back();
   };
 
+  const headerStyle =[
+    styles.header,
+    { paddingTop: insets.top },
+    transparent ? {backgroundColor:"transparent"}:backgroundColor ? { backgroundColor } : null,
+  ];
+
   return (
-    <View style={[styles.header, { paddingTop: insets.top }]}>
+    <View style={headerStyle}>
       <View style={styles.innerRow}>
         <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
           <Feather name="arrow-left" size={24} color="#fff" />
         </TouchableOpacity>
-        <AppText weight="medium" style={styles.title}>{title}</AppText>
+        {title ?(
+          <AppText weight="medium" style={styles.title}>
+            {title}
+          </AppText>
+        ) :(
+          <View style={styles.titlePlaceholder} />
+        )}
+        
         <View style={styles.rightSpace} />
       </View>
     </View>
@@ -60,5 +72,8 @@ const styles = StyleSheet.create({
   },
   rightSpace: {
     width: 40, // igual que backBtn para centrar el título
+  },
+  titlePlaceholder: {
+    flex: 1
   },
 });

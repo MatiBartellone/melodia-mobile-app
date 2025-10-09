@@ -1,187 +1,157 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Image, TouchableOpacity, ScrollView } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import AppText from "@/components/AppText";
-import { COLORS } from "@/constants/colors";
+import { View, StyleSheet, ActivityIndicator, Alert, Animated } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { playlistService } from "@/services/playlistService";
-import { Playlist } from "@/types/playlist";
-import { MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon } from "@/utils/icons";
+import { Playlist, PlaylistSong } from "@/types/playlist";
+import { usePlaylists } from "@/context/playlist-context";
+import { COLORS } from "@/constants/colors";
 import HeaderAlt from "@/components/tabs/HeaderAlt";
-import {playlistDetailStyles} from "./styles";
+import PlaylistHeader from "@/components/playlist/PlaylistHeader";
+import PlaylistActions from "@/components/playlist/PlaylistActions";
+import SongList from "@/components/playlist/SongList";
+import AppText from "@/components/AppText";
+
+interface ToastState {
+  visible: boolean;
+  message: string;
+  type: "error" | "success";
+}
 
 export default function PlaylistDetailScreen() {
   const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
+  const router = useRouter();
+  const { removePlaylist, updatePlaylist } = usePlaylists();
+
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
+  const [songs, setSongs] = useState<PlaylistSong[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [toast, setToast] = useState<ToastState>({ visible: false, message: "", type: "error" });
+  const [toastOpacity] = useState(new Animated.Value(0));
+
+  const showToast = (message: string, type: "error" | "success") => {
+    setToast({ visible: true, message, type });
+    Animated.timing(toastOpacity, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+
+    setTimeout(() => {
+      Animated.timing(toastOpacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => {
+        setToast({ visible: false, message: "", type: "error" });
+      });
+    }, 3000);
+  };
+
   useEffect(() => {
-    const fetchPlaylist = async () => {
+    const fetchData = async () => {
       try {
         const data = await playlistService.getPlaylistById(playlistId);
-        setPlaylist(data || null);
-      } catch (error) {
+        const songList = await playlistService.getPlaylistSongs(playlistId);
+        setPlaylist(data);
+        setSongs(songList);
+      } catch (error: any) {
         console.error("Error fetching playlist:", error);
+        showToast(error.message || "Error al cargar playlist", "error");
       } finally {
         setLoading(false);
       }
     };
-
-    fetchPlaylist();
+    fetchData();
   }, [playlistId]);
 
-  if (loading) return <AppText style={styles.loading}>Cargando...</AppText>;
+  const handleDelete = () => {
+    Alert.alert("Eliminar playlist", "¿Estás segura?", [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Eliminar",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await playlistService.deletePlaylist(playlistId);
+            removePlaylist(playlistId);
+            router.back();
+          } catch (error: any) {
+            console.error("Error deleting playlist:", error);
+            showToast(error.message || "Error al eliminar playlist", "error");
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleTogglePrivacy = async () => {
+    if (!playlist) return;
+    try {
+      await playlistService.changeVisibility(playlistId);
+      const updated: Playlist = { ...playlist, public: !playlist.public };
+      setPlaylist(updated);
+      updatePlaylist(updated);
+    } catch (error: any) {
+      console.error("Error toggling privacy:", error);
+      showToast(error.message || "Error al cambiar privacidad", "error");
+    }
+  };
+
+  const handleShare = () => {
+    showToast("Funcionalidad de compartir no implementada", "error");
+  };
+
+  const handleAddSong=()=>{
+    
+  }
+
+  if (loading)
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator color={COLORS.textPrimary} size="large" />
+      </View>
+    );
+
   if (!playlist) return <AppText style={styles.loading}>Playlist no encontrada</AppText>;
 
   return (
     <View style={styles.container}>
-      <HeaderAlt transparent/>
+      <HeaderAlt transparent />
 
-      {/* Imagen / placeholder */}
-      {playlist.frontpage_image_url ? (
-        <Image source={{ uri: playlist.frontpage_image_url }} style={styles.image} />
-      ) : (
-        <View style={[styles.image, styles.placeholder]}>
-          <MusicalNoteIcon color="#888" size={60} />
-        </View>
-      )}
+      <PlaylistHeader playlist={playlist} />
 
-      {/* Nombre de la playlist */}
-      <AppText weight="bold" style={styles.name}>
-        {playlist.name}
-      </AppText>
+      <PlaylistActions
+        playlist={playlist}
+        onShare={handleShare}
+        onTogglePrivacy={handleTogglePrivacy}
+        onEdit={() => showToast("Funcionalidad de editar no implementada", "error")}
+        onDelete={handleDelete}
+      />
 
-      <View style={styles.playlistInfo}>
-        <AppText style={playlistDetailStyles.playlistDetails}>
-          {playlist.cant_songs} canciones{" "}
-          {playlist.public ? "· Pública" : "· Privada"}
-        </AppText>
-      </View>
+      <SongList songs={songs} onAddSong={() => handleAddSong} />
 
-      <View style={styles.actionsContainer}>
-        <ScrollView 
-          horizontal 
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.buttonsContainer}
+      {/* Toast */}
+      {toast.visible && (
+        <Animated.View
+          style={[
+            styles.toast,
+            { backgroundColor: toast.type === "error" ? "#FF4D4F" : "#4CAF50", opacity: toastOpacity },
+          ]}
         >
-          <TouchableOpacity style={styles.actionButton} onPress={() => {}}>
-            <ShareIcon color={COLORS.textPrimary} size={21} />
-            <AppText style={{ color: COLORS.textPrimary, marginLeft: 8 }}>Compartir</AppText>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionButton} onPress={() => {}}>
-            <LockIcon color={COLORS.textPrimary} size={21} />
-            <AppText style={{ color: COLORS.textPrimary, marginLeft: 8 }}>Hacer privada</AppText>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionButton} onPress={() => {playlistService.deletePlaylist(playlistId)}}>
-            <DeleteIcon color={COLORS.textPrimary} size={21} />
-            <AppText style={{ color: COLORS.textPrimary, marginLeft: 8 }}>Eliminar</AppText>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionButton} onPress={() => {}}>
-            <EditIcon color={COLORS.textPrimary} size={21} />
-            <AppText style={{ color: COLORS.textPrimary, marginLeft: 8 }}>Editar</AppText>
-          </TouchableOpacity>
-        </ScrollView>
-      </View>
-
-      <TouchableOpacity style={styles.addSongsButton} onPress={() => {playlistService.addSongToPlaylist(playlistId, "canciónIdExample")}}>
-        <AppText style={styles.addSongsText}>+  Agregar a esta playlist</AppText>
-      </TouchableOpacity>
-
+          <AppText style={styles.toastText}>{toast.message}</AppText>
+        </Animated.View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  actionsContainer: {
-    width: '100%',
-    marginTop: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  buttonsContainer: {
-    flexDirection: 'row',
-    paddingVertical: 8,
-    paddingHorizontal: 18,
-  },
-  actionButton: {
-    marginRight: 10,
-    padding: 8,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  container: {
-    flex: 2,
-    backgroundColor: "#0B0B0B",
+  container: { flex: 1, backgroundColor: "#0B0B0B" },
+  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#0B0B0B" },
+  loading: { color: COLORS.textPrimary, fontSize: 16, marginTop: 40, textAlign: "center" },
+  toast: {
+    position: "absolute",
+    bottom: 40,
+    left: 20,
+    right: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    zIndex: 999,
     alignItems: "center",
-
   },
-  loading: {
-    color: COLORS.textPrimary,
-    fontSize: 16,
-    marginTop: 40,
-    textAlign: "center",
-  },
-  image: {
-    width: 200,
-    height: 200,
-    borderRadius: 12,
-    marginTop: 40,
-    marginBottom: 20,
-    backgroundColor: "#222",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  placeholder: {
-    backgroundColor: "#222",
-  },
-  name: {
-    fontSize: 24,
-    color: COLORS.textPrimary,
-    marginBottom: 24,
-  },
-  addSongsButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    backgroundColor: "white",
-    borderRadius: 12,
-  },
-  addSongsText: {
-    color: "black",
-    fontSize: 14,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  shareButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    backgroundColor: "transparent",
-    borderRadius: 12,
-  },
-
-  playlistInfo: {
-    marginTop: -18,
-    marginBottom: 15,
-  },
-  playlistName: {
-    color: COLORS.textPrimary,
-    fontSize: 16,
-  },
-  privateButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    backgroundColor: "transparent",
-    borderRadius: 12,
-  },
-  deleteButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    backgroundColor: "transparent",
-    borderRadius: 12,
-  },
-
+  toastText: { color: "#fff", fontWeight: "600" },
 });
