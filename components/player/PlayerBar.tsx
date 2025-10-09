@@ -41,120 +41,37 @@ export default function PlayerBar() {
 
   useEffect(() => {
     let mounted = true;
-    console.log("PlayerBar: mounted");
+    console.log("PlayerBar: mounted (subscribe only)");
 
-    // If the playerStore already has the requested song loaded, reuse it and avoid network calls.
-    // This prevents repeated calls to the playback endpoint when PlayerBar remounts.
-    if (playerStore.currentSongId === HARD_CODED_SONG_ID && playerStore.sound) {
-      console.log('PlayerBar: player already loaded for songId, reusing without network call');
-      setLoading(false);
-      setLoadError(false);
-      setPlaybackUrl(playerStore.playbackUrl);
-      setCoverUrl(playerStore.coverUrl ?? null);
-      setSongTitle(playerStore.title ?? 'Título');
-      setArtistName(playerStore.artist ?? '');
-      // attach status callback so UI stays in sync
-      playerStore.setStatusCallback((status: any) => {
-        if (!status) return;
-        // use ref to avoid closure staleness and to not override during active seeking
-        if (!isSeekingRef.current) setPosition(status.positionMillis ?? 0);
-        setDuration(status.durationMillis ?? 1);
-        setIsPlaying((status as any).isPlaying ?? false);
-      });
-      return () => { mounted = false; };
-    }
+    // Initialize UI from the shared playerStore state (if any)
+    setLoading(false);
+    setLoadError(false);
+    setPlaybackUrl(playerStore.playbackUrl);
+    setCoverUrl(playerStore.coverUrl ?? null);
+    setSongTitle(playerStore.title ?? 'Título');
+    setArtistName(playerStore.artist ?? '');
 
-    const loadMetadataAndUrl = async () => {
-      setLoading(true);
-      setLoadError(false);
-      try {
-        console.log("PlayerBar: fetching collection and playback");
-  // Get collection metadata (to obtain cover)
-  console.log("PlayerBar: calling getCollectionById", HARD_CODED_COLLECTION_ID);
-  const coll = await catalogService.getCollectionById(HARD_CODED_COLLECTION_ID);
-        console.log("PlayerBar: collection response", coll ? "ok" : "no-coll");
-        // capture the cover value locally so we can use it later when setting metadata
-        const collCover = coll ? (coll.cover_url ?? (coll.cover as any) ?? null) : null;
-        if (mounted && coll) {
-          setCoverUrl(collCover);
-        }
+    // subscribe to metadata changes so UI reflects search-initiated plays
+    const removeMeta = playerStore.addMetadataListener((meta) => {
+      if (!meta) return;
+      setSongTitle(meta.title ?? 'Título');
+      setArtistName(meta.artist ?? '');
+      setCoverUrl(meta.coverUrl ?? null);
+    });
 
-  // Get playback url
-  console.log("PlayerBar: calling getSongPlayback", HARD_CODED_SONG_ID);
-  const resp = await catalogService.getSongPlayback(HARD_CODED_SONG_ID);
-        if (mounted && resp && resp.playback) {
-          setPlaybackUrl(resp.playback);
-
-          // debug log the URL
-          console.log("PlayerBar playback url:", resp.playback);
-
-          // Diagnostic: try a HEAD request and a small ranged GET to help debug emulator networking
-            try {
-            try {
-              const headRes = await fetch(resp.playback, { method: "HEAD" });
-              console.log("PlayerBar HEAD status:", headRes.status, "ok?", headRes.ok);
-            } catch (herr) {
-              console.warn("PlayerBar HEAD failed:", herr);
-            }
-            try {
-              const rangeRes = await fetch(resp.playback, { method: "GET", headers: { Range: "bytes=0-0" } });
-              console.log("PlayerBar Range GET status:", rangeRes.status, "ok?", rangeRes.ok);
-            } catch (rerr) {
-              console.warn("PlayerBar Range GET failed:", rerr);
-            }
-
-            // Create or reuse shared player via playerStore (use songId to avoid reloads when signed URL rotates)
-            await playerStore.createOrLoad(HARD_CODED_SONG_ID, resp.playback);
-            soundRef.current = playerStore.sound;
-            playerStore.setStatusCallback((status: any) => {
-              if (!status) return;
-              // while user is dragging, avoid clobbering the visual position
-              if (!isSeekingRef.current) setPosition(status.positionMillis ?? 0);
-              setDuration(status.durationMillis ?? 1);
-              setIsPlaying((status as any).isPlaying ?? false);
-            });
-            // set metadata from server
-            try {
-              const songMeta = await catalogService.getSongById(HARD_CODED_SONG_ID);
-              if (songMeta) {
-                const t = songMeta.title || songMeta.name || "Unknown";
-                const a = (songMeta.artists_names && songMeta.artists_names[0]) || (songMeta.artists && songMeta.artists[0]) || "";
-                setSongTitle(t);
-                setArtistName(a);
-                // pass the captured cover (collCover) so we don't rely on React state being updated
-                playerStore.setMetadata({ title: t, artist: a, coverUrl: collCover });
-              }
-            } catch (merr) {
-              console.warn("PlayerBar metadata fetch failed:", merr);
-            }
-          } catch (audioErr) {
-            console.warn("PlayerBar audio load failed:", audioErr);
-            if (mounted) {
-              setSongTitle("Error al reproducir");
-              setArtistName("");
-              setLoadError(true);
-            }
-          }
-        }
-      } catch (e) {
-        console.warn("PlayerBar load error:", e);
-        // show an error title so user knows something failed
-        if (mounted) {
-          setSongTitle("Error al cargar");
-          setArtistName("");
-          setLoadError(true);
-        }
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-
-    loadMetadataAndUrl();
+    // attach status callback so UI stays in sync
+    const removeStatus = playerStore.addStatusListener((status: any) => {
+      if (!status) return;
+      if (!isSeekingRef.current) setPosition(status.positionMillis ?? 0);
+      setDuration(status.durationMillis ?? 1);
+      setIsPlaying((status as any).isPlaying ?? false);
+    });
 
     return () => {
       mounted = false;
-      // Do not unload the shared sound here. playerStore manages the lifetime so navigation
-      // to the full player screen doesn't stop playback.
+      // Clear callbacks
+      try { removeMeta(); } catch (e) { /* ignore */ }
+      try { removeStatus(); } catch (e) { /* ignore */ }
       soundRef.current = null;
     };
   }, []);
@@ -309,9 +226,27 @@ export default function PlayerBar() {
             onPress={() => {
               console.log('PlayerBar: content pressed (open modal)');
               if (playbackUrl) {
-                if (!playerStore.sound || playerStore.playbackUrl !== playbackUrl) {
-                  playerStore.createOrLoad(HARD_CODED_SONG_ID, playbackUrl).catch(e => console.warn('playerStore createOrLoad failed', e));
-                }
+                // Avoid forcing a demo load. If there is no loaded sound, create it using available song id or url.
+                (async () => {
+                  try {
+                    if (!playerStore.sound) {
+                      if (playerStore.currentSongId) {
+                        await playerStore.createOrLoad(playerStore.currentSongId, playbackUrl);
+                      } else {
+                        await playerStore.createOrLoad(playbackUrl);
+                      }
+                    } else if (playerStore.playbackUrl !== playbackUrl) {
+                      // different url -> load it
+                      if (playerStore.currentSongId) {
+                        await playerStore.createOrLoad(playerStore.currentSongId, playbackUrl);
+                      } else {
+                        await playerStore.createOrLoad(playbackUrl);
+                      }
+                    }
+                  } catch (e) {
+                    console.warn('playerStore createOrLoad failed', e);
+                  }
+                })();
               }
               openModal();
             }} 

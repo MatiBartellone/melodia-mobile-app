@@ -6,11 +6,18 @@ class PlayerStore {
   sound: Audio.Sound | null = null;
   playbackUrl: string | null = null;
   currentSongId: string | null = null;
-  statusCb: StatusCallback | null = null;
+  // support multiple listeners
+  statusCbs: StatusCallback[] = [];
+  // optional metadata-change callbacks so UI can react to changes
+  metadataCbs: Array<(meta: { title?: string | null; artist?: string | null; coverUrl?: string | null }) => void> = [];
   // optional metadata for the currently loaded track
   title: string | null = null;
   artist: string | null = null;
   coverUrl: string | null = null;
+  // counter to avoid races between concurrent create/load calls
+  private loadCounter: number = 0;
+  // flag used to avoid briefly reporting "no track" during a load/unload transition
+  private isTransitioning: boolean = false;
 
   /**
    * createOrLoad supports two signatures for backward compatibility:
@@ -19,7 +26,7 @@ class PlayerStore {
    * If songId is provided, we prefer idempotency by songId so signed-url rotations
    * don't force reloads for the same song.
    */
-  async createOrLoad(arg1: string, arg2?: string) {
+  async createOrLoad(arg1: string, arg2?: string, shouldPlay: boolean = false) {
     let songId: string | null = null;
     let url: string | null = null;
     if (typeof arg2 === 'undefined') {
@@ -29,41 +36,74 @@ class PlayerStore {
       url = arg2;
     }
 
-    console.log('playerStore.createOrLoad called', { songId, url, currentSongId: this.currentSongId });
+  console.log('playerStore.createOrLoad called', { songId, url, currentSongId: this.currentSongId });
 
-    if (this.sound) {
+  const myLoadId = ++this.loadCounter;
+  // mark transitioning so UI won't briefly think there's no track
+  this.isTransitioning = true;
+
+  if (this.sound) {
       // if we have a loaded sound and the songId matches, reuse it
       if (songId && this.currentSongId === songId) {
         console.log('playerStore: reusing existing sound by songId', songId);
+        // if caller requested playback, ensure the reused sound is playing
+        if (shouldPlay) {
+          try { await this.sound.playAsync(); } catch (e) { console.warn('playerStore: failed to resume reused sound', e); }
+        }
         return this.sound;
       }
       // fallback: if no songId provided, compare by url
       if (!songId && url && this.playbackUrl === url) {
         console.log('playerStore: reusing existing sound by url');
+        if (shouldPlay) {
+          try { await this.sound.playAsync(); } catch (e) { console.warn('playerStore: failed to resume reused sound by url', e); }
+        }
         return this.sound;
       }
-      // otherwise unload existing sound first
+      // otherwise unload existing sound first (robust helper)
       try {
-        console.log('playerStore: unloading previous sound');
-        await this.sound.unloadAsync();
+        console.log('playerStore: unloading previous sound (safe)');
+        await this._unloadExistingSound();
       } catch (e) {
         console.warn('playerStore: unload failed', e);
       }
-      this.sound = null;
-      this.playbackUrl = null;
-      this.currentSongId = null;
     }
 
-    if (!url) throw new Error('playerStore.createOrLoad: url required');
+    if (!url) {
+      this.isTransitioning = false;
+      throw new Error('playerStore.createOrLoad: url required');
+    }
 
-    const { sound } = await Audio.Sound.createAsync({ uri: url }, { shouldPlay: false });
+    const { sound } = await Audio.Sound.createAsync({ uri: url }, { shouldPlay });
+
+    // if another load started after us, discard this sound immediately
+    if (myLoadId !== this.loadCounter) {
+      try {
+        try { await sound.stopAsync(); } catch (e) {}
+        await sound.unloadAsync();
+      } catch (e) {
+        console.warn('playerStore: discarding obsolete sound failed', e);
+      }
+      this.isTransitioning = false;
+      throw new Error('obsolete load');
+    }
+
     this.sound = sound;
     this.playbackUrl = url;
     this.currentSongId = songId ?? null;
-    if (this.statusCb) {
-      this.sound.setOnPlaybackStatusUpdate(this.statusCb);
-    }
+    // set a wrapper that dispatches to all registered callbacks
+    this.sound.setOnPlaybackStatusUpdate((status) => {
+      try {
+        this.statusCbs.forEach((cb) => {
+          try { cb(status); } catch (e) { console.warn('playerStore.status listener error', e); }
+        });
+      } catch (e) {
+        console.warn('playerStore.status dispatch error', e);
+      }
+    });
     console.log('playerStore: loaded sound', { songId: this.currentSongId });
+    // transition complete - allow has-track to reflect actual state
+    this.isTransitioning = false;
     return this.sound;
   }
 
@@ -71,14 +111,75 @@ class PlayerStore {
     if (typeof title !== 'undefined') this.title = title ?? null;
     if (typeof artist !== 'undefined') this.artist = artist ?? null;
     if (typeof coverUrl !== 'undefined') this.coverUrl = coverUrl ?? null;
-  }
-
-  setStatusCallback(cb: StatusCallback | null) {
-    this.statusCb = cb;
-    if (this.sound) {
-      this.sound.setOnPlaybackStatusUpdate(cb);
+    try {
+      this.metadataCbs.forEach((cb) => {
+        try { cb({ title: this.title, artist: this.artist, coverUrl: this.coverUrl }); } catch (e) { console.warn('playerStore.metadata listener error', e); }
+      });
+    } catch (e) {
+      console.warn('playerStore.metadata dispatch error', e);
     }
   }
+
+  // subscribe to metadata changes. Returns unsubscribe function.
+  addMetadataListener(cb: (meta: { title?: string | null; artist?: string | null; coverUrl?: string | null }) => void) {
+    this.metadataCbs.push(cb);
+    try { cb({ title: this.title, artist: this.artist, coverUrl: this.coverUrl }); } catch (e) { console.warn('playerStore.addMetadataListener initial call failed', e); }
+    return () => {
+      this.metadataCbs = this.metadataCbs.filter((c) => c !== cb);
+    };
+  }
+
+  // Backwards-compatible single-callback setter (keeps a single listener)
+  setMetadataCallback(cb: ((meta: { title?: string | null; artist?: string | null; coverUrl?: string | null }) => void) | null) {
+    this.metadataCbs = [];
+    if (cb) {
+      this.metadataCbs.push(cb);
+      try { cb({ title: this.title, artist: this.artist, coverUrl: this.coverUrl }); } catch (e) { console.warn('playerStore.setMetadataCallback initial call failed', e); }
+    }
+  }
+
+  // subscribe to status updates. Returns unsubscribe function.
+  addStatusListener(cb: StatusCallback) {
+    this.statusCbs.push(cb);
+    return () => {
+      this.statusCbs = this.statusCbs.filter((c) => c !== cb);
+    };
+  }
+
+  // Backwards-compatible single-callback setter
+  setStatusCallback(cb: StatusCallback | null) {
+    this.statusCbs = [];
+    if (cb) this.statusCbs.push(cb);
+    if (this.sound) {
+      // ensure the sound's playback status dispatcher is set
+      this.sound.setOnPlaybackStatusUpdate((status) => {
+        try { this.statusCbs.forEach((c) => { try { c(status); } catch (e) { console.warn('playerStore.status listener error', e); } }); } catch (e) { console.warn('playerStore.status dispatch error', e); }
+      });
+    }
+  }
+
+  // convenience helper: subscribe to presence of a loaded track (playbackUrl or currentSongId)
+  addHasTrackListener(cb: (has: boolean) => void) {
+    const wrapper = () => cb(!!(this.playbackUrl || this.currentSongId || this.isTransitioning));
+    // call immediately with current state
+    wrapper();
+    // tiny metadata listener used to notify changes to playbackUrl/currentSongId
+    const metaRem = this.addMetadataListener(() => wrapper());
+    // status listener also triggers when a sound is loaded/unloaded
+    const statusRem = this.addStatusListener(() => wrapper());
+    return () => {
+      try { metaRem(); } catch (e) {}
+      try { statusRem(); } catch (e) {}
+    };
+  }
+
+  // react hook helper to use inside React components
+  useHasTrack() {
+    // this will be replaced by a hook wrapper in components; kept for completeness
+    throw new Error('useHasTrack should be called from components via import { useHasTrack } from playerStoreHook');
+  }
+
+  // (old single-callback setter removed; use addStatusListener or setStatusCallback above)
 
   async play() {
     if (!this.sound) return;
@@ -105,6 +206,92 @@ class PlayerStore {
     this.sound = null;
     this.playbackUrl = null;
     this.currentSongId = null;
+  }
+
+  // internal helper to safely stop and unload any existing sound instance
+  private async _unloadExistingSound() {
+    if (!this.sound) return;
+    try {
+      // attempt to stop playback first
+      try { await this.sound.stopAsync(); } catch (e) { /* ignore stop errors */ }
+      // then unload to free resources
+      try { await this.sound.unloadAsync(); } catch (e) { console.warn('playerStore._unloadExistingSound unload failed', e); }
+    } catch (e) {
+      console.warn('playerStore._unloadExistingSound error', e);
+    }
+    this.sound = null;
+    this.playbackUrl = null;
+    this.currentSongId = null;
+    // notify listeners that the track presence changed
+    try { this.statusCbs.forEach((cb) => { try { cb({}); } catch (e) { /* swallow */ } }); } catch (e) { /* swallow */ }
+  }
+
+  // high-level helper: request playback URL and metadata from catalog, load and play
+  async playSongById(songId: string, ttlSeconds?: number) {
+    try {
+      // dynamic import to avoid circular deps at module load time
+      const catalog = await import('@/services/catalogService');
+      const catalogService = (catalog && (catalog.default || catalog.catalogService)) as any;
+      if (!catalogService) throw new Error('catalogService not available');
+
+      const resp = await catalogService.getSongPlayback(songId, ttlSeconds);
+      if (!resp || !resp.playback) throw new Error('no playback url');
+
+      // create and START playback as soon as possible
+      await this.createOrLoad(songId, resp.playback, true);
+
+      // fetch full metadata asynchronously (don't block playback)
+      (async () => {
+        try {
+          const md = await catalogService.getSongById(songId);
+          const title = md?.title ?? md?.name ?? null;
+          const artistNames = md?.artists_names ?? md?.artists ?? [];
+          const artist = Array.isArray(artistNames) ? artistNames.join(', ') : (artistNames || null);
+          const cover = md?.cover_url ?? null;
+          this.setMetadata({ title, artist, coverUrl: cover });
+        } catch (merr) {
+          console.warn('playerStore.playSongById metadata fetch failed', merr);
+        }
+      })();
+      return true;
+    } catch (e) {
+      console.warn('playerStore.playSongById failed', e);
+      return false;
+    }
+  }
+
+  // Prefetch playback URL and load sound without starting playback to reduce startup latency
+  async prefetchSongById(songId: string, ttlSeconds?: number) {
+    try {
+      const catalog = await import('@/services/catalogService');
+      const catalogService = (catalog && (catalog.default || catalog.catalogService)) as any;
+      if (!catalogService) throw new Error('catalogService not available');
+
+      const resp = await catalogService.getSongPlayback(songId, ttlSeconds);
+      if (!resp || !resp.playback) throw new Error('no playback url');
+
+      // create/load sound but do not start playback
+      await this.createOrLoad(songId, resp.playback, false);
+
+      // fetch metadata asynchronously (best-effort)
+      (async () => {
+        try {
+          const md = await catalogService.getSongById(songId);
+          const title = md?.title ?? md?.name ?? null;
+          const artistNames = md?.artists_names ?? md?.artists ?? [];
+          const artist = Array.isArray(artistNames) ? artistNames.join(', ') : (artistNames || null);
+          const cover = md?.cover_url ?? null;
+          this.setMetadata({ title, artist, coverUrl: cover });
+        } catch (merr) {
+          console.warn('playerStore.prefetchSongById metadata fetch failed', merr);
+        }
+      })();
+
+      return true;
+    } catch (e) {
+      console.warn('playerStore.prefetchSongById failed', e);
+      return false;
+    }
   }
 }
 

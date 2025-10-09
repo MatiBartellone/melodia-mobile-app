@@ -1,6 +1,10 @@
 import React from 'react';
 import { View, Modal, StyleSheet, TouchableOpacity, Text, ScrollView } from 'react-native';
 import SearchBar from '@/components/SearchBar';
+import catalogService from '@/services/catalogService';
+import playerStore from '@/components/player/playerStore';
+import PlayerBar from '@/components/player/PlayerBar';
+import { useHasTrack } from '@/components/player/playerStoreHook';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSearch, ResultsList } from '@/features/search';
 import SearchTabs from './SearchTabs';
@@ -9,16 +13,28 @@ import { COLORS } from '@/constants/colors';
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { query, setQuery, activeType, setActiveType, loading, error, results } = useSearch(3000);
 
-  const handleResultPress = (item: any) => {
-    const lowerType = item.type.toLowerCase();
-    
+  const handleResultPress = async (item: any) => {
+    const lowerType = (item.type || '').toLowerCase();
+
     if (lowerType.includes('perfil') || lowerType.includes('artista')) {
       console.debug(`Clicked on ${item.type} with ID ${item.id}`);
       // router.push(`lunaaaaaaaa/${item.id}`);
-    } else if (lowerType.includes('canción')) {
-      console.debug(`Playing song: ${item.title}`);
-    } else if (lowerType.includes('playlist')) {
+      return;
+    }
+
+    if (lowerType.includes('canción') || lowerType.includes('cancion') || lowerType.includes('song')) {
+      console.debug(`Playing song: ${item.title}`, item.id);
+      try {
+        await playerStore.playSongById(item.id);
+      } catch (err) {
+        console.warn('playerStore.playSongById failed', err);
+      }
+      return;
+    }
+
+    if (lowerType.includes('playlist')) {
       console.debug(`Opening playlist: ${item.title}`);
+      return;
     }
   };
 
@@ -52,10 +68,18 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               showsVerticalScrollIndicator={false}
             >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              <ResultsList items={results || []} onPress={handleResultPress} />
+              <ResultsList items={results || []} onPress={handleResultPress} onPressIn={(item) => {
+                const lowerType = (item.type || '').toLowerCase();
+                if (lowerType.includes('canción') || lowerType.includes('cancion') || lowerType.includes('song')) {
+                  // prefetch the audio to reduce startup latency
+                  playerStore.prefetchSongById(item.id).catch(e => console.warn('prefetch failed', e));
+                }
+              }} />
             </ScrollView>
           )}
         </View>
+        {/* Ensure player controls are visible while the modal is open (only if a track exists) */}
+        {useHasTrack() ? <PlayerBar /> : null}
       </SafeAreaView>
     </Modal>
   );
