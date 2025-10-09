@@ -18,6 +18,15 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PHOTO_SIZE = SCREEN_WIDTH * 0.80;
 const CAROUSEL_SPACING = 0;
 
+interface ArtistInfoSectionProps {
+  user: {
+    bio?: string;
+    monthly_listeners?: number;
+    photos?: string[];
+    social_links?: string[];
+  };
+}
+
 // Mapeo de URLs a redes sociales
 const getSocialMediaInfo = (url: string) => {
   const domain = url.toLowerCase();
@@ -32,30 +41,15 @@ const getSocialMediaInfo = (url: string) => {
   return { icon: 'link', name: 'Sitio web' };
 };
 
-export default function ArtistInformationSection() {
-  const { user } = useUser();
+export default function ArtistInformationSection({ user }: ArtistInfoSectionProps) {
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
 
   // Datos temporales
-  const monthlyListeners = 125340;
-  const bio = user.bio || "Artista emergente con una pasión por fusionar géneros musicales. Mi música busca conectar emociones universales a través de melodías únicas y letras profundas.";
-  
-  // Array de URLs de fotos para el carousel (vendrían del backend)
-  const photos = [
-    "https://picsum.photos/800?random=1",
-    "https://picsum.photos/800?random=2",
-    "https://picsum.photos/800?random=3",
-    "https://picsum.photos/800?random=4",
-    "https://picsum.photos/800?random=5",
-  ];
-
-  // Links de redes sociales (vendrían del backend)
-  const socialLinks = [
-    "https://instagram.com/artista",
-    "https://twitter.com/artista",
-    "https://youtube.com/@artista",
-  ];
+  const monthlyListeners = user.monthly_listeners || 0;
+  const bio = user.bio || "Cri cri ...";
+  const photos = user.photos || [];
+  const socialLinks = user.social_links || [];
 
   const handlePhotoScroll = (event: any) => {
     const offsetX = event.nativeEvent.contentOffset.x;

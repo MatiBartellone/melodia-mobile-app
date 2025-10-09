@@ -36,6 +36,7 @@ export default function ListenerUserProfile({
 
   // Handlers específicos del oyente
   const handleMoreOptions = () => console.log("Más opciones");
+  const handleFollow = () => console.log("Seguir usuario");
 
   // Configuración de animaciones para el header principal
   const headerThreshold = 80;
@@ -99,8 +100,9 @@ export default function ListenerUserProfile({
           user={user}
           insets={insets}
           onBack={onBack}
-          onEdit={onEdit}
+          onEdit={isOwnProfile ? onEdit : handleFollow}
           onMoreOptions={handleMoreOptions}
+          isOwnProfile={isOwnProfile}
         />
 
         {/* Contenido scrolleable para oyentes */}

@@ -58,6 +58,7 @@ export default function UserProfileScreen() {
 
   const handleBack = () => router.push("/(tabs)");
   const handleEdit = () => router.push("/(tabs-alt)/user_config");
+  const handleFollow = () => console.log("Seguir usuario:", userToShow.id);
 
   if (loading) {
     return (
@@ -83,7 +84,7 @@ export default function UserProfileScreen() {
         <ArtistUserProfile
           insets={insets}
           onBack={handleBack}
-          onEdit={isOwnProfile ? handleEdit : () => {}}
+          onEdit={isOwnProfile ? handleEdit : handleFollow}
           user={userToShow}
           isOwnProfile={isOwnProfile}
         />
@@ -91,7 +92,7 @@ export default function UserProfileScreen() {
         <ListenerUserProfile
           insets={insets}
           onBack={handleBack}
-          onEdit={isOwnProfile ? handleEdit : () => {}}
+          onEdit={isOwnProfile ? handleEdit : handleFollow}
           user={userToShow}
           isOwnProfile={isOwnProfile}
         />

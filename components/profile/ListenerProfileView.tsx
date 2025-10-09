@@ -12,6 +12,7 @@ interface ListenerProfileViewProps {
   onBack: () => void;
   onEdit: () => void;
   onMoreOptions: () => void;
+  isOwnProfile: boolean;
 }
 
 const PROFILE_SIZE = 120;
@@ -22,6 +23,7 @@ export default function ListenerProfileView({
   onBack,
   onEdit,
   onMoreOptions,
+  isOwnProfile
 }: ListenerProfileViewProps) {
   const followingCount = 0;
   const followersCount = 0;
@@ -74,7 +76,7 @@ export default function ListenerProfileView({
         <View style={styles.buttonContainer}>
           <TouchableOpacity onPress={onEdit} style={styles.editBtn}>
             <AppText weight="medium" style={styles.editBtnText}>
-              Editar
+              {isOwnProfile ? "Editar" : "Seguir"}
             </AppText>
           </TouchableOpacity>
 

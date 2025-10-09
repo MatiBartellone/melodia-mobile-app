@@ -19,6 +19,7 @@ interface ArtistProfileViewProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   navBarOriginalOpacity: Animated.AnimatedAddition<number>;
+  isOwnProfile: boolean;
 }
 
 const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -35,6 +36,7 @@ export default function ArtistProfileView({
   activeTab,
   onTabChange,
   navBarOriginalOpacity,
+  isOwnProfile
 }: ArtistProfileViewProps) {
   const monthlyListeners = 0;
   const bannerHeight = BANNER_HEIGHT + insets.top;
@@ -64,7 +66,7 @@ export default function ArtistProfileView({
           </View>
         );
       case 'informacion':
-        return <ArtistInfoSection />;
+        return <ArtistInfoSection user={user} />;
       default:
         return null;
     }
@@ -130,7 +132,7 @@ export default function ArtistProfileView({
               style={styles.followBtn}
             >
               <AppText weight="medium" style={styles.followBtnText}>
-                Editar
+                {isOwnProfile ? "Editar" : "Seguir"}
               </AppText>
             </TouchableOpacity>
 

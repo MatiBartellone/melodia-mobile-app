@@ -40,6 +40,7 @@ export default function ArtistUserProfile({
   const handleMoreOptions = () => console.log("Más opciones");
   const handlePlay = () => console.log("Reproducir");
   const handleShuffle = () => console.log("Reproducir aleatorio");
+  const handleFollow = () => console.log("Seguir usuario");
 
   // Configuración de animaciones para el header principal
   const headerThreshold = BANNER_HEIGHT + insets.top - 40;
@@ -140,13 +141,14 @@ export default function ArtistUserProfile({
           user={user}
           insets={insets}
           onBack={onBack}
-          onEdit={onEdit}
+          onEdit={isOwnProfile ? onEdit : handleFollow}
           onMoreOptions={handleMoreOptions}
           onPlay={handlePlay}
           onShuffle={handleShuffle}
           activeTab={activeTab}
           onTabChange={setActiveTab}
           navBarOriginalOpacity={navBarOriginalOpacity}
+          isOwnProfile={isOwnProfile}
         />
       </ScrollView>
     </View>
