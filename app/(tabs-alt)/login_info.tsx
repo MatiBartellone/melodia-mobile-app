@@ -36,7 +36,7 @@ export default function LoginInfoScreen() {
       const API_AUTH_URL =
         process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
       const response = await fetch(
-        `${API_AUTH_URL}/request-email-verification`,
+        `${API_AUTH_URL}/auth/request-email-verification`,
         {
           method: "POST",
           headers: {
@@ -56,7 +56,7 @@ export default function LoginInfoScreen() {
     try {
       const API_AUTH_URL =
         process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
-      const response = await fetch(`${API_AUTH_URL}/verify-email`, {
+      const response = await fetch(`${API_AUTH_URL}/auth/verify-email`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
