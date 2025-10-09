@@ -4,5 +4,5 @@ export type SearchItem = {
   id: string; 
   type: string; 
   title: string; 
-  image?: string; 
+  image?: string;
 };

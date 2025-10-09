@@ -5,6 +5,14 @@ import { SearchType, SearchItem } from '../types';
 
 type Mapper = (res: any) => Record<string, SearchItem[]>;
 
+function formatDuration(ms?: number) {
+  if (ms === undefined || ms === null) return undefined;
+  const totalSeconds = Math.floor(ms / 1000);
+  const s = Math.floor(totalSeconds % 60).toString().padStart(2, '0');
+  const m = Math.floor(totalSeconds / 60).toString();
+  return `${m}:${s} min`;
+}
+
 export class SearchOrchestrator {
   private serviceRegistry: Partial<Record<SearchType, (q: string, opts?: { signal?: AbortSignal }) => Promise<any>>> = {
     profiles: (q, opts) => fetchUsers(q, opts),
@@ -36,7 +44,7 @@ export class SearchOrchestrator {
     songs: (songsRes) => {
       const songs = (songsRes?.items ?? []).map((s: any) => ({
         id: s.id,
-        type: `Canción • ${s.artist}`,
+        type: `Canción • ${s.duration_ms} • ${s.artist}`,
         title: s.title,
         image: s.cover_url ?? undefined,
       }));
@@ -54,7 +62,7 @@ export class SearchOrchestrator {
     catalog: (catalogRes) => {
       const items = (catalogRes?.items ?? []).map((i: any) => ({
         id: i.id,
-        type: i.type === 'song' ? `Canción • ${i.artist}` : `Álbum • ${i.artist}`,
+        type: i.type === 'song' ? `Canción • ${formatDuration(i.duration_ms)} • ${i.artist}` : `Álbum • ${i.artist}`,
         title: i.title,
         image: i.cover_url ?? undefined,
       }));
@@ -62,7 +70,7 @@ export class SearchOrchestrator {
     },
   };
 
-  async search(query: string, activeType: SearchType, controllersRef: React.RefObject<AbortController[]>): Promise<SearchItem[]> {
+  async search(query: string, activeType: SearchType, controllersRef: React.RefObject<AbortController[]>): Promise<{ topResult?: SearchItem; results: SearchItem[] }> {
     const typesToFetch = activeType === 'all'
       ? ['profiles', 'playlists', 'catalog'] as SearchType[]
       : [activeType];
@@ -90,6 +98,9 @@ export class SearchOrchestrator {
       }
     });
 
-    return Object.values(groupedResults).flat();
+    const merged = Object.values(groupedResults).flat();
+    const exactMatch = merged.find((it) => it.title?.toLowerCase() === query.trim().toLowerCase());
+
+    return { topResult: exactMatch, results: merged };
   }
 }

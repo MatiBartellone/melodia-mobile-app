@@ -2,12 +2,12 @@ import React from 'react';
 import { View, Modal, StyleSheet, TouchableOpacity, Text, ScrollView } from 'react-native';
 import SearchBar from '@/components/SearchBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useSearch, ResultsList } from '@/features/search';
+import { useSearch, ResultsList, TopResultCard } from '@/features/search';
 import SearchTabs from './SearchTabs';
 import { COLORS } from '@/constants/colors';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { query, setQuery, activeType, setActiveType, loading, error, results } = useSearch(3000);
+  const { query, setQuery, activeType, setActiveType, loading, error, results, topResult } = useSearch(3000);
 
   const handleResultPress = (item: any) => {
     const lowerType = item.type.toLowerCase();
@@ -21,6 +21,11 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
       console.debug(`Opening playlist: ${item.title}`);
     }
   };
+
+  const rest = React.useMemo(
+    () => (topResult ? (results || []).filter((r: any) => r.id !== topResult.id) : (results || [])),
+    [results, topResult]
+  );
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -52,7 +57,12 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               showsVerticalScrollIndicator={false}
             >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              <ResultsList items={results || []} onPress={handleResultPress} />
+
+              {topResult ? (
+                <TopResultCard item={topResult} onPress={handleResultPress} />
+              ) : null}
+
+              <ResultsList items={rest} onPress={handleResultPress} />
             </ScrollView>
           )}
         </View>

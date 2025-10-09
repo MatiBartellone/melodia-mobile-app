@@ -8,6 +8,7 @@ export function useSearch(debounceMs = 3000) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<SearchItem[]>([]);
+  const [topResult, setTopResult] = useState<SearchItem | undefined>(undefined);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const controllersRef = useRef<AbortController[]>([]);
@@ -33,8 +34,9 @@ export function useSearch(debounceMs = 3000) {
       setError(null);
       cancelOngoing();
 
-      try {        
-        const searchResults = await orchestrator.current.search(query, activeType, controllersRef);
+      try {
+        const { topResult: top, results: searchResults } = await orchestrator.current.search(query, activeType, controllersRef);
+        setTopResult(top);
         setResults(searchResults);
       } catch (err: any) {
         if (err.name !== 'AbortError') {
@@ -52,5 +54,5 @@ export function useSearch(debounceMs = 3000) {
     };
   }, [query, activeType, debounceMs]);
 
-  return { query, setQuery, activeType, setActiveType, loading, error, results, cancelOngoing };
+  return { query, setQuery, activeType, setActiveType, loading, error, results, topResult, cancelOngoing };
 }
