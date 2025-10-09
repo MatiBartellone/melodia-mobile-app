@@ -1,7 +1,36 @@
+import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
 
-const CATALOG_SERVICE_URL =
-  process.env.EXPO_PUBLIC_CATALOG_SERVICE_URL || "http://localhost:8004";
+import Constants from "expo-constants";
+
+// Resolve catalog service URL for emulator/device. If env var is provided use it,
+// otherwise default to localhost:8004. When running in Expo on a device/emulator,
+// replace 'localhost' with the host machine IP taken from the debuggerHost so
+// network calls reach your local backend.
+let CATALOG_SERVICE_URL = process.env.EXPO_PUBLIC_CATALOG_SERVICE_URL || "http://localhost:8004";
+
+function resolveForEmulator(url: string) {
+  // Android emulator (AVD) uses 10.0.2.2 to reach host machine's localhost
+  // Use debuggerHost when available to support Expo tunnel/dev client
+  try {
+    const dbg = (Constants.manifest as any)?.debuggerHost || (Constants.manifest2 as any)?.debuggerHost;
+    if (dbg) {
+      const host = dbg.split(":")[0];
+      return url.replace("localhost", host);
+    }
+  } catch (e) {
+    // ignore
+  }
+  // fallback for Android emulator
+  if (url.includes("localhost")) return url.replace("localhost", "10.0.2.2");
+  return url;
+}
+
+CATALOG_SERVICE_URL = resolveForEmulator(CATALOG_SERVICE_URL);
+
+export function getCatalogBaseUrl() {
+  return CATALOG_SERVICE_URL;
+}
 
 type UUID = string;
 
@@ -66,6 +95,7 @@ export const catalogService = {
   // === Helpers ===
   async authHeaders(): Promise<Record<string, string>> {
     const token = await getAccessToken();
+    console.log("catalogService: base url =", CATALOG_SERVICE_URL);
     return token ? { Authorization: `Bearer ${token}`, Accept: "application/json" } : { Accept: "application/json" };
   },
 
@@ -262,6 +292,40 @@ export const catalogService = {
     return await handleJsonResponse(res);
   },
 
+  // Get collection by id
+  async getCollectionById(collectionID: string): Promise<any> {
+    const headers = await this.authHeaders();
+    const url = `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionID)}`;
+    console.log("catalogService GET", url);
+    const res = await fetch(url, {
+      method: "GET",
+      headers,
+    });
+    return await handleJsonResponse(res);
+  },
+
+  // Get presigned playback URL for a song
+  async getSongPlayback(songID: string, ttlSeconds?: number): Promise<{ playback: string; expires_in: number }> {
+    const headers = await this.authHeaders();
+    const qs = ttlSeconds ? `?ttl=${encodeURIComponent(String(ttlSeconds))}` : "";
+    const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songID)}/playback${qs}`;
+    console.log("catalogService GET", url);
+    const res = await fetch(url, {
+      method: "GET",
+      headers,
+    });
+    return await handleJsonResponse(res);
+  },
+
+  // Get song metadata by id
+  async getSongById(songID: string): Promise<any> {
+    const headers = await this.authHeaders();
+    const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songID)}`;
+    console.log("catalogService GET", url);
+    const res = await fetch(url, { method: "GET", headers });
+    return await handleJsonResponse(res);
+  },
+
   // Update song (partial). Accepts fields like { track_number: 2 }
   async updateSong(songId: string, payload: any): Promise<any> {
     const headers = {
@@ -290,6 +354,18 @@ export const catalogService = {
     });
     return await handleJsonResponse(res);
   },
+
+  async searchCatalog(query: string, type?: string, opts?: { signal?: AbortSignal }) {
+    let url = `${CATALOG_SERVICE_URL}/catalog?q=${encodeURIComponent(query)}`;
+    if (type) url += `&type=${encodeURIComponent(type)}`;
+    const res = await fetchWithAuth(url, { signal: opts?.signal });
+    if (!res.ok) {
+      console.error('Error searching catalog', await res.text());
+      return null;
+    }
+    const data = await res.json();
+    return data;
+  }
 };
 
 export default catalogService;
