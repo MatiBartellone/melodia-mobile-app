@@ -75,13 +75,14 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               showsVerticalScrollIndicator={false}
             >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              <ResultsList items={results || []} onPress={handleResultPress} onPressIn={(item) => {
+              {/* <ResultsList items={results || []} onPress={handleResultPress} onPressIn={(item) => {
                 const lowerType = (item.type || '').toLowerCase();
                 if (lowerType.includes('canción') || lowerType.includes('cancion') || lowerType.includes('song')) {
                   // prefetch the audio to reduce startup latency
                   playerStore.prefetchSongById(item.id).catch(e => console.warn('prefetch failed', e));
                 }
-              }} />
+              }} /> */}
+              <ResultsList items={results || []} onPress={handleResultPress} />
             </ScrollView>
           )}
         </View>
