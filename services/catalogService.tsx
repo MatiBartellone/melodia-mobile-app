@@ -1,3 +1,4 @@
+import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
 
 import Constants from "expo-constants";
@@ -353,6 +354,18 @@ export const catalogService = {
     });
     return await handleJsonResponse(res);
   },
+
+  async searchCatalog(query: string, type?: string, opts?: { signal?: AbortSignal }) {
+    let url = `${CATALOG_SERVICE_URL}/catalog?q=${encodeURIComponent(query)}`;
+    if (type) url += `&type=${encodeURIComponent(type)}`;
+    const res = await fetchWithAuth(url, { signal: opts?.signal });
+    if (!res.ok) {
+      console.error('Error searching catalog', await res.text());
+      return null;
+    }
+    const data = await res.json();
+    return data;
+  }
 };
 
 export default catalogService;

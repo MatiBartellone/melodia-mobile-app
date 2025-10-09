@@ -1,16 +1,26 @@
 import React from 'react';
-import { View, Modal, StyleSheet, TouchableOpacity, Text } from 'react-native';
+import { View, Modal, StyleSheet, TouchableOpacity, Text, ScrollView } from 'react-native';
 import SearchBar from '@/components/SearchBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useSearch } from './hooks/useSearch';
+import { useSearch, ResultsList } from '@/features/search';
 import SearchTabs from './SearchTabs';
-import ResultsList from '@/components/search/ResultsList';
 import { COLORS } from '@/constants/colors';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { query, setQuery, activeType, setActiveType, loading, error, results } = useSearch(3000);
 
-  const profiles = results.profiles ?? [];
+  const handleResultPress = (item: any) => {
+    const lowerType = item.type.toLowerCase();
+    
+    if (lowerType.includes('perfil') || lowerType.includes('artista')) {
+      console.debug(`Clicked on ${item.type} with ID ${item.id}`);
+      // router.push(`lunaaaaaaaa/${item.id}`);
+    } else if (lowerType.includes('canción')) {
+      console.debug(`Playing song: ${item.title}`);
+    } else if (lowerType.includes('playlist')) {
+      console.debug(`Opening playlist: ${item.title}`);
+    }
+  };
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -36,10 +46,14 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               <Text style={{ color: COLORS.textPrimary, fontWeight: '700', fontSize: 18 }}>Recent searches</Text>
             </View>
           ) : (
-            <View style={{ flex: 1, padding: 16 }}>
+            <ScrollView 
+              style={{ flex: 1 }} 
+              contentContainerStyle={{ padding: 16 }}
+              showsVerticalScrollIndicator={false}
+            >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              <ResultsList items={profiles} />
-            </View>
+              <ResultsList items={results || []} onPress={handleResultPress} />
+            </ScrollView>
           )}
         </View>
       </SafeAreaView>
