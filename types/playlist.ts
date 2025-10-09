@@ -22,5 +22,5 @@ export type PlaylistsContextType = {
     addPlaylist: (playlist: Playlist) => void;
     removePlaylist: (playlistId: string) => void;
     refresh: () => Promise<void>;
-    updatePlaylist: (playlist: Playlist) => void; // 👈 agregado
+    updatePlaylist: (playlist: Playlist) => void;
 };

@@ -184,11 +184,11 @@ export default function LibraryScreen() {
 
       <Toast visible={toast.visible} message={toast.message} type={toast.type} />
 
-      <SlidePanel
+    <SlidePanel
         visible={slidePanelVisible}
         onClose={() => setSlidePanelVisible(false)}
         direction="bottom"
-        panelHeight={260}
+        panelHeight={400}
       >
         <AppText
           style={{ color: COLORS.textPrimary, fontSize: 18, marginBottom: 12 }}
@@ -217,6 +217,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#0B0B0B",
+    position: "relative"
   },
   scrollContent: {
     flexGrow: 1,

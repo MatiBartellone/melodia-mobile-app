@@ -130,12 +130,12 @@ export const playlistService = {
         throw new Error(errorMessage);
     },
 
-    async getPlaylistSongs(playlistId: string,page = 1, page_size = 10): Promise<PlaylistSong[]> {
+    async getPlaylistSongs(playlistId: string,page = 1, page_size = 10): Promise< string[]> {
         const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/songs/${playlistId}?page=${page}&page_size=${page_size}`);
 
         if (response.ok){
             const data = await response.json();
-            return data;
+            return data.songs_ids;
         }
         let errorMessage = "Error al obtener las canciones de la playlist";
         try {
