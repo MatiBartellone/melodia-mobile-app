@@ -1,16 +1,16 @@
-import { PlaylistList, Playlist } from "@/types/playlist"; // si tenés el type definido
+import { PlaylistList, Playlist, PlaylistSong} from "@/types/playlist";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 
 export const playlistService = {
-    //  funciones para obtener, crear, actualizar playlists
-    async getPlaylists(page =1,page_size=10,mine=true): Promise<PlaylistList > {
+    async getPlaylists(page = 1, page_size = 10, mine = true): Promise<PlaylistList> {
         const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/playlist/search?mine=${mine}&page=${page}&page_size=${page_size}`);
         if (!response.ok) {
           throw new Error("Error al obtener playlists");
         }
         const data = await response.json();
-        return {playlists:data.playlists || []};
+        return {playlists: data.playlists || []};
     },
+
     async getPlaylistById(id: string): Promise<Playlist> {
         const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/playlist/${id}`);
         if (!response.ok) {
@@ -19,6 +19,7 @@ export const playlistService = {
         const data = await response.json();
         return data;
     },
+
     async createPlaylist(name: string): Promise<Playlist> {
         const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/playlist`, {
             method: "POST",
@@ -39,6 +40,98 @@ export const playlistService = {
         }
         const data = await response.json();
         return data;
+    },
+
+    async deletePlaylist(playlistId: string): Promise<boolean> {
+        const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/playlist/${playlistId}`, {
+            method: "DELETE",
+        });
+
+        if (response.status === 204) return true;
+
+        let errorMessage = "Error al eliminar la playlist";
+        try {
+            const errorData = await response.json().catch(() => ({}));
+            errorMessage = errorData.detail || errorData.message || errorData.error || errorMessage;
+        } catch (e) {
+            throw new Error(errorMessage);
+        }
+        throw new Error(errorMessage);
+    },
+
+    async changeVisibility(playlistId: string): Promise<Playlist> {
+        const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/playlist/visibility/${playlistId}`, {
+            method: "PATCH",
+        });
+
+        if (response.ok){
+            return await response.json();
+        }
+
+        let errorMessage = "Error al cambiar la visibilidad de la playlist";
+        try {
+            const errorData = await response.json().catch(() => ({}));
+            errorMessage = errorData.detail || errorData.message || errorData.error || errorMessage;
+        } catch (e) {
+            throw new Error(errorMessage);
+        }
+        throw new Error(errorMessage);
+    },
+
+    async addSongToPlaylist(playlistId: string, songId: string): Promise<PlaylistSong>{
+        const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/songs/${playlistId}/${songId}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+        });
+        if (response.ok){
+            const data = await response.json();
+            return data;
+        }
+
+        let errorMessage = "Error al agregar la canción a la playlist";
+        try {
+            const errorData = await response.json().catch(() => ({}));
+            errorMessage = errorData.detail || errorData.message || errorData.error || errorMessage;
+        } catch (e) {
+            console.error("Error al procesar la respuesta del servidor:", e);
+        }
+        throw new Error(errorMessage);
+    
+    },
+
+    async removeSongFromPlaylist(playlistId: string, songId: string): Promise<boolean>{
+        const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/songs/${playlistId}/${songId}`, {
+            method: "DELETE",
+        });
+
+        if (response.ok) return true;
+
+        let errorMessage = "Error al eliminar la canción de la playlist";
+        try {
+            const errorData = await response.json().catch(() => ({}));
+            errorMessage = errorData.detail || errorData.message || errorData.error || errorMessage;
+        } catch (e) {
+            console.error("Error al procesar la respuesta del servidor:", e);
+        }
+        throw new Error(errorMessage);
+    },
+
+    async getPlaylistSongs(playlistId: string,page = 1, page_size = 10): Promise<PlaylistSong[]> {
+        const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/songs/${playlistId}?page=${page}&page_size=${page_size}`);
+
+        if (response.ok){
+            const data = await response.json();
+            return data;
+        }
+        let errorMessage = "Error al obtener las canciones de la playlist";
+        try {
+            const errorData = await response.json().catch(() => ({}));
+            errorMessage = errorData.detail || errorData.message || errorData.error || errorMessage;
+        } catch (e) {
+            console.error("Error al procesar la respuesta del servidor:", e);
+        }
+        throw new Error(errorMessage);
+        
     }
 
 };
