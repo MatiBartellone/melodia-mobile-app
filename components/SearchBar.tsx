@@ -15,9 +15,11 @@ interface SearchBarProps {
   onSearch?: (text: string) => void;
   onFocus?: () => void;
   onChangeText?: (text: string) => void;
+  onPress?: () => void;
   value?: string;
   style?: any;
   autoFocus?: boolean;
+  editable?: boolean;
 }
 
 export default function SearchBar({
@@ -25,9 +27,11 @@ export default function SearchBar({
   onSearch,
   onFocus,
   onChangeText,
+  onPress,
   value,
   style,
   autoFocus = false,
+  editable = true,
 }: SearchBarProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [animatedValue] = useState(new Animated.Value(0));
@@ -64,7 +68,7 @@ export default function SearchBar({
   });
 
   return (
-    <Pressable onPress={() => inputRef.current?.focus()}>
+    <Pressable onPress={() => (onPress ? onPress() : inputRef.current?.focus())}>
       <Animated.View style={[styles.container, { borderColor }, style]}>
         <TextInput
           ref={inputRef}
@@ -79,10 +83,11 @@ export default function SearchBar({
           autoFocus={autoFocus}
           returnKeyType="search"
           selectionColor={COLORS.textPrimary}
+          editable={editable}
         />
         <TouchableOpacity 
           style={styles.searchButton} 
-          onPress={handleSearch}
+          onPress={() => (onPress ? onPress() : handleSearch())}
           activeOpacity={0.7}
         >
           <SearchIcon 

@@ -6,7 +6,7 @@ import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
 import SearchBar from "@/components/SearchBar";
-import SearchOverlay from "./search/SearchOverlay";
+import SearchOverlay from "./SearchOverlay";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SearchScreen() {
@@ -87,10 +87,11 @@ export default function SearchScreen() {
         <SearchBar
           value={searchText}
           onChangeText={setSearchText}
-          onFocus={() => setShowOverlay(true)}
           onSearch={(text) => { setSearchText(text); setShowOverlay(true); }}
           placeholder="Buscar canciones, artistas..."
           autoFocus={false}
+          onPress={() => setShowOverlay(true)}
+          editable={false}
         />
       </Animated.View>
 
@@ -113,10 +114,11 @@ export default function SearchScreen() {
           <SearchBar
             value={searchText}
             onChangeText={setSearchText}
-            onFocus={() => setShowOverlay(true)}
             onSearch={(text) => { setSearchText(text); setShowOverlay(true); }}
             placeholder="Buscar canciones, artistas..."
             autoFocus={false}
+            onPress={() => setShowOverlay(true)}
+            editable={false}
           />
         </View>
 
