@@ -1,5 +1,7 @@
 import { PlaylistList, Playlist, PlaylistSong} from "@/types/playlist";
+import { Song } from "@/types/song";
 import fetchWithAuth from "@/utils/fetchWithAuth";
+import catalogService from "./catalogService";
 
 type Opts = { signal?: AbortSignal };
 
@@ -45,9 +47,7 @@ export const playlistService = {
             try {
                 const errorData = await response.json();
                 errorMessage = errorData.detail || errorData.message || errorData.error || errorMessage;
-                console.log("Error del servidor:", errorData);
             } catch (parseError) {
-                console.log("No se pudo parsear el error del servidor:", parseError);
                 errorMessage = `Error ${response.status}: ${response.statusText}`;
             }
             throw new Error(errorMessage);
@@ -130,22 +130,22 @@ export const playlistService = {
         throw new Error(errorMessage);
     },
 
-    async getPlaylistSongs(playlistId: string,page = 1, page_size = 10): Promise< string[]> {
-        const response = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/songs/${playlistId}?page=${page}&page_size=${page_size}`);
-
-        if (response.ok){
-            const data = await response.json();
-            return data.songs_ids;
+    async getPlaylistSongs(playlistId: string,page = 1, page_size = 10): Promise<Song[]> {
+        const response_playlist = await fetchWithAuth(`${process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL}/songs/${playlistId}?page=${page}&page_size=${page_size}`);
+        if (response_playlist.ok){
+            const ids = (await response_playlist.json()).songs_ids;
+            return catalogService.getSongsByIds(ids);
         }
         let errorMessage = "Error al obtener las canciones de la playlist";
         try {
-            const errorData = await response.json().catch(() => ({}));
+            const errorData = await response_playlist.json().catch(() => ({}));
             errorMessage = errorData.detail || errorData.message || errorData.error || errorMessage;
         } catch (e) {
             console.error("Error al procesar la respuesta del servidor:", e);
         }
         throw new Error(errorMessage);
         
-    }
+    },
+
 
 };

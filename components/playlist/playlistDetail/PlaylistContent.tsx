@@ -5,17 +5,18 @@ import PlaylistHeader from "@/components/playlist/PlaylistHeader";
 import PlaylistActions from "@/components/playlist/PlaylistActions";
 import SongList from "@/components/playlist/SongList";
 import { Playlist } from "@/types/playlist";
+import { Song } from "@/types/song";
 
 export default function PlaylistContent({
   playlist,
-  songIds,
+  songs,
   onShare,
   onTogglePrivacy,
   onDelete,
   onAddSong,
 }: {
   playlist: Playlist;
-  songIds: string[];
+  songs: Song[];
   onShare: () => void;
   onTogglePrivacy: () => void;
   onDelete: () => void;
@@ -33,7 +34,7 @@ export default function PlaylistContent({
         onDelete={onDelete}
         onCreate={onAddSong}
       />
-      <SongList songsIds={songIds} cantSongs={playlist.cant_songs} onAddSong={onAddSong} />
+      <SongList songs={songs} cantSongs={playlist.cant_songs} onAddSong={onAddSong} />
     </ScrollView>
   );
 }

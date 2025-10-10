@@ -24,7 +24,7 @@ export default function PlaylistDetailScreen() {
     <View style={styles.container}>
       <PlaylistContent
         playlist={state.playlist}
-        songIds={state.songIds}
+        songs={state.songs}
         onShare={() => state.showToast("Compartir no implementado", "error")}
         onTogglePrivacy={state.handleTogglePrivacy}
         onDelete={state.handleDelete}

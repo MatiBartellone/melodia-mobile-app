@@ -2,17 +2,19 @@ import { useEffect, useState, useRef } from "react";
 import { Animated, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { playlistService } from "@/services/playlistService";
+import { catalogService } from "@/services/catalogService";
 import { usePlaylists } from "@/context/playlist-context";
 import { Playlist } from "@/types/playlist";
 import { useSlideSearch } from "@/components/playlist/SlideSearch";
 import { SearchItem } from "@/features/search";
+import { Song } from "@/types/song";
 
 export function usePlaylistDetail() {
   const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
   const router = useRouter();
   const { removePlaylist, updatePlaylist } = usePlaylists();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
-  const [songIds, setSongIds] = useState<string[]>([]);
+  const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ visible: boolean; message: string; type: "error" | "success" }>({ visible: false, message: "", type: "error" });
   const toastOpacity = useRef(new Animated.Value(0)).current;
@@ -36,7 +38,7 @@ export function usePlaylistDetail() {
         const data = await playlistService.getPlaylistById(playlistId);
         const songIdsResponse = await playlistService.getPlaylistSongs(playlistId);
         setPlaylist(data);
-        setSongIds(songIdsResponse);
+        setSongs(songIdsResponse);
       } catch (error: any) {
         showToast(error.message || "Error al cargar playlist", "error");
       } finally {
@@ -82,8 +84,9 @@ export function usePlaylistDetail() {
   const handleResultPress = async (item: SearchItem) => {
     if (item.type !== "song" || !playlist) return;
     try {
-      const addedSong = await playlistService.addSongToPlaylist(playlist.id, item.id);
-      setSongIds(prev => [...prev, addedSong.song_id]);
+      const addedSongId = await playlistService.addSongToPlaylist(playlist.id, item.id);
+      const addedSong = await catalogService.getSongsByIds([addedSongId.song_id]);
+      setSongs(prev => [...prev, addedSong[0]]);
       const updatedPlaylist = { ...playlist, cant_songs: playlist.cant_songs + 1 };
       setPlaylist(updatedPlaylist);
       updatePlaylist(updatedPlaylist);
@@ -95,7 +98,7 @@ export function usePlaylistDetail() {
 
   return {
     playlist,
-    songIds,
+    songs,
     loading,
     toast,
     toastOpacity,

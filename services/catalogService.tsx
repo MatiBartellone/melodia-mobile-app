@@ -2,6 +2,7 @@ import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
 
 import Constants from "expo-constants";
+import { createUnknownSong, Song } from "@/types/song";
 
 // Resolve catalog service URL for emulator/device. If env var is provided use it,
 // otherwise default to localhost:8004. When running in Expo on a device/emulator,
@@ -365,7 +366,21 @@ export const catalogService = {
     }
     const data = await res.json();
     return data;
-  }
+  },
+
+  async getSongsByIds(ids: string[]): Promise<Song[]> {
+    let songs: Song[] = [];
+
+    for (let i = 0; i < ids.length; i += 1) {
+        const response = await fetchWithAuth(`${CATALOG_SERVICE_URL}/songs/${ids[i]}`);
+        if (response.ok) {
+            songs.push(await response.json());
+        } else {
+            songs.push(createUnknownSong(ids[i]));
+        }
+    }
+    return songs;
+}
 };
 
 export default catalogService;

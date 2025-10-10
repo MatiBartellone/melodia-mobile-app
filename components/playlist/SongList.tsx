@@ -3,13 +3,16 @@ import { View, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
 import { MusicalNoteIcon } from "@/utils/icons";
 import { COLORS } from "@/constants/colors";
+import { Song } from "@/types/song";
+import { Image } from "react-native";
+
 interface SongListProps {
-    songsIds: string[];
+    songs: Song[];
     onAddSong?: () => void;
     cantSongs: number;
   }
   
-  export default function SongList({ songsIds, onAddSong, cantSongs }: SongListProps) {
+  export default function SongList({ songs, onAddSong, cantSongs }: SongListProps) {
     if (cantSongs === 0) {
       return (
         <View style={styles.emptyWrapper}>
@@ -25,22 +28,30 @@ interface SongListProps {
   
     return (
       <View style={styles.container}>
-        {songsIds.map((id) => (
-          <TouchableOpacity key={id} style={styles.songItem}>
-            <MusicalNoteIcon color="white" size={20} />
-            <AppText style={styles.songText}>Canción {id}</AppText>
+        {songs.map((song) => (
+          <TouchableOpacity key={song.id} style={styles.songItem}>
+            {song.cover_url ? (
+              <Image source={{ uri: song.cover_url }} style={styles.songIconImage} />
+            )  : (
+              <View style={styles.songIcon}>
+                <MusicalNoteIcon color="white" size={22} />
+              </View>
+            )}
+
+            <View style={styles.songInfo}>
+              <AppText style={styles.songTitle}>{song.title}</AppText>
+              <AppText style={styles.songArtist}>
+                {song.artists_names?.join(", ") || "Artista desconocido"}
+              </AppText>
+            </View>
           </TouchableOpacity>
         ))}
       </View>
     );
   }
-  
-  
 
-
-const styles = StyleSheet.create({
-    container: {  marginTop: 19, paddingHorizontal: 16 },
-    contentContainer: { paddingBottom: 24 },
+  const styles = StyleSheet.create({
+    container: { marginTop: 19, paddingHorizontal: 16 },
     songItem: {
       flexDirection: "row",
       alignItems: "center",
@@ -48,16 +59,40 @@ const styles = StyleSheet.create({
       borderRadius: 8,
       padding: 15,
       marginBottom: 15,
+      height: 70
     },
-    songText: { color: "white", marginLeft: 12 },
-  
+    songIcon: {
+      marginLeft: 16,
+      marginRight: 12,
+    },
+    songIconImage: {
+      width: 50,
+      height: 50,
+    },
+    songInfo: {
+      marginLeft: 20,
+      flexDirection: "column",
+    },
+    songTitle: {
+      color: "white",
+      fontSize: 16,
+      fontWeight: "600",
+      marginLeft: 2,
+      marginTop: 2, 
+    },
+    songArtist: {
+      color: "#aaa",
+      fontSize: 12,
+      marginTop: 6,
+      marginLeft: 2,
+    },
     emptyWrapper: {
       alignItems: "center",
       justifyContent: "flex-start",
       paddingHorizontal: 16,
-      paddingTop: 8, 
+      paddingTop: 8,
       backgroundColor: "#0B0B0B",
-      minHeight: 400, 
+      minHeight: 400,
     },
     emptyText: {
       color: "#888",
@@ -75,3 +110,4 @@ const styles = StyleSheet.create({
     },
     addButtonText: { color: "black", fontWeight: "600", fontSize: 16 },
   });
+  
