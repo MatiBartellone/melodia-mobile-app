@@ -52,7 +52,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       }
       // Obtener email desde AUTH
       const authRes = await fetchWithAuth(
-        `${process.env.EXPO_PUBLIC_AUTH_SERVICE_URL}/me`
+        `${process.env.EXPO_PUBLIC_AUTH_SERVICE_URL}/auth/me`
       );
       const authData = await authRes.json();
 
