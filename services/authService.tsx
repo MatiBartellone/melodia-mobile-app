@@ -42,7 +42,7 @@ export const authService = {
   // Auth operations
   async login(email: string, password: string): Promise<LoginResponse> {
     try {
-      const response = await fetch(`${AUTH_SERVICE_URL}/login`, {
+      const response = await fetch(`${AUTH_SERVICE_URL}/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -85,10 +85,10 @@ export const authService = {
       throw new Error("No refresh token available");
     }
 
-    console.log("🌐 Making refresh request to:", `${AUTH_SERVICE_URL}/refresh`);
+    console.log("🌐 Making refresh request to:", `${AUTH_SERVICE_URL}/auth/refresh`);
 
     try {
-      const response = await fetch(`${AUTH_SERVICE_URL}/refresh`, {
+      const response = await fetch(`${AUTH_SERVICE_URL}/auth/refresh`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -129,7 +129,7 @@ export const authService = {
     try {
       const refreshToken = await this.getRefreshToken();
       if (refreshToken) {
-        await fetch(`${AUTH_SERVICE_URL}/logout`, {
+        await fetch(`${AUTH_SERVICE_URL}/auth/logout`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ refresh_token: refreshToken }),

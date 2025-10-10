@@ -19,7 +19,7 @@ export default function ForgotPassword() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_AUTH_URL}/request-password-reset`, {
+      const response = await fetch(`${API_AUTH_URL}/auth/request-password-reset`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),

@@ -17,7 +17,7 @@ export default function OnboardingIndex() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_AUTH_URL}/check-email`, {
+      const response = await fetch(`${API_AUTH_URL}/auth/check-email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -55,7 +55,7 @@ export default function OnboardingIndex() {
     setError(null);
     try {
       const response = await fetch(
-        `${API_AUTH_URL}/request-email-verification`,
+        `${API_AUTH_URL}/auth/request-email-verification`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

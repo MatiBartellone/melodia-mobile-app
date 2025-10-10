@@ -61,7 +61,7 @@ export default function OnboardingStep6Base({
   const handleAuthRegister = async () => {
     setError(null);
     try {
-      const response = await fetch(`${API_AUTH_URL}/register`, {
+      const response = await fetch(`${API_AUTH_URL}/auth/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -73,7 +73,7 @@ export default function OnboardingStep6Base({
           role,
         }),
       });
-
+      
       if (!response.ok) {
         const errorData = await response.json();
         setError(errorData.detail || "Error al registrar usuario");
