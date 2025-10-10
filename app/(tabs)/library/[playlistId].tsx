@@ -15,7 +15,7 @@ import SearchBar from "@/components/SearchBar";
 import SearchOverlay from "../search/SearchOverlay";
 import CatalogSearchResults from "@/components/playlist/CatalogSearchResults";
 import { SearchItem } from "@/features/search";
-import { useSlideSearch } from "@/components/playlist/slideSearch";
+import { useSlideSearch } from "@/components/playlist/SlideSearch";
 
 interface ToastState {
   visible: boolean;
