@@ -39,8 +39,7 @@ interface SongListProps {
 
 
 const styles = StyleSheet.create({
-    // container: { flexGrow: 1, marginTop: 0, paddingHorizontal: 16 },
-    container: {  marginTop: 0, paddingHorizontal: 16 },
+    container: {  marginTop: 19, paddingHorizontal: 16 },
     contentContainer: { paddingBottom: 24 },
     songItem: {
       flexDirection: "row",
@@ -48,23 +47,23 @@ const styles = StyleSheet.create({
       backgroundColor: "#111",
       borderRadius: 8,
       padding: 15,
-      marginBottom: 12,
+      marginBottom: 15,
     },
     songText: { color: "white", marginLeft: 12 },
   
     emptyWrapper: {
       alignItems: "center",
-      justifyContent: "flex-start", // Cambia de "flex-start" a "center"
+      justifyContent: "flex-start",
       paddingHorizontal: 16,
-      paddingTop: 8, // Reduce este padding si es necesario
+      paddingTop: 8, 
       backgroundColor: "#0B0B0B",
-      minHeight: 400, // Asegura una altura mínima
+      minHeight: 400, 
     },
     emptyText: {
       color: "#888",
       fontSize: 16,
       textAlign: "center",
-      marginTop: 20,
+      marginTop: 100,
     },
     addButton: {
       backgroundColor: COLORS.neutral,
@@ -72,6 +71,7 @@ const styles = StyleSheet.create({
       alignItems: "center",
       paddingVertical: 14,
       width: "95%",
+      marginVertical: 15,
     },
     addButtonText: { color: "black", fontWeight: "600", fontSize: 16 },
   });

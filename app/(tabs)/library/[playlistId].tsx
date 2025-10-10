@@ -140,26 +140,22 @@ export default function PlaylistDetailScreen() {
   if (!playlist) return <AppText style={styles.loading}>Playlist no encontrada</AppText>;
 
   return (
-    <View style={styles.container}>
-      <HeaderAlt transparent />
-      <PlaylistHeader playlist={playlist} />
-
-
-    <View style={styles.actionsContainer}>
-      <PlaylistActions
-        playlist={playlist}
-        onShare={handleShare}
-        onTogglePrivacy={handleTogglePrivacy}
-        onEdit={() => showToast("Funcionalidad de editar no implementada", "error")}
-        onDelete={handleDelete}
-      />
-    </View>
-      
-      <ScrollView 
-    style={styles.scrollArea}
-    contentContainerStyle={{ paddingBottom: 60 }}
+<View style={styles.container}>
+  {/* Contenido scrolleable */}
+  <ScrollView 
+    style={styles.scrollContainer}
+    contentContainerStyle={{ paddingBottom: 40 }}
     showsVerticalScrollIndicator={true}
   >
+    <HeaderAlt transparent />
+    <PlaylistHeader playlist={playlist} />
+    <PlaylistActions
+      playlist={playlist}
+      onShare={handleShare}
+      onTogglePrivacy={handleTogglePrivacy}
+      onEdit={() => showToast("Funcionalidad de editar no implementada", "error")}
+      onDelete={handleDelete}
+    />
     <SongList 
       songsIds={songIds}
       cantSongs={playlist.cant_songs}
@@ -167,62 +163,65 @@ export default function PlaylistDetailScreen() {
     />
   </ScrollView>
 
-      {/* Toast */}
-      {toast.visible && (
-        <Animated.View
-          style={[
-            styles.toast,
-            { backgroundColor: toast.type === "error" ? "#FF4D4F" : "#4CAF50", opacity: toastOpacity },
-          ]}
-        >
-          <AppText style={styles.toastText}>{toast.message}</AppText>
-        </Animated.View>
-      )}
-      
-    <SlidePanel
-      visible={slidePanelVisible}
-      onClose={() => {
-        setSlidePanelVisible(false);
-        setShowSearchView(false);
-      }}
-      direction="bottom"
+  {/* Overlay: Toast */}
+  {toast.visible && (
+    <Animated.View
+      style={[
+        styles.toast,
+        { 
+          backgroundColor: toast.type === "error" ? "#FF4D4F" : "#4CAF50",
+          opacity: toastOpacity 
+        },
+      ]}
     >
-      <View>
-        <AppText style={styles.title}>Agregar canción</AppText>
-        <SearchBar
-          value={query}
-          placeholder="Buscar canciones"
-          editable={false}
-          onPress={() => setShowSearchView(true)}
-        />
-      </View>
+      <AppText style={styles.toastText}>{toast.message}</AppText>
+    </Animated.View>
+  )}
 
-    {showSearchView && (
-    <View style={styles.searchOverlay}>
-      <TouchableOpacity style={styles.closeBtn} onPress={() => setShowSearchView(false)}>
-        <AppText style={{ color: "#fff", fontSize: 25 }}>x</AppText>
-      </TouchableOpacity>
-
+  {/* Overlay: SlidePanel */}
+  <SlidePanel
+    visible={slidePanelVisible}
+    onClose={() => {
+      setSlidePanelVisible(false);
+      setShowSearchView(false);
+    }}
+    direction="bottom"
+  >
+    <View>
+      <AppText style={styles.title}>Agregar canción</AppText>
       <SearchBar
         value={query}
-        onChangeText={setQuery}
         placeholder="Buscar canciones"
-        autoFocus
-        editable
-      />
-
-      <CatalogSearchResults
-        results={results}
-        onPressItem={handleResultPress}
-        loading={loadingSearch}
-        error={errorSearch}
+        editable={false}
+        onPress={() => setShowSearchView(true)}
       />
     </View>
+
+    {showSearchView && (
+      <View style={styles.searchOverlay}>
+        <TouchableOpacity style={styles.closeBtn} onPress={() => setShowSearchView(false)}>
+          <AppText style={{ color: "#fff", fontSize: 25 }}>x</AppText>
+        </TouchableOpacity>
+
+        <SearchBar
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Buscar canciones"
+          autoFocus
+          editable
+        />
+
+        <CatalogSearchResults
+          results={results}
+          onPressItem={handleResultPress}
+          loading={loadingSearch}
+          error={errorSearch}
+        />
+      </View>
     )}
+  </SlidePanel>
+</View>
 
-</SlidePanel>
-
-    </View>
   );
 }
 
@@ -273,5 +272,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
 
+  },
+  scrollContainer: {
+    flexGrow: 1,              // Permite que el contenido crezca más allá del viewport
+    backgroundColor: "#0B0B0B", // Mismo color base para continuidad visual
+    paddingHorizontal: 16,      // Margen lateral uniforme
+    paddingTop: 8,              // Pequeño espacio superior
+    paddingBottom: 40,          // Espacio para evitar que el último elemento quede pegado
   },
 });
