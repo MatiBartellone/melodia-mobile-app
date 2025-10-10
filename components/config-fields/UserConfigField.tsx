@@ -64,7 +64,6 @@ export default function UserConfigField({ label, value, onChange, editable = tru
   return (
     <Pressable onPress={() => { if (isEditing) setIsEditing(false); }} style={{ width: "100%" }}>
       <View style={styles.container}>
-        <View style={styles.divider} />
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
             <AppText weight="bold" style={styles.label}>{label}</AppText>
@@ -104,12 +103,6 @@ const styles = StyleSheet.create({
     width: width * 0.9,
     alignSelf: "center",
     marginBottom: 24,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.textSecondary,
-    width: "100%",
-    marginBottom: 10,
   },
   row: {
     flexDirection: "row",

@@ -57,7 +57,7 @@ export default function UserProfileScreen() {
   }, [user_id, currentUser, isOwnProfile]);
 
   const handleBack = () => router.push("/(tabs)");
-  const handleEdit = () => router.push("/(tabs-alt)/user_config");
+  const handleEdit = () => router.push("/(tabs-alt)/settings/profile?from=profile");
   const handleFollow = () => console.log("Seguir usuario:", userToShow.id);
 
   if (loading) {

@@ -50,7 +50,7 @@ export default function TabsLayout() {
       };
 
       fetchUser();
-    }, [user.email, user.fullName, refreshUser]) // Dependencias clave
+    }, [user.email, user.fullName, refreshUser])
   );
 
   const handleLogout = async () => {
@@ -68,18 +68,10 @@ export default function TabsLayout() {
       },
     },
     {
-      icon: <Feather name="lock" size={24} color="#fff" />,
-      label: "Inicio de sesión",
+      icon: <Feather name="settings" size={24} color="#fff" />,
+      label: "Configuración y privacidad",
       onPress: () => {
-        router.push("/(tabs-alt)/login_info");
-        setTopBarVisible(false);
-      },
-    },
-    {
-      icon: <Feather name="log-out" size={24} color="#fff" />,
-      label: "Cerrar sesión",
-      onPress: () => {
-        handleLogout();
+        router.push("/(tabs-alt)/settings");
         setTopBarVisible(false);
       },
     },

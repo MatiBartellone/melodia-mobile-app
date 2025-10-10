@@ -16,7 +16,6 @@ interface PhoneInputProps {
   label: string;
   value: string;
   onChange: (formattedPhone: string, rawPhone: string) => void;
-  error?: string;
 }
 
 // Algunos códigos de países
@@ -32,7 +31,6 @@ export default function PhoneInput({
   label,
   value,
   onChange,
-  error,
 }: PhoneInputProps) {
   const [selectedCountry, setSelectedCountry] = useState(COUNTRY_CODES[0]);
   const [showCountryPicker, setShowCountryPicker] = useState(false);
@@ -111,7 +109,6 @@ export default function PhoneInput({
 
   return (
     <View style={styles.container}>
-      <View style={styles.divider} />
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <AppText weight="bold" style={styles.label}>
@@ -175,12 +172,6 @@ const styles = StyleSheet.create({
     width: width * 0.9,
     alignSelf: "center",
     marginBottom: 24,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.textSecondary,
-    width: "100%",
-    marginBottom: 10,
   },
   row: {
     flexDirection: "row",
