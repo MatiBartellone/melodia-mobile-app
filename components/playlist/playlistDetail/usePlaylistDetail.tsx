@@ -1,0 +1,117 @@
+import { useEffect, useState, useRef } from "react";
+import { Animated, Alert } from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import { playlistService } from "@/services/playlistService";
+import { usePlaylists } from "@/context/playlist-context";
+import { Playlist } from "@/types/playlist";
+import { useSlideSearch } from "@/components/playlist/SlideSearch";
+import { SearchItem } from "@/features/search";
+
+export function usePlaylistDetail() {
+  const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
+  const router = useRouter();
+  const { removePlaylist, updatePlaylist } = usePlaylists();
+  const [playlist, setPlaylist] = useState<Playlist | null>(null);
+  const [songIds, setSongIds] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<{ visible: boolean; message: string; type: "error" | "success" }>({ visible: false, message: "", type: "error" });
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const [slidePanelVisible, setSlidePanelVisible] = useState(false);
+  const [showSearchView, setShowSearchView] = useState(false);
+  const { query, setQuery, results, loadingSearch, errorSearch } = useSlideSearch(300);
+
+  const showToast = (message: string, type: "error" | "success") => {
+    setToast({ visible: true, message, type });
+    Animated.timing(toastOpacity, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+    setTimeout(() => {
+      Animated.timing(toastOpacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(() =>
+        setToast({ visible: false, message: "", type: "error" })
+      );
+    }, 3000);
+  };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await playlistService.getPlaylistById(playlistId);
+        const songIdsResponse = await playlistService.getPlaylistSongs(playlistId);
+        setPlaylist(data);
+        setSongIds(songIdsResponse);
+      } catch (error: any) {
+        showToast(error.message || "Error al cargar playlist", "error");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [playlistId]);
+
+  const handleDelete = () => {
+    Alert.alert("Eliminar playlist", "¿Estás segura?", [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Eliminar",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await playlistService.deletePlaylist(playlistId);
+            removePlaylist(playlistId);
+            router.back();
+          } catch (error: any) {
+            showToast(error.message || "Error al eliminar playlist", "error");
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleTogglePrivacy = async () => {
+    if (!playlist) return;
+    try {
+      await playlistService.changeVisibility(playlistId);
+      const updated = { ...playlist, public: !playlist.public };
+      setPlaylist(updated);
+      updatePlaylist(updated);
+    } catch (error: any) {
+      showToast(error.message || "Error al cambiar privacidad", "error");
+    }
+  };
+
+  const handleAddSong = () => setSlidePanelVisible(true);
+
+  const handleResultPress = async (item: SearchItem) => {
+    if (item.type !== "song" || !playlist) return;
+    try {
+      const addedSong = await playlistService.addSongToPlaylist(playlist.id, item.id);
+      setSongIds(prev => [...prev, addedSong.song_id]);
+      const updatedPlaylist = { ...playlist, cant_songs: playlist.cant_songs + 1 };
+      setPlaylist(updatedPlaylist);
+      updatePlaylist(updatedPlaylist);
+      showToast(`Canción "${item.title}" agregada`, "success");
+    } catch (error: any) {
+      showToast(error.message || "Error al agregar canción", "error");
+    }
+  };
+
+  return {
+    playlist,
+    songIds,
+    loading,
+    toast,
+    toastOpacity,
+    visible:slidePanelVisible,
+    setSlidePanelVisible,
+    showSearchView,
+    setShowSearchView,
+    query,
+    setQuery,
+    results,
+    loadingSearch,
+    errorSearch,
+    showToast,
+    handleDelete,
+    handleTogglePrivacy,
+    handleAddSong,
+    handleResultPress,
+  };
+}
