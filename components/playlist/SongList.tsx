@@ -22,46 +22,49 @@ interface SongListProps {
         </View>
       );
     }
-    console.log("los ids SON",songsIds);
   
     return (
-      <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+      <View style={styles.container}>
         {songsIds.map((id) => (
           <TouchableOpacity key={id} style={styles.songItem}>
             <MusicalNoteIcon color="white" size={20} />
             <AppText style={styles.songText}>Canción {id}</AppText>
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </View>
     );
   }
+  
   
 
 
 const styles = StyleSheet.create({
-    container: { flexGrow: 1, marginTop: 24, paddingHorizontal: 16 },
+    // container: { flexGrow: 1, marginTop: 0, paddingHorizontal: 16 },
+    container: {  marginTop: 0, paddingHorizontal: 16 },
     contentContainer: { paddingBottom: 24 },
     songItem: {
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: "#111",
       borderRadius: 8,
-      padding: 12,
-      marginBottom: 10,
+      padding: 15,
+      marginBottom: 12,
     },
     songText: { color: "white", marginLeft: 12 },
   
-    // Estilos para cuando no hay canciones
     emptyWrapper: {
       alignItems: "center",
+      justifyContent: "flex-start", // Cambia de "flex-start" a "center"
       paddingHorizontal: 16,
-      paddingTop: 40
+      paddingTop: 8, // Reduce este padding si es necesario
+      backgroundColor: "#0B0B0B",
+      minHeight: 400, // Asegura una altura mínima
     },
     emptyText: {
       color: "#888",
       fontSize: 16,
       textAlign: "center",
-      marginTop: 150,
+      marginTop: 20,
     },
     addButton: {
       backgroundColor: COLORS.neutral,

@@ -142,9 +142,10 @@ export default function PlaylistDetailScreen() {
   return (
     <View style={styles.container}>
       <HeaderAlt transparent />
-
       <PlaylistHeader playlist={playlist} />
 
+
+    <View style={styles.actionsContainer}>
       <PlaylistActions
         playlist={playlist}
         onShare={handleShare}
@@ -152,12 +153,19 @@ export default function PlaylistDetailScreen() {
         onEdit={() => showToast("Funcionalidad de editar no implementada", "error")}
         onDelete={handleDelete}
       />
-
-      <SongList 
-          songsIds={songIds}
-          cantSongs={playlist.cant_songs}
-          onAddSong={handleAddSong} 
-      />
+    </View>
+      
+      <ScrollView 
+    style={styles.scrollArea}
+    contentContainerStyle={{ paddingBottom: 60 }}
+    showsVerticalScrollIndicator={true}
+  >
+    <SongList 
+      songsIds={songIds}
+      cantSongs={playlist.cant_songs}
+      onAddSong={handleAddSong}
+    />
+  </ScrollView>
 
       {/* Toast */}
       {toast.visible && (
@@ -219,6 +227,14 @@ export default function PlaylistDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  scrollArea: {
+    marginVertical: 15,
+    flex: 1,
+  },
+  actionsContainer: {
+    zIndex: 10,
+    backgroundColor: "#0B0B0B",
+  },
   container: { flex: 1,backgroundColor: "#0B0B0B" },
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#0B0B0B" },
   loading: { color: COLORS.textPrimary, fontSize: 16, marginTop: 40, textAlign: "center" },
