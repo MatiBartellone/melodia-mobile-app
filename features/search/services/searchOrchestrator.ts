@@ -15,7 +15,9 @@ function formatDuration(ms?: number) {
 
 export class SearchOrchestrator {
   private serviceRegistry: Partial<Record<SearchType, (q: string, opts?: { signal?: AbortSignal }) => Promise<any>>> = {
-    profiles: (q, opts) => fetchUsers(q, opts),
+    profiles: (q, opts) => fetchUsers(q, opts, "listener"),
+    artists: (q, opts) => fetchUsers(q, opts, "artist"),
+    users: (q, opts) => fetchUsers(q, opts),
     playlists: (q, opts) => playlistService.searchPlaylists(q, opts),
     songs: (q, opts) => catalogService.searchCatalog(q, "Song", opts),
     albums: (q, opts) => catalogService.searchCatalog(q, "Collection", opts),
@@ -23,14 +25,39 @@ export class SearchOrchestrator {
   };
 
   private mappers: Record<string, Mapper> = {
-    profiles: (usersRes) => {
-      const profiles = (usersRes?.users ?? []).map((u: any) => ({
+    profiles: (profilesRes) => {
+      const profiles = (profilesRes?.users ?? []).map((p: any) => ({
+        id: p.id,
+        type: 'Perfil',
+        title: p.username,
+        image: p.profilePhoto ?? undefined,
+      }));
+      return { profiles };
+    },
+    artists: (artistsRes) => {
+      const artists = (artistsRes?.users ?? []).map((a: any) => ({
+        id: a.id,
+        type: 'Artista',
+        title: a.username,
+        image: a.profilePhoto ?? undefined,
+      }));
+      return { artists };
+    },
+    users: (usersRes) => {
+      const items = usersRes?.users ?? [];
+      const artists = items.filter((u: any) => u.role === 'artist').map((a: any) => ({
+        id: a.id,
+        type: 'Artista',
+        title: a.username,
+        image: a.profilePhoto ?? undefined,
+      }));
+      const profiles = items.filter((u: any) => !(u.role === 'artist')).map((u: any) => ({
         id: u.id,
-        type: u.role === 'listener' ? 'Perfil' : 'Artista',
+        type: 'Perfil',
         title: u.username,
         image: u.profilePhoto ?? undefined,
       }));
-      return { profiles };
+      return { artists, profiles };
     },
     playlists: (playlistsRes) => {
       const playlists = (playlistsRes?.playlists ?? []).map((p: any) => ({
@@ -72,7 +99,7 @@ export class SearchOrchestrator {
 
   async search(query: string, activeType: SearchType, controllersRef: React.RefObject<AbortController[]>): Promise<{ topResult?: SearchItem; results: SearchItem[] }> {
     const typesToFetch = activeType === 'all'
-      ? ['profiles', 'playlists', 'catalog'] as SearchType[]
+      ? ['users', 'playlists', 'catalog'] as SearchType[]
       : [activeType];
 
     const ctrls = typesToFetch.map(() => new AbortController());
