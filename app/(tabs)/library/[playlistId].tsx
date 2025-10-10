@@ -153,7 +153,12 @@ export default function PlaylistDetailScreen() {
         onDelete={handleDelete}
       />
 
-      <SongList songsIds={songIds} cantSongs={playlist.cant_songs} onAddSong={handleAddSong} />
+      <SongList 
+          songsIds={songIds}
+          cantSongs={playlist.cant_songs}
+          onAddSong={handleAddSong} 
+      />
+
       {/* Toast */}
       {toast.visible && (
         <Animated.View
@@ -165,46 +170,47 @@ export default function PlaylistDetailScreen() {
           <AppText style={styles.toastText}>{toast.message}</AppText>
         </Animated.View>
       )}
-      <SlidePanel
-  visible={slidePanelVisible}
-  onClose={() => {
-    setSlidePanelVisible(false);
-    setShowSearchView(false);
-  }}
-  direction="bottom"
->
-  <View>
-    <AppText style={styles.title}>Agregar canción</AppText>
-    <SearchBar
-      value={query}
-      placeholder="Buscar canciones"
-      editable={false}
-      onPress={() => setShowSearchView(true)}
-    />
-  </View>
+      
+    <SlidePanel
+      visible={slidePanelVisible}
+      onClose={() => {
+        setSlidePanelVisible(false);
+        setShowSearchView(false);
+      }}
+      direction="bottom"
+    >
+      <View>
+        <AppText style={styles.title}>Agregar canción</AppText>
+        <SearchBar
+          value={query}
+          placeholder="Buscar canciones"
+          editable={false}
+          onPress={() => setShowSearchView(true)}
+        />
+      </View>
 
-  {showSearchView && (
-  <View style={styles.searchOverlay}>
-    <TouchableOpacity style={styles.closeBtn} onPress={() => setShowSearchView(false)}>
-      <AppText style={{ color: "#fff", fontSize: 25 }}>x</AppText>
-    </TouchableOpacity>
+    {showSearchView && (
+    <View style={styles.searchOverlay}>
+      <TouchableOpacity style={styles.closeBtn} onPress={() => setShowSearchView(false)}>
+        <AppText style={{ color: "#fff", fontSize: 25 }}>x</AppText>
+      </TouchableOpacity>
 
-    <SearchBar
-      value={query}
-      onChangeText={setQuery}
-      placeholder="Buscar canciones"
-      autoFocus
-      editable
-    />
+      <SearchBar
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Buscar canciones"
+        autoFocus
+        editable
+      />
 
-    <CatalogSearchResults
-      results={results}
-      onPressItem={handleResultPress}
-      loading={loadingSearch}
-      error={errorSearch}
-    />
-  </View>
-)}
+      <CatalogSearchResults
+        results={results}
+        onPressItem={handleResultPress}
+        loading={loadingSearch}
+        error={errorSearch}
+      />
+    </View>
+    )}
 
 </SlidePanel>
 
@@ -213,7 +219,7 @@ export default function PlaylistDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {  flex: 1,backgroundColor: "#0B0B0B" },
+  container: { backgroundColor: "#0B0B0B" },
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#0B0B0B" },
   loading: { color: COLORS.textPrimary, fontSize: 16, marginTop: 40, textAlign: "center" },
   toast: {
