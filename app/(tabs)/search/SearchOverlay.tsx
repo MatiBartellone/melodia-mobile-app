@@ -7,7 +7,7 @@ import SearchTabs from './SearchTabs';
 import { COLORS } from '@/constants/colors';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { query, setQuery, activeType, setActiveType, loading, error, results, topResult } = useSearch(3000);
+  const { query, setQuery, activeType, setActiveType, loading, error, results, topResult } = useSearch();
 
   const handleResultPress = (item: any) => {
     const lowerType = item.type.toLowerCase();
