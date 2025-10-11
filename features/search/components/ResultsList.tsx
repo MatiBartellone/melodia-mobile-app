@@ -42,6 +42,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   img: { width: 50, height: 50 },
   placeholder: { width: 50, height: 50, backgroundColor: '#222' },
-  title: { color: '#fff', fontSize: 15 },
-  sub: { color: '#bbb', fontSize: 12 },
+  title: { color: '#fff', fontSize: 16, marginTop: -1 },
+  sub: { color: '#bbb', fontSize: 13, marginBottom: -1 },
 });
