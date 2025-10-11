@@ -7,4 +7,8 @@ export type SearchItem = {
   subtitle?: string;
   image?: string;
   score: number;
+  artist?: string;
+  collection?: string;
+  cover_url?: string;
+  duration_ms?: number;
 };

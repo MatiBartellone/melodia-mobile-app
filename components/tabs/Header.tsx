@@ -6,14 +6,15 @@ import { TopBarMenuContext } from "@/app/(tabs)/_layout";
 import AppText from "../AppText";
 
 type Props = {
-  fullName?: string;
+  username?: string;
   photo?: string;
   right?: React.ReactNode;
-  rightCorner?: React.ReactNode;
+  firstRightCorner?: React.ReactNode;
+  secondRightCorner?: React.ReactNode;
 };
 
-export default function Header({ fullName, photo, right, rightCorner }: Props) {
-  const firstLetter = fullName ? fullName[0].toUpperCase() : "?";
+export default function Header({ username, photo, right,  firstRightCorner,secondRightCorner}: Props) {
+  const firstLetter = username ? username[0].toUpperCase() : "?";
   const insets = useSafeAreaInsets();
   const { open } = useContext(TopBarMenuContext);
   
@@ -26,8 +27,13 @@ export default function Header({ fullName, photo, right, rightCorner }: Props) {
           <AppText style={styles.avatarText}>{firstLetter}</AppText>
         )}
       </TouchableOpacity>
+
       <View style={styles.right}>{right}</View>
-      <View style={styles.rightCorner}>{rightCorner}</View>
+
+      <View style={styles.rightCorner}>
+        {firstRightCorner}
+        {secondRightCorner}
+      </View>
     </View>
   );
 }
@@ -68,6 +74,7 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
-    marginRight: -8, // Ajusta este valor negativo para moverlo más hacia la derecha
-  },
+    marginRight: -8,
+    gap:2,
+  }
 });

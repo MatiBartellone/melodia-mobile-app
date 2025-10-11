@@ -1,11 +1,12 @@
 import { Slot } from "expo-router";
 import { View } from "react-native";
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../context/auth-context";
 import * as Font from "expo-font";
 import { useEffect, useState } from "react";
 import { ActivityIndicator } from "react-native";
 import { UserProvider } from "@/context/user-context";
+import { PlayerProvider } from "@/context/player-context";
 
 export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
@@ -30,11 +31,13 @@ export default function RootLayout() {
   return (
     <UserProvider>
       <AuthProvider>
-        <SafeAreaProvider>
-          <View style={{ flex: 1 }}>
-            <Slot />
-          </View>
-        </SafeAreaProvider>
+        <PlayerProvider>
+          <SafeAreaProvider>
+            <View style={{ flex: 1 }}>
+              <Slot />
+            </View>
+          </SafeAreaProvider>
+        </PlayerProvider>
       </AuthProvider>
     </UserProvider>
   );

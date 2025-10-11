@@ -3,6 +3,7 @@ import CustomTabBar from "@/components/tabs/TabBar";
 import { StatusBar } from "expo-status-bar";
 import { View, StyleSheet } from "react-native";
 import React from "react";
+import { COLORS } from "@/constants/colors";
 
 export default function TabsLayout() {
   return (
@@ -19,7 +20,7 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   overlay: {
     position: "absolute",

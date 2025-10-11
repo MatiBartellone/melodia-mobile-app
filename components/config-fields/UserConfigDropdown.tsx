@@ -43,7 +43,6 @@ export default function UserConfigDropdown({
   return (
     <Pressable style={styles.container} onPress={handleOutsidePress}>
       <View>
-        <View style={styles.divider} />
         <AppText weight="bold" style={styles.label}>
           {label}
         </AppText>
@@ -90,12 +89,6 @@ const styles = StyleSheet.create({
     width: width * 0.9,
     alignSelf: "center",
     marginBottom: 24,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.textSecondary,
-    width: "100%",
-    marginBottom: 10,
   },
   label: {
     color: COLORS.textPrimary,
