@@ -33,7 +33,7 @@ const createIcon = { icon: CreateIcon, label: "Crear", route: "/(tabs)/create" }
 
   return (
     <LinearGradient
-      colors={["#0B0B0B", "rgba(11,11,11,0.5)"]}
+      colors={[COLORS.background, "rgba(11,11,11,0.5)"]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
       style={[styles.tabBar, { paddingBottom: insets.bottom + 10 }]}

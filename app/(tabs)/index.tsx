@@ -32,7 +32,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <Header fullName={user.fullName} photo={user.photo} />
+      <Header username={user.username} photo={user.photo} />
       
       <ScrollView 
         style={styles.scrollView}
@@ -64,7 +64,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   scrollView: {
     flex: 1,

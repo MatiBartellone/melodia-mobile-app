@@ -25,7 +25,6 @@ export default function UserConfigDateField({ label, value, onChange }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.divider} />
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <AppText weight="bold" style={styles.label}>
@@ -67,12 +66,6 @@ const styles = StyleSheet.create({
     width: "100%",
     alignSelf: "center",
     marginBottom: 24,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.textSecondary,
-    width: "100%",
-    marginBottom: 10,
   },
   row: {
     flexDirection: "row",

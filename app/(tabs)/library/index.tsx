@@ -93,7 +93,7 @@ export default function SearchScreen() {
     <View style={styles.container}>
       {/* Header del usuario */}
       <Header
-        fullName={user.fullName}
+        username={user.username}
         photo={user.photo}
         rightCorner={
           <TouchableOpacity
@@ -238,7 +238,7 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   scrollContent: {
     flexGrow: 1,

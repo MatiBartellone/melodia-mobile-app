@@ -6,14 +6,14 @@ import { TopBarMenuContext } from "@/app/(tabs)/_layout";
 import AppText from "../AppText";
 
 type Props = {
-  fullName?: string;
+  username?: string;
   photo?: string;
   right?: React.ReactNode;
   rightCorner?: React.ReactNode;
 };
 
-export default function Header({ fullName, photo, right, rightCorner }: Props) {
-  const firstLetter = fullName ? fullName[0].toUpperCase() : "?";
+export default function Header({ username, photo, right, rightCorner }: Props) {
+  const firstLetter = username ? username[0].toUpperCase() : "?";
   const insets = useSafeAreaInsets();
   const { open } = useContext(TopBarMenuContext);
   

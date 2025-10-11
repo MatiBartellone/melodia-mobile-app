@@ -1,6 +1,6 @@
 import { Slot } from "expo-router";
 import { View } from "react-native";
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../context/auth-context";
 import * as Font from "expo-font";
 import { useEffect, useState } from "react";

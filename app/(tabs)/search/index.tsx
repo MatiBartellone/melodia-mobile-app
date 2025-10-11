@@ -6,7 +6,7 @@ import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
 import SearchBar from "@/components/SearchBar";
-import SearchOverlay from "./search/SearchOverlay";
+import SearchOverlay from "./SearchOverlay";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SearchScreen() {
@@ -60,7 +60,7 @@ export default function SearchScreen() {
         ]}
       >
         <Header
-          fullName={user.fullName}
+          username={user.username}
           photo={user.photo}
           right={
             <AppText
@@ -140,7 +140,7 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   animatedHeader: {
     position: "absolute",
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 1000,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
     borderBottomWidth: 0.5,
     borderBottomColor: "#222",
   },
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 999,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
     paddingBottom: 8,
   },
   scrollView: {
