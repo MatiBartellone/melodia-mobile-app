@@ -39,13 +39,12 @@ export default function OnboardingIndex() {
 
   async function handleEmailSubmit(email: string) {
     const available = await checkEmailAvailable(email);
-    router.push("/(onboarding)/step1");
     if (!available) return;
     if (process.env.EXPO_PUBLIC_VERIFY_EMAIL === "false") {
       setData({ email });
       return;
     }
-
+    router.push("/(onboarding)/step1");
     await requestEmailVerification(email);
   }
 

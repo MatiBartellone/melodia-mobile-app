@@ -1,3 +1,4 @@
+import { COLORS } from "@/constants/colors";
 import { Stack } from "expo-router";
 
 export default function LibraryStackLayout() {
@@ -8,7 +9,7 @@ export default function LibraryStackLayout() {
         animation: "slide_from_right",
         gestureEnabled: true,
         gestureDirection: "horizontal",
-        contentStyle: { backgroundColor: "#0B0B0B" },
+        contentStyle: { backgroundColor: COLORS.background },
       }}
     >
       <Stack.Screen name="index" />

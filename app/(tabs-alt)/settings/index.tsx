@@ -69,7 +69,7 @@ export default function SettingsScreen() {
             onPress={option.onPress}
           >
             <LinearGradient
-              colors={["#0B0B0B", "#252525"]}
+              colors={[COLORS.background, "#252525"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1.8
                 , y: 1 }}
@@ -108,7 +108,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   content: {
     flex: 1,

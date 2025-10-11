@@ -33,7 +33,7 @@ export default function ListenerProfileView({
     <>
       {/* Header principal */}
       <LinearGradient
-        colors={[COLORS.tertiary, "#0B0B0B"]}
+        colors={[COLORS.tertiary, COLORS.background]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
         style={[styles.headerContainer, { paddingTop: insets.top }]}
@@ -96,7 +96,7 @@ export default function ListenerProfileView({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   scrollView: {
     flex: 1,

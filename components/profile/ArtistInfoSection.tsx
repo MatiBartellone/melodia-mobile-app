@@ -47,7 +47,7 @@ export default function ArtistInformationSection({ user }: ArtistInfoSectionProp
 
   // Datos temporales
   const monthlyListeners = user.monthly_listeners || 0;
-  const bio = user.bio || "Cri cri ...";
+  const bio = user.bio || "";
   const photos = user.photos || [];
   const socialLinks = user.links || [];
 

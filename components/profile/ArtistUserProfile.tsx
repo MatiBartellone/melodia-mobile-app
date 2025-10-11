@@ -11,7 +11,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
-import { useUser } from "@/context/user-context";
 import ArtistProfileView from "./ArtistProfileView";
 import ArtistNavBar from "./ArtistNavBar";
 
@@ -91,7 +90,7 @@ export default function ArtistUserProfile({
         ]}
       >
         <LinearGradient
-          colors={["#0B0B0B", COLORS.tertiary]}
+          colors={[COLORS.background, COLORS.tertiary]}
           style={[styles.stickyHeaderGradient, { paddingTop: insets.top }]}
         >
           <TouchableOpacity onPress={onBack} style={styles.stickyBackBtn}>
@@ -158,7 +157,7 @@ export default function ArtistUserProfile({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   stickyHeader: {
     position: "absolute",
@@ -195,7 +194,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 999, // Debajo del header principal pero arriba del contenido
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255,255,255,0.1)",
     shadowColor: "#000",

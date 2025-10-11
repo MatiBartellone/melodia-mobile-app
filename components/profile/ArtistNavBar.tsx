@@ -50,12 +50,12 @@ export default function ArtistNavBar({
 
 const styles = StyleSheet.create({
   normalContainer: {
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
   stickyContainer: {
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },

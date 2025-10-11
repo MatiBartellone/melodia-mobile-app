@@ -5,6 +5,7 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
@@ -79,6 +80,7 @@ export default function AccountScreen() {
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [canEditEmail, setCanEditEmail] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -162,6 +164,8 @@ export default function AccountScreen() {
         return;
       }
 
+      setIsSaving(true);
+
       if (form.email !== user.email) {
         await updateUserEmail(form.email);
       }
@@ -172,13 +176,15 @@ export default function AccountScreen() {
       showToast("Perfil actualizado exitosamente", "success");
     } catch (e: any) {
       showToast(e.message || "Error al actualizar la información", "error");
+    } finally {
+      setIsSaving(false);
     }
   };
 
   async function updateUserEmail(newEmail: string) {
     const API_AUTH_URL =
       process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
-    const response = await fetchWithAuth(`${API_AUTH_URL}/me/email`, {
+    const response = await fetchWithAuth(`${API_AUTH_URL}/auth/me/email`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -283,7 +289,7 @@ export default function AccountScreen() {
 
           <View style={styles.titleContainer}>
             <AppText weight="bold" style={styles.title}>
-              Información básica
+              Datos personales
             </AppText>
             <View style={styles.divider} />
           </View>
@@ -352,11 +358,39 @@ export default function AccountScreen() {
           />
 
           <View style={styles.buttonsContainer}>
-            <NextBtn onPress={handleSave} style={{ width: 250 }}>
-              Guardar cambios
+            <NextBtn
+              onPress={handleSave}
+              style={[{ width: 250 }, isSaving && styles.savingButton]}
+              disabled={isSaving}
+            >
+              {isSaving ? (
+                <View style={styles.savingContent}>
+                  <ActivityIndicator
+                    size="small"
+                    color={COLORS.background}
+                    style={styles.savingIndicator}
+                  />
+                  <AppText style={styles.savingText}>Guardando...</AppText>
+                </View>
+              ) : (
+                `Guardar cambios`
+              )}
             </NextBtn>
-            <NextBtn onPress={handleCancel} style={styles.cancelButton}>
-              <AppText style={{ color: "#fff" }}>Cancelar</AppText>
+            <NextBtn
+              onPress={handleCancel}
+              style={[
+                styles.cancelButton,
+                isSaving && styles.disabledCancelButton,
+              ]}
+              disabled={isSaving}
+            >
+              <AppText
+                style={{
+                  color: isSaving ? COLORS.textSecondary : "#fff",
+                }}
+              >
+                Cancelar
+              </AppText>
             </NextBtn>
           </View>
         </ScrollView>
@@ -383,7 +417,7 @@ export default function AccountScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
     alignItems: "center",
   },
   content: {
@@ -417,6 +451,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.textSecondary,
     marginTop: 15,
+  },
+  savingButton: {
+    backgroundColor: COLORS.textPrimary,
+    opacity: 0.8,
+  },
+  savingContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  savingIndicator: {
+    marginRight: 8,
+  },
+  savingText: {
+    fontSize: 18,
+    fontWeight: "600",
+    fontFamily: "CircularStd-Medium",
+  },
+  disabledCancelButton: {
+    opacity: 0.5,
   },
   headerSection: {
     width: "100%",

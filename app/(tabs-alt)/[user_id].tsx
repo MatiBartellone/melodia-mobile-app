@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useUser } from "@/context/user-context";
 import ArtistUserProfile from "@/components/profile/ArtistUserProfile";
 import ListenerUserProfile from "@/components/profile/ListenerUserProfile";
+import { COLORS } from "@/constants/colors";
 
 export default function UserProfileScreen() {
   const { user: currentUser } = useUser();
@@ -115,7 +116,7 @@ async function fetchUserById(userId: string) {
     const artistResponse = await fetch(`${API_USERS_URL}/users/artist/${userId}`);
     if (artistResponse.ok) {
       const artistData = await artistResponse.json();
-      return { ...artistData, role: 'artist' };
+      return { ...artistData, role: 'artist', photo: artistData.photo_profile };
     }
     
     // Si no es artista, obténlo como listener
@@ -134,7 +135,7 @@ async function fetchUserById(userId: string) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   centered: {
     justifyContent: 'center',

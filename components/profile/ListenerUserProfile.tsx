@@ -68,7 +68,7 @@ export default function ListenerUserProfile({
         ]}
       >
         <LinearGradient
-          colors={["#0B0B0B", COLORS.tertiary]}
+          colors={[COLORS.background, COLORS.tertiary]}
           style={[styles.stickyHeaderGradient, { paddingTop: insets.top }]}
         >
           <TouchableOpacity onPress={onBack} style={styles.stickyBackBtn}>
@@ -120,7 +120,7 @@ export default function ListenerUserProfile({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   stickyHeader: {
     position: "absolute",

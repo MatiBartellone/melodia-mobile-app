@@ -8,6 +8,7 @@ import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
+import { COLORS } from "@/constants/colors";
 
 export const TopBarMenuContext = createContext({
   open: () => {},
@@ -116,7 +117,7 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   overlay: {
     position: "absolute",

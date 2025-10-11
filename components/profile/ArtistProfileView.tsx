@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   artistInfoContainer: {
     paddingHorizontal: 16,
     paddingVertical: 16,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   monthlyListeners: {
     fontSize: 14,

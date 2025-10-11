@@ -9,6 +9,7 @@ import {
   Platform,
   Dimensions,
   Animated,
+  ActivityIndicator,
 } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
@@ -57,6 +58,8 @@ export default function AccountScreen() {
   const [tempSocialLinks, setTempSocialLinks] = useState<string[]>([]);
 
   const [justSaved, setJustSaved] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
 
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -112,10 +115,13 @@ export default function AccountScreen() {
     React.useCallback(() => {
       const fetchUserData = async () => {
         try {
+          setIsLoading(true);
           await refreshUser();
           resetAllStates();
         } catch (error) {
           // console.error("Error refreshing user data:", error);
+        } finally {
+          setIsLoading(false);
         }
       };
 
@@ -459,6 +465,7 @@ export default function AccountScreen() {
         return;
       }
 
+      setIsSaving(true);
       setJustSaved(true);
 
       await updateUserProfile(form);
@@ -491,6 +498,8 @@ export default function AccountScreen() {
     } catch (e: any) {
       showToast(e.message || "Error al actualizar la información", "error");
       setJustSaved(false);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -512,8 +521,8 @@ export default function AccountScreen() {
     const artistPhotosChanged =
       photosToAdd.length > 0 || photosToDelete.length > 0 || photosReordered;
     const socialLinksChanged =
-      JSON.stringify(tempSocialLinks.filter(link => link.trim() !== "")) !== 
-      JSON.stringify((user.links || []).filter(link => link.trim() !== ""));
+      JSON.stringify(tempSocialLinks.filter((link) => link.trim() !== "")) !==
+      JSON.stringify((user.links || []).filter((link) => link.trim() !== ""));
 
     return (
       formChanged || photoChanged || artistPhotosChanged || socialLinksChanged
@@ -530,6 +539,17 @@ export default function AccountScreen() {
   const initial = user.fullName ? user.fullName[0].toUpperCase() : "?";
   const usernameLabel =
     user.role === "artist" ? "Nombre artístico" : "Nombre de usuario";
+
+  if (isLoading) {
+    return (
+      <View style={styles.container}>
+        <HeaderAlt title={screenTitle} backTo={handleBack()} />
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={COLORS.tertiary} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -565,7 +585,7 @@ export default function AccountScreen() {
               style={styles.editPhotoBtn}
               onPress={handleEditPhoto}
             >
-              <Feather name="edit-2" size={16} color={"#0B0B0B"} />
+              <Feather name="edit-2" size={16} color={COLORS.background} />
             </TouchableOpacity>
           </View>
 
@@ -710,10 +730,10 @@ export default function AccountScreen() {
                   {tempSocialLinks.map((link, index) => (
                     <View key={index} style={styles.socialLinkItem}>
                       <View style={styles.socialLinkInputContainer}>
-                        <Feather 
-                          name="link" 
-                          size={18} 
-                          color={COLORS.textSecondary} 
+                        <Feather
+                          name="link"
+                          size={18}
+                          color={COLORS.textSecondary}
                           style={styles.linkIcon}
                         />
                         <UserConfigField
@@ -732,7 +752,11 @@ export default function AccountScreen() {
                         style={styles.removeLinkBtn}
                         onPress={() => removeSocialLink(index)}
                       >
-                        <Feather name="x" size={16} color={COLORS.textSecondary} />
+                        <Feather
+                          name="x"
+                          size={16}
+                          color={COLORS.textSecondary}
+                        />
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -752,11 +776,39 @@ export default function AccountScreen() {
           )}
 
           <View style={styles.buttonsContainer}>
-            <NextBtn onPress={handleSave} style={{ width: 250 }}>
-              Guardar perfil
+            <NextBtn
+              onPress={handleSave}
+              style={[{ width: 250 }, isSaving && styles.savingButton]}
+              disabled={isSaving}
+            >
+              {isSaving ? (
+                <View style={styles.savingContent}>
+                  <ActivityIndicator
+                    size="small"
+                    color={COLORS.background}
+                    style={styles.savingIndicator}
+                  />
+                  <AppText style={styles.savingText}>Guardando...</AppText>
+                </View>
+              ) : (
+                `Guardar perfil`
+              )}
             </NextBtn>
-            <NextBtn onPress={handleCancel} style={styles.cancelButton}>
-              <AppText style={{ color: "#fff" }}>Cancelar</AppText>
+            <NextBtn
+              onPress={handleCancel}
+              style={[
+                styles.cancelButton,
+                isSaving && styles.disabledCancelButton,
+              ]}
+              disabled={isSaving}
+            >
+              <AppText
+                style={{
+                  color: isSaving ? COLORS.textSecondary : "#fff",
+                }}
+              >
+                Cancelar
+              </AppText>
             </NextBtn>
           </View>
         </ScrollView>
@@ -774,8 +826,14 @@ export default function AccountScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
     alignItems: "center",
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    width: "100%",
   },
   content: {
     width: "90%",
@@ -1083,5 +1141,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.textSecondary,
     marginTop: 15,
+  },
+  savingButton: {
+    backgroundColor: COLORS.textPrimary,
+    opacity: 0.8,
+  },
+  savingContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  savingIndicator: {
+    marginRight: 8,
+  },
+  savingText: {
+    fontSize: 18,
+    fontWeight: "600",
+    fontFamily: "CircularStd-Medium",
+  },
+  disabledCancelButton: {
+    opacity: 0.5,
   },
 });
