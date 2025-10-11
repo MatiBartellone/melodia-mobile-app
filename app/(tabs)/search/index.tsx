@@ -61,7 +61,7 @@ export default function SearchScreen() {
       >
         <Header
           username={user.username}
-          photo={user.photo}
+          photo={user.profilePhoto}
           right={
             <AppText
               weight="bold"

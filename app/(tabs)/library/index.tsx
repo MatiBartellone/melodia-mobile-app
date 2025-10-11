@@ -68,7 +68,7 @@ export default function LibraryScreen() {
     <View style={styles.container}>
       <Header
         username={user.username}
-        photo={user.photo}
+        photo={user.profilePhoto}
         firstRightCorner={
           <TouchableOpacity
             onPress={() => setSlidePanelVisible(true)}

@@ -34,7 +34,7 @@ export default function CreateLightLayout() {
 
       <Header
         fullName={user.fullName}
-        photo={user.photo}
+        photo={user.profilePhoto}
         right={
           <AppText
             weight="bold"

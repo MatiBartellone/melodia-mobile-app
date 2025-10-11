@@ -22,7 +22,7 @@ const defaultUser: User = {
   gender: "",
   phone: "",
   address: "",
-  photo: "",
+  profilePhoto: "",
   bio: "",
   photos: undefined,
   links: undefined,
@@ -72,8 +72,10 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         gender: usersData.gender || "",
         phone: usersData.phoneNumber || "",
         address: usersData.address || "",
-        photo: usersData.profilePhoto || "",
+        profilePhoto: usersData.profilePhoto || "",
         bio: usersData.bio || "",
+        followingCount: usersData.followingCount || 0,
+        followersCount: usersData.followersCount || 0,
       };
 
       if (usersData.photos !== undefined) {

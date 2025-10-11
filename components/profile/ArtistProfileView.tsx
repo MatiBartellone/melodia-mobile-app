@@ -77,9 +77,9 @@ export default function ArtistProfileView({
       {/* Banner del artista */}
       <View style={[styles.bannerContainer, { height: bannerHeight }]}>
         {/* Banner background */}
-        {user.photo ? (
+        {user.profilePhoto ? (
           <Image
-            source={{ uri: user.photo }}
+            source={{ uri: user.profilePhoto }}
             style={styles.bannerImage}
           />
         ) : (

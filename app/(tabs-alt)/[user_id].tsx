@@ -7,6 +7,7 @@ import { useUser } from "@/context/user-context";
 import ArtistUserProfile from "@/components/profile/ArtistUserProfile";
 import ListenerUserProfile from "@/components/profile/ListenerUserProfile";
 import { COLORS } from "@/constants/colors";
+import { User } from "@/types/user";
 
 export default function UserProfileScreen() {
   const { user: currentUser } = useUser();
@@ -14,7 +15,7 @@ export default function UserProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
-  const [profileUser, setProfileUser] = useState<any | null>(null);
+  const [profileUser, setProfileUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -27,7 +28,7 @@ export default function UserProfileScreen() {
   });
 
   // Determinar si es nuestro propio perfil o el de otro usuario
-  const isOwnProfile = !user_id || user_id === 'me';
+  const isOwnProfile = user_id === currentUser.id || !user_id || user_id === "me";
   const userToShow = isOwnProfile ? currentUser : profileUser;
 
   useEffect(() => {
@@ -55,11 +56,11 @@ export default function UserProfileScreen() {
     };
 
     fetchUserProfile();
-  }, [user_id, currentUser, isOwnProfile]);
+  }, [user_id, currentUser]);
 
   const handleBack = () => router.push("/(tabs)");
   const handleEdit = () => router.push("/(tabs-alt)/settings/profile?from=profile");
-  const handleFollow = () => console.log("Seguir usuario:", userToShow.id);
+  const handleFollow = () => console.log("Seguir usuario:", user_id);
 
   if (loading) {
     return (
@@ -116,7 +117,7 @@ async function fetchUserById(userId: string) {
     const artistResponse = await fetch(`${API_USERS_URL}/users/artist/${userId}`);
     if (artistResponse.ok) {
       const artistData = await artistResponse.json();
-      return { ...artistData, role: 'artist', photo: artistData.photo_profile };
+      return { ...artistData, role: 'artist', photo: artistData.photoProfile };
     }
     
     // Si no es artista, obténlo como listener
