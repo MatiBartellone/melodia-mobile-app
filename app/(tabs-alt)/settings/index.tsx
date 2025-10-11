@@ -1,7 +1,6 @@
 import React from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Feather, FontAwesome5 } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useUser } from "@/context/user-context";
 import { useAuth } from "@/context/auth-context";
@@ -10,13 +9,13 @@ import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { LinearGradient } from "expo-linear-gradient";
+import { CircleUserRound, Contact, Lock } from "lucide-react-native";
 
 interface SettingOption {
-  icon: string;
+  icon: React.ComponentType<{ size: number; color: string }>;
   title: string;
   description: string;
   onPress: () => void;
-  iconLibrary?: "Feather" | "FontAwesome5";
 }
 
 export default function SettingsScreen() {
@@ -30,8 +29,7 @@ export default function SettingsScreen() {
 
   const settingsOptions: SettingOption[] = [
     {
-      icon: "user-circle",
-      iconLibrary: "FontAwesome5",
+      icon: CircleUserRound,
       title: user.role === "artist" ? "Perfil de artista" : "Perfil público",
       description:
         user.role === "artist"
@@ -42,8 +40,7 @@ export default function SettingsScreen() {
       },
     },
     {
-      icon: "user-cog",
-      iconLibrary: "FontAwesome5",
+      icon: Contact,
       title: "Cuenta",
       description: "Información básica · Contacto",
       onPress: () => {
@@ -51,7 +48,7 @@ export default function SettingsScreen() {
       },
     },
     {
-      icon: "lock",
+      icon: Lock,
       title: "Privacidad",
       description: "Actualizar contraseña · Autenticación",
       onPress: () => {
@@ -72,21 +69,14 @@ export default function SettingsScreen() {
             onPress={option.onPress}
           >
             <LinearGradient
-              colors={["#0B0B0B", "#1A1A1A", "#252525"]}
+              colors={["#0B0B0B", "#252525"]}
               start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
+              end={{ x: 1.8
+                , y: 1 }}
               style={styles.optionContent}
             >
               <View style={styles.iconContainer}>
-                {option.iconLibrary === "FontAwesome5" ? (
-                  <FontAwesome5
-                    name={option.icon as any}
-                    size={22}
-                    color="#fff"
-                  />
-                ) : (
-                  <Feather name={option.icon as any} size={24} color="#fff" />
-                )}
+                <option.icon size={22} color="#fff" />
               </View>
 
               <View style={styles.textContainer}>

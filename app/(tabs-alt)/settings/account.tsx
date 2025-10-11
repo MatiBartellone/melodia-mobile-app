@@ -35,7 +35,7 @@ function calculateAge(birthdate: string): number {
   return age;
 }
 
-function validateBasicForm(form: any): string[] {
+function validateForm(form: any): string[] {
   const errors: string[] = [];
 
   if (!form.fullName || !form.fullName.trim()) {
@@ -156,7 +156,7 @@ export default function AccountScreen() {
 
   const handleSave = async () => {
     try {
-      const validationErrors = validateBasicForm(form);
+      const validationErrors = validateForm(form);
       if (validationErrors.length > 0) {
         showToast(validationErrors[0], "error");
         return;

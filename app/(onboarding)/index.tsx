@@ -39,11 +39,10 @@ export default function OnboardingIndex() {
 
   async function handleEmailSubmit(email: string) {
     const available = await checkEmailAvailable(email);
-    console.log("EXPO_PUBLIC_VERIFY_EMAIL:", process.env.EXPO_PUBLIC_VERIFY_EMAIL);
+    router.push("/(onboarding)/step1");
     if (!available) return;
     if (process.env.EXPO_PUBLIC_VERIFY_EMAIL === "false") {
       setData({ email });
-      router.push("/(onboarding)/step1");
       return;
     }
 
@@ -71,7 +70,6 @@ export default function OnboardingIndex() {
       }
 
       setData({ email });
-      router.push("/(onboarding)/step1");
     } catch (e) {
       setError("Error de red o inesperado");
     } finally {

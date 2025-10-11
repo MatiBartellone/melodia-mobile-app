@@ -45,11 +45,18 @@ export default function AccountScreen() {
   });
   const [tempPhoto, setTempPhoto] = useState<string | null>(null);
   const [photoToUpload, setPhotoToUpload] = useState<any>(null);
-  const [artistPhotos, setArtistPhotos] = useState<string[]>([]);
+
+  // Estados para manejar fotos temporalmente
+  const [tempArtistPhotos, setTempArtistPhotos] = useState<string[]>([]);
+  const [photosToAdd, setPhotosToAdd] = useState<any[]>([]);
+  const [photosToDelete, setPhotosToDelete] = useState<string[]>([]);
+  const [photosReordered, setPhotosReordered] = useState<boolean>(false);
+
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
-  const [socialLinks, setSocialLinks] = useState<string[]>([]);
   const [tempSocialLinks, setTempSocialLinks] = useState<string[]>([]);
+
+  const [justSaved, setJustSaved] = useState(false);
 
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -106,12 +113,7 @@ export default function AccountScreen() {
       const fetchUserData = async () => {
         try {
           await refreshUser();
-          setTempPhoto(null);
-          setPhotoToUpload(null);
-          setForm({
-            username: user.username,
-            bio: user.bio,
-          });
+          resetAllStates();
         } catch (error) {
           // console.error("Error refreshing user data:", error);
         }
@@ -122,12 +124,29 @@ export default function AccountScreen() {
   );
 
   React.useEffect(() => {
-    if (user.role === "artist") {
-      setArtistPhotos(user.photos || []);
-      setSocialLinks(user.links || []);
+    if (user.role === "artist" && !justSaved) {
+      setTempArtistPhotos(user.photos || []);
       setTempSocialLinks(user.links || []);
     }
+    if (justSaved) {
+      setJustSaved(false);
+    }
   }, [user.id, user.role, user.photos, user.links]);
+
+  // Función para resetear todos los estados temporales
+  const resetAllStates = () => {
+    setTempPhoto(null);
+    setPhotoToUpload(null);
+    setForm({
+      username: user.username,
+      bio: user.bio,
+    });
+    setTempArtistPhotos(user.photos || []);
+    setPhotosToAdd([]);
+    setPhotosToDelete([]);
+    setPhotosReordered(false);
+    setTempSocialLinks(user.links || []);
+  };
 
   const showToast = (
     message: string,
@@ -204,123 +223,138 @@ export default function AccountScreen() {
     setPhotoToUpload(image);
   }
 
+  // Función temporal para agregar foto (no envía al servidor)
   async function addArtistPhoto() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.8,
-      base64: false, // Asegurar que no use base64
-      exif: false, // No incluir datos EXIF que pueden causar problemas
-      allowsMultipleSelection: false, // Asegurar selección única
+      base64: false,
+      exif: false,
+      allowsMultipleSelection: false,
     });
 
     if (result.canceled || !result.assets || result.assets.length === 0) {
       return;
     }
 
+    const selectedImage = result.assets[0];
+
+    // Agregar al estado temporal
+    setPhotosToAdd([...photosToAdd, selectedImage]);
+
+    // Crear una URL temporal para mostrar la imagen
+    const tempUri = selectedImage.uri;
+    setTempArtistPhotos([...tempArtistPhotos, tempUri]);
+  }
+
+  // Función temporal para eliminar foto (no envía al servidor)
+  function deleteArtistPhotoTemp(photoUrl: string) {
+    // Si es una foto existente del servidor, la marcamos para eliminar
+    if (user.photos?.includes(photoUrl)) {
+      setPhotosToDelete([...photosToDelete, photoUrl]);
+    } else {
+      // Si es una foto que acabamos de agregar, la removemos de photosToAdd
+      const photoIndex = tempArtistPhotos.indexOf(photoUrl);
+      const addedPhotoIndex = photoIndex - (user.photos?.length || 0);
+      if (addedPhotoIndex >= 0) {
+        const newPhotosToAdd = [...photosToAdd];
+        newPhotosToAdd.splice(addedPhotoIndex, 1);
+        setPhotosToAdd(newPhotosToAdd);
+      }
+    }
+
+    // Remover del estado temporal
+    const newTempPhotos = tempArtistPhotos.filter(
+      (photo) => photo !== photoUrl
+    );
+    setTempArtistPhotos(newTempPhotos);
+  }
+
+  // Función temporal para reordenar fotos (no envía al servidor)
+  function reorderArtistPhotosTemp(newOrder: string[]) {
+    setTempArtistPhotos(newOrder);
+    setPhotosReordered(true);
+  }
+
+  // Funciones para aplicar los cambios al servidor
+  async function applyPhotoChanges() {
+    const API_USERS_URL =
+      process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+
     try {
-      const selectedImage = result.assets[0];
-      const formData = new FormData();
+      // 1. Eliminar fotos marcadas para eliminar
+      for (const photoUrl of photosToDelete) {
+        const response = await fetchWithAuth(
+          `${API_USERS_URL}/users/artist/photos`,
+          {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ photo_url: photoUrl }),
+          }
+        );
 
-      // Crear un nombre único para evitar conflictos
-      const timestamp = Date.now();
-      const uniqueFileName = `artist_photo_${timestamp}.jpg`;
-
-      formData.append("file", {
-        uri: selectedImage.uri,
-        name: "artist_photo.jpg",
-        type: "image/jpeg",
-      } as any);
-
-      const API_USERS_URL =
-        process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
-
-      const response = await fetchWithAuth(
-        `${API_USERS_URL}/users/artist/photos`,
-        {
-          method: "PUT",
-          body: formData,
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.detail || "Error al eliminar foto");
         }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Error al subir la foto");
       }
 
-      // Actualizar el contexto global
-      await refreshUser();
+      // 2. Agregar nuevas fotos
+      for (const photoData of photosToAdd) {
+        const formData = new FormData();
+        formData.append("file", {
+          uri: photoData.uri,
+          name: "artist_photo.jpg",
+          type: "image/jpeg",
+        } as any);
 
-      showToast("Foto agregada exitosamente", "success");
-    } catch (e: any) {
-      console.error("Error al subir foto:", e);
-      showToast(e.message || "Error al subir la foto", "error");
+        const response = await fetchWithAuth(
+          `${API_USERS_URL}/users/artist/photos`,
+          {
+            method: "PUT",
+            body: formData,
+          }
+        );
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.detail || "Error al subir foto");
+        }
+      }
+
+      // 3. Reordenar si es necesario
+      if (photosReordered) {
+        // Filtrar solo las fotos que realmente existen en el servidor
+        const validPhotos = tempArtistPhotos.filter(
+          (photo) =>
+            !photosToAdd.some((newPhoto) => newPhoto.uri === photo) &&
+            !photosToDelete.includes(photo)
+        );
+
+        if (validPhotos.length > 0) {
+          const response = await fetchWithAuth(
+            `${API_USERS_URL}/users/artist/photos/reorder`,
+            {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ photos: validPhotos }),
+            }
+          );
+
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || "Error al reordenar fotos");
+          }
+        }
+      }
+    } catch (error) {
+      throw error;
     }
   }
 
-  async function deleteArtistPhoto(photoUrl: string) {
-    try {
-      const API_USERS_URL =
-        process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
-      const response = await fetchWithAuth(
-        `${API_USERS_URL}/users/artist/photos`,
-        {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ photo_url: photoUrl }),
-        }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Error al eliminar la foto");
-      }
-
-      // Actualizar el estado local primero
-      const newPhotos = artistPhotos.filter((photo) => photo !== photoUrl);
-      setArtistPhotos(newPhotos);
-
-      // Actualizar el contexto global también
-      await refreshUser();
-
-      showToast("Foto eliminada exitosamente", "success");
-    } catch (e: any) {
-      showToast(e.message || "Error al eliminar la foto", "error");
-      // Solo hacer refresh si hay error para restaurar estado
-      await refreshUser();
-      setArtistPhotos(user.photos || []);
-    }
-  }
-
-  async function reorderArtistPhotos(newOrder: string[]) {
-    try {
-      const API_USERS_URL =
-        process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
-      const response = await fetchWithAuth(
-        `${API_USERS_URL}/users/artist/photos/reorder`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ photos: newOrder }),
-        }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Error al reordenar fotos");
-      }
-
-      await refreshUser();
-      showToast("Fotos reordenadas exitosamente", "success");
-    } catch (e: any) {
-      showToast(e.message || "Error al reordenar fotos", "error");
-      await refreshUser();
-      setArtistPhotos(user.photos || []);
-    }
-  }
-
-  async function updateSocialLinks() {
+  async function applySocialLinksChanges() {
     try {
       const validLinks = tempSocialLinks.filter((link) => link.trim() !== "");
 
@@ -339,13 +373,8 @@ export default function AccountScreen() {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.detail || "Error al actualizar links");
       }
-
-      setSocialLinks([...validLinks]);
-      setTempSocialLinks([...validLinks]);
-      await refreshUser();
-      showToast("Links actualizados exitosamente", "success");
-    } catch (e: any) {
-      showToast(e.message || "Error al actualizar links", "error");
+    } catch (error) {
+      throw error;
     }
   }
 
@@ -363,12 +392,12 @@ export default function AccountScreen() {
         {/* Botón eliminar */}
         <TouchableOpacity
           style={styles.deleteCarouselPhotoBtn}
-          onPress={() => deleteArtistPhoto(item)}
+          onPress={() => deleteArtistPhotoTemp(item)}
         >
           <Feather name="x" size={18} color="#fff" />
         </TouchableOpacity>
 
-        {/* Botón izquierda - fijo en la imagen */}
+        {/* Botón izquierda */}
         <TouchableOpacity
           style={[
             styles.reorderBtn,
@@ -381,17 +410,17 @@ export default function AccountScreen() {
           <Feather name="chevron-left" size={20} color="#fff" />
         </TouchableOpacity>
 
-        {/* Botón derecha - fijo en la imagen */}
+        {/* Botón derecha */}
         <TouchableOpacity
           style={[
             styles.reorderBtn,
             styles.rightReorderBtn,
-            { opacity: index < artistPhotos.length - 1 ? 1 : 0 },
+            { opacity: index < tempArtistPhotos.length - 1 ? 1 : 0 },
           ]}
           onPress={() =>
-            index < artistPhotos.length - 1 && movePhotoRight(index)
+            index < tempArtistPhotos.length - 1 && movePhotoRight(index)
           }
-          disabled={index >= artistPhotos.length - 1}
+          disabled={index >= tempArtistPhotos.length - 1}
         >
           <Feather name="chevron-right" size={20} color="#fff" />
         </TouchableOpacity>
@@ -399,28 +428,26 @@ export default function AccountScreen() {
     );
   };
 
-  // Funciones para mover fotos
+  // Funciones para mover fotos (ahora solo modifican el estado temporal)
   const movePhotoLeft = (index: number) => {
     if (index > 0) {
-      const newPhotos = [...artistPhotos];
+      const newPhotos = [...tempArtistPhotos];
       [newPhotos[index], newPhotos[index - 1]] = [
         newPhotos[index - 1],
         newPhotos[index],
       ];
-      setArtistPhotos(newPhotos);
-      reorderArtistPhotos(newPhotos);
+      reorderArtistPhotosTemp(newPhotos);
     }
   };
 
   const movePhotoRight = (index: number) => {
-    if (index < artistPhotos.length - 1) {
-      const newPhotos = [...artistPhotos];
+    if (index < tempArtistPhotos.length - 1) {
+      const newPhotos = [...tempArtistPhotos];
       [newPhotos[index], newPhotos[index + 1]] = [
         newPhotos[index + 1],
         newPhotos[index],
       ];
-      setArtistPhotos(newPhotos);
-      reorderArtistPhotos(newPhotos);
+      reorderArtistPhotosTemp(newPhotos);
     }
   };
 
@@ -432,28 +459,43 @@ export default function AccountScreen() {
         return;
       }
 
+      setJustSaved(true);
+
       await updateUserProfile(form);
 
       if (photoToUpload) {
         await uploadPhoto(photoToUpload);
-        setTempPhoto(null);
-        setPhotoToUpload(null);
+      }
+
+      if (
+        user.role === "artist" &&
+        (photosToAdd.length > 0 || photosToDelete.length > 0 || photosReordered)
+      ) {
+        await applyPhotoChanges();
+      }
+
+      if (user.role === "artist") {
+        await applySocialLinksChanges();
       }
 
       await refreshUser();
+
+      // Resetear estados temporales
+      setTempPhoto(null);
+      setPhotoToUpload(null);
+      setPhotosToAdd([]);
+      setPhotosToDelete([]);
+      setPhotosReordered(false);
+
       showToast("Perfil actualizado exitosamente", "success");
     } catch (e: any) {
       showToast(e.message || "Error al actualizar la información", "error");
+      setJustSaved(false);
     }
   };
 
   const handleCancel = () => {
-    setForm({
-      username: user.username,
-      bio: user.bio,
-    });
-    setTempPhoto(null);
-    setPhotoToUpload(null);
+    resetAllStates();
     showToast("Cambios descartados", "neutral");
   };
 
@@ -461,6 +503,26 @@ export default function AccountScreen() {
     if (tempPhoto) return tempPhoto;
     if (user.photo) return user.photo;
     return null;
+  };
+
+  const hasChanges = () => {
+    const formChanged =
+      form.username !== user.username || form.bio !== user.bio;
+    const photoChanged = tempPhoto !== null;
+    const artistPhotosChanged =
+      photosToAdd.length > 0 || photosToDelete.length > 0 || photosReordered;
+    const socialLinksChanged =
+      JSON.stringify(tempSocialLinks.filter(link => link.trim() !== "")) !== 
+      JSON.stringify((user.links || []).filter(link => link.trim() !== ""));
+
+    return (
+      formChanged || photoChanged || artistPhotosChanged || socialLinksChanged
+    );
+  };
+
+  const removeSocialLink = (index: number) => {
+    const newLinks = tempSocialLinks.filter((_, i) => i !== index);
+    setTempSocialLinks(newLinks);
   };
 
   const screenTitle =
@@ -530,7 +592,7 @@ export default function AccountScreen() {
                 Galería de fotos
               </AppText>
 
-              {artistPhotos.length > 0 ? (
+              {tempArtistPhotos.length > 0 ? (
                 <View style={styles.carouselContainer}>
                   <Animated.ScrollView
                     horizontal
@@ -546,7 +608,7 @@ export default function AccountScreen() {
                     style={styles.carouselScrollView}
                     scrollEventThrottle={16}
                   >
-                    {artistPhotos.map((photo, index) => {
+                    {tempArtistPhotos.map((photo, index) => {
                       const { scale, opacity } = getPhotoTransform(index);
 
                       return (
@@ -559,7 +621,7 @@ export default function AccountScreen() {
                               opacity,
                             },
                             index === 0 && styles.firstPhoto,
-                            index === artistPhotos.length - 1 &&
+                            index === tempArtistPhotos.length - 1 &&
                               styles.lastPhoto,
                           ]}
                         >
@@ -570,11 +632,11 @@ export default function AccountScreen() {
                   </Animated.ScrollView>
 
                   {/* Indicadores del carousel */}
-                  {artistPhotos.length > 1 && (
+                  {tempArtistPhotos.length > 1 && (
                     <View style={styles.photoIndicators}>
-                      {artistPhotos.map((_, index) => (
+                      {tempArtistPhotos.map((_, index) => (
                         <View
-                          key={`indicator-${index}`} // ← Cambiar esta línea también
+                          key={`indicator-${index}`}
                           style={[
                             styles.indicator,
                             index === currentPhotoIndex &&
@@ -600,69 +662,92 @@ export default function AccountScreen() {
               <TouchableOpacity
                 style={[
                   styles.addPhotoCarouselBtn,
-                  artistPhotos.length >= 5 && styles.disabledBtn, // Agregar estilo disabled
+                  tempArtistPhotos.length >= 5 && styles.disabledBtn,
                 ]}
-                onPress={artistPhotos.length < 5 ? addArtistPhoto : undefined} // Condicionar onPress
-                disabled={artistPhotos.length >= 5} // Deshabilitar el botón
+                onPress={
+                  tempArtistPhotos.length < 5 ? addArtistPhoto : undefined
+                }
+                disabled={tempArtistPhotos.length >= 5}
               >
                 <Feather
                   name="plus"
                   size={20}
                   color={
-                    artistPhotos.length >= 5
+                    tempArtistPhotos.length >= 5
                       ? COLORS.textSecondary
                       : COLORS.textPrimary
-                  } // Cambiar color del ícono
+                  }
                 />
                 <AppText
                   style={[
                     styles.addPhotoCarouselText,
-                    artistPhotos.length >= 5 && styles.disabledText, // Agregar estilo disabled al texto
+                    tempArtistPhotos.length >= 5 && styles.disabledText,
                   ]}
                 >
-                  {artistPhotos.length >= 5
+                  {tempArtistPhotos.length >= 5
                     ? "Máximo de fotos alcanzado (5/5)"
-                    : `Agregar foto (${artistPhotos.length}/5)`}
+                    : `Agregar foto (${tempArtistPhotos.length}/5)`}
                 </AppText>
               </TouchableOpacity>
 
               {/* Sección de redes sociales */}
-              <AppText weight="bold" style={styles.sectionTitle}>
-                Redes sociales
-              </AppText>
+              <View style={styles.socialSectionHeader}>
+                <AppText weight="bold" style={styles.sectionTitle}>
+                  Redes sociales
+                </AppText>
+                {tempSocialLinks.length < 5 && (
+                  <TouchableOpacity
+                    style={styles.addLinkHeaderBtn}
+                    onPress={() => setTempSocialLinks([...tempSocialLinks, ""])}
+                  >
+                    <Feather name="plus" size={18} color={COLORS.textPrimary} />
+                  </TouchableOpacity>
+                )}
+              </View>
 
-              {tempSocialLinks.map((link, index) => (
-                <UserConfigField
-                  key={index}
-                  label={`Red social ${index + 1}`}
-                  value={link}
-                  onChange={(newValue) => {
-                    const newLinks = [...tempSocialLinks];
-                    newLinks[index] = newValue;
-                    setTempSocialLinks(newLinks);
-                  }}
-                />
-              ))}
-
-              {tempSocialLinks.length < 5 && (
-                <TouchableOpacity
-                  style={styles.addLinkBtn}
-                  onPress={() => setTempSocialLinks([...tempSocialLinks, ""])}
-                >
-                  <Feather name="plus" size={16} color={COLORS.tertiary} />
-                  <AppText style={styles.addLinkText}>
-                    Agregar red social
+              {tempSocialLinks.length > 0 ? (
+                <View style={styles.socialLinksContainer}>
+                  {tempSocialLinks.map((link, index) => (
+                    <View key={index} style={styles.socialLinkItem}>
+                      <View style={styles.socialLinkInputContainer}>
+                        <Feather 
+                          name="link" 
+                          size={18} 
+                          color={COLORS.textSecondary} 
+                          style={styles.linkIcon}
+                        />
+                        <UserConfigField
+                          label=""
+                          value={link}
+                          onChange={(newValue) => {
+                            const newLinks = [...tempSocialLinks];
+                            newLinks[index] = newValue;
+                            setTempSocialLinks(newLinks);
+                          }}
+                          placeholder={`Enlace de red social ${index + 1}`}
+                          style={styles.socialLinkInput}
+                        />
+                      </View>
+                      <TouchableOpacity
+                        style={styles.removeLinkBtn}
+                        onPress={() => removeSocialLink(index)}
+                      >
+                        <Feather name="x" size={16} color={COLORS.textSecondary} />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <View style={styles.emptySocialLinksContainer}>
+                  <Feather name="link" size={24} color={COLORS.textSecondary} />
+                  <AppText style={styles.emptySocialLinksText}>
+                    No tienes redes sociales agregadas
                   </AppText>
-                </TouchableOpacity>
+                  <AppText style={styles.emptySocialLinksSubtext}>
+                    Toca el botón + para agregar una
+                  </AppText>
+                </View>
               )}
-
-              <NextBtn
-                onPress={updateSocialLinks}
-                style={styles.updateLinksBtn}
-                textStyle={{ fontSize: 14 }}
-              >
-                Actualizar redes sociales
-              </NextBtn>
             </>
           )}
 
@@ -738,12 +823,28 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginBottom: 18,
   },
+  socialSectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    width: "100%",
+    marginTop: 24,
+    marginBottom: 16,
+  },
   sectionTitle: {
     fontSize: 18,
     color: COLORS.textPrimary,
-    marginTop: 24,
-    marginBottom: 16,
-    width: "100%",
+    margin: 0,
+  },
+  addLinkHeaderBtn: {
+    backgroundColor: "rgba(255,255,255,0.1)",
+    borderRadius: 20,
+    width: 36,
+    height: 36,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.2)",
   },
   // Estilos del carrusel
   reorderButtons: {
@@ -889,26 +990,86 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   // Estilos de redes sociales
+  socialLinksContainer: {
+    width: "100%",
+    marginBottom: 16,
+  },
+  socialLinkItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+  },
+  socialLinkInputContainer: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  linkIcon: {
+    marginRight: 12,
+  },
+  socialLinkInput: {
+    flex: 1,
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    margin: 0,
+    padding: 0,
+  },
+  removeLinkBtn: {
+    padding: 8,
+    marginLeft: 8,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+  },
+  emptySocialLinksContainer: {
+    width: "100%",
+    height: 120,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: COLORS.textSecondary,
+    borderStyle: "dashed",
+    borderRadius: 12,
+    marginBottom: 16,
+    backgroundColor: "rgba(255,255,255,0.02)",
+  },
+  emptySocialLinksText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+    textAlign: "center",
+    marginTop: 8,
+  },
+  emptySocialLinksSubtext: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    textAlign: "center",
+    marginTop: 4,
+    opacity: 0.7,
+  },
   addLinkBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     width: "100%",
-    paddingVertical: 12,
+    paddingVertical: 14,
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: COLORS.tertiary,
-    borderRadius: 8,
+    borderRadius: 12,
     marginBottom: 16,
+    backgroundColor: "rgba(139,69,255,0.05)",
   },
   addLinkText: {
     color: COLORS.tertiary,
     marginLeft: 8,
-  },
-  updateLinksBtn: {
-    backgroundColor: COLORS.tertiary,
-    marginBottom: 16,
-    alignSelf: "center",
+    fontSize: 14,
+    fontWeight: "500",
   },
   buttonsContainer: {
     width: "100%",

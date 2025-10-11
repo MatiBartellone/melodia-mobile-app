@@ -7,6 +7,7 @@ import {
   Dimensions,
   Pressable,
   Keyboard,
+  ViewStyle,
 } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
@@ -19,9 +20,19 @@ type Props = {
   onChange?: (newValue: string) => void;
   editable?: boolean;
   onEditPress?: () => void;
+  style?: ViewStyle; // Nueva prop para estilos
+  placeholder?: string; // Nueva prop para placeholder
 };
 
-export default function UserConfigField({ label, value, onChange, editable = true, onEditPress }: Props) {
+export default function UserConfigField({ 
+  label, 
+  value, 
+  onChange, 
+  editable = true, 
+  onEditPress,
+  style,
+  placeholder 
+}: Props) {
   const [isEditing, setIsEditing] = useState(false);
   const [fieldValue, setFieldValue] = useState(value);
   const inputRef = useRef<TextInput>(null);
@@ -61,9 +72,30 @@ export default function UserConfigField({ label, value, onChange, editable = tru
     };
   }, [isEditing]);
 
+  // Si no hay label y es para los links sociales, usar un estilo simplificado
+  const isInlineField = !label || label === "";
+
+  if (isInlineField) {
+    return (
+      <View style={[styles.inlineContainer, style]}>
+        <TextInput
+          value={fieldValue}
+          onChangeText={handleChange}
+          style={[styles.inlineInput, { fontFamily: "CircularStd-Book" }]}
+          editable={editable}
+          placeholder={placeholder || "Ingresa un enlace"}
+          placeholderTextColor={COLORS.textSecondary}
+          selectionColor={COLORS.secondary}
+          keyboardType="default"
+          multiline={false}
+        />
+      </View>
+    );
+  }
+
   return (
     <Pressable onPress={() => { if (isEditing) setIsEditing(false); }} style={{ width: "100%" }}>
-      <View style={styles.container}>
+      <View style={[styles.container, style]}>
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
             <AppText weight="bold" style={styles.label}>{label}</AppText>
@@ -76,7 +108,7 @@ export default function UserConfigField({ label, value, onChange, editable = tru
                   style={[styles.input, { fontFamily: "CircularStd-Book" }]}
                   autoFocus
                   editable={editable}
-                  placeholder={label}
+                  placeholder={placeholder || label}
                   placeholderTextColor={COLORS.textSecondary}
                   selectionColor={COLORS.secondary}
                   onBlur={handleBlur}
@@ -145,5 +177,17 @@ const styles = StyleSheet.create({
     fontSize: 15,
     paddingVertical: 4,
     paddingHorizontal: 0,
+  },
+  // Nuevos estilos para campos inline (para los links sociales)
+  inlineContainer: {
+    flex: 1,
+  },
+  inlineInput: {
+    color: COLORS.textPrimary,
+    fontSize: 15,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    backgroundColor: "transparent",
+    borderWidth: 0,
   },
 });
