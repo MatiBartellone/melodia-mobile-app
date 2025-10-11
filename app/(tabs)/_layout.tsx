@@ -104,7 +104,7 @@ export default function TabsLayout() {
               username={user.username}
               fullName={user.fullName}
               items={menuItems}
-              photo={user.photo}
+              photo={user.profilePhoto}
             />
           </>
         )}

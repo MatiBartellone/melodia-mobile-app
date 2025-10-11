@@ -6,10 +6,12 @@ export type User = {
   birthdate: string;
   gender: string;
   role: string;
-  photo: string;
+  profilePhoto: string;
   phone: string;
   address: string;
   bio: string;
+  followingCount: number;
+  followersCount: number;
   photos?: string[];
   links?: string[];
 };

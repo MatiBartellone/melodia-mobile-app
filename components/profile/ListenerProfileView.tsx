@@ -25,8 +25,8 @@ export default function ListenerProfileView({
   onMoreOptions,
   isOwnProfile
 }: ListenerProfileViewProps) {
-  const followingCount = 0;
-  const followersCount = 0;
+  const followingCount = user.followingCount;
+  const followersCount = user.followersCount;
   const firstLetter = user.username ? user.username[0].toUpperCase() : "?";
 
   return (
@@ -44,9 +44,9 @@ export default function ListenerProfileView({
 
         <View style={styles.profileContent}>
           <View style={styles.profileImageContainer}>
-            {user.photo ? (
+            {user.profilePhoto ? (
               <Image
-                source={{ uri: user.photo }}
+                source={{ uri: user.profilePhoto }}
                 style={styles.profileImage}
               />
             ) : (
