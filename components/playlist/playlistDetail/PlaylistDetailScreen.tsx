@@ -51,7 +51,7 @@ export default function PlaylistDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0B0B0B" },
+  container: { flex: 1, backgroundColor: COLORS.background },
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#0B0B0B" },
   loading: { color: COLORS.textPrimary, fontSize: 16, marginTop: 40, textAlign: "center" },
 });

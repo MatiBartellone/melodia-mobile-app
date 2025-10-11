@@ -32,7 +32,7 @@ function CustomTabBar({ state }: any) {
 
   return (
     <LinearGradient
-      colors={["rgba(11,11,11,0.3)", "rgba(11,11,11,0.8)", "#0B0B0B"]}
+      colors={[COLORS.background, "rgba(11,11,11,0.5)"]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
       style={[styles.tabBar, { paddingBottom: insets.bottom, zIndex: 1 }]}

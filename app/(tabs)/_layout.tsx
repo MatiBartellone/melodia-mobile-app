@@ -8,8 +8,10 @@ import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
+import { COLORS } from "@/constants/colors";
 import PlayerBar from "@/components/player/PlayerBar";
 import { useHasTrack } from '@/components/player/playerStoreHook';
+
 
 export const TopBarMenuContext = createContext({
   open: () => {},
@@ -52,7 +54,7 @@ export default function TabsLayout() {
       };
 
       fetchUser();
-    }, [user.email, user.fullName, refreshUser]) // Dependencias clave
+    }, [user.email, user.fullName, refreshUser])
   );
 
   const handleLogout = async () => {
@@ -65,23 +67,15 @@ export default function TabsLayout() {
       icon: <Feather name="user" size={24} color="#fff" />,
       label: "Ver perfil",
       onPress: () => {
-        router.push("/(tabs-alt)/user_profile");
+        // router.push("/(tabs-alt)/me");
         setTopBarVisible(false);
       },
     },
     {
-      icon: <Feather name="lock" size={24} color="#fff" />,
-      label: "Inicio de sesión",
+      icon: <Feather name="settings" size={24} color="#fff" />,
+      label: "Configuración y privacidad",
       onPress: () => {
-        router.push("/(tabs-alt)/login_info");
-        setTopBarVisible(false);
-      },
-    },
-    {
-      icon: <Feather name="log-out" size={24} color="#fff" />,
-      label: "Cerrar sesión",
-      onPress: () => {
-        handleLogout();
+        router.push("/(tabs-alt)/settings");
         setTopBarVisible(false);
       },
     },
@@ -127,7 +121,7 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   overlay: {
     position: "absolute",

@@ -1,0 +1,144 @@
+import Toast from "@/components/Toast";
+import { useEffect, useState } from "react";
+import { View, StyleSheet, ActivityIndicator } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useUser } from "@/context/user-context";
+import ArtistUserProfile from "@/components/profile/ArtistUserProfile";
+import ListenerUserProfile from "@/components/profile/ListenerUserProfile";
+import { COLORS } from "@/constants/colors";
+
+export default function UserProfileScreen() {
+  const { user: currentUser } = useUser();
+  const { user_id } = useLocalSearchParams();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+
+  const [profileUser, setProfileUser] = useState<any | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    message: string;
+    type: "success" | "error";
+  }>({
+    visible: false,
+    message: "",
+    type: "success",
+  });
+
+  // Determinar si es nuestro propio perfil o el de otro usuario
+  const isOwnProfile = !user_id || user_id === 'me';
+  const userToShow = isOwnProfile ? currentUser : profileUser;
+
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      if (isOwnProfile) {
+        setProfileUser(currentUser);
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        const userData = await fetchUserById(user_id as string);
+        setProfileUser(userData);
+      } catch (error) {
+        setToast({
+          visible: true,
+          message: "Error al cargar el perfil del usuario",
+          type: "error",
+        });
+        console.error("Error fetching user profile:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserProfile();
+  }, [user_id, currentUser, isOwnProfile]);
+
+  const handleBack = () => router.push("/(tabs)");
+  const handleEdit = () => router.push("/(tabs-alt)/settings/profile?from=profile");
+  const handleFollow = () => console.log("Seguir usuario:", userToShow.id);
+
+  if (loading) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <ActivityIndicator size="large" color="#1DB954" />
+      </View>
+    );
+  }
+
+  if (!userToShow) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        {/* Mensaje de error o usuario no encontrado */}
+      </View>
+    );
+  }
+
+  const isArtist = userToShow.role === 'artist';
+
+  return (
+    <View style={styles.container}>
+      {isArtist ? (
+        <ArtistUserProfile
+          insets={insets}
+          onBack={handleBack}
+          onEdit={isOwnProfile ? handleEdit : handleFollow}
+          user={userToShow}
+          isOwnProfile={isOwnProfile}
+        />
+      ) : (
+        <ListenerUserProfile
+          insets={insets}
+          onBack={handleBack}
+          onEdit={isOwnProfile ? handleEdit : handleFollow}
+          user={userToShow}
+          isOwnProfile={isOwnProfile}
+        />
+      )}
+
+      <Toast
+        visible={toast.visible}
+        message={toast.message}
+        type={toast.type}
+      />
+    </View>
+  );
+}
+
+async function fetchUserById(userId: string) {
+  const API_USERS_URL = process.env.EXPO_PUBLIC_USERS_SERVICE_URL || 'http://localhost:8002';
+
+  try {
+    // Primero intenta obtenerlo como artista
+    const artistResponse = await fetch(`${API_USERS_URL}/users/artist/${userId}`);
+    if (artistResponse.ok) {
+      const artistData = await artistResponse.json();
+      return { ...artistData, role: 'artist', photo: artistData.photo_profile };
+    }
+    
+    // Si no es artista, obténlo como listener
+    const listenerResponse = await fetch(`${API_USERS_URL}/users/visualize/user/${userId}`);
+    if (listenerResponse.ok) {
+      const listenerData = await listenerResponse.json();
+      return { ...listenerData, role: 'listener' };
+    }
+    
+    throw new Error('Usuario no encontrado');
+  } catch (error) {
+    throw error;
+  }
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  centered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});

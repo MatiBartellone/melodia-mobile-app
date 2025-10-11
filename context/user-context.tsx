@@ -1,19 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
-
-type User = {
-  id?: string;
-  fullName: string;
-  username: string;
-  email: string;
-  birthdate: string;
-  gender: string;
-  role: string;
-  photo: string;
-  phone: string;
-  address: string;
-};
+import { User } from "@/types/user";
 
 type UserContextType = {
   user: User;
@@ -35,6 +23,9 @@ const defaultUser: User = {
   phone: "",
   address: "",
   photo: "",
+  bio: "",
+  photos: undefined,
+  links: undefined,
 };
 
 const UserContext = createContext<UserContextType>({
@@ -71,7 +62,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       );
       const usersData = await usersRes.json();
 
-      setUser({
+      const userData: User = {
         id: usersData.id || usersData.userId || authData.sub || "",
         fullName: usersData.fullName || "-",
         username: usersData.username || "",
@@ -82,7 +73,17 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         phone: usersData.phoneNumber || "",
         address: usersData.address || "",
         photo: usersData.profilePhoto || "",
-      });
+        bio: usersData.bio || "",
+      };
+
+      if (usersData.photos !== undefined) {
+        userData.photos = usersData.photos;
+      }
+      if (usersData.links !== undefined) {
+        userData.links = usersData.links;
+      }
+
+      setUser(userData);
     } catch (e) {
       setUser(defaultUser);
       throw e;
@@ -105,7 +106,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <UserContext.Provider
-      value={{ user, setUser, refreshUser, isNewUser, setIsNewUser, clearUser}}
+      value={{ user, setUser, refreshUser, isNewUser, setIsNewUser, clearUser }}
     >
       {children}
     </UserContext.Provider>

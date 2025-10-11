@@ -67,7 +67,7 @@ export default function LibraryScreen() {
   return (
     <View style={styles.container}>
       <Header
-        fullName={user.fullName}
+        username={user.username}
         photo={user.photo}
         firstRightCorner={
           <TouchableOpacity
@@ -217,7 +217,7 @@ export default function LibraryScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
     position: "relative"
   },
   scrollContent: {
