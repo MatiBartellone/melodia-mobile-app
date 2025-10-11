@@ -190,6 +190,7 @@ export default function LibraryScreen() {
         direction="bottom"
         panelHeight={400}
       >
+        
         <AppText
           style={{ color: COLORS.textPrimary, fontSize: 18, marginBottom: 12 }}
         >

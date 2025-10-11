@@ -2,7 +2,7 @@ import React from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import AppText from "@/components/AppText";
 import SearchBar from "@/components/SearchBar";
-import CatalogSearchResults from "@/components/playlist/CatalogSearchResults";
+import CatalogSearchResults from "@/components/playlist/playlistDetail/CatalogSearchResults";
 import SlidePanel from "@/components/SlidePanel";
 import { COLORS } from "@/constants/colors";
 import { SearchItem } from "@/features/search";

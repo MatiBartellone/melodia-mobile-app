@@ -6,6 +6,7 @@ import { usePlaylistDetail } from "./usePlaylistDetail";
 import PlaylistContent from "./PlaylistContent";
 import AddSongSlidePanel from "./AddSongSlidePanel";
 import PlaylistToast from "./PlaylistToast";
+import {SongOptionsSlidePanel} from "../playlistSong/SongOptionsSlidePanel";
 
 export default function PlaylistDetailScreen() {
   const state = usePlaylistDetail();
@@ -20,6 +21,9 @@ export default function PlaylistDetailScreen() {
   if (!state.playlist)
     return <AppText style={styles.loading}>Playlist no encontrada</AppText>;
 
+  if (state.handleSongOptionsPress === undefined)
+    console.log("\n\n\nhandleSongOptionsPress is undefined");
+
   return (
     <View style={styles.container}>
       <PlaylistContent
@@ -29,10 +33,19 @@ export default function PlaylistDetailScreen() {
         onTogglePrivacy={state.handleTogglePrivacy}
         onDelete={state.handleDelete}
         onAddSong={state.handleAddSong}
+        onSongOptionsPress={state.handleSongOptionsPress}
       />
 
       <PlaylistToast toast={state.toast} opacity={state.toastOpacity} />
       <AddSongSlidePanel {...state} />
+      <SongOptionsSlidePanel 
+        showOptions={state.showOptions} 
+        selectedSong={state.selectedSong} 
+        handleSongsOptionsClose={state.handleSongsOptionsClose} 
+        handleFavoritePress={state.handleFavoritePress} 
+        handleTrashPress={state.handleTrashPress} 
+        />
+      
     </View>
   );
 }

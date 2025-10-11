@@ -5,12 +5,12 @@ import { playlistService } from "@/services/playlistService";
 import { catalogService } from "@/services/catalogService";
 import { usePlaylists } from "@/context/playlist-context";
 import { Playlist } from "@/types/playlist";
-import { useSlideSearch } from "@/components/playlist/SlideSearch";
+import { useSlideSearch } from "@/components/playlist/playlistDetail/SlideSearch";
 import { SearchItem } from "@/features/search";
 import { Song } from "@/types/song";
 
 export function usePlaylistDetail() {
-  const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
+const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
   const router = useRouter();
   const { removePlaylist, updatePlaylist } = usePlaylists();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
@@ -21,16 +21,8 @@ export function usePlaylistDetail() {
   const [slidePanelVisible, setSlidePanelVisible] = useState(false);
   const [showSearchView, setShowSearchView] = useState(false);
   const { query, setQuery, results, loadingSearch, errorSearch } = useSlideSearch(300);
-
-  const showToast = (message: string, type: "error" | "success") => {
-    setToast({ visible: true, message, type });
-    Animated.timing(toastOpacity, { toValue: 1, duration: 200, useNativeDriver: true }).start();
-    setTimeout(() => {
-      Animated.timing(toastOpacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(() =>
-        setToast({ visible: false, message: "", type: "error" })
-      );
-    }, 3000);
-  };
+  const [showOptions, setShowOptions] = useState(false);
+  const [selectedSong, setSelectedSong] = useState<Song | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -47,6 +39,17 @@ export function usePlaylistDetail() {
     };
     fetchData();
   }, [playlistId]);
+
+  const showToast = (message: string, type: "error" | "success") => {
+    setToast({ visible: true, message, type });
+    Animated.timing(toastOpacity, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+    setTimeout(() => {
+      Animated.timing(toastOpacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(() =>
+        setToast({ visible: false, message: "", type: "error" })
+      );
+    }, 3000);
+  };
+
 
   const handleDelete = () => {
     Alert.alert("Eliminar playlist", "¿Estás segura?", [
@@ -96,6 +99,36 @@ export function usePlaylistDetail() {
     }
   };
 
+  const handleSongOptionsPress = (song: Song) => {
+    setSelectedSong(song);
+    setShowOptions(true);
+  };
+
+  const handleSongsOptionsClose = () => {
+     setShowOptions(false);
+     setSelectedSong(null);
+  };
+
+  const handleFavoritePress = () => {
+    showToast(`Agregar "${selectedSong?.title}" a favoritos aún no implementado`, "error");
+  };
+
+  const handleTrashPress = async () => {
+    if (!selectedSong || !playlist) return;
+    try {
+      await playlistService.removeSongFromPlaylist(playlist.id, selectedSong.id);
+      const updatedPlaylist = { ...playlist, cant_songs: playlist.cant_songs - 1 };
+      setPlaylist(updatedPlaylist);
+      updatePlaylist(updatedPlaylist);
+      setSongs(prev => prev.filter(song => song.id !== selectedSong.id));
+      handleSongsOptionsClose();
+      showToast(`Canción "${selectedSong?.title}" eliminada`, "success");
+    } catch (error: any) {
+      showToast(error.message || "Error al eliminar canción", "error");
+    }
+    
+  };
+
   return {
     playlist,
     songs,
@@ -116,5 +149,11 @@ export function usePlaylistDetail() {
     handleTogglePrivacy,
     handleAddSong,
     handleResultPress,
+    showOptions,
+    selectedSong,
+    handleSongsOptionsClose,
+    handleFavoritePress,
+    handleTrashPress,
+    handleSongOptionsPress,
   };
 }

@@ -1,4 +1,4 @@
-import Svg, {Rect, Path } from "react-native-svg";
+import Svg, {Rect, Path, Polyline, Line} from "react-native-svg";
 
 // SVGs de los iconos de Spotify
 function HomeIcon({ color }: { color: string }) {
@@ -208,4 +208,168 @@ function EditIcon({
   );
 }
 
-export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon };
+function UnknownSongIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+  bold = false,
+  fill = "black",
+}: {
+  color?: string;
+  size?: number;
+  bold?: boolean;
+  fill?: string;
+}) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+    >
+      <Path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M19 12C19 15.866 15.866 19 12 19C8.13401 19 5 15.866 5 12C5 8.13401 8.13401 5 12 5C13.8565 5 15.637 5.7375 16.9497 7.05025C18.2625 8.36301 19 10.1435 19 12Z"
+        fill={fill}
+        stroke={color}
+        strokeWidth={bold ? 2 : 0.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M13 12C13 12.5523 12.5523 13 12 13C11.4477 13 11 12.5523 11 12C11 11.4477 11.4477 11 12 11C12.5523 11 13 11.4477 13 12Z"
+        
+        stroke={color}
+        strokeWidth={bold ? 2 : 0.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M8 12C8 9.79086 9.79086 8 12 8"
+        // fill={"transparent"}
+        stroke={color}
+        strokeWidth={bold ? 2 : 0.6}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+function MenuIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+  bold = true,
+}: {
+  color?: string;
+  size?: number;
+  bold?: boolean;
+}) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+    >
+      <Path
+        d="M19 13C19.5523 13 20 12.5523 20 12C20 11.4477 19.5523 11 19 11C18.4477 11 18 11.4477 18 12C18 12.5523 18.4477 13 19 13Z"
+        stroke={color}
+        strokeWidth={bold ? 2 : 1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M12 13C12.5523 13 13 12.5523 13 12C13 11.4477 12.5523 11 12 11C11.4477 11 11 11.4477 11 12C11 12.5523 11.4477 13 12 13Z"
+        stroke={color}
+        strokeWidth={bold ? 2 : 1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M5 13C5.55228 13 6 12.5523 6 12C6 11.4477 5.55228 11 5 11C4.44772 11 4 11.4477 4 12C4 12.5523 4.44772 13 5 13Z"
+        stroke={color}
+        strokeWidth={bold ? 2 : 1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function FavoriteIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 128 128"
+      fill="none"
+    >
+      <Path
+        d="M64 117.3a8.5 8.5 0 0 1-6-2.5L18.2 74.3C7.2 63.3 2 51.2 2 38.4 2 20 16.3 6.7 34.5 6.7c9.5 0 18.4 3.9 25 10.8 6.6-6.9 15.5-10.8 25-10.8 18.2 0 32.5 13.3 32.5 31.7 0 12.8-5.2 24.9-16.2 35.9l-39.8 40.5a8.5 8.5 0 0 1-6 2.5Z"
+        fill={color}
+      />
+    </Svg>
+  );
+}
+
+function TrashIcon({ color = ICON_PLAYLIST_COLOR, size = 24 }: { color?: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect width={30} height={30} fill="none" />
+      <Polyline
+        points="8 8 9 18 15 18 16 8"
+        stroke={color}
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Line
+        x1={7}
+        y1={8}
+        x2={17}
+        y2={8}
+        stroke={color}
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Polyline
+        points="10.5 8 10.5 6 13.5 6 13.5 8"
+        stroke={color}
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* <Line
+        x1={10.5}
+        y1={10}
+        x2={11}
+        y2={16}
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Line
+        x1={13.5}
+        y1={10}
+        x2={13}
+        y2={16}
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      /> */}
+    </Svg>
+  );
+}
+
+export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon };

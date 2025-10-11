@@ -1,18 +1,18 @@
 import React from "react";
-import { View, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
+import { View, TouchableOpacity, StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
-import { MusicalNoteIcon } from "@/utils/icons";
 import { COLORS } from "@/constants/colors";
 import { Song } from "@/types/song";
-import { Image } from "react-native";
+import PlaylistSong from "../playlistSong/PlaylistSong";
 
 interface SongListProps {
     songs: Song[];
     onAddSong?: () => void;
     cantSongs: number;
+    onSongOptionsPress: (song: Song) => void;
   }
   
-  export default function SongList({ songs, onAddSong, cantSongs }: SongListProps) {
+  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress }: SongListProps) {
     if (cantSongs === 0) {
       return (
         <View style={styles.emptyWrapper}>
@@ -25,33 +25,30 @@ interface SongListProps {
         </View>
       );
     }
-  
+
     return (
       <View style={styles.container}>
         {songs.map((song) => (
-          <TouchableOpacity key={song.id} style={styles.songItem}>
-            {song.cover_url ? (
-              <Image source={{ uri: song.cover_url }} style={styles.songIconImage} />
-            )  : (
-              <View style={styles.songIcon}>
-                <MusicalNoteIcon color="white" size={22} />
-              </View>
-            )}
-
-            <View style={styles.songInfo}>
-              <AppText style={styles.songTitle}>{song.title}</AppText>
-              <AppText style={styles.songArtist}>
-                {song.artists_names?.join(", ") || "Artista desconocido"}
-              </AppText>
-            </View>
-          </TouchableOpacity>
+          <PlaylistSong 
+            key={song.id} 
+            song={song} 
+            onSongOptionsPress={onSongOptionsPress}
+          />
+          
         ))}
+
       </View>
+
     );
   }
 
   const styles = StyleSheet.create({
-    container: { marginTop: 19, paddingHorizontal: 16 },
+    songOptionsButton: {
+      position: "absolute",
+      right: 20,
+      top: 25,
+    },
+    container: { marginTop: 19, paddingHorizontal: 0 },
     songItem: {
       flexDirection: "row",
       alignItems: "center",
