@@ -1,10 +1,12 @@
-export type SearchType = 'all' | 'songs' | 'albums' | 'artists' | 'playlists' | 'profiles' | 'genres' | 'catalog';
+export type SearchType = 'all' | 'song' | 'album' | 'artist' | 'playlist' | 'profile' | 'genre' | 'catalog' | 'user';
 
 export type SearchItem = {
   id: string;
-  type: string;
+  type: SearchType;
   title: string;
+  subtitle?: string;
   image?: string;
+  score: number;
   artist?: string;
   collection?: string;
   cover_url?: string;

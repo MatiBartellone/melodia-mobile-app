@@ -13,25 +13,28 @@ import { COLORS } from '@/constants/colors';
 import { router } from 'expo-router';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { query, setQuery, activeType, setActiveType, loading, error, results, topResult } = useSearch(3000);
+  const { query, setQuery, activeType, setActiveType, loading, error, results, topResult } = useSearch();
 
   const handleResultPress = async (item: any) => {
-    const lowerType = (item.type || '').toLowerCase();
-
-    if (lowerType.includes('perfil') || lowerType.includes('artista')) {
-      console.debug(`Clicked on ${item.type} with ID ${item.id}`);
-      // router.push(`/(tabs-alt)/${item.id}`);
-    } else if (lowerType.includes('canción')) {
-      console.debug(`Playing song: ${item.title}`);
-      try {
-        await playerStore.playSongById(item.id);
-      } catch (err) {
-        console.warn('playerStore.playSongById failed', err);
-      }
-      return;
-    } else if (lowerType.includes('playlist')) {
-      console.debug(`Opening playlist: ${item.title}`);
-      return;
+    switch (item.type) {
+      case 'profile':
+      case 'artist':
+        console.debug(`Clicked on ${item.type} with ID ${item.id}`);
+        // router.push(`/(tabs-alt)/${item.id}`);
+        break;
+      case 'song':
+        console.debug(`Playing song: ${item.title}`);
+        try {
+          await playerStore.playSongById(item.id);
+        } catch (err) {
+          console.warn('playerStore.playSongById failed', err);
+        }
+        break;
+      case 'playlist':
+        console.debug(`Opening playlist: ${item.title}`);
+        break;
+      default:
+        console.debug('Unhandled search item type', item.type);
     }
   };
 

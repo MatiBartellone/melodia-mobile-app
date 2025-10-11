@@ -5,10 +5,7 @@ import type { SearchItem } from '../types';
 export default function ResultsList({ items, onPress }: { items: SearchItem[]; onPress?: (i: SearchItem) => void }) {
 
   const getImageBorderRadius = (type: string) => {
-    const lowerType = type.toLowerCase();
-    if (lowerType.includes('perfil') || lowerType.includes('artista')) {
-      return 50;
-    }
+    if (type === 'profile' || type === 'artist') return 50;
     return 5;
   };
 
@@ -29,7 +26,7 @@ export default function ResultsList({ items, onPress }: { items: SearchItem[]; o
             )}
             <View style={{ marginLeft: 10, flex: 1 }}>
               <Text style={s.title}>{item.title ?? '—'}</Text>
-              <Text style={s.sub}>{item.type ?? ''}</Text>
+              <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
             </View>
           </TouchableOpacity>
         );
