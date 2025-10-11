@@ -15,6 +15,7 @@ export function mapProfile(u: any): SearchItem {
     title: u.username,
     subtitle: 'Perfil',
     image: u.profilePhoto ?? undefined,
+    score: u.score,
   };
 }
 
@@ -25,6 +26,7 @@ export function mapArtist(a: any): SearchItem {
     title: a.username,
     subtitle: 'Artista',
     image: a.profilePhoto ?? undefined,
+    score: a.score,
   };
 }
 
@@ -39,6 +41,7 @@ export function mapPlaylist(p: any): SearchItem {
     title: p.name,
     subtitle: 'Playlist',
     image: p.frontpage_image_url ?? undefined,
+    score: p.score,
   };
 }
 
@@ -49,6 +52,7 @@ export function mapSong(s: any): SearchItem {
     title: s.title,
     subtitle: `Canción • ${formatDuration(s.duration_ms)} • ${s.artist}`,
     image: s.cover_url ?? undefined,
+    score: s.score,
   };
 }
 
@@ -59,6 +63,7 @@ export function mapAlbum(a: any): SearchItem {
     title: a.title,
     subtitle: `Álbum • ${a.artist}`,
     image: a.cover_url ?? undefined,
+    score: a.score,
   };
 }
 

@@ -3,6 +3,7 @@ import { playlistService } from '@/services/playlistService';
 import catalogService from '@/services/catalogService';
 import { SearchType, SearchItem } from '../types';
 import { mapProfile, mapArtist, mapUser, mapPlaylist, mapSong, mapAlbum, mapCollection } from './mappers';
+import { kWayMerge } from './utils';
 
 type Mapper = (res: any) => Record<string, SearchItem[]>;
 
@@ -77,7 +78,7 @@ export class SearchOrchestrator {
       }
     });
 
-    const merged = Object.values(groupedResults).flat();
+    const merged = kWayMerge(groupedResults);
     const exactMatch = merged.find((it) => it.title?.toLowerCase() === query.trim().toLowerCase());
 
     return { topResult: exactMatch, results: merged };

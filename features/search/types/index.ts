@@ -6,4 +6,5 @@ export type SearchItem = {
   title: string;
   subtitle?: string;
   image?: string;
+  score: number;
 };
