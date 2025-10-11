@@ -2,104 +2,56 @@ import { fetchUsers } from './searchService';
 import { playlistService } from '@/services/playlistService';
 import catalogService from '@/services/catalogService';
 import { SearchType, SearchItem } from '../types';
+import { mapProfile, mapArtist, mapUser, mapPlaylist, mapSong, mapAlbum, mapCollection } from './mappers';
 
 type Mapper = (res: any) => Record<string, SearchItem[]>;
 
-function formatDuration(ms?: number) {
-  if (ms === undefined || ms === null) return undefined;
-  const totalSeconds = Math.floor(ms / 1000);
-  const s = Math.floor(totalSeconds % 60).toString().padStart(2, '0');
-  const m = Math.floor(totalSeconds / 60).toString();
-  return `${m}:${s} min`;
-}
 
 export class SearchOrchestrator {
   private serviceRegistry: Partial<Record<SearchType, (q: string, opts?: { signal?: AbortSignal }) => Promise<any>>> = {
-    profiles: (q, opts) => fetchUsers(q, opts, "listener"),
-    artists: (q, opts) => fetchUsers(q, opts, "artist"),
-    users: (q, opts) => fetchUsers(q, opts),
-    playlists: (q, opts) => playlistService.searchPlaylists(q, opts),
-    songs: (q, opts) => catalogService.searchCatalog(q, "Song", opts),
-    albums: (q, opts) => catalogService.searchCatalog(q, "Collection", opts),
+    profile: (q, opts) => fetchUsers(q, opts, "listener"),
+    artist: (q, opts) => fetchUsers(q, opts, "artist"),
+    user: (q, opts) => fetchUsers(q, opts),
+    playlist: (q, opts) => playlistService.searchPlaylists(q, opts),
+    song: (q, opts) => catalogService.searchCatalog(q, "Song", opts),
+    album: (q, opts) => catalogService.searchCatalog(q, "Collection", opts),
     catalog: (q, opts) => catalogService.searchCatalog(q, undefined, opts),
   };
 
-  private mappers: Record<string, Mapper> = {
-    profiles: (profilesRes) => {
-      const profiles = (profilesRes?.users ?? []).map((p: any) => ({
-        id: p.id,
-        type: 'Perfil',
-        title: p.username,
-        image: p.profilePhoto ?? undefined,
-      }));
+  private mappers: Partial<Record<SearchType, Mapper>> = {
+    profile: (profilesRes) => {
+      const profiles = (profilesRes?.users ?? []).map(mapProfile);
       return { profiles };
     },
-    artists: (artistsRes) => {
-      const artists = (artistsRes?.users ?? []).map((a: any) => ({
-        id: a.id,
-        type: 'Artista',
-        title: a.username,
-        image: a.profilePhoto ?? undefined,
-      }));
+    artist: (artistsRes) => {
+      const artists = (artistsRes?.users ?? []).map(mapArtist);
       return { artists };
     },
-    users: (usersRes) => {
-      const items = usersRes?.users ?? [];
-      const artists = items.filter((u: any) => u.role === 'artist').map((a: any) => ({
-        id: a.id,
-        type: 'Artista',
-        title: a.username,
-        image: a.profilePhoto ?? undefined,
-      }));
-      const profiles = items.filter((u: any) => !(u.role === 'artist')).map((u: any) => ({
-        id: u.id,
-        type: 'Perfil',
-        title: u.username,
-        image: u.profilePhoto ?? undefined,
-      }));
-      return { artists, profiles };
+    user: (usersRes) => {
+      const users = (usersRes?.users ?? []).map(mapUser);
+      return { users };
     },
-    playlists: (playlistsRes) => {
-      const playlists = (playlistsRes?.playlists ?? []).map((p: any) => ({
-        id: p.id,
-        type: 'Playlist',
-        title: p.name,
-        image: p.frontpage_image_url ?? undefined,
-      }));
+    playlist: (playlistsRes) => {
+      const playlists = (playlistsRes?.playlists ?? []).map(mapPlaylist);
       return { playlists };
     },
-    songs: (songsRes) => {
-      const songs = (songsRes?.items ?? []).map((s: any) => ({
-        id: s.id,
-        type: `Canción • ${s.duration_ms} • ${s.artist}`,
-        title: s.title,
-        image: s.cover_url ?? undefined,
-      }));
+    song: (songsRes) => {
+      const songs = (songsRes?.items ?? []).map(mapSong);
       return { songs };
     },
-    albums: (albumsRes) => {
-      const albums = (albumsRes?.items ?? []).map((a: any) => ({
-        id: a.id,
-        type: `Álbum • ${a.artist}`,
-        title: a.title,
-        image: a.cover_url ?? undefined,
-      }));
+    album: (albumsRes) => {
+      const albums = (albumsRes?.items ?? []).map(mapAlbum);
       return { albums };
     },
     catalog: (catalogRes) => {
-      const items = (catalogRes?.items ?? []).map((i: any) => ({
-        id: i.id,
-        type: i.type === 'song' ? `Canción • ${formatDuration(i.duration_ms)} • ${i.artist}` : `Álbum • ${i.artist}`,
-        title: i.title,
-        image: i.cover_url ?? undefined,
-      }));
-      return { items };
+      const catalog = (catalogRes?.items ?? []).map(mapCollection);
+      return { catalog };
     },
   };
 
   async search(query: string, activeType: SearchType, controllersRef: React.RefObject<AbortController[]>): Promise<{ topResult?: SearchItem; results: SearchItem[] }> {
     const typesToFetch = activeType === 'all'
-      ? ['users', 'playlists', 'catalog'] as SearchType[]
+      ? ['user', 'playlist', 'catalog'] as SearchType[]
       : [activeType];
 
     const ctrls = typesToFetch.map(() => new AbortController());

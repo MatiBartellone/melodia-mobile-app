@@ -10,15 +10,19 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
   const { query, setQuery, activeType, setActiveType, loading, error, results, topResult } = useSearch();
 
   const handleResultPress = (item: any) => {
-    const lowerType = item.type.toLowerCase();
-    
-    if (lowerType.includes('perfil') || lowerType.includes('artista')) {
-      console.debug(`Clicked on ${item.type} with ID ${item.id}`);
-      // router.push(`lunaaaaaaaa/${item.id}`);
-    } else if (lowerType.includes('canción')) {
-      console.debug(`Playing song: ${item.title}`);
-    } else if (lowerType.includes('playlist')) {
-      console.debug(`Opening playlist: ${item.title}`);
+    switch (item.type) {
+      case 'profile':
+      case 'artist':
+        console.debug(`Clicked on ${item.type} with ID ${item.id}`);
+        break;
+      case 'song':
+        console.debug(`Playing song: ${item.title}`);
+        break;
+      case 'playlist':
+        console.debug(`Opening playlist: ${item.title}`);
+        break;
+      default:
+        console.debug('Unhandled search item type', item.type);
     }
   };
 
