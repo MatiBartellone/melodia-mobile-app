@@ -51,7 +51,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
           <View style={{ flex: 1 }}>
             <SearchBar value={query} onChangeText={setQuery} autoFocus />
           </View>
-          <TouchableOpacity onPress={onClose} style={{ marginHorizontal: 10, justifyContent: 'center' }}>
+          <TouchableOpacity onPress={() => { setQuery(''); onClose(); }} style={{ marginHorizontal: 10, justifyContent: 'center' }}>
             <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>Cancelar</Text>
           </TouchableOpacity>
         </View>
