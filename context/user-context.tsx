@@ -76,6 +76,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         bio: usersData.bio || "",
         followingCount: usersData.followingCount || 0,
         followersCount: usersData.followersCount || 0,
+        isFollowing: usersData.isFollowing || false,
       };
 
       if (usersData.photos !== undefined) {

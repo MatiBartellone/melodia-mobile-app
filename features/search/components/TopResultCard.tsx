@@ -24,7 +24,7 @@ export default function TopResultCard({
         </View>
 
         <View style={styles.topCard}>
-            <ResultsList items={[item]} />
+            <ResultsList items={[item]} onPress={onPress}/>
         </View>
       </ImageBackground>
     </Pressable>

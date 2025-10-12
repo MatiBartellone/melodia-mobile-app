@@ -12,6 +12,7 @@ export type User = {
   bio: string;
   followingCount: number;
   followersCount: number;
+  isFollowing?: boolean;
   photos?: string[];
   links?: string[];
 };
