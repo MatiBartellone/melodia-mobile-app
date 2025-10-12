@@ -4,7 +4,7 @@
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/melodia-logo-white.png",
+    "icon": "./assets/images/melodia-icon.png",
     "scheme": "Melodia",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
