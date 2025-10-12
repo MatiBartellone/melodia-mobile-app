@@ -1,4 +1,6 @@
 import { Audio } from 'expo-av';
+import playbackService from '@/services/playbackService';
+import catalogService from '@/services/catalogService';
 
 type StatusCallback = (status: any) => void;
 
@@ -97,6 +99,17 @@ class PlayerStore {
         this.statusCbs.forEach((cb) => {
           try { cb(status); } catch (e) { console.warn('playerStore.status listener error', e); }
         });
+        // internal handling: if the sound finished, attempt to advance the queue
+        try {
+          if (status && (status as any).didJustFinish) {
+            // fire-and-forget
+            (async () => {
+              try { await this.next(); } catch (e) { /* ignore */ }
+            })();
+          }
+        } catch (e) {
+          /* ignore */
+        }
       } catch (e) {
         console.warn('playerStore.status dispatch error', e);
       }
@@ -160,7 +173,15 @@ class PlayerStore {
 
   // convenience helper: subscribe to presence of a loaded track (playbackUrl or currentSongId)
   addHasTrackListener(cb: (has: boolean) => void) {
-    const wrapper = () => cb(!!(this.playbackUrl || this.currentSongId || this.isTransitioning));
+    let last: boolean | null = null;
+    const wrapper = () => {
+      const v = !!(this.playbackUrl || this.currentSongId || this.isTransitioning);
+      try {
+        if (last !== v) console.log('playerStore: hasTrack ->', v, { playbackUrl: this.playbackUrl, currentSongId: this.currentSongId, isTransitioning: this.isTransitioning });
+      } catch (e) {}
+      last = v;
+      cb(v);
+    };
     // call immediately with current state
     wrapper();
     // tiny metadata listener used to notify changes to playbackUrl/currentSongId
@@ -274,23 +295,31 @@ class PlayerStore {
   // Prefetch playback URL and load sound without starting playback to reduce startup latency
   async prefetchSongById(songId: string, ttlSeconds?: number) {
     try {
+      console.log('playerStore.prefetchSongById called', songId);
       // Prefer playback service for presigned URL
-      const playbackMod = await import('@/services/playbackService');
-      const playbackService = (playbackMod && (playbackMod.default || playbackMod.playbackService)) as any;
-        let usedUrl: string | null;
-      const userId = 'u_guest';
-      await playbackService.load(userId, { items: [songId], index: 0 });
-      const window = await playbackService.current(userId, 0, 0);
-        usedUrl = window?.items?.[0]?.playback ?? null;
-
-      if (!usedUrl) {
-        // Fail early: playback URLs must come from playback service; catalog endpoint is deprecated
-        throw new Error('playback service did not return a presigned playback URL for prefetch');
+      let usedUrl: string | null = null;
+      try {
+        // Try catalog playback endpoint first (non-mutating)
+        const catalogMod = await import('@/services/catalogService');
+        const catalogService = (catalogMod && (catalogMod.default || catalogMod.catalogService)) as any;
+        const resp = await catalogService.getSongPlayback(songId);
+        usedUrl = resp?.playback ?? null;
+        console.log('playerStore.prefetchSongById: catalog playback returned', usedUrl ? 'url' : 'null');
+      } catch (e) {
+        console.warn('playerStore.prefetchSongById: catalog playback fetch failed', e);
       }
 
-  // create/load sound but do not start playback
-  if (!usedUrl) throw new Error('no playback url after fallback');
-  await this.createOrLoad(songId, usedUrl, false);
+      // As a last resort, avoid calling playbackService.load which would replace the user's queue.
+      // If we still don't have a URL, try asking playback service.current for this user only
+      // if the caller provided a user-specific flow; here we skip mutation to preserve queue.
+      if (!usedUrl) {
+        console.warn('playerStore.prefetchSongById: no playback URL found via catalog; skipping prefetch to avoid mutating queue');
+        return false;
+      }
+
+      // create/load sound but do not start playback
+      const sound = await this.createOrLoad(songId, usedUrl, false);
+      console.log('playerStore.prefetchSongById: createOrLoad completed for', songId);
 
       // fetch metadata asynchronously (best-effort)
       (async () => {
@@ -311,6 +340,87 @@ class PlayerStore {
       return true;
     } catch (e) {
       console.warn('playerStore.prefetchSongById failed', e);
+      return false;
+    }
+  }
+
+  // Enqueue a song to the user's queue (append)
+  async enqueueSong(songId: string, userId: string = 'u_guest') {
+    try {
+      await playbackService.enqueue(userId, { items: [songId] });
+      return true;
+    } catch (e) {
+      console.warn('playerStore.enqueueSong failed', e);
+      return false;
+    }
+  }
+
+  // Advance to next item in the queue and start playback if a URL is returned
+  async next(userId: string = 'u_guest') {
+    try {
+      const item = await playbackService.next(userId);
+      const songId = item?.item_id ?? null;
+      const playbackUrl = item?.playback ?? null;
+      if (!songId) {
+        console.warn('playerStore.next: no item_id returned');
+        return false;
+      }
+      if (!playbackUrl) {
+        console.warn('playerStore.next: no playback url returned for', songId);
+        return false;
+      }
+      await this.createOrLoad(songId, playbackUrl, true);
+      // fetch metadata async
+      (async () => {
+        try {
+          const md = await catalogService.getSongById(songId);
+          const title = md?.title ?? md?.name ?? null;
+          const artistNames = md?.artists_names ?? md?.artists ?? [];
+          const artist = Array.isArray(artistNames) ? artistNames.join(', ') : (artistNames || null);
+          const cover = md?.cover_url ?? null;
+          this.setMetadata({ title, artist, coverUrl: cover });
+        } catch (merr) {
+          console.warn('playerStore.next metadata fetch failed', merr);
+        }
+      })();
+      return true;
+    } catch (e) {
+      console.warn('playerStore.next failed', e);
+      return false;
+    }
+  }
+
+  // Go to previous item in the queue
+  async prev(userId: string = 'u_guest') {
+    try {
+      const item = await playbackService.prev(userId);
+      const songId = item?.item_id ?? null;
+      const playbackUrl = item?.playback ?? null;
+      if (!songId) {
+        console.warn('playerStore.prev: no item_id returned');
+        return false;
+      }
+      if (!playbackUrl) {
+        console.warn('playerStore.prev: no playback url returned for', songId);
+        return false;
+      }
+      await this.createOrLoad(songId, playbackUrl, true);
+      // fetch metadata async
+      (async () => {
+        try {
+          const md = await catalogService.getSongById(songId);
+          const title = md?.title ?? md?.name ?? null;
+          const artistNames = md?.artists_names ?? md?.artists ?? [];
+          const artist = Array.isArray(artistNames) ? artistNames.join(', ') : (artistNames || null);
+          const cover = md?.cover_url ?? null;
+          this.setMetadata({ title, artist, coverUrl: cover });
+        } catch (merr) {
+          console.warn('playerStore.prev metadata fetch failed', merr);
+        }
+      })();
+      return true;
+    } catch (e) {
+      console.warn('playerStore.prev failed', e);
       return false;
     }
   }

@@ -54,6 +54,7 @@ export default function PlayerBar() {
     // subscribe to metadata changes so UI reflects search-initiated plays
     const removeMeta = playerStore.addMetadataListener((meta) => {
       if (!meta) return;
+      console.log('PlayerBar: metadata listener got', meta);
       setSongTitle(meta.title ?? 'Título');
       setArtistName(meta.artist ?? '');
       setCoverUrl(meta.coverUrl ?? null);

@@ -4,6 +4,7 @@ import playerStore from '@/components/player/playerStore';
 import PlayerBar from '@/components/player/PlayerBar';
 import { useHasTrack } from '@/components/player/playerStoreHook';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { useSearch, ResultsList, TopResultCard, SearchBar } from '@/features/search';
 import SearchTabs from './SearchTabs';
@@ -43,6 +44,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}> 
         <StatusBar style="light" translucent backgroundColor="#353535" />
         <View style={styles.headerRow}>
@@ -75,13 +77,25 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               {topResult ? (
                 <TopResultCard item={topResult} onPress={handleResultPress} />
               ) : null}
-              <ResultsList items={rest} onPress={handleResultPress} />
+              <ResultsList
+                items={rest}
+                onPress={handleResultPress}
+                onAdd={async (item) => {
+                  try {
+                    await playerStore.enqueueSong(item.id);
+                    console.log('Enqueued', item.id);
+                  } catch (e) {
+                    console.warn('enqueue failed', e);
+                  }
+                }}
+              />
             </ScrollView>
           )}
         </View>
         {/* Ensure player controls are visible while the modal is open (only if a track exists) */}
         {useHasTrack() ? <PlayerBar /> : null}
       </SafeAreaView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

@@ -3,6 +3,7 @@ import { View, StyleSheet, TouchableOpacity, Image, Modal } from 'react-native';
 import QueueBottomSheet from './QueueBottomSheet';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import playerStore from './playerStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/colors';
 import AppText from '@/components/AppText';
@@ -134,7 +135,7 @@ export default function FullScreenPlayer({
 
           {/* Controles de reproducción */}
           <View style={styles.controls}>
-            <TouchableOpacity onPress={onSkipBack} style={styles.controlButton}>
+            <TouchableOpacity onPress={async () => { try { await playerStore.prev(); if (onSkipBack) onSkipBack(); } catch (e) { console.warn(e); } }} style={styles.controlButton}>
               <Feather name="skip-back" size={32} color="#fff" />
             </TouchableOpacity>
             
@@ -154,7 +155,7 @@ export default function FullScreenPlayer({
               </LinearGradient>
             </TouchableOpacity>
             
-            <TouchableOpacity onPress={onSkipForward} style={styles.controlButton}>
+            <TouchableOpacity onPress={async () => { try { await playerStore.next(); if (onSkipForward) onSkipForward(); } catch (e) { console.warn(e); } }} style={styles.controlButton}>
               <Feather name="skip-forward" size={32} color="#fff" />
             </TouchableOpacity>
           </View>
