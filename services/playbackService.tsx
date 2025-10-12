@@ -107,6 +107,12 @@ export const playbackService = {
     return res.json();
   },
 
+  async getQueue(userId: string): Promise<QueueResponse> {
+    const res = await fetchWithAuth(`${PLAYBACK_BASE}/queue/${encodeURIComponent(userId)}`, { method: 'GET' });
+    if (!res.ok) throw new Error(`Playback getQueue failed: ${res.status}|${await res.text()}`);
+    return res.json();
+  },
+
   async setCurrent(userId: string, payload: QueueSetCurrentRequest): Promise<QueueResponse> {
     const res = await fetchWithAuth(`${PLAYBACK_BASE}/queue/${encodeURIComponent(userId)}/set_current`, {
       method: "POST",

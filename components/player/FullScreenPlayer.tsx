@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, Image, Modal } from 'react-native';
+import QueueBottomSheet from './QueueBottomSheet';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,6 +48,7 @@ export default function FullScreenPlayer({
 }: FullScreenPlayerProps) {
   const insets = useSafeAreaInsets();
   const [isLiked, setIsLiked] = React.useState(false);
+  const [queueOpen, setQueueOpen] = React.useState(false);
 
   const progress = duration > 0 ? position / duration : 0;
 
@@ -157,6 +159,21 @@ export default function FullScreenPlayer({
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Queue button bottom-right (hollow oval + two horizontal lines) */}
+        <TouchableOpacity style={styles.queueButton} onPress={() => setQueueOpen(true)}>
+          <View style={styles.queueIconContainer}>
+            <View style={styles.queueOvalHollow} />
+            <View style={styles.queueBars}>
+              <View style={styles.queueBar} />
+              <View style={[styles.queueBar, { marginTop: 4 }]} />
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        <QueueBottomSheet visible={queueOpen} onClose={() => setQueueOpen(false)}>
+          {/* Placeholder: later we will render queue items */}
+        </QueueBottomSheet>
       </LinearGradient>
     </Modal>
   );
@@ -281,5 +298,47 @@ const styles = StyleSheet.create({
     borderRadius: 35,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  queueButton: {
+    position: 'absolute',
+    right: 18,
+    bottom: 36,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'transparent', // no circle around icon
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 0,
+  },
+  // removed old queueIconOuter
+  queueIconContainer: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  queueOvalHollow: {
+    position: 'absolute',
+    top: 10, // lift the oval a bit
+    width: 20,
+    height: 8,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#fff',
+    backgroundColor: 'transparent',
+  },
+  queueBars: {
+    position: 'absolute',
+    bottom: 6,
+    width: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  queueBar: {
+    width: 16,
+    height: 2,
+    backgroundColor: '#fff',
+    borderRadius: 2,
   },
 });
