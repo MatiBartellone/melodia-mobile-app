@@ -1,13 +1,12 @@
 import React from 'react';
 import { View, Modal, StyleSheet, TouchableOpacity, Text, ScrollView } from 'react-native';
-import SearchBar from '@/components/SearchBar';
 import catalogService from '@/services/catalogService';
 import playerStore from '@/components/player/playerStore';
 import PlayerBar from '@/components/player/PlayerBar';
 import { useHasTrack } from '@/components/player/playerStoreHook';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useSearch, ResultsList, TopResultCard } from '@/features/search';
+import { useSearch, ResultsList, TopResultCard, SearchBar } from '@/features/search';
 import SearchTabs from './SearchTabs';
 import { COLORS } from '@/constants/colors';
 import { router } from 'expo-router';
