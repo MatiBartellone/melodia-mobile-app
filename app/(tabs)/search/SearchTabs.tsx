@@ -4,12 +4,12 @@ import { SearchType } from '@/features/search';
 
 const TABS: { key: SearchType; label: string }[] = [
   { key: 'all', label: 'Todo' },
-  { key: 'songs', label: 'Canciones' },
-  { key: 'albums', label: 'Álbumes' },
-  { key: 'artists', label: 'Artistas' },
-  { key: 'playlists', label: 'Playlists' },
-  { key: 'profiles', label: 'Perfiles' },
-  { key: 'genres', label: 'Géneros & Moods' },
+  { key: 'song', label: 'Canciones' },
+  { key: 'album', label: 'Álbumes' },
+  { key: 'artist', label: 'Artistas' },
+  { key: 'playlist', label: 'Playlists' },
+  { key: 'profile', label: 'Perfiles' },
+  { key: 'genre', label: 'Géneros & Moods' },
 ];
 
 export default function SearchTabs({ active, onChange }: { active: SearchType; onChange: (t: SearchType) => void }) {

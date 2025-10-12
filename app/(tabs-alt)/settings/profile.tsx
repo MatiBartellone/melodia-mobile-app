@@ -511,7 +511,7 @@ export default function AccountScreen() {
 
   const getCurrentPhotoUri = () => {
     if (tempPhoto) return tempPhoto;
-    if (user.photo) return user.photo;
+    if (user.profilePhoto) return user.profilePhoto;
     return null;
   };
 
