@@ -82,7 +82,7 @@ export default function ListenerProfileView({
 
           <TouchableOpacity onPress={onMoreOptions} style={styles.moreBtn}>
             <Feather
-              name="more-horizontal"
+              name="more-vertical"
               size={20}
               color={COLORS.textPrimary}
             />

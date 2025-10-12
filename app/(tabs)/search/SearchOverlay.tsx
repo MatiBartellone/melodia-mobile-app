@@ -20,7 +20,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
 
     if (lowerType.includes('perfil') || lowerType.includes('artista')) {
       console.debug(`Clicked on ${item.type} with ID ${item.id}`);
-      // router.push(`/(tabs-alt)/${item.id}`);
+      router.push(`/(tabs-alt)/${item.id}`);
     } else if (lowerType.includes('canción')) {
       console.debug(`Playing song: ${item.title}`);
       try {

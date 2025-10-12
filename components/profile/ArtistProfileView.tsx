@@ -1,15 +1,23 @@
-import React from "react";
-import { View, TouchableOpacity, Image, Animated, Dimensions, StyleSheet } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import React, { useState } from "react";
+import {
+  View,
+  TouchableOpacity,
+  Image,
+  Animated,
+  Dimensions,
+  StyleSheet,
+} from "react-native";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import ArtistNavBar from "./ArtistNavBar";
-import ArtistInfoSection from "./ArtistInfoSection";
+import ArtistInfoSection from "./artist-sections/ArtistInfoSection";
+import ArtistMusicSection from "./artist-sections/ArtistMusicSection";
 
 interface ArtistProfileViewProps {
-  user: ReturnType<typeof useUser>['user'];
+  user: ReturnType<typeof useUser>["user"];
   insets: any;
   onBack: () => void;
   onEdit: () => void;
@@ -23,7 +31,7 @@ interface ArtistProfileViewProps {
 }
 
 const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get("window");
-const BANNER_HEIGHT = SCREEN_HEIGHT * 0.30;
+const BANNER_HEIGHT = SCREEN_HEIGHT * 0.35;
 
 export default function ArtistProfileView({
   user,
@@ -36,40 +44,32 @@ export default function ArtistProfileView({
   activeTab,
   onTabChange,
   navBarOriginalOpacity,
-  isOwnProfile
+  isOwnProfile,
 }: ArtistProfileViewProps) {
   const monthlyListeners = 0;
   const bannerHeight = BANNER_HEIGHT + insets.top;
+  const [isShuffleActive, setIsShuffleActive] = useState(false);
 
   const renderTabContent = () => {
     switch (activeTab) {
-      case 'musica':
+      case "musica":
         return (
-          <View style={styles.tabContent}>
-            <AppText style={styles.tabContentText}>Contenido de Música</AppText>
-            {Array.from({ length: 20 }, (_, i) => (
-              <AppText key={i} style={[styles.tabContentText, { marginTop: 20 }]}>
-                Elemento de música {i + 1}
-              </AppText>
-            ))}
-          </View>
+          <ArtistMusicSection
+            user={user}
+            isOwnProfile={isOwnProfile}
+            onSeeMorePress={() => onTabChange("informacion")}
+          />
         );
-      case 'clips':
-        return (
-          <View style={styles.tabContent}>
-            <AppText style={styles.tabContentText}>Contenido de Clips</AppText>
-            {Array.from({ length: 15 }, (_, i) => (
-              <AppText key={i} style={[styles.tabContentText, { marginTop: 20 }]}>
-                Clip {i + 1}
-              </AppText>
-            ))}
-          </View>
-        );
-      case 'informacion':
+      case "informacion":
         return <ArtistInfoSection user={user} />;
       default:
         return null;
     }
+  };
+
+  const handleShufflePress = () => {
+    setIsShuffleActive(!isShuffleActive);
+    onShuffle();
   };
 
   return (
@@ -78,10 +78,7 @@ export default function ArtistProfileView({
       <View style={[styles.bannerContainer, { height: bannerHeight }]}>
         {/* Banner background */}
         {user.photo ? (
-          <Image
-            source={{ uri: user.photo }}
-            style={styles.bannerImage}
-          />
+          <Image source={{ uri: user.photo }} style={styles.bannerImage} />
         ) : (
           <LinearGradient
             colors={[COLORS.tertiary, COLORS.primary]}
@@ -90,16 +87,11 @@ export default function ArtistProfileView({
         )}
 
         {/* Overlay del notch/status bar */}
-        <View 
-          style={[
-            styles.notchOverlay, 
-            { height: insets.top }
-          ]} 
-        />
+        <View style={[styles.notchOverlay, { height: insets.top }]} />
 
         {/* Botón de atrás sobre el banner */}
-        <TouchableOpacity 
-          onPress={onBack} 
+        <TouchableOpacity
+          onPress={onBack}
           style={[styles.bannerBackBtn, { top: insets.top + 10 }]}
         >
           <Feather name="arrow-left" size={24} color="#fff" />
@@ -113,7 +105,7 @@ export default function ArtistProfileView({
 
         {/* Nombre del artista */}
         <View style={styles.artistNameContainer}>
-          <AppText weight="bold" style={styles.artistName}>
+          <AppText weight="black" style={styles.artistName}>
             {user.username || "Artista"}
           </AppText>
         </View>
@@ -127,10 +119,7 @@ export default function ArtistProfileView({
 
         <View style={styles.artistButtonContainer}>
           <View style={styles.leftButtons}>
-            <TouchableOpacity 
-              onPress={onEdit} 
-              style={styles.followBtn}
-            >
+            <TouchableOpacity onPress={onEdit} style={styles.followBtn}>
               <AppText weight="medium" style={styles.followBtnText}>
                 {isOwnProfile ? "Editar" : "Seguir"}
               </AppText>
@@ -138,7 +127,7 @@ export default function ArtistProfileView({
 
             <TouchableOpacity onPress={onMoreOptions} style={styles.moreBtn}>
               <Feather
-                name="more-horizontal"
+                name="more-vertical"
                 size={20}
                 color={COLORS.textPrimary}
               />
@@ -146,23 +135,32 @@ export default function ArtistProfileView({
           </View>
 
           <View style={styles.rightButtons}>
-            <TouchableOpacity onPress={onShuffle} style={styles.playBtn}>
-              <Feather name="shuffle" size={20} color="#fff" />
-            </TouchableOpacity>
+            <View style={styles.shuffleBtnContainer}>
+              <TouchableOpacity
+                onPress={handleShufflePress}
+                style={styles.shuffleBtn}
+              >
+                <Ionicons
+                  name="shuffle"
+                  size={28}
+                  color={
+                    isShuffleActive ? COLORS.secondary : COLORS.textSecondary
+                  }
+                />
+              </TouchableOpacity>
+              {isShuffleActive && <View style={styles.shuffleDot} />}
+            </View>
 
             <TouchableOpacity onPress={onPlay} style={styles.playBtn}>
-              <Feather name="play" size={20} color="#fff" />
+              <Ionicons name="play" size={24} color="#fff" />
             </TouchableOpacity>
           </View>
         </View>
       </View>
-    
+
       {/* NavBar normal (en su posición original) - SE OCULTA al hacer scroll */}
       <Animated.View style={{ opacity: navBarOriginalOpacity }}>
-        <ArtistNavBar 
-          activeTab={activeTab}
-          onTabChange={onTabChange}
-        />
+        <ArtistNavBar activeTab={activeTab} onTabChange={onTabChange} />
       </Animated.View>
 
       {/* Contenido de las pestañas */}
@@ -213,12 +211,12 @@ const styles = StyleSheet.create({
   },
   artistNameContainer: {
     position: "absolute",
-    bottom: 16,
+    bottom: 8,
     left: 16,
     right: 16,
   },
   artistName: {
-    fontSize: 38,
+    fontSize: 40,
     color: "#fff",
     textShadowColor: "rgba(0,0,0,0.8)",
     textShadowOffset: { width: 0, height: 1 },
@@ -268,14 +266,33 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  playBtn: {
+  shuffleBtnContainer: {
+    alignItems: "center",
+    marginRight: 8,
+    position: "relative",
+  },
+  shuffleBtn: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.primary,
     justifyContent: "center",
     alignItems: "center",
-    marginLeft: 8,
+  },
+  shuffleDot: {
+    position: "absolute",
+    bottom: 0,
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.secondary,
+  },
+  playBtn: {
+    width: 50,
+    height: 50,
+    borderRadius: 28,
+    backgroundColor: COLORS.secondary,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingLeft: 2,
   },
 
   // Contenido de las pestañas

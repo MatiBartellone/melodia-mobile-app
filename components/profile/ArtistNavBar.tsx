@@ -11,7 +11,6 @@ interface ArtistNavBarProps {
 
 const TABS = [
   { id: 'musica', label: 'Música' },
-  { id: 'clips', label: 'Clips' },
   { id: 'informacion', label: 'Información' }
 ];
 
@@ -52,12 +51,13 @@ const styles = StyleSheet.create({
   normalContainer: {
     backgroundColor: COLORS.background,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingTop: 0,
+    paddingBottom: 20,
   },
   stickyContainer: {
     backgroundColor: COLORS.background,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 8,
   },
   tabContainer: {
     flexDirection: "row",

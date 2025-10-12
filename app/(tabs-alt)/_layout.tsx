@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    backgroundColor: "#0A0A0A99",
+    backgroundColor: "fff",
     zIndex: 10,
   },
 });
