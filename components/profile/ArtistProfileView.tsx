@@ -7,12 +7,13 @@ import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import ArtistNavBar from "./ArtistNavBar";
 import ArtistInfoSection from "./ArtistInfoSection";
+import FollowButton from "../buttons/FollowButton";
 
 interface ArtistProfileViewProps {
   user: ReturnType<typeof useUser>['user'];
   insets: any;
   onBack: () => void;
-  onEdit: () => void;
+  onAction: () => void;
   onMoreOptions: () => void;
   onPlay: () => void;
   onShuffle: () => void;
@@ -29,7 +30,7 @@ export default function ArtistProfileView({
   user,
   insets,
   onBack,
-  onEdit,
+  onAction,
   onMoreOptions,
   onPlay,
   onShuffle,
@@ -127,14 +128,11 @@ export default function ArtistProfileView({
 
         <View style={styles.artistButtonContainer}>
           <View style={styles.leftButtons}>
-            <TouchableOpacity 
-              onPress={onEdit} 
-              style={styles.followBtn}
-            >
-              <AppText weight="medium" style={styles.followBtnText}>
-                {isOwnProfile ? "Editar" : "Seguir"}
-              </AppText>
-            </TouchableOpacity>
+            <FollowButton 
+              isFollowing={user.isFollowing}
+              isOwnProfile={isOwnProfile}
+              onPress={onAction}
+            />
 
             <TouchableOpacity onPress={onMoreOptions} style={styles.moreBtn}>
               <Feather
@@ -244,19 +242,6 @@ const styles = StyleSheet.create({
   leftButtons: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  followBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: COLORS.textSecondary,
-    borderRadius: 20,
-    backgroundColor: "transparent",
-    marginRight: 12,
-  },
-  followBtnText: {
-    color: COLORS.textPrimary,
-    fontSize: 14,
   },
   moreBtn: {
     width: 32,

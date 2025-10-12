@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Modal, StyleSheet, TouchableOpacity, Text, ScrollView } from 'react-native';
-import catalogService from '@/services/catalogService';
 import playerStore from '@/components/player/playerStore';
 import PlayerBar from '@/components/player/PlayerBar';
 import { useHasTrack } from '@/components/player/playerStoreHook';
@@ -73,7 +72,10 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               showsVerticalScrollIndicator={false}
             >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              <ResultsList items={results || []} onPress={handleResultPress} />
+              {topResult ? (
+                <TopResultCard item={topResult} onPress={handleResultPress} />
+              ) : null}
+              <ResultsList items={rest} onPress={handleResultPress} />
             </ScrollView>
           )}
         </View>

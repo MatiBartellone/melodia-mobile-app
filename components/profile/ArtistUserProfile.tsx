@@ -20,7 +20,7 @@ const BANNER_HEIGHT = SCREEN_HEIGHT * 0.30;
 interface ArtistUserProfileProps {
   insets: any;
   onBack: () => void;
-  onEdit: () => void;
+  onAction: () => void;
   user: any;
   isOwnProfile: boolean;
 }
@@ -28,7 +28,7 @@ interface ArtistUserProfileProps {
 export default function ArtistUserProfile({
   insets,
   onBack,
-  onEdit,
+  onAction,
   user,
   isOwnProfile,
 }: ArtistUserProfileProps) {
@@ -39,7 +39,6 @@ export default function ArtistUserProfile({
   const handleMoreOptions = () => console.log("Más opciones");
   const handlePlay = () => console.log("Reproducir");
   const handleShuffle = () => console.log("Reproducir aleatorio");
-  const handleFollow = () => console.log("Seguir usuario");
 
   // Configuración de animaciones para el header principal
   const headerThreshold = BANNER_HEIGHT + insets.top - 40;
@@ -140,7 +139,7 @@ export default function ArtistUserProfile({
           user={user}
           insets={insets}
           onBack={onBack}
-          onEdit={isOwnProfile ? onEdit : handleFollow}
+          onAction={onAction}
           onMoreOptions={handleMoreOptions}
           onPlay={handlePlay}
           onShuffle={handleShuffle}
