@@ -229,20 +229,31 @@ class PlayerStore {
   // high-level helper: request playback URL and metadata from catalog, load and play
   async playSongById(songId: string, ttlSeconds?: number) {
     try {
-      // dynamic import to avoid circular deps at module load time
-      const catalog = await import('@/services/catalogService');
-      const catalogService = (catalog && (catalog.default || catalog.catalogService)) as any;
-      if (!catalogService) throw new Error('catalogService not available');
+      // Prefer playback service: create a single-item queue and request presigned URL
+      const playbackMod = await import('@/services/playbackService');
+      const playbackService = (playbackMod && (playbackMod.default || playbackMod.playbackService)) as any;
+        let usedUrl: string | null;
+      // use a guest user id for anonymous plays; UI layer should provide real user when available
+      const userId = 'u_guest';
+      await playbackService.load(userId, { items: [songId], index: 0 });
+      const window = await playbackService.current(userId, 0, 0);
+      const first = window?.items?.[0];
+        usedUrl = first?.playback ?? null;
 
-      const resp = await catalogService.getSongPlayback(songId, ttlSeconds);
-      if (!resp || !resp.playback) throw new Error('no playback url');
+      if (!usedUrl) {
+        // If playback service doesn't provide a URL, fail early — catalog playback endpoint is deprecated
+        throw new Error('playback service did not return a presigned playback URL');
+      }
 
-      // create and START playback as soon as possible
-      await this.createOrLoad(songId, resp.playback, true);
+  // create and START playback as soon as possible
+  if (!usedUrl) throw new Error('no playback url after fallback');
+  await this.createOrLoad(songId, usedUrl, true);
 
       // fetch full metadata asynchronously (don't block playback)
       (async () => {
         try {
+          const catalog = await import('@/services/catalogService');
+          const catalogService = (catalog && (catalog.default || catalog.catalogService)) as any;
           const md = await catalogService.getSongById(songId);
           const title = md?.title ?? md?.name ?? null;
           const artistNames = md?.artists_names ?? md?.artists ?? [];
@@ -263,19 +274,29 @@ class PlayerStore {
   // Prefetch playback URL and load sound without starting playback to reduce startup latency
   async prefetchSongById(songId: string, ttlSeconds?: number) {
     try {
-      const catalog = await import('@/services/catalogService');
-      const catalogService = (catalog && (catalog.default || catalog.catalogService)) as any;
-      if (!catalogService) throw new Error('catalogService not available');
+      // Prefer playback service for presigned URL
+      const playbackMod = await import('@/services/playbackService');
+      const playbackService = (playbackMod && (playbackMod.default || playbackMod.playbackService)) as any;
+        let usedUrl: string | null;
+      const userId = 'u_guest';
+      await playbackService.load(userId, { items: [songId], index: 0 });
+      const window = await playbackService.current(userId, 0, 0);
+        usedUrl = window?.items?.[0]?.playback ?? null;
 
-      const resp = await catalogService.getSongPlayback(songId, ttlSeconds);
-      if (!resp || !resp.playback) throw new Error('no playback url');
+      if (!usedUrl) {
+        // Fail early: playback URLs must come from playback service; catalog endpoint is deprecated
+        throw new Error('playback service did not return a presigned playback URL for prefetch');
+      }
 
-      // create/load sound but do not start playback
-      await this.createOrLoad(songId, resp.playback, false);
+  // create/load sound but do not start playback
+  if (!usedUrl) throw new Error('no playback url after fallback');
+  await this.createOrLoad(songId, usedUrl, false);
 
       // fetch metadata asynchronously (best-effort)
       (async () => {
         try {
+          const catalog = await import('@/services/catalogService');
+          const catalogService = (catalog && (catalog.default || catalog.catalogService)) as any;
           const md = await catalogService.getSongById(songId);
           const title = md?.title ?? md?.name ?? null;
           const artistNames = md?.artists_names ?? md?.artists ?? [];
