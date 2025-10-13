@@ -14,8 +14,29 @@ export default function ResultsList({ items, onPress, onAdd }: { items: SearchIt
 
   // RowItem is a small component so we can use hooks (ref) per row
   function RowItem({ item }: { item: SearchItem }) {
-  const swipeRef = React.useRef<Swipeable | null>(null);
+    const swipeRef = React.useRef<Swipeable | null>(null);
     const borderRadius = getImageBorderRadius(item.type ?? '');
+    const canAdd = (item?.type === 'song');
+
+    // If the item cannot be added to queue, render a plain row without swipe
+    if (!canAdd) {
+      return (
+        <TouchableOpacity style={s.row} onPress={() => onPress?.(item)}>
+          {item.image ? (
+            <Image
+              source={{ uri: item.image }}
+              style={[s.img, { borderRadius }]}
+            />
+          ) : (
+            <View style={[s.placeholder, { borderRadius }]} />
+          )}
+          <View style={{ marginLeft: 10, flex: 1 }}>
+            <Text style={s.title}>{item.title ?? '—'}</Text>
+            <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+          </View>
+        </TouchableOpacity>
+      );
+    }
 
     return (
       <Swipeable
