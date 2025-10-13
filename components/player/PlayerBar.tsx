@@ -103,43 +103,54 @@ export default function PlayerBar() {
   const closeModal = () => setModalVisible(false);
 
   const handleRetry = useCallback(() => {
-    // reload
+    // reload helper: prefer server window for a presigned URL, fallback to catalog for hard-coded demo
     setLoadError(false);
     setLoading(true);
-    // call the loader again by invoking the effect via a small trick: recreate soundRef and call the load function
-    // easiest path: reload the app-level loader by re-running the effect; here we simply call the same network logic
     (async () => {
       try {
         setLoading(true);
         const coll = await catalogService.getCollectionById(HARD_CODED_COLLECTION_ID);
         if (coll) setCoverUrl(coll.cover_url ?? (coll.cover as any) ?? null);
-        const resp = await catalogService.getSongPlayback(HARD_CODED_SONG_ID);
-        if (resp && resp.playback) {
-          setPlaybackUrl(resp.playback);
-          await playerStore.createOrLoad(HARD_CODED_SONG_ID, resp.playback);
-          soundRef.current = playerStore.sound;
-          playerStore.setStatusCallback((status: any) => {
-            if (!status) return;
-            if (!isSeekingRef.current) setPosition(status.positionMillis ?? 0);
-            setDuration(status.durationMillis ?? 1);
-            setIsPlaying((status as any).isPlaying ?? false);
-          });
-          try {
-            const md = await catalogService.getSongById(HARD_CODED_SONG_ID);
-            if (md) {
-              const t = md.title || md.name || "Unknown";
-              const a = (md.artists_names && md.artists_names[0]) || (md.artists && md.artists[0]) || "";
-              setSongTitle(t);
-              setArtistName(a);
-              playerStore.setMetadata({ title: t, artist: a, coverUrl: coverUrl });
-            }
-          } catch (merr) {
-            console.warn("Retry metadata fetch failed:", merr);
+
+        // prefer playerUtils helper to find a playback url and load the sound
+        try {
+          const utils = await import('./playerUtils');
+          const url = await utils.findPlaybackUrlForSong(HARD_CODED_SONG_ID, /* userId */ undefined, true);
+          if (url) {
+            setPlaybackUrl(url);
+            await utils.loadAndAttach(HARD_CODED_SONG_ID, url, true);
           }
-          setLoadError(false);
+        } catch (e) {
+          console.warn('PlayerBar: find/load via playerUtils failed', e);
         }
+
+        // attach sound reference and status callback
+        soundRef.current = playerStore.sound;
+        playerStore.setStatusCallback((status: any) => {
+          if (!status) return;
+          if (!isSeekingRef.current) setPosition(status.positionMillis ?? 0);
+          setDuration(status.durationMillis ?? 1);
+          setIsPlaying((status as any).isPlaying ?? false);
+        });
+
+        // fetch metadata via player utils
+        try {
+          const utils = await import('./playerUtils');
+          const md = await (utils && (utils.default))?.(HARD_CODED_SONG_ID);
+          if (md) {
+            setSongTitle(md.title ?? 'Título');
+            setArtistName(md.artist ?? '');
+            playerStore.setMetadata({ title: md.title ?? null, artist: md.artist ?? null, coverUrl: coverUrl });
+          } else {
+            console.warn('PlayerBar: no metadata from playerUtils for', HARD_CODED_SONG_ID);
+          }
+        } catch (merr) {
+          console.warn('Retry metadata fetch failed:', merr);
+        }
+
+        setLoadError(false);
       } catch (err) {
-        console.warn("Retry failed:", err);
+        console.warn('Retry failed:', err);
         setLoadError(true);
       } finally {
         setLoading(false);

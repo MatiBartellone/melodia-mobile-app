@@ -1,7 +1,6 @@
 import { Audio } from 'expo-av';
 import playbackService from '@/services/playbackService';
-import catalogService from '@/services/catalogService';
-import fetchWithAuth from '@/utils/fetchWithAuth';
+import fetchSongMetadata, { findPlaybackUrlForSong, loadAndAttach, createPositionSync } from './playerUtils';
 import { getCurrentUserId } from '@/utils/currentUser';
 
 type StatusCallback = (status: any) => void;
@@ -326,7 +325,6 @@ class PlayerStore {
       // Prefer playback service: create a single-item queue and request presigned URL
       const playbackMod = await import('@/services/playbackService');
       const playbackService = (playbackMod && (playbackMod.default || playbackMod.playbackService)) as any;
-        let usedUrl: string | null;
       // resolve current authenticated user id
       const userId = await this._getUserId();
       if (!userId) {
@@ -334,34 +332,18 @@ class PlayerStore {
         return false;
       }
       await playbackService.load(userId, { items: [songId], index: 0 });
-      const window = await playbackService.current(userId, 0, 0);
-      const first = window?.items?.[0];
-        usedUrl = first?.playback ?? null;
-
+      // Use centralized helper to find playback URL (tries small then expanded window)
+      const usedUrl = await findPlaybackUrlForSong(songId, userId, true);
       if (!usedUrl) {
         // If playback service doesn't provide a URL, fail early — catalog playback endpoint is deprecated
         throw new Error('playback service did not return a presigned playback URL');
       }
 
-  // create and START playback as soon as possible
-  if (!usedUrl) throw new Error('no playback url after fallback');
-  await this.createOrLoad(songId, usedUrl, true);
+      // create and START playback as soon as possible
+      await this.createOrLoad(songId, usedUrl, true);
 
-      // fetch full metadata asynchronously (don't block playback)
-      (async () => {
-        try {
-          const catalog = await import('@/services/catalogService');
-          const catalogService = (catalog && (catalog.default || catalog.catalogService)) as any;
-          const md = await catalogService.getSongById(songId);
-          const title = md?.title ?? md?.name ?? null;
-          const artistNames = md?.artists_names ?? md?.artists ?? [];
-          const artist = Array.isArray(artistNames) ? artistNames.join(', ') : (artistNames || null);
-          const cover = md?.cover_url ?? null;
-          this.setMetadata({ title, artist, coverUrl: cover });
-        } catch (merr) {
-          console.warn('playerStore.playSongById metadata fetch failed', merr);
-        }
-      })();
+      // fetch metadata asynchronously (fire-and-forget)
+      (async () => { try { const md = await fetchSongMetadata(songId); if (md) this.setMetadata(md); } catch (e) {} })();
       return true;
     } catch (e) {
       console.warn('playerStore.playSongById failed', e);
@@ -389,26 +371,9 @@ class PlayerStore {
       const desiredId = songIds[startIndex] ?? songIds[0];
       let playbackUrl: string | null = null;
       try {
-        const window = await playbackService.current(userId, 0, 0);
-        if (window && window.items) {
-          const found = window.items.find((it: any) => it.item_id === desiredId) || window.items[0];
-          playbackUrl = found?.playback ?? null;
-        }
+        playbackUrl = await findPlaybackUrlForSong(desiredId, userId, true);
       } catch (e) {
-        console.warn('playerStore.playSongs: small window current() failed', e);
-      }
-
-      // Expand window as fallback
-      if (!playbackUrl) {
-        try {
-          const window2 = await playbackService.current(userId, 10, 10);
-          if (window2 && window2.items) {
-            const found = window2.items.find((it: any) => it.item_id === desiredId) || window2.items[0];
-            playbackUrl = found?.playback ?? null;
-          }
-        } catch (e) {
-          console.warn('playerStore.playSongs: expanded window current() failed', e);
-        }
+        console.warn('playerStore.playSongs: findPlaybackUrlForSong failed', e);
       }
 
       if (!playbackUrl) {
@@ -426,19 +391,8 @@ class PlayerStore {
       // Load and start playback
       await this.createOrLoad(desiredId, playbackUrl, true);
 
-      // fetch metadata asynchronously for the currently playing song
-      (async () => {
-        try {
-          const md = await catalogService.getSongById(desiredId);
-          const title = md?.title ?? md?.name ?? null;
-          const artistNames = md?.artists_names ?? md?.artists ?? [];
-          const artist = Array.isArray(artistNames) ? artistNames.join(', ') : (artistNames || null);
-          const cover = md?.cover_url ?? null;
-          this.setMetadata({ title, artist, coverUrl: cover });
-        } catch (merr) {
-          console.warn('playerStore.playSongs metadata fetch failed', merr);
-        }
-      })();
+  // fetch metadata asynchronously for the currently playing song
+  (async () => { try { const md = await fetchSongMetadata(desiredId); if (md) this.setMetadata(md); } catch (e) {} })();
 
       return true;
     } catch (e) {
@@ -447,79 +401,40 @@ class PlayerStore {
     }
   }
 
-  // --- Position sync (send playback position to server periodically) ---
-  private _positionSyncInterval: any = null;
-  private _lastSentPos: number | null = null;
-  private _lastSentAt: number | null = null;
-  private _syncUserId: string | null = null;
+  // controller returned by createPositionSync
+  private _positionSyncController: any = null;
 
   // Start automatic position sync for the current authenticated user. If already started for the same user, no-op.
   async startPositionSync() {
-    const userId = await this._getUserId();
-    if (!userId) {
-      console.warn('playerStore.startPositionSync: no authenticated user id, skipping');
-      return;
+    if (!this._positionSyncController) {
+      this._positionSyncController = createPositionSync(() => this._getUserId(), () => this.getStatusAsync(), () => this.currentSongId);
     }
-    if (this._positionSyncInterval && this._syncUserId === userId) return;
-    this._syncUserId = userId;
-    const MIN_SEND_INTERVAL_MS = 4000;
-    const MIN_DELTA_MS = 1500;
-    const doCheckpoint = async () => {
-      try {
-        if (!this.sound) return;
-        const status: any = await this.getStatusAsync();
-        if (!status || !status.isLoaded) return;
-        // only sync position when actively playing
-        if (!status.isPlaying) return;
-        const pos = status.positionMillis ?? 0;
-        const now = Date.now();
-        if (this._lastSentPos != null && Math.abs(pos - this._lastSentPos) < MIN_DELTA_MS && this._lastSentAt && (now - this._lastSentAt) < MIN_SEND_INTERVAL_MS) return;
-        // only send if we have an associated song id
-        if (!this.currentSongId) return;
-        // fire-and-forget
-        try {
-          await (await import('@/services/playbackService')).playbackService.setCurrent(userId, { song_id: this.currentSongId, position_ms: pos });
-          this._lastSentPos = pos;
-          this._lastSentAt = now;
-        } catch (e) {
-          // ignore network errors; consider storing to AsyncStorage for retry
-        }
-      } catch (e) {}
-    };
-    // run every 5s
-    this._positionSyncInterval = setInterval(() => { try { doCheckpoint(); } catch (e) {} }, 5000);
+    this._positionSyncController.start();
   }
 
   stopPositionSync() {
-    try { if (this._positionSyncInterval) clearInterval(this._positionSyncInterval); } catch (e) {}
-    this._positionSyncInterval = null;
-    this._lastSentPos = null;
-    this._lastSentAt = null;
-    this._syncUserId = null;
+    try { if (this._positionSyncController) this._positionSyncController.stop(); } catch (e) {}
+    this._positionSyncController = null as any;
   }
 
   // Prefetch playback URL and load sound without starting playback to reduce startup latency
   async prefetchSongById(songId: string, ttlSeconds?: number) {
     try {
       console.log('playerStore.prefetchSongById called', songId);
-      // Prefer playback service for presigned URL
+      // Prefer playback service for presigned URL. Do NOT mutate the user's queue.
       let usedUrl: string | null = null;
       try {
-        // Try catalog playback endpoint first (non-mutating)
-        const catalogMod = await import('@/services/catalogService');
-        const catalogService = (catalogMod && (catalogMod.default || catalogMod.catalogService)) as any;
-        const resp = await catalogService.getSongPlayback(songId);
-        usedUrl = resp?.playback ?? null;
-        console.log('playerStore.prefetchSongById: catalog playback returned', usedUrl ? 'url' : 'null');
+        const userId = await this._getUserId();
+        if (userId) {
+          usedUrl = await findPlaybackUrlForSong(songId, userId, false);
+        }
       } catch (e) {
-        console.warn('playerStore.prefetchSongById: catalog playback fetch failed', e);
+        // ignore
       }
 
-      // As a last resort, avoid calling playbackService.load which would replace the user's queue.
-      // If we still don't have a URL, try asking playback service.current for this user only
-      // if the caller provided a user-specific flow; here we skip mutation to preserve queue.
       if (!usedUrl) {
-        console.warn('playerStore.prefetchSongById: no playback URL found via catalog; skipping prefetch to avoid mutating queue');
+        // No URL available without mutating queue — skip prefetch
+        console.warn('playerStore.prefetchSongById: no playback URL available for', songId);
         return false;
       }
 
@@ -528,20 +443,7 @@ class PlayerStore {
       console.log('playerStore.prefetchSongById: createOrLoad completed for', songId);
 
       // fetch metadata asynchronously (best-effort)
-      (async () => {
-        try {
-          const catalog = await import('@/services/catalogService');
-          const catalogService = (catalog && (catalog.default || catalog.catalogService)) as any;
-          const md = await catalogService.getSongById(songId);
-          const title = md?.title ?? md?.name ?? null;
-          const artistNames = md?.artists_names ?? md?.artists ?? [];
-          const artist = Array.isArray(artistNames) ? artistNames.join(', ') : (artistNames || null);
-          const cover = md?.cover_url ?? null;
-          this.setMetadata({ title, artist, coverUrl: cover });
-        } catch (merr) {
-          console.warn('playerStore.prefetchSongById metadata fetch failed', merr);
-        }
-      })();
+      (async () => { try { const md = await fetchSongMetadata(songId); if (md) this.setMetadata(md); } catch (e) {} })();
 
       return true;
     } catch (e) {
@@ -586,19 +488,8 @@ class PlayerStore {
         return false;
       }
       await this.createOrLoad(songId, playbackUrl, true);
-      // fetch metadata async
-      (async () => {
-        try {
-          const md = await catalogService.getSongById(songId);
-          const title = md?.title ?? md?.name ?? null;
-          const artistNames = md?.artists_names ?? md?.artists ?? [];
-          const artist = Array.isArray(artistNames) ? artistNames.join(', ') : (artistNames || null);
-          const cover = md?.cover_url ?? null;
-          this.setMetadata({ title, artist, coverUrl: cover });
-        } catch (merr) {
-          console.warn('playerStore.next metadata fetch failed', merr);
-        }
-      })();
+  // fetch metadata async (best-effort)
+  (async () => { try { const md = await fetchSongMetadata(songId); if (md) this.setMetadata(md); } catch (e) {} })();
       return true;
     } catch (e) {
       console.warn('playerStore.next failed', e);
@@ -626,19 +517,8 @@ class PlayerStore {
         return false;
       }
       await this.createOrLoad(songId, playbackUrl, true);
-      // fetch metadata async
-      (async () => {
-        try {
-          const md = await catalogService.getSongById(songId);
-          const title = md?.title ?? md?.name ?? null;
-          const artistNames = md?.artists_names ?? md?.artists ?? [];
-          const artist = Array.isArray(artistNames) ? artistNames.join(', ') : (artistNames || null);
-          const cover = md?.cover_url ?? null;
-          this.setMetadata({ title, artist, coverUrl: cover });
-        } catch (merr) {
-          console.warn('playerStore.prev metadata fetch failed', merr);
-        }
-      })();
+  // fetch metadata async (best-effort)
+  (async () => { try { const md = await fetchSongMetadata(songId); if (md) this.setMetadata(md); } catch (e) {} })();
       return true;
     } catch (e) {
       console.warn('playerStore.prev failed', e);

@@ -4,7 +4,7 @@ import { FlatList } from 'react-native';
 import AppText from '@/components/AppText';
 import playbackService from '@/services/playbackService';
 import { useUser } from '@/context/user-context';
-import catalogService from '@/services/catalogService';
+import fetchSongMetadata from './playerUtils';
 import playerStore from './playerStore';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
@@ -162,12 +162,13 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
         return;
       }
 
-      // otherwise try to load and play. Fast path: try catalog presigned URL first
+      // otherwise try to load and play. Fast path: try playback service window first
       setLoading(item ?? '', true);
       let playbackUrl: string | null = null;
       try {
-        const resp = await catalogService.getSongPlayback(item!);
-        playbackUrl = resp?.playback ?? null;
+        const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
+        const found = window?.items?.find((it: any) => it.item_id === item);
+        playbackUrl = found?.playback ?? null;
       } catch (e) {
         // ignore
       }
@@ -287,10 +288,11 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
           try {
             let playbackUrl: string | null = null;
             try {
-              const resp = await catalogService.getSongPlayback(item);
-              playbackUrl = resp?.playback ?? null;
+              const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
+              const found = window?.items?.find((it: any) => it.item_id === item);
+              playbackUrl = found?.playback ?? null;
             } catch (e) {
-              // catalog endpoint may fail or be slow; we'll continue to server-based methods
+              // server may not have a window; continue
             }
 
             if (playbackUrl) {
@@ -302,8 +304,8 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
                 try { const s = await playerStore.getStatusAsync(); if (!(s as any)?.isPlaying) await playerStore.play(); } catch (ee) {}
                 try { setIsPlaying(true); } catch (e) {}
                 try {
-                  const md = await catalogService.getSongById(item);
-                  if (md) playerStore.setMetadata({ title: md?.title ?? md?.name ?? null, artist: Array.isArray(md?.artists_names) ? md.artists_names.join(', ') : (md?.artists && md?.artists[0]) ?? null, coverUrl: md?.cover_url ?? md?.image_url ?? null });
+                  const md = await fetchSongMetadata(item);
+                  if (md) playerStore.setMetadata({ title: md?.title ?? null, artist: md?.artist ?? null, coverUrl: md?.coverUrl ?? null });
                 } catch (e) {}
                 if (setCurrentSongId) setCurrentSongId(item);
                 // best-effort: tell playback service to set current (server-side)
@@ -322,17 +324,16 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
             // if catalog didn't yield a URL, try the playback service current window
             try {
               let pos: number | undefined = undefined;
-              try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
-              const { user } = useUser(); const uid = (user && user.id) ? user.id : null;
-              if (uid) await playbackService.setCurrent(uid, { song_id: item, position_ms: pos ?? null });
+          try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
+        if (user && user.id) await playbackService.setCurrent(user.id, { song_id: item, position_ms: pos ?? null });
             } catch (e) {}
-            try {
-              const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
-              const found = window?.items?.find((it: any) => it.item_id === item);
-              playbackUrl = found?.playback ?? null;
-            } catch (e) {
-              // ignore
-            }
+              try {
+                const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
+                const found = window?.items?.find((it: any) => it.item_id === item);
+                playbackUrl = found?.playback ?? null;
+              } catch (e) {
+                // ignore
+              }
 
             if (playbackUrl) {
               try {
@@ -397,12 +398,13 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
                   return;
                 }
 
-                // otherwise try to load and play. Fast path: try catalog presigned URL first
+                // otherwise try to load and play. Fast path: try playback service window first
                 setLoading(item ?? '', true);
                 let playbackUrl: string | null = null;
                 try {
-                  const resp = await catalogService.getSongPlayback(item!);
-                  playbackUrl = resp?.playback ?? null;
+                  const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
+                  const found = window?.items?.find((it: any) => it.item_id === item);
+                  playbackUrl = found?.playback ?? null;
                 } catch (e) {
                   // ignore
                 }
@@ -516,7 +518,7 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
                   }
                   let playbackUrl: string | null = null;
                   try { const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null; const found = window?.items?.find((it: any) => it.item_id === item); if (found) playbackUrl = found.playback ?? null; } catch (e) {}
-                  if (!playbackUrl) { try { const resp = await catalogService.getSongPlayback(item); playbackUrl = resp?.playback ?? null; } catch (e) {} }
+                  if (!playbackUrl) { try { const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null; const found = window?.items?.find((it: any) => it.item_id === item); playbackUrl = found?.playback ?? null; } catch (e) {} }
                   if (!playbackUrl) return;
                   await playerStore.createOrLoad(item, playbackUrl, true, true);
                   if (setCurrentSongId) setCurrentSongId(item);
@@ -550,8 +552,9 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
       // Fast path: try catalog presigned URL
       let playbackUrl: string | null = null;
       try {
-        const resp = await catalogService.getSongPlayback(item);
-        playbackUrl = resp?.playback ?? null;
+        const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
+        const found = window?.items?.find((it: any) => it.item_id === item);
+        playbackUrl = found?.playback ?? null;
       } catch (e) {
         // ignore
       }
@@ -563,8 +566,8 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
           try { const s = await playerStore.getStatusAsync(); if (!(s as any)?.isPlaying) await playerStore.play(); } catch (ee) {}
           setIsPlaying(true);
           try {
-            const md = await catalogService.getSongById(item).catch(() => null);
-            if (md) playerStore.setMetadata({ title: md?.title ?? md?.name ?? null, artist: Array.isArray(md?.artists_names) ? md.artists_names.join(', ') : (md?.artists && md?.artists[0]) ?? null, coverUrl: md?.cover_url ?? md?.image_url ?? null });
+            const md = await fetchSongMetadata(item).catch(() => null);
+            if (md) playerStore.setMetadata({ title: md?.title ?? null, artist: md?.artist ?? null, coverUrl: md?.coverUrl ?? null });
           } catch (e) {}
           if (setCurrentSongId) setCurrentSongId(item);
           try {
@@ -599,8 +602,8 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
           try { const s = await playerStore.getStatusAsync(); if (!(s as any)?.isPlaying) await playerStore.play(); } catch (ee) {}
           setIsPlaying(true);
           try {
-            const md = await catalogService.getSongById(item).catch(() => null);
-            if (md) playerStore.setMetadata({ title: md?.title ?? md?.name ?? null, artist: Array.isArray(md?.artists_names) ? md.artists_names.join(', ') : (md?.artists && md?.artists[0]) ?? null, coverUrl: md?.cover_url ?? md?.image_url ?? null });
+            const md = await fetchSongMetadata(item).catch(() => null);
+            if (md) playerStore.setMetadata({ title: md?.title ?? null, artist: md?.artist ?? null, coverUrl: md?.coverUrl ?? null });
           } catch (e) {}
           if (setCurrentSongId) setCurrentSongId(item);
           return;

@@ -311,19 +311,6 @@ export const catalogService = {
     return await handleJsonResponse(res);
   },
 
-  // Get presigned playback URL for a song
-  async getSongPlayback(songID: string, ttlSeconds?: number): Promise<{ playback: string; expires_in: number }> {
-    const headers = await this.authHeaders();
-    const qs = ttlSeconds ? `?ttl=${encodeURIComponent(String(ttlSeconds))}` : "";
-    const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songID)}/playback${qs}`;
-    console.log("catalogService GET", url);
-    const res = await fetch(url, {
-      method: "GET",
-      headers,
-    });
-    return await handleJsonResponse(res);
-  },
-
   // Get song metadata by id
   async getSongById(songID: string): Promise<any> {
     // Check cache first

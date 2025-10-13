@@ -265,8 +265,8 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
                   return;
                 }
                 let playbackUrl: string | null = null;
-                try { const uid = (user && user.id) ? user.id : null; if (uid) { const window = await playbackService.current(uid, 10, 10); const found = window?.items?.find((it: any) => it.item_id === headIdLocal); if (found) playbackUrl = found.playback ?? null; } } catch (e) {}
-                if (!playbackUrl) { try { const resp = await catalogService.getSongPlayback(headIdLocal); playbackUrl = resp?.playback ?? null; } catch (e) {} }
+                  // prefer server-side queue window for presigned playback URL
+                  try { const uid = (user && user.id) ? user.id : null; if (uid) { const window = await playbackService.current(uid, 10, 10); const found = window?.items?.find((it: any) => it.item_id === headIdLocal); if (found) playbackUrl = found.playback ?? null; } } catch (e) {}
                 if (!playbackUrl) return;
                 await playerStore.createOrLoad(headIdLocal, playbackUrl, true);
                 setIsPlaying(true);
