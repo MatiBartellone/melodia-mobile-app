@@ -369,6 +369,84 @@ class PlayerStore {
     }
   }
 
+  // Load a list of song IDs into the user's queue and start playback at startIndex
+  async playSongs(songIds: string[], startIndex: number = 0) {
+    try {
+      if (!Array.isArray(songIds) || songIds.length === 0) {
+        console.warn('playerStore.playSongs: empty song list');
+        return false;
+      }
+      const userId = await this._getUserId();
+      if (!userId) {
+        console.warn('playerStore.playSongs: no authenticated user id');
+        return false;
+      }
+
+      // Load the provided list into the server-side queue and set current index
+      await playbackService.load(userId, { items: songIds, index: startIndex });
+
+      // Try to obtain a presigned playback URL for the selected item without mutating queue
+      const desiredId = songIds[startIndex] ?? songIds[0];
+      let playbackUrl: string | null = null;
+      try {
+        const window = await playbackService.current(userId, 0, 0);
+        if (window && window.items) {
+          const found = window.items.find((it: any) => it.item_id === desiredId) || window.items[0];
+          playbackUrl = found?.playback ?? null;
+        }
+      } catch (e) {
+        console.warn('playerStore.playSongs: small window current() failed', e);
+      }
+
+      // Expand window as fallback
+      if (!playbackUrl) {
+        try {
+          const window2 = await playbackService.current(userId, 10, 10);
+          if (window2 && window2.items) {
+            const found = window2.items.find((it: any) => it.item_id === desiredId) || window2.items[0];
+            playbackUrl = found?.playback ?? null;
+          }
+        } catch (e) {
+          console.warn('playerStore.playSongs: expanded window current() failed', e);
+        }
+      }
+
+      if (!playbackUrl) {
+        // If still no URL, attempt a catalog prefetch for the desired song and avoid mutating queue further
+        try {
+          const ok = await this.prefetchSongById(desiredId);
+          console.log('playerStore.playSongs: catalog prefetch result', ok);
+          return ok;
+        } catch (e) {
+          console.warn('playerStore.playSongs: prefetch failed', e);
+          return false;
+        }
+      }
+
+      // Load and start playback
+      await this.createOrLoad(desiredId, playbackUrl, true);
+
+      // fetch metadata asynchronously for the currently playing song
+      (async () => {
+        try {
+          const md = await catalogService.getSongById(desiredId);
+          const title = md?.title ?? md?.name ?? null;
+          const artistNames = md?.artists_names ?? md?.artists ?? [];
+          const artist = Array.isArray(artistNames) ? artistNames.join(', ') : (artistNames || null);
+          const cover = md?.cover_url ?? null;
+          this.setMetadata({ title, artist, coverUrl: cover });
+        } catch (merr) {
+          console.warn('playerStore.playSongs metadata fetch failed', merr);
+        }
+      })();
+
+      return true;
+    } catch (e) {
+      console.warn('playerStore.playSongs failed', e);
+      return false;
+    }
+  }
+
   // --- Position sync (send playback position to server periodically) ---
   private _positionSyncInterval: any = null;
   private _lastSentPos: number | null = null;
