@@ -1,37 +1,38 @@
 import React from 'react';
 import { View, Modal, StyleSheet, TouchableOpacity, Text, ScrollView } from 'react-native';
-import SearchBar from '@/components/SearchBar';
-import catalogService from '@/services/catalogService';
 import playerStore from '@/components/player/playerStore';
 import PlayerBar from '@/components/player/PlayerBar';
 import { useHasTrack } from '@/components/player/playerStoreHook';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useSearch, ResultsList, TopResultCard } from '@/features/search';
+import { useSearch, ResultsList, TopResultCard, SearchBar } from '@/features/search';
 import SearchTabs from './SearchTabs';
 import { COLORS } from '@/constants/colors';
 import { router } from 'expo-router';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { query, setQuery, activeType, setActiveType, loading, error, results, topResult } = useSearch(3000);
+  const { query, setQuery, activeType, setActiveType, loading, error, results, topResult } = useSearch();
 
   const handleResultPress = async (item: any) => {
-    const lowerType = (item.type || '').toLowerCase();
-
-    if (lowerType.includes('perfil') || lowerType.includes('artista')) {
-      console.debug(`Clicked on ${item.type} with ID ${item.id}`);
-      // router.push(`/(tabs-alt)/${item.id}`);
-    } else if (lowerType.includes('canción')) {
-      console.debug(`Playing song: ${item.title}`);
-      try {
-        await playerStore.playSongById(item.id);
-      } catch (err) {
-        console.warn('playerStore.playSongById failed', err);
-      }
-      return;
-    } else if (lowerType.includes('playlist')) {
-      console.debug(`Opening playlist: ${item.title}`);
-      return;
+    switch (item.type) {
+      case 'profile':
+      case 'artist':
+        console.debug(`Clicked on ${item.type} with ID ${item.id}`);
+        router.push(`/(tabs-alt)/${item.id}`);
+        break;
+      case 'song':
+        console.debug(`Playing song: ${item.title}`);
+        try {
+          await playerStore.playSongById(item.id);
+        } catch (err) {
+          console.warn('playerStore.playSongById failed', err);
+        }
+        break;
+      case 'playlist':
+        console.debug(`Opening playlist: ${item.title}`);
+        break;
+      default:
+        console.debug('Unhandled search item type', item.type);
     }
   };
 
@@ -48,7 +49,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
           <View style={{ flex: 1 }}>
             <SearchBar value={query} onChangeText={setQuery} autoFocus />
           </View>
-          <TouchableOpacity onPress={onClose} style={{ marginHorizontal: 10, justifyContent: 'center' }}>
+          <TouchableOpacity onPress={() => { setQuery(''); onClose(); }} style={{ marginHorizontal: 10, justifyContent: 'center' }}>
             <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>Cancelar</Text>
           </TouchableOpacity>
         </View>
@@ -71,7 +72,10 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               showsVerticalScrollIndicator={false}
             >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              <ResultsList items={results || []} onPress={handleResultPress} />
+              {topResult ? (
+                <TopResultCard item={topResult} onPress={handleResultPress} />
+              ) : null}
+              <ResultsList items={rest} onPress={handleResultPress} />
             </ScrollView>
           )}
         </View>

@@ -3,6 +3,7 @@ import { View, TouchableOpacity, Image, Animated, StyleSheet } from "react-nativ
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import AppText from "@/components/AppText";
+import FollowButton from "@/components/buttons/FollowButton";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 
@@ -10,7 +11,7 @@ interface ListenerProfileViewProps {
   user: ReturnType<typeof useUser>['user'];
   insets: any;
   onBack: () => void;
-  onEdit: () => void;
+  onAction: () => void;
   onMoreOptions: () => void;
   isOwnProfile: boolean;
 }
@@ -21,12 +22,12 @@ export default function ListenerProfileView({
   user,
   insets,
   onBack,
-  onEdit,
+  onAction,
   onMoreOptions,
   isOwnProfile
 }: ListenerProfileViewProps) {
-  const followingCount = 0;
-  const followersCount = 0;
+  const followingCount = user.followingCount;
+  const followersCount = user.followersCount;
   const firstLetter = user.username ? user.username[0].toUpperCase() : "?";
 
   return (
@@ -44,9 +45,9 @@ export default function ListenerProfileView({
 
         <View style={styles.profileContent}>
           <View style={styles.profileImageContainer}>
-            {user.photo ? (
+            {user.profilePhoto ? (
               <Image
-                source={{ uri: user.photo }}
+                source={{ uri: user.profilePhoto }}
                 style={styles.profileImage}
               />
             ) : (
@@ -74,11 +75,11 @@ export default function ListenerProfileView({
         </View>
 
         <View style={styles.buttonContainer}>
-          <TouchableOpacity onPress={onEdit} style={styles.editBtn}>
-            <AppText weight="medium" style={styles.editBtnText}>
-              {isOwnProfile ? "Editar" : "Seguir"}
-            </AppText>
-          </TouchableOpacity>
+          <FollowButton
+            isOwnProfile={isOwnProfile}
+            isFollowing={user.isFollowing}
+            onPress={onAction}
+          />
 
           <TouchableOpacity onPress={onMoreOptions} style={styles.moreBtn}>
             <Feather
@@ -197,19 +198,6 @@ const styles = StyleSheet.create({
   buttonContainer: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  editBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: COLORS.textSecondary,
-    borderRadius: 20,
-    backgroundColor: "transparent",
-    marginRight: 12,
-  },
-  editBtnText: {
-    color: COLORS.textPrimary,
-    fontSize: 14,
   },
   moreBtn: {
     width: 32,

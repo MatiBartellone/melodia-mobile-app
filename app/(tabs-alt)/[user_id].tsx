@@ -7,6 +7,9 @@ import { useUser } from "@/context/user-context";
 import ArtistUserProfile from "@/components/profile/ArtistUserProfile";
 import ListenerUserProfile from "@/components/profile/ListenerUserProfile";
 import { COLORS } from "@/constants/colors";
+import { User } from "@/types/user";
+import usersService from "@/services/usersService";
+import fetchWithAuth from "@/utils/fetchWithAuth";
 
 export default function UserProfileScreen() {
   const { user: currentUser } = useUser();
@@ -14,7 +17,7 @@ export default function UserProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
-  const [profileUser, setProfileUser] = useState<any | null>(null);
+  const [profileUser, setProfileUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -27,7 +30,7 @@ export default function UserProfileScreen() {
   });
 
   // Determinar si es nuestro propio perfil o el de otro usuario
-  const isOwnProfile = !user_id || user_id === 'me';
+  const isOwnProfile = user_id === currentUser.id || !user_id || user_id === "me";
   const userToShow = isOwnProfile ? currentUser : profileUser;
 
   useEffect(() => {
@@ -43,11 +46,7 @@ export default function UserProfileScreen() {
         const userData = await fetchUserById(user_id as string);
         setProfileUser(userData);
       } catch (error) {
-        setToast({
-          visible: true,
-          message: "Error al cargar el perfil del usuario",
-          type: "error",
-        });
+        setToast({ visible: true, message: "Error al cargar el perfil del usuario", type: "error" });
         console.error("Error fetching user profile:", error);
       } finally {
         setLoading(false);
@@ -55,11 +54,26 @@ export default function UserProfileScreen() {
     };
 
     fetchUserProfile();
-  }, [user_id, currentUser, isOwnProfile]);
+  }, [user_id, currentUser]);
 
   const handleBack = () => router.push("/(tabs)");
   const handleEdit = () => router.push("/(tabs-alt)/settings/profile?from=profile");
-  const handleFollow = () => console.log("Seguir usuario:", userToShow.id);
+  const handleFollow = async () => {
+    try {
+      console.log("Seguir usuario:", user_id);
+      const targetId = (userToShow?.id || (user_id as string)) as string;
+      const result = await usersService.followUser(targetId);
+      if (result === null) {
+        setToast({ visible: true, message: 'Error al seguir el usuario', type: 'error' });
+        return;
+      }
+      const userData = await fetchUserById(user_id as string);
+      setProfileUser(userData);
+    } catch (e) {
+      console.error('Error al seguir usuario', e);
+      setToast({ visible: true, message: 'Error al seguir el usuario', type: 'error' });
+    }
+  };
 
   if (loading) {
     return (
@@ -85,7 +99,7 @@ export default function UserProfileScreen() {
         <ArtistUserProfile
           insets={insets}
           onBack={handleBack}
-          onEdit={isOwnProfile ? handleEdit : handleFollow}
+          onAction={isOwnProfile ? handleEdit : handleFollow}
           user={userToShow}
           isOwnProfile={isOwnProfile}
         />
@@ -93,7 +107,7 @@ export default function UserProfileScreen() {
         <ListenerUserProfile
           insets={insets}
           onBack={handleBack}
-          onEdit={isOwnProfile ? handleEdit : handleFollow}
+          onAction={isOwnProfile ? handleEdit : handleFollow}
           user={userToShow}
           isOwnProfile={isOwnProfile}
         />
@@ -113,14 +127,14 @@ async function fetchUserById(userId: string) {
 
   try {
     // Primero intenta obtenerlo como artista
-    const artistResponse = await fetch(`${API_USERS_URL}/users/artist/${userId}`);
+    const artistResponse = await fetchWithAuth(`${API_USERS_URL}/users/artist/${userId}`);
     if (artistResponse.ok) {
       const artistData = await artistResponse.json();
-      return { ...artistData, role: 'artist', photo: artistData.photo_profile };
+      return { ...artistData, role: 'artist', photo: artistData.photoProfile };
     }
     
     // Si no es artista, obténlo como listener
-    const listenerResponse = await fetch(`${API_USERS_URL}/users/visualize/user/${userId}`);
+    const listenerResponse = await fetchWithAuth(`${API_USERS_URL}/users/${userId}/profile`);
     if (listenerResponse.ok) {
       const listenerData = await listenerResponse.json();
       return { ...listenerData, role: 'listener' };

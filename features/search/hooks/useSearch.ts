@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SearchOrchestrator } from '../services/searchOrchestrator';
 import { SearchType, SearchItem } from '../types';
 
-export function useSearch(debounceMs = 3000) {
+export function useSearch(debounceMs = 1000) {
   const [query, setQuery] = useState("");
   const [activeType, setActiveType] = useState<SearchType>('all');
   const [loading, setLoading] = useState(false);

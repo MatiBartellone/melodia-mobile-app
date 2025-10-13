@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { View, TextInput, TouchableOpacity, Text, ActivityIndicator } from "react-native";
-import { searchUsers } from "@/services/usersService";
+import usersService from "@/services/usersService";
 
 type Artist = { id: string; fullName: string };
 
@@ -19,7 +19,7 @@ export default function ArtistSearch({ value, onSelect, placeholder = "Buscar ar
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await searchUsers(query, 1, 10);
+        const res = await usersService.searchUsers(query, 1, 10);
         const mapped = (res || []).map((r: any) => ({ id: r.id, fullName: r.full_name || r.fullName || "" }));
         setResults(mapped);
       } catch (e) {

@@ -9,7 +9,7 @@ import { useSlideSearch } from "@/components/playlist/playlistDetail/SlideSearch
 import { SearchItem } from "@/features/search";
 import { Song } from "@/types/song";
 import { PublicUser } from "@/types/user";
-import { visualizeUser } from "@/services/usersService";
+import  usersService  from "@/services/usersService";
 
 export function usePlaylistDetail() {
 const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
@@ -32,7 +32,7 @@ const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
       try {
         const data = await playlistService.getPlaylistById(playlistId);
         const songIdsResponse = await playlistService.getPlaylistSongs(playlistId);
-        const ownerUserResponse = await visualizeUser(data.owner_id);
+        const ownerUserResponse = await usersService.visualizeUser(data.owner_id);
         console.log(ownerUserResponse);
         setOwnerUser(ownerUserResponse);
         setPlaylist(data);
