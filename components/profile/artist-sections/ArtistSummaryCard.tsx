@@ -179,6 +179,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   addInfoButton: {
+    marginTop: 10,
     paddingVertical: 10,
     paddingHorizontal: 20,
     backgroundColor: COLORS.secondary,

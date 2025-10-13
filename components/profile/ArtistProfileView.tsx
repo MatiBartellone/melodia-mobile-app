@@ -77,8 +77,8 @@ export default function ArtistProfileView({
       {/* Banner del artista */}
       <View style={[styles.bannerContainer, { height: bannerHeight }]}>
         {/* Banner background */}
-        {user.photo ? (
-          <Image source={{ uri: user.photo }} style={styles.bannerImage} />
+        {user.profilePhoto ? (
+          <Image source={{ uri: user.profilePhoto }} style={styles.bannerImage} />
         ) : (
           <LinearGradient
             colors={[COLORS.tertiary, COLORS.primary]}

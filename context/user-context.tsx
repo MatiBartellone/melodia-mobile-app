@@ -26,6 +26,8 @@ const defaultUser: User = {
   bio: "",
   photos: undefined,
   links: undefined,
+  followingCount: 0,
+  followersCount: 0
 };
 
 const UserContext = createContext<UserContextType>({

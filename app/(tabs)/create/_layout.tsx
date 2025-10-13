@@ -33,7 +33,7 @@ export default function CreateLightLayout() {
       />
 
       <Header
-        fullName={user.fullName}
+        username={user.username}
         photo={user.profilePhoto}
         right={
           <AppText

@@ -3,18 +3,22 @@ import * as SecureStore from "expo-secure-store";
 
 import Constants from "expo-constants";
 import { createUnknownSong, Song } from "@/types/song";
+import type { Collection } from "@/types/collection";
 
 // Resolve catalog service URL for emulator/device. If env var is provided use it,
 // otherwise default to localhost:8004. When running in Expo on a device/emulator,
 // replace 'localhost' with the host machine IP taken from the debuggerHost so
 // network calls reach your local backend.
-let CATALOG_SERVICE_URL = process.env.EXPO_PUBLIC_CATALOG_SERVICE_URL || "http://localhost:8004";
+let CATALOG_SERVICE_URL =
+  process.env.EXPO_PUBLIC_CATALOG_SERVICE_URL || "http://localhost:8004";
 
 function resolveForEmulator(url: string) {
   // Android emulator (AVD) uses 10.0.2.2 to reach host machine's localhost
   // Use debuggerHost when available to support Expo tunnel/dev client
   try {
-    const dbg = (Constants.manifest as any)?.debuggerHost || (Constants.manifest2 as any)?.debuggerHost;
+    const dbg =
+      (Constants.manifest as any)?.debuggerHost ||
+      (Constants.manifest2 as any)?.debuggerHost;
     if (dbg) {
       const host = dbg.split(":")[0];
       return url.replace("localhost", host);
@@ -97,11 +101,15 @@ export const catalogService = {
   async authHeaders(): Promise<Record<string, string>> {
     const token = await getAccessToken();
     console.log("catalogService: base url =", CATALOG_SERVICE_URL);
-    return token ? { Authorization: `Bearer ${token}`, Accept: "application/json" } : { Accept: "application/json" };
+    return token
+      ? { Authorization: `Bearer ${token}`, Accept: "application/json" }
+      : { Accept: "application/json" };
   },
 
   // === Collections ===
-  async createCollection(payload: CollectionCreateRequest): Promise<CreateIdResponse> {
+  async createCollection(
+    payload: CollectionCreateRequest
+  ): Promise<CreateIdResponse> {
     const headers = {
       "Content-Type": "application/json",
       ...(await this.authHeaders()),
@@ -120,7 +128,10 @@ export const catalogService = {
    * POST /collection/{id}/publish
    * Body: { publish_date?: string }  (según swagger)
    */
-  async publishCollection(id: string, publishDate?: string | null): Promise<any> {
+  async publishCollection(
+    id: string,
+    publishDate?: string | null
+  ): Promise<any> {
     const headers = {
       "Content-Type": "application/json",
       ...(await this.authHeaders()),
@@ -129,13 +140,18 @@ export const catalogService = {
     // The backend expects a JSON payload (it calls ShouldBindJSON). Always send
     // a JSON object. If publishDate is not provided, send an empty object so
     // binding succeeds and publish_date will be nil on the server side.
-    const body: CollectionPublishRequest = publishDate ? { publish_date: publishDate } : {};
+    const body: CollectionPublishRequest = publishDate
+      ? { publish_date: publishDate }
+      : {};
 
-    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(id)}/publish`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-    });
+    const res = await fetch(
+      `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(id)}/publish`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      }
+    );
 
     return await handleJsonResponse(res);
   },
@@ -143,8 +159,10 @@ export const catalogService = {
   /**
    * POST /collection/{id}/schedule  (sin body)
    */
-  async scheduleCollection(id: string, publishDateIso?: string | null): Promise<any> {
-
+  async scheduleCollection(
+    id: string,
+    publishDateIso?: string | null
+  ): Promise<any> {
     // Backend ScheduleCollection expects a JSON body with publish_date.
     const headers = {
       "Content-Type": "application/json",
@@ -153,11 +171,14 @@ export const catalogService = {
 
     const body = publishDateIso ? { publish_date: publishDateIso } : {};
 
-    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(id)}/schedule`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-    });
+    const res = await fetch(
+      `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(id)}/schedule`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      }
+    );
 
     return await handleJsonResponse(res);
   },
@@ -169,10 +190,17 @@ export const catalogService = {
    *
    * IMPORTANTE: tu handler requiere multipart y valida mime == audio/mpeg|audio/mp3
    */
-  async createSongWithFile(metadata: SongCreateRequest, file: { uri: string; name: string; type: string }): Promise<CreateIdResponse> {
+  async createSongWithFile(
+    metadata: SongCreateRequest,
+    file: { uri: string; name: string; type: string }
+  ): Promise<CreateIdResponse> {
     // quick client-side mime check (coincide con handler)
     if (!allowedAudioMimes.includes(file.type)) {
-      throw new Error(`invalid-mime|expected one of ${allowedAudioMimes.join(", ")}, got: ${file.type}`);
+      throw new Error(
+        `invalid-mime|expected one of ${allowedAudioMimes.join(", ")}, got: ${
+          file.type
+        }`
+      );
     }
 
     const token = await getAccessToken();
@@ -203,47 +231,64 @@ export const catalogService = {
   },
 
   // Upload collection cover (multipart/form-data)
-  async uploadCollectionCover(collectionId: string, file: { uri: string; name: string; type: string }): Promise<any> {
-    const allowedImageMimes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+  async uploadCollectionCover(
+    collectionId: string,
+    file: { uri: string; name: string; type: string }
+  ): Promise<any> {
+    const allowedImageMimes = [
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/webp",
+    ];
     let mime = file.type;
     // Some platforms return generic 'image' or undefined; try to infer from filename
-    if (!mime || mime === 'image') {
-      const ext = (file.name || file.uri || '').split('.').pop()?.toLowerCase();
+    if (!mime || mime === "image") {
+      const ext = (file.name || file.uri || "").split(".").pop()?.toLowerCase();
       switch (ext) {
-        case 'jpg':
-        case 'jpeg':
-          mime = 'image/jpeg';
+        case "jpg":
+        case "jpeg":
+          mime = "image/jpeg";
           break;
-        case 'png':
-          mime = 'image/png';
+        case "png":
+          mime = "image/png";
           break;
-        case 'webp':
-          mime = 'image/webp';
+        case "webp":
+          mime = "image/webp";
           break;
         default:
           // default to jpeg (most common)
-          mime = 'image/jpeg';
+          mime = "image/jpeg";
       }
     }
     if (!allowedImageMimes.includes(mime)) {
-      throw new Error(`invalid-mime|expected one of ${allowedImageMimes.join(", ")}, got: ${mime}`);
+      throw new Error(
+        `invalid-mime|expected one of ${allowedImageMimes.join(
+          ", "
+        )}, got: ${mime}`
+      );
     }
 
     const token = await getAccessToken();
     const form = new FormData();
-  // @ts-ignore
-  form.append("file", { uri: file.uri, name: file.name, type: mime });
+    // @ts-ignore
+    form.append("file", { uri: file.uri, name: file.name, type: mime });
 
     const headers: Record<string, string> = {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       Accept: "application/json",
     };
 
-    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionId)}/cover`, {
-      method: "POST",
-      headers,
-      body: form as any,
-    });
+    const res = await fetch(
+      `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(
+        collectionId
+      )}/cover`,
+      {
+        method: "POST",
+        headers,
+        body: form as any,
+      }
+    );
 
     return await handleJsonResponse(res);
   },
@@ -268,17 +313,28 @@ export const catalogService = {
   },
 
   // List collections for an artist (optionally filtered by state)
-  async listCollectionsByArtist(artistID: string, state?: string): Promise<any> {
+  async listCollectionsByArtist(
+    artistID: string,
+    state?: string
+  ): Promise<any> {
     const headers = await this.authHeaders();
     const qs = state ? `?state=${encodeURIComponent(state)}` : "";
-    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/artist/${encodeURIComponent(artistID)}${qs}`, {
-      method: "GET",
-      headers,
-    });
+    const res = await fetch(
+      `${CATALOG_SERVICE_URL}/collection/artist/${encodeURIComponent(
+        artistID
+      )}${qs}`,
+      {
+        method: "GET",
+        headers,
+      }
+    );
     const json = await handleJsonResponse(res);
     // normalize to legacy client shape: set `cover` from `cover_url` if present
     if (json && json.items && Array.isArray(json.items)) {
-      json.items = json.items.map((it: any) => ({ ...it, cover: it.cover ?? it.cover_url ?? null }));
+      json.items = json.items.map((it: any) => ({
+        ...it,
+        cover: it.cover ?? it.cover_url ?? null,
+      }));
     }
     return json;
   },
@@ -286,17 +342,24 @@ export const catalogService = {
   // List songs for a collection
   async listCollectionSongs(collectionID: string): Promise<any> {
     const headers = await this.authHeaders();
-    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionID)}/songs`, {
-      method: "GET",
-      headers,
-    });
+    const res = await fetch(
+      `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(
+        collectionID
+      )}/songs`,
+      {
+        method: "GET",
+        headers,
+      }
+    );
     return await handleJsonResponse(res);
   },
 
   // Get collection by id
   async getCollectionById(collectionID: string): Promise<any> {
     const headers = await this.authHeaders();
-    const url = `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionID)}`;
+    const url = `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(
+      collectionID
+    )}`;
     console.log("catalogService GET", url);
     const res = await fetch(url, {
       method: "GET",
@@ -306,10 +369,17 @@ export const catalogService = {
   },
 
   // Get presigned playback URL for a song
-  async getSongPlayback(songID: string, ttlSeconds?: number): Promise<{ playback: string; expires_in: number }> {
+  async getSongPlayback(
+    songID: string,
+    ttlSeconds?: number
+  ): Promise<{ playback: string; expires_in: number }> {
     const headers = await this.authHeaders();
-    const qs = ttlSeconds ? `?ttl=${encodeURIComponent(String(ttlSeconds))}` : "";
-    const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songID)}/playback${qs}`;
+    const qs = ttlSeconds
+      ? `?ttl=${encodeURIComponent(String(ttlSeconds))}`
+      : "";
+    const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(
+      songID
+    )}/playback${qs}`;
     console.log("catalogService GET", url);
     const res = await fetch(url, {
       method: "GET",
@@ -333,11 +403,14 @@ export const catalogService = {
       "Content-Type": "application/json",
       ...(await this.authHeaders()),
     };
-    const res = await fetch(`${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songId)}`, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify(payload),
-    });
+    const res = await fetch(
+      `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songId)}`,
+      {
+        method: "PUT",
+        headers,
+        body: JSON.stringify(payload),
+      }
+    );
     return await handleJsonResponse(res);
   },
 
@@ -348,20 +421,27 @@ export const catalogService = {
       ...(await this.authHeaders()),
     };
 
-    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionId)}`, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify(payload),
-    });
+    const res = await fetch(
+      `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionId)}`,
+      {
+        method: "PUT",
+        headers,
+        body: JSON.stringify(payload),
+      }
+    );
     return await handleJsonResponse(res);
   },
 
-  async searchCatalog(query: string, type?: string, opts?: { signal?: AbortSignal }) {
+  async searchCatalog(
+    query: string,
+    type?: string,
+    opts?: { signal?: AbortSignal }
+  ) {
     let url = `${CATALOG_SERVICE_URL}/catalog?q=${encodeURIComponent(query)}`;
     if (type) url += `&type=${encodeURIComponent(type)}`;
     const res = await fetchWithAuth(url, { signal: opts?.signal });
     if (!res.ok) {
-      console.error('Error searching catalog', await res.text());
+      console.error("Error searching catalog", await res.text());
       return null;
     }
     const data = await res.json();
@@ -372,15 +452,63 @@ export const catalogService = {
     let songs: Song[] = [];
 
     for (let i = 0; i < ids.length; i += 1) {
-        const response = await fetchWithAuth(`${CATALOG_SERVICE_URL}/songs/${ids[i]}`);
-        if (response.ok) {
-            songs.push(await response.json());
-        } else {
-            songs.push(createUnknownSong(ids[i]));
-        }
+      const response = await fetchWithAuth(
+        `${CATALOG_SERVICE_URL}/songs/${ids[i]}`
+      );
+      if (response.ok) {
+        songs.push(await response.json());
+      } else {
+        songs.push(createUnknownSong(ids[i]));
+      }
     }
     return songs;
-}
+  },
+
+  async getSongsByArtist(artistId: string): Promise<Song[]> {
+    try {
+      const collections = await catalogService.listCollectionsByArtist(
+        artistId
+      );
+
+      // Validar que collections.items no sea null o undefined
+      if (!collections) {
+        console.warn(
+          "No collections found or invalid format for artist:",
+          artistId
+        );
+        return [];
+      }
+
+      const songsByCollection = await Promise.all(
+        collections.items.map(async (collection: any) => {
+          const response = await catalogService.listCollectionSongs(
+            collection.id
+          );
+
+          return Array.isArray(response?.items) ? response.items : [];
+        })
+      );
+
+      // Aplanar el array de canciones por colección
+      return songsByCollection.flat();
+    } catch (error) {
+      console.error("Error fetching songs by artist:", error);
+      throw error;
+    }
+  },
+
+  async getAlbumsByArtist(artistId: string): Promise<Collection[]> {
+    try {
+      const collections = await catalogService.listCollectionsByArtist(
+        artistId
+      );
+
+      return collections.items;
+    } catch (error) {
+      console.error("Error fetching albums by artist:", error);
+      throw error;
+    }
+  },
 };
 
 export default catalogService;

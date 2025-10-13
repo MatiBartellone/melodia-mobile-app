@@ -1,32 +1,29 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   StyleSheet,
   TouchableOpacity,
   Image,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { Feather, FontAwesome } from "@expo/vector-icons";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import ArtistSummaryCard from "./ArtistSummaryCard";
+import { catalogService } from "@/services/catalogService";
+import type { Song } from "@/types/song";
+import type { Collection } from "@/types/collection";
+import BottomSheetModal from "@/components/modals/BottomSheetModal";
+import { playlistService } from "@/services/playlistService";
+import playerStore from "@/components/player/playerStore";
+import { router } from "expo-router";
 
-interface Song {
+interface Song2 {
   id: string;
   title: string;
   artist: string;
-  cover?: string;
-  duration?: string;
-  plays?: number;
-}
-
-interface Album {
-  id: string;
-  artist: string;
-  title: string;
-  year: string;
-  cover?: string;
-  type: "album" | "single" | "ep";
+  plays: number;
 }
 
 interface ArtistMusicSectionProps {
@@ -41,135 +38,144 @@ export default function ArtistMusicSection({
   onSeeMorePress,
 }: ArtistMusicSectionProps) {
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
+  const [isLiked, setIsLiked] = useState(false);
+  const [likedSongs, setLikedSongs] = useState<Song[]>([]);
+  const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
+  const [selectedSong, setSelectedSong] = useState<Song | null>(null);
+  const [popularSongs, setPopularSongs] = useState<Song[]>([]);
+  const [discography, setDiscography] = useState<Collection[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // Datos temporales
-  const popularSongs: Song[] = [
-    {
-      id: "1",
-      title: "Canción Popular 1",
-      artist: user.username,
-      plays: 1500000,
-    },
-    {
-      id: "2",
-      title: "Canción Popular 2",
-      artist: user.username,
-      plays: 1200000,
-    },
-    {
-      id: "3",
-      title: "Canción Popular 3",
-      artist: user.username,
-      plays: 900000,
-    },
-    {
-      id: "4",
-      title: "Canción Popular 4",
-      artist: user.username,
-      plays: 750000,
-    },
-    {
-      id: "5",
-      title: "Canción Popular 5",
-      artist: user.username,
-      plays: 600000,
-    },
-    {
-      id: "6",
-      title: "Canción Popular 6",
-      artist: user.username,
-      plays: 550000,
-    },
-    {
-      id: "7",
-      title: "Canción Popular 7",
-      artist: user.username,
-      plays: 500000,
-    },
-    {
-      id: "8",
-      title: "Canción Popular 8",
-      artist: user.username,
-      plays: 450000,
-    },
-    {
-      id: "9",
-      title: "Canción Popular 9",
-      artist: user.username,
-      plays: 400000,
-    },
-    {
-      id: "10",
-      title: "Canción Popular 10",
-      artist: user.username,
-      plays: 350000,
-    },
-  ];
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
 
-  const likedSongs: Song[] = [
-    { id: "6", title: "Me Gusta 1", artist: "Otro Artista", plays: 500000 },
-    { id: "7", title: "Me Gusta 2", artist: "Otro Artista", plays: 400000 },
-  ];
+        // Con esto obtengo todas las canciones, eventualmenete deberían ser solo las populares
+        const songs = await catalogService.getSongsByArtist(user.id);
+        const publishedSongs = songs.filter(
+          (song: Song) => song.state?.toLowerCase() === "publicado"
+        );
+        setPopularSongs(publishedSongs);
 
-  const artistPick: Song = {
-    id: "8",
-    title: "Artist Pick",
-    artist: user.username,
-    plays: 2000000,
+        const likedSongsByArtist = await playlistService.getLikedSongsByArtist(
+          user.id
+        );
+        setLikedSongs(likedSongsByArtist);
+
+        // Obtener discografía
+        const albums = await catalogService.getAlbumsByArtist(user.id);
+        const publishedAlbums = albums.filter(
+          (album: Collection) => album.state?.toLowerCase() === "publicado"
+        );
+        setDiscography(publishedAlbums);
+      } catch (error) {
+        console.error("Error fetching artist data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [user.id]);
+
+  const openOptionsModal = async (song: Song) => {
+    setSelectedSong(song);
+    setIsOptionsModalVisible(true);
+
+    try {
+      const isLikedSongs = await playlistService.isSongLiked(song.id);
+      setIsLiked(isLikedSongs);
+    } catch (error) {
+      console.error("Error checking if song is liked:", error);
+    }
   };
 
-  const discography: Album[] = [
-    {
-      id: "1",
-      title: "Álbum Debut",
-      artist: user.username,
-      year: "2023",
-      type: "album",
-    },
-    {
-      id: "2",
-      title: "Single Reciente",
-      artist: user.username,
-      year: "2024",
-      type: "single",
-    },
-    {
-      id: "3",
-      title: "EP Experimental",
-      artist: user.username,
-      year: "2024",
-      type: "ep",
-    },
-    {
-      id: "4",
-      title: "Segundo Álbum",
-      artist: user.username,
-      year: "2024",
-      type: "album",
-    },
-    {
-      id: "5",
-      title: "Single Navideño",
-      artist: user.username,
-      year: "2023",
-      type: "single",
-    },
-  ];
+  const closeOptionsModal = () => {
+    setIsOptionsModalVisible(false);
+    setSelectedSong(null);
+  };
 
-  const appearsOn: Album[] = [
+  const handleLikeToggle = async (song: Song) => {
+    try {
+      if (isLiked) {
+        await playlistService.unlikeSong(song.id);
+        setLikedSongs((prev) =>
+          prev.filter((likedSong) => likedSong.id !== song.id)
+        );
+      } else {
+        await playlistService.likeSong(song.id);
+        setLikedSongs((prev) => [...prev, song]);
+      }
+      setIsLiked(!isLiked);
+    } catch (error) {
+      console.error("Error updating like status:", error);
+    }
+  };
+
+  if (loading) {
+    return <ActivityIndicator size="large" color={COLORS.secondary} />;
+  }
+
+  const artistPick: Song2 | null = null;
+  // const discography: Album[] = [
+  //   {
+  //     id: "1",
+  //     title: "Álbum Debut",
+  //     artist: user.username,
+  //     year: "2023",
+  //     type: "album",
+  //   },
+  //   {
+  //     id: "2",
+  //     title: "Single Reciente",
+  //     artist: user.username,
+  //     year: "2024",
+  //     type: "single",
+  //   },
+  //   {
+  //     id: "3",
+  //     title: "EP Experimental",
+  //     artist: user.username,
+  //     year: "2024",
+  //     type: "ep",
+  //   },
+  //   {
+  //     id: "4",
+  //     title: "Segundo Álbum",
+  //     artist: user.username,
+  //     year: "2024",
+  //     type: "album",
+  //   },
+  //   {
+  //     id: "5",
+  //     title: "Single Navideño",
+  //     artist: user.username,
+  //     year: "2023",
+  //     type: "single",
+  //   },
+  // ];
+
+  const appearsOn: Collection[] = [
     {
       id: "4",
       title: "Colaboración Vol. 1",
-      artist: "artista distinto 4",
-      year: "2024",
+      artist_names: ["artista distinto 4"],
       type: "album",
+      cover_url: "",
+      created_at: new Date().toISOString(),
+      artist_ids: [],
+      state: "published",
     },
     {
       id: "5",
       title: "Remix Collection",
-      artist: "artista distinto 5",
-      year: "2023",
+      artist_names: ["artista distinto 5"],
       type: "album",
+      cover_url: "",
+      created_at: new Date().toISOString(),
+      artist_ids: [],
+      state: "published",
     },
   ];
 
@@ -180,19 +186,26 @@ export default function ArtistMusicSection({
   ];
 
   const renderSongItem = (
-    song: Song,
+    song: Song | any,
     index: number,
     showIndex: boolean = true,
     isLastVisible: boolean = false
   ) => (
     <TouchableOpacity
-      key={song.id}
+      key={song.id || index}
+      onPress={async () => {
+        try {
+          await playerStore.playSongById(song.id);
+        } catch (err) {
+          console.warn("playerStore.playSongById failed", err);
+        }
+      }}
       style={[styles.songItem, isLastVisible && styles.songItemFading]}
     >
       {showIndex && <AppText style={styles.songIndex}>{index + 1}</AppText>}
       <View style={styles.songCover}>
-        {song.cover ? (
-          <Image source={{ uri: song.cover }} style={styles.coverImage} />
+        {song.cover_url ? (
+          <Image source={{ uri: song.cover_url }} style={styles.coverImage} />
         ) : (
           <View style={styles.placeholderCover} />
         )}
@@ -201,13 +214,11 @@ export default function ArtistMusicSection({
         <AppText weight="medium" style={styles.songTitle}>
           {song.title}
         </AppText>
-        {song.plays && (
-          <AppText style={styles.songPlays}>
-            {song.plays.toLocaleString()} reproducciones
-          </AppText>
-        )}
       </View>
-      <TouchableOpacity style={styles.moreButton}>
+      <TouchableOpacity
+        style={styles.moreButton}
+        onPress={() => openOptionsModal(song)}
+      >
         <Feather name="more-vertical" size={20} color={COLORS.textSecondary} />
       </TouchableOpacity>
     </TouchableOpacity>
@@ -229,9 +240,9 @@ export default function ArtistMusicSection({
       <View style={styles.likedSongsContent}>
         <View style={styles.likedSongsAvatarContainer}>
           <View style={styles.likedSongsAvatar}>
-            {user.photo ? (
+            {user.profilePhoto ? (
               <Image
-                source={{ uri: user.photo }}
+                source={{ uri: user.profilePhoto }}
                 style={styles.likedSongsAvatarImage}
               />
             ) : (
@@ -263,11 +274,11 @@ export default function ArtistMusicSection({
     </TouchableOpacity>
   );
 
-  const renderAlbumItem = (album: Album) => (
+  const renderAlbumItem = (album: Collection) => (
     <TouchableOpacity key={album.id} style={styles.albumItem}>
       <View style={styles.albumCover}>
-        {album.cover ? (
-          <Image source={{ uri: album.cover }} style={styles.coverImage} />
+        {album.cover_url ? (
+          <Image source={{ uri: album.cover_url }} style={styles.coverImage} />
         ) : (
           <View style={styles.placeholderCover} />
         )}
@@ -280,7 +291,9 @@ export default function ArtistMusicSection({
           <AppText style={styles.albumType}>
             {album.type.charAt(0).toUpperCase() + album.type.slice(1)}
           </AppText>
-          <AppText style={styles.albumYear}>·  {album.year}</AppText>
+          <AppText style={styles.albumYear}>
+            · {new Date(album.created_at).getFullYear()}
+          </AppText>
         </View>
       </View>
     </TouchableOpacity>
@@ -292,12 +305,12 @@ export default function ArtistMusicSection({
 
   const hasMoreDiscography = discography.length > 4;
 
-  const renderAppearsOnItem = (album: Album) => (
+  const renderAppearsOnItem = (album: Collection) => (
     <TouchableOpacity key={album.id} style={styles.appearsOnItem}>
       <View style={styles.appearsOnCover}>
-        {album.cover ? (
+        {album.cover_url ? (
           <Image
-            source={{ uri: album.cover }}
+            source={{ uri: album.cover_url }}
             style={styles.appearsOnCoverImage}
           />
         ) : (
@@ -308,7 +321,7 @@ export default function ArtistMusicSection({
         {album.title}
       </AppText>
       <AppText style={styles.appearsOnArtist} numberOfLines={1}>
-        {album.artist}
+        {album.artist_names.join(", ")}
       </AppText>
     </TouchableOpacity>
   );
@@ -340,30 +353,32 @@ export default function ArtistMusicSection({
   return (
     <View style={styles.container}>
       {/* Popular */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <AppText weight="bold" style={styles.sectionTitle}>
-            Populares
-          </AppText>
-        </View>
-
-        {getVisiblePopularSongs().map((song, index) => {
-          const isLastVisible =
-            !isPopularExpanded && index === 4 && hasMorePopularSongs;
-          return renderSongItem(song, index, true, isLastVisible);
-        })}
-
-        {hasMorePopularSongs && (
-          <TouchableOpacity
-            style={styles.toggleButton}
-            onPress={togglePopularSongs}
-          >
-            <AppText style={styles.toggleButtonText}>
-              {isPopularExpanded ? "Ver menos" : "Ver más"}
+      {popularSongs.length > 0 && (
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <AppText weight="bold" style={styles.sectionTitle}>
+              Populares
             </AppText>
-          </TouchableOpacity>
-        )}
-      </View>
+          </View>
+
+          {getVisiblePopularSongs().map((song, index) => {
+            const isLastVisible =
+              !isPopularExpanded && index === 4 && hasMorePopularSongs;
+            return renderSongItem(song, index, true, isLastVisible);
+          })}
+
+          {hasMorePopularSongs && (
+            <TouchableOpacity
+              style={styles.toggleButton}
+              onPress={togglePopularSongs}
+            >
+              <AppText style={styles.toggleButtonText}>
+                {isPopularExpanded ? "Ver menos" : "Ver más"}
+              </AppText>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
 
       {/* Liked Songs */}
       {likedSongs.length > 0 && (
@@ -371,19 +386,21 @@ export default function ArtistMusicSection({
       )}
 
       {/* Artist Pick */}
-      <View style={styles.section}>
-        <View style={styles.artistPickContainer}>
-          <View style={styles.sectionHeader}>
-            <AppText weight="bold" style={styles.sectionTitle}>
-              Selección del artista
+      {artistPick && (
+        <View style={styles.section}>
+          <View style={styles.artistPickContainer}>
+            <View style={styles.sectionHeader}>
+              <AppText weight="bold" style={styles.sectionTitle}>
+                Selección del artista
+              </AppText>
+            </View>
+            {renderSongItem(artistPick, 0, false)}
+            <AppText weight="bookItalic" style={styles.artistPickDescription}>
+              Selección especial del artista para sus fans
             </AppText>
           </View>
-          {renderSongItem(artistPick, 0, false)}
-          <AppText weight="bookItalic" style={styles.artistPickDescription}>
-            Selección especial del artista para sus fans
-          </AppText>
         </View>
-      </View>
+      )}
 
       {/* Discography */}
       <View style={styles.section}>
@@ -392,6 +409,35 @@ export default function ArtistMusicSection({
             Discografía
           </AppText>
         </View>
+
+        {discography.length === 0 && (
+          <View style={styles.emptyContainer}>
+            <View style={styles.emptyContent}>
+              <AppText style={styles.emptyTitle}>
+                {isOwnProfile
+                  ? "Aún no tienes canciones ni álbumes publicados"
+                  : "Este artista aún no tiene canciones ni álbumes publicados"}
+              </AppText>
+              <AppText style={styles.emptySubtitle}>
+                {isOwnProfile
+                  ? "Crea contenido para que tus fans puedan disfrutar de tu música"
+                  : "Vuelve más tarde para ver si hay nuevo contenido disponible"}
+              </AppText>
+              {isOwnProfile && (
+                <TouchableOpacity
+                  style={styles.addInfoButton}
+                  onPress={() => {
+                    router.push("/(tabs)/create");
+                  }}
+                >
+                  <AppText style={styles.addInfoButtonText}>
+                    Crear contenido
+                  </AppText>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        )}
 
         {getVisibleDiscography().map(renderAlbumItem)}
 
@@ -455,6 +501,73 @@ export default function ArtistMusicSection({
           {similarArtists.map(renderSimilarArtistItem)}
         </ScrollView>
       </View>
+
+      <BottomSheetModal
+        visible={isOptionsModalVisible}
+        onClose={closeOptionsModal}
+      >
+        {selectedSong && (
+          <View>
+            {/* Header con cover y datos de la canción */}
+            <View style={styles.modalHeader}>
+              {selectedSong.cover_url && (
+                <Image
+                  source={{ uri: selectedSong.cover_url }}
+                  style={styles.modalCover}
+                />
+              )}
+              <View style={styles.modalInfo}>
+                <AppText weight="bold" style={styles.modalTitle}>
+                  {selectedSong.title}
+                </AppText>
+                <AppText style={styles.modalArtist}>
+                  {selectedSong.artists_names.join(", ")}
+                </AppText>
+              </View>
+            </View>
+
+            {/* Línea divisora */}
+            <View style={styles.divider} />
+
+            {/* Opciones */}
+            <TouchableOpacity
+              style={styles.modalOption}
+              onPress={() => handleLikeToggle(selectedSong)}
+            >
+              <FontAwesome
+                name={isLiked ? "heart" : "heart-o"}
+                size={20}
+                color={isLiked ? COLORS.textPrimary : COLORS.textSecondary}
+              />
+              <AppText style={styles.modalOptionText}>
+                {isLiked
+                  ? "Eliminar de Tus me gusta"
+                  : "Agregar a Tus me gusta"}
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.modalOption}
+              onPress={() => console.log("Compartir canción")}
+            >
+              <Feather name="share" size={20} color={COLORS.textSecondary} />
+              <AppText style={styles.modalOptionText}>
+                Compartir canción
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.modalOption}
+              onPress={() => console.log("Eliminar de la lista")}
+            >
+              <Feather name="trash" size={20} color={COLORS.textSecondary} />
+              <AppText style={styles.modalOptionText}>
+                Eliminar de la lista
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        )}
+      </BottomSheetModal>
     </View>
   );
 }
@@ -645,7 +758,6 @@ const styles = StyleSheet.create({
   albumType: {
     fontSize: 14,
     color: COLORS.textSecondary,
-    marginRight: 8,
   },
   albumYear: {
     fontSize: 14,
@@ -749,5 +861,86 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     textAlign: "center",
     lineHeight: 20,
+  },
+
+  // Modal opciones
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.surface,
+    marginVertical: 16,
+  },
+  modalContent: {
+    padding: 16,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  modalCover: {
+    width: 60,
+    height: 60,
+    borderRadius: 4,
+    marginRight: 12,
+  },
+  modalInfo: {
+    flex: 1,
+  },
+  modalTitle: {
+    fontSize: 16,
+    color: COLORS.textPrimary,
+    marginBottom: 4,
+  },
+  modalArtist: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+  },
+  modalOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+  },
+  modalOptionText: {
+    fontSize: 16,
+    color: COLORS.textPrimary,
+    marginLeft: 12, // Espacio entre el icono y el texto
+  },
+
+  emptyContainer: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    marginHorizontal: 0,
+    marginBottom: 24,
+    padding: 24,
+  },
+  emptyContent: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 120,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    color: COLORS.textPrimary,
+    textAlign: "center",
+    marginBottom: 8,
+    fontWeight: "600",
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  addInfoButton: {
+    marginTop: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    backgroundColor: COLORS.secondary,
+    borderRadius: 20,
+  },
+  addInfoButtonText: {
+    fontSize: 14,
+    color: "#fff",
+    fontWeight: "600",
   },
 });
