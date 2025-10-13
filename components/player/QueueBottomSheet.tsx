@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Dimensions, Animated, PanResponder, Pressable, Image } from 'react-native';
+import { View, StyleSheet, Dimensions, Animated, PanResponder, Pressable, Image, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import QueueDraggableList from './QueueDraggableList';
 import playerStore from './playerStore';
@@ -231,9 +231,20 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
     } catch (e) {}
   }, [currentSongId, queue]);
 
+  const headHeight = 72;
+  let canClear: boolean = false;
+  try {
+    if (Array.isArray(queue) && queue.length > 0) {
+      const onlyCurrent = queue.length === 1 && queue[0] === (playerStore.currentSongId ?? null);
+      canClear = !onlyCurrent;
+    }
+  } catch (e) { canClear = false; }
+
   if (!visible) return null;
 
-  const headHeight = 72;
+  const headIndex = Math.max(0, currentIndex);
+  const headId = queue[headIndex] ?? null;
+  const tail = queue.slice(headIndex + 1);
 
   const renderHead = (headIdLocal: string | null) => {
     if (!headIdLocal) return null;
@@ -296,6 +307,37 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
         <View style={styles.content}>
           <View style={styles.headerRow}>
             <AppText style={styles.title}>Cola de reproducción</AppText>
+            <View style={{ width: 56, alignItems: 'flex-end', paddingRight: 8 }}>
+              <Pressable
+                disabled={!canClear}
+                style={!canClear ? { opacity: 0.4 } : undefined}
+                onPress={async () => {
+                  try {
+                    const uid = (user && user.id) ? user.id : null;
+                    if (!uid) {
+                      console.warn('QueueBottomSheet.clearQueue: no authenticated user');
+                      return;
+                    }
+                    const cur = playerStore.currentSongId ?? null;
+                    if (cur) {
+                      await playbackService.load(uid, { items: [cur], index: 0 });
+                      setQueue([cur]);
+                      try {
+                        const songsData = await catalogService.getSongsByIds([cur]);
+                        setSongs(songsData || []);
+                      } catch (e) { setSongs([]); }
+                      setCurrentIndex(0);
+                      setCurrentSongId(cur);
+                    } else {
+                      try { await playbackService.load(uid, { items: [], index: 0 } as any); } catch (e) {}
+                      setQueue([]); setSongs([]); setCurrentIndex(0); setCurrentSongId(null);
+                    }
+                  } catch (e) { console.warn('QueueBottomSheet.clearQueue failed', e); }
+                }}
+              >
+                <Feather name="trash-2" size={18} color="#fff" />
+              </Pressable>
+            </View>
           </View>
           <View style={[styles.listContainer, { position: 'relative', flex: 1 }]}> 
             {queue.length === 0 ? (
@@ -305,32 +347,27 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
                 <ActivityIndicator size="large" color="#fff" />
               </View>
             ) : (
-              (() => {
-                const headIndex = Math.max(0, currentIndex);
-                const headId = queue[headIndex] ?? null;
-                const tail = queue.slice(headIndex + 1);
-                return (
-                  <>
-                    {/* sticky head overlay */}
-                    <View ref={setListAreaRef} style={{ flex: 1}}>
-                      <QueueDraggableList
-                        headId={headId}
-                        tail={tail}
-                        songs={songs}
-                        isExpanded={isExpanded}
-                        
-                        setIsPlaying={setIsPlaying}
-                        setCurrentSongId={setCurrentSongId}
-                        setPanEnabled={setPanEnabled}
-                      />
-                    </View>
-                  </>
-                );
-              })()
+              (
+                <>
+                  {/* sticky head overlay */}
+                  <View ref={setListAreaRef} style={{ flex: 1}}>
+                    <QueueDraggableList
+                      headId={headId}
+                      tail={tail}
+                      songs={songs}
+                      isExpanded={isExpanded}
+                      setIsPlaying={setIsPlaying}
+                      setCurrentSongId={setCurrentSongId}
+                      setPanEnabled={setPanEnabled}
+                    />
+                  </View>
+                </>
+              )
             )}
           </View>
         </View>
       </Animated.View>
+      {/* fixed bottom bar removed per request */}
     </View>
   );
 }
@@ -390,6 +427,7 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   }
   ,
+  /* footer styles removed - header trash used instead */
   headContainer: {
     backgroundColor: 'transparent',
     paddingHorizontal: 12,
