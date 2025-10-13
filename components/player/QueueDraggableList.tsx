@@ -3,6 +3,7 @@ import { View, Image, StyleSheet, Pressable, ActivityIndicator, Animated, Easing
 import { FlatList } from 'react-native';
 import AppText from '@/components/AppText';
 import playbackService from '@/services/playbackService';
+import { useUser } from '@/context/user-context';
 import catalogService from '@/services/catalogService';
 import playerStore from './playerStore';
 import * as Haptics from 'expo-haptics';
@@ -23,6 +24,7 @@ type Props = {
 };
 
 export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, setCurrentSongId, setPanEnabled, isExpanded = false }: Props) {
+  const { user } = useUser();
   React.useEffect(() => {
     // mount trace (kept minimal)
     console.log('QueueDraggableList mounted, tailItems:', tail?.length, 'headId:', headId ? headId.substring(0,6) : null);
@@ -192,10 +194,10 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
       try {
         let pos: number | undefined = undefined;
         try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
-        await playbackService.setCurrent('u_guest', { song_id: item!, position_ms: pos ?? null });
+  if (user && user.id) await playbackService.setCurrent(user.id, { song_id: item!, position_ms: pos ?? null });
       } catch (e) {}
       try {
-        const window = await playbackService.current('u_guest', 10, 10);
+        const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
         const found = window?.items?.find((it: any) => it.item_id === item);
         playbackUrl = found?.playback ?? null;
       } catch (e) {}
@@ -308,7 +310,7 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
                 try {
                   let pos: number | undefined = undefined;
                   try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
-                  await playbackService.setCurrent('u_guest', { song_id: item, position_ms: pos ?? null });
+                  if (user && user.id) await playbackService.setCurrent(user.id, { song_id: item, position_ms: pos ?? null });
                 } catch (e) {}
                 return;
               } catch (e) {
@@ -321,10 +323,11 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
             try {
               let pos: number | undefined = undefined;
               try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
-              await playbackService.setCurrent('u_guest', { song_id: item, position_ms: pos ?? null });
+              const { user } = useUser(); const uid = (user && user.id) ? user.id : null;
+              if (uid) await playbackService.setCurrent(uid, { song_id: item, position_ms: pos ?? null });
             } catch (e) {}
             try {
-              const window = await playbackService.current('u_guest', 10, 10);
+              const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
               const found = window?.items?.find((it: any) => it.item_id === item);
               playbackUrl = found?.playback ?? null;
             } catch (e) {
@@ -425,10 +428,10 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
                 try {
                   let pos: number | undefined = undefined;
                   try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
-                  await playbackService.setCurrent('u_guest', { song_id: item!, position_ms: pos ?? null });
+                  if (user && user.id) await playbackService.setCurrent(user.id, { song_id: item!, position_ms: pos ?? null });
                 } catch (e) {}
                 try {
-                  const window = await playbackService.current('u_guest', 10, 10);
+                  const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
                   const found = window?.items?.find((it: any) => it.item_id === item);
                   playbackUrl = found?.playback ?? null;
                 } catch (e) {}
@@ -512,7 +515,7 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
                     return;
                   }
                   let playbackUrl: string | null = null;
-                  try { const window = await playbackService.current('u_guest', 10, 10); const found = window?.items?.find((it: any) => it.item_id === item); if (found) playbackUrl = found.playback ?? null; } catch (e) {}
+                  try { const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null; const found = window?.items?.find((it: any) => it.item_id === item); if (found) playbackUrl = found.playback ?? null; } catch (e) {}
                   if (!playbackUrl) { try { const resp = await catalogService.getSongPlayback(item); playbackUrl = resp?.playback ?? null; } catch (e) {} }
                   if (!playbackUrl) return;
                   await playerStore.createOrLoad(item, playbackUrl, true, true);
@@ -533,11 +536,10 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
     );
   };
 
-  // extracted tail press handler to keep JSX clean and avoid brace mismatches
+  // extracted tail press handler to keep JSX clean
   const handleTailPress = async (item: string | null) => {
     if (!item) return;
 
-    // optimistic UI: update parent and optimistic playing state only
     if (setCurrentSongId) setCurrentSongId(item);
     try { playerStore.setPlayingState(true); } catch (e) {}
     try { setIsPlaying(true); } catch (e) {}
@@ -545,7 +547,7 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
     try { setLoading(item, true); } catch (e) {}
 
     try {
-      // Fast path: catalog presigned URL
+      // Fast path: try catalog presigned URL
       let playbackUrl: string | null = null;
       try {
         const resp = await catalogService.getSongPlayback(item);
@@ -568,7 +570,7 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
           try {
             let pos: number | undefined = undefined;
             try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
-            await playbackService.setCurrent('u_guest', { song_id: item, position_ms: pos ?? null });
+            if (user && user.id) await playbackService.setCurrent(user.id, { song_id: item, position_ms: pos ?? null });
           } catch (e) {}
           return;
         } catch (e) {
@@ -577,14 +579,15 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
         }
       }
 
-      // fallback: server window or load
+      // fallback: ask server for a playback URL (non-mutating current window)
       try {
         let pos: number | undefined = undefined;
         try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
-        await playbackService.setCurrent('u_guest', { song_id: item, position_ms: pos ?? null });
+        if (user && user.id) await playbackService.setCurrent(user.id, { song_id: item, position_ms: pos ?? null });
       } catch (e) {}
+
       try {
-        const window = await playbackService.current('u_guest', 10, 10);
+        const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
         const found = window?.items?.find((it: any) => it.item_id === item);
         playbackUrl = found?.playback ?? null;
       } catch (e) {}
@@ -606,7 +609,7 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
         }
       }
 
-      // last-resort fallback
+      // last-resort fallback: load via playbackService through playerStore
       try {
         const ok = await playerStore.playSongById(item);
         if (ok) {

@@ -1,6 +1,8 @@
 import { Audio } from 'expo-av';
 import playbackService from '@/services/playbackService';
 import catalogService from '@/services/catalogService';
+import fetchWithAuth from '@/utils/fetchWithAuth';
+import { getCurrentUserId } from '@/utils/currentUser';
 
 type StatusCallback = (status: any) => void;
 
@@ -20,6 +22,22 @@ class PlayerStore {
   coverUrl: string | null = null;
   // counter to avoid races between concurrent create/load calls
   private loadCounter: number = 0;
+  // cached user id to avoid repeated calls
+  private _cachedUserId: string | null = null;
+
+  // Resolve authenticated user id by calling auth/users endpoints once and cache it.
+  private async _getUserId(): Promise<string | null> {
+    try {
+      // Prefer in-memory user id set by UserProvider via currentUser helper
+      const id = getCurrentUserId();
+      if (id) return id;
+      // Fallback to cached id
+      if (this._cachedUserId) return this._cachedUserId;
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
   // flag used to avoid briefly reporting "no track" during a load/unload transition
   private isTransitioning: boolean = false;
 
@@ -309,8 +327,12 @@ class PlayerStore {
       const playbackMod = await import('@/services/playbackService');
       const playbackService = (playbackMod && (playbackMod.default || playbackMod.playbackService)) as any;
         let usedUrl: string | null;
-      // use a guest user id for anonymous plays; UI layer should provide real user when available
-      const userId = 'u_guest';
+      // resolve current authenticated user id
+      const userId = await this._getUserId();
+      if (!userId) {
+        console.warn('playerStore.playSongById: no authenticated user id found');
+        return false;
+      }
       await playbackService.load(userId, { items: [songId], index: 0 });
       const window = await playbackService.current(userId, 0, 0);
       const first = window?.items?.[0];
@@ -353,8 +375,13 @@ class PlayerStore {
   private _lastSentAt: number | null = null;
   private _syncUserId: string | null = null;
 
-  // Start automatic position sync for the given user id. If already started for the same user, no-op.
-  startPositionSync(userId: string = 'u_guest') {
+  // Start automatic position sync for the current authenticated user. If already started for the same user, no-op.
+  async startPositionSync() {
+    const userId = await this._getUserId();
+    if (!userId) {
+      console.warn('playerStore.startPositionSync: no authenticated user id, skipping');
+      return;
+    }
     if (this._positionSyncInterval && this._syncUserId === userId) return;
     this._syncUserId = userId;
     const MIN_SEND_INTERVAL_MS = 4000;
@@ -445,9 +472,14 @@ class PlayerStore {
     }
   }
 
-  // Enqueue a song to the user's queue (append)
-  async enqueueSong(songId: string, userId: string = 'u_guest') {
+  // Enqueue a song to the current authenticated user's queue (append)
+  async enqueueSong(songId: string) {
     try {
+      const userId = await this._getUserId();
+      if (!userId) {
+        console.warn('playerStore.enqueueSong: no authenticated user id');
+        return false;
+      }
       await playbackService.enqueue(userId, { items: [songId] });
       return true;
     } catch (e) {
@@ -457,8 +489,13 @@ class PlayerStore {
   }
 
   // Advance to next item in the queue and start playback if a URL is returned
-  async next(userId: string = 'u_guest') {
+  async next() {
     try {
+      const userId = await this._getUserId();
+      if (!userId) {
+        console.warn('playerStore.next: no authenticated user id');
+        return false;
+      }
       const item = await playbackService.next(userId);
       const songId = item?.item_id ?? null;
       const playbackUrl = item?.playback ?? null;
@@ -492,8 +529,13 @@ class PlayerStore {
   }
 
   // Go to previous item in the queue
-  async prev(userId: string = 'u_guest') {
+  async prev() {
     try {
+      const userId = await this._getUserId();
+      if (!userId) {
+        console.warn('playerStore.prev: no authenticated user id');
+        return false;
+      }
       const item = await playbackService.prev(userId);
       const songId = item?.item_id ?? null;
       const playbackUrl = item?.playback ?? null;

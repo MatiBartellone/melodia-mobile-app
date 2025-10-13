@@ -5,6 +5,7 @@ import QueueDraggableList from './QueueDraggableList';
 import playerStore from './playerStore';
 import AppText from '@/components/AppText';
 import playbackService from '@/services/playbackService';
+import { useUser } from '@/context/user-context';
 import { AppState } from 'react-native';
 import catalogService from '@/services/catalogService';
 import { COLORS } from '@/constants/colors';
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export default function QueueBottomSheet({ visible, onClose }: Props) {
+  const { user } = useUser();
   const [queue, setQueue] = React.useState<string[]>([]);
   const [songs, setSongs] = React.useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = React.useState<number>(0);
@@ -50,7 +52,13 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
     if (!visible) return;
     (async () => {
       try {
-        const q = await playbackService.getQueue('u_guest');
+        const userId = (user && user.id) ? user.id : null;
+        if (!userId) {
+          // no authenticated user: leave queue empty
+          setQueue([]);
+          return;
+        }
+        const q = await playbackService.getQueue(userId);
   // debug: raw getQueue response (removed console spam)
   // console.log('QueueBottomSheet: raw getQueue response', q);
         let idsRaw: any[] = [];
@@ -257,7 +265,7 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
                   return;
                 }
                 let playbackUrl: string | null = null;
-                try { const window = await playbackService.current('u_guest', 10, 10); const found = window?.items?.find((it: any) => it.item_id === headIdLocal); if (found) playbackUrl = found.playback ?? null; } catch (e) {}
+                try { const uid = (user && user.id) ? user.id : null; if (uid) { const window = await playbackService.current(uid, 10, 10); const found = window?.items?.find((it: any) => it.item_id === headIdLocal); if (found) playbackUrl = found.playback ?? null; } } catch (e) {}
                 if (!playbackUrl) { try { const resp = await catalogService.getSongPlayback(headIdLocal); playbackUrl = resp?.playback ?? null; } catch (e) {} }
                 if (!playbackUrl) return;
                 await playerStore.createOrLoad(headIdLocal, playbackUrl, true);

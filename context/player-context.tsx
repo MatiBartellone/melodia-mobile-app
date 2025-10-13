@@ -36,7 +36,16 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
     let cancelled = false;
     (async () => {
       try {
-        const userId = (user && user.id) ? user.id : 'u_guest';
+        // If there's no authenticated user, don't fetch the queue for a guest
+        // and ensure the player is unloaded so the PlayerBar won't show.
+        if (!user || !user.id) {
+          console.log('PlayerProvider: no authenticated user, skipping queue fetch and unloading player');
+          try { await playerStore.unload(); } catch (e) {}
+          try { playerStore.setMetadata({ title: null, artist: null, coverUrl: null }); } catch (e) {}
+          return;
+        }
+
+        const userId = user.id;
         console.log('PlayerProvider: fetching queue for userId=', userId);
         let q = null;
         try {
@@ -49,6 +58,9 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
         if (cancelled) return;
         if (!q || !q.items || q.items.length === 0) {
           console.log('PlayerProvider: no queue items for userId=', userId);
+          // ensure player is unloaded when the queue is empty
+          try { await playerStore.unload(); } catch (e) {}
+          try { playerStore.setMetadata({ title: null, artist: null, coverUrl: null }); } catch (e) {}
           return;
         }
 
@@ -122,8 +134,11 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
         console.warn('PlayerProvider: startup queue check failed', e);
       }
     })();
-    // start global position sync for this user
-    try { const userId = (user && user.id) ? user.id : 'u_guest'; playerStore.startPositionSync(userId); } catch (e) {}
+    // start global position sync for authenticated user only
+    try {
+      // playerStore will resolve the authenticated user id internally
+      playerStore.startPositionSync();
+    } catch (e) {}
     return () => { cancelled = true; try { playerStore.stopPositionSync(); } catch (e) {} };
   }, [user && user.id]);
 
