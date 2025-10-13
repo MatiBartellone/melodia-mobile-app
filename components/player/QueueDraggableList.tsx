@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Image, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
+import { View, Image, StyleSheet, Pressable, ActivityIndicator, Animated, Easing } from 'react-native';
 import { FlatList } from 'react-native';
 import AppText from '@/components/AppText';
 import playbackService from '@/services/playbackService';
@@ -69,6 +69,81 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
   const [loadingIds, setLoadingIds] = React.useState<Record<string, boolean>>({});
 
   const setLoading = (id: string, v: boolean) => setLoadingIds((s) => ({ ...(s || {}), [id]: v }));
+
+  // Small sound indicator similar to Spotify: three flat dots when paused,
+  // animated vertical bars when playing. Size is aligned to the title fontSize (14).
+  const SoundIndicator: React.FC<{ isPlaying: boolean }> = ({ isPlaying }) => {
+    const HEIGHT = 14; // match songTitle fontSize
+    const MIN_BAR = 2;
+    const MAX_BAR = HEIGHT;
+    const bar1 = React.useRef(new Animated.Value(isPlaying ? MAX_BAR : MIN_BAR)).current;
+    const bar2 = React.useRef(new Animated.Value(isPlaying ? MAX_BAR * 0.6 : MIN_BAR)).current;
+    const bar3 = React.useRef(new Animated.Value(isPlaying ? MAX_BAR * 0.85 : MIN_BAR)).current;
+
+    React.useEffect(() => {
+      let running = true;
+      let loopAnim: Animated.CompositeAnimation | null = null;
+      if (isPlaying) {
+        // create three independent animated sequences with slight offsets
+        const a1 = Animated.sequence([
+          Animated.timing(bar1, { toValue: MAX_BAR * 0.4, duration: 300, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+          Animated.timing(bar1, { toValue: MAX_BAR, duration: 300, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+          Animated.timing(bar1, { toValue: MAX_BAR * 0.65, duration: 300, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+        ]);
+        const a2 = Animated.sequence([
+          Animated.timing(bar2, { toValue: MAX_BAR * 0.8, duration: 250, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+          Animated.timing(bar2, { toValue: MAX_BAR * 0.3, duration: 250, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+          Animated.timing(bar2, { toValue: MAX_BAR * 0.6, duration: 250, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+        ]);
+        const a3 = Animated.sequence([
+          Animated.timing(bar3, { toValue: MAX_BAR * 0.5, duration: 280, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+          Animated.timing(bar3, { toValue: MAX_BAR * 0.95, duration: 280, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+          Animated.timing(bar3, { toValue: MAX_BAR * 0.45, duration: 280, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+        ]);
+
+        loopAnim = Animated.loop(Animated.parallel([a1, Animated.delay(80), a2, Animated.delay(60), a3]));
+        try { loopAnim.start(); } catch (e) {}
+      } else {
+        // stop any running animations and set bars to flat small height
+        try { bar1.stopAnimation(); bar2.stopAnimation(); bar3.stopAnimation(); } catch (e) {}
+        Animated.timing(bar1, { toValue: MIN_BAR, duration: 120, useNativeDriver: false }).start();
+        Animated.timing(bar2, { toValue: MIN_BAR, duration: 120, useNativeDriver: false }).start();
+        Animated.timing(bar3, { toValue: MIN_BAR, duration: 120, useNativeDriver: false }).start();
+      }
+      return () => {
+        running = false;
+        try { loopAnim && loopAnim.stop(); } catch (e) {}
+      };
+    }, [isPlaying, bar1, bar2, bar3]);
+
+    const barStyle = (animValue: Animated.Value) => ({
+      width: 3,
+      marginHorizontal: 2,
+      backgroundColor: COLORS.secondary,
+      borderRadius: 2,
+      height: animValue,
+      alignSelf: 'flex-end',
+    } as any);
+
+    // render paused (flat dots) vs playing (animated vertical bars)
+    if (!isPlaying) {
+      return (
+        <View style={localStyles.soundContainer}>
+          <View style={localStyles.soundDot} />
+          <View style={localStyles.soundDot} />
+          <View style={localStyles.soundDot} />
+        </View>
+      );
+    }
+
+    return (
+      <View style={localStyles.soundContainer}>
+        <Animated.View style={barStyle(bar1 as any)} />
+        <Animated.View style={barStyle(bar2 as any)} />
+        <Animated.View style={barStyle(bar3 as any)} />
+      </View>
+    );
+  };
 
   // Extracted handler for head item's play/pause button to keep JSX concise
   const handleHeadPlayPress = async (e: any, item: string | null) => {
@@ -163,6 +238,27 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
     return (
       <Pressable onPress={async () => {
         if (!item) return;
+        // If this is the head (current) row, ignore taps on the row itself.
+        // Play/pause for the head is handled by the small control button on the right.
+        if (isCurrentRow) return;
+        // If this row represents the currently-displayed head item, and the
+        // playerStore has that song as the loaded one, do nothing — tapping
+        // the head row should not re-trigger loading/playing the same song.
+        try {
+          if (isCurrentRow && playerStore.currentSongId === item) return;
+        } catch (e) {}
+        // If this item is the currently loaded sound and it's already playing,
+        // do not re-trigger the play/load flow when the row is tapped.
+        try {
+          const status = await playerStore.getStatusAsync();
+          if (playerStore.sound && playerStore.currentSongId === item && !!(status as any)?.isPlaying) {
+            // Already playing this song; nothing to do on row tap.
+            return;
+          }
+        } catch (e) {
+          // ignore errors from status check and continue with optimistic flow
+        }
+
         // optimistic UI: set metadata (if available), mark loading and set current/playing
         try {
           const s = songsById[item];
@@ -264,7 +360,10 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
             <View style={[localStyles.coverThumb, { backgroundColor: 'rgba(255,255,255,0.02)' }]} />
           )}
           <View style={localStyles.meta}>
-            <AppText weight={'book'} style={[localStyles.songTitle, isCurrentRow ? localStyles.currentTitle : {}]} numberOfLines={1}>{displayTitle}</AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {isCurrentRow ? <SoundIndicator isPlaying={playerStore.getLastIsPlaying() || localIsPlaying} /> : null}
+              <AppText weight={'book'} style={[localStyles.songTitle, isCurrentRow ? localStyles.currentTitle : {}]} numberOfLines={1}>{displayTitle}</AppText>
+            </View>
             <AppText style={localStyles.artistText} numberOfLines={1}>{displayArtists}</AppText>
           </View>
 
@@ -562,4 +661,7 @@ const localStyles = StyleSheet.create({
   playIconContainer: { padding: 6, alignItems: 'center', justifyContent: 'center' },
   currentRow: { backgroundColor: 'transparent' },
   currentRowInner: { alignItems: 'center' }
+  ,
+  soundContainer: { flexDirection: 'row', alignItems: 'flex-end', marginRight: 8 },
+  soundDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: COLORS.secondary, marginHorizontal: 2 }
 });
