@@ -31,6 +31,7 @@ export interface QueueEnqueueRequest {
 export interface QueueSetCurrentRequest {
   index?: number | null; // server allows nil: *int `json:"index,omitempty"`
   song_id?: string | null; // server: *string `json:"song_id,omitempty"`
+  position_ms?: number | null; // server: *int `json:"position_ms,omitempty"`
 }
 
 export interface QueueRemoveRequest {
@@ -48,6 +49,7 @@ export interface QueueResponse {
   user_id?: string | null;
   items?: string[] | null;
   current_index: number;
+  current_position_ms?: number | null;
 }
 
 export interface QueueWindowResponse {

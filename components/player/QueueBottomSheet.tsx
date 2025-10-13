@@ -5,6 +5,7 @@ import QueueDraggableList from './QueueDraggableList';
 import playerStore from './playerStore';
 import AppText from '@/components/AppText';
 import playbackService from '@/services/playbackService';
+import { AppState } from 'react-native';
 import catalogService from '@/services/catalogService';
 import { COLORS } from '@/constants/colors';
 import { ActivityIndicator } from 'react-native';
@@ -98,6 +99,9 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
     // animate in
     Animated.timing(top, { toValue: initialTop, duration: 220, useNativeDriver: false }).start();
   }, [visible]);
+
+  // NOTE: position syncing moved to playerStore.startPositionSync so it runs
+  // globally and is not tied to the queue sheet visibility.
 
   // render-time trace removed to avoid log spam
 

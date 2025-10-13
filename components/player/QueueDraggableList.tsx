@@ -189,7 +189,11 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
       }
 
       // fallback: try playback service window
-      try { await playbackService.setCurrent('u_guest', { song_id: item! }); } catch (e) {}
+      try {
+        let pos: number | undefined = undefined;
+        try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
+        await playbackService.setCurrent('u_guest', { song_id: item!, position_ms: pos ?? null });
+      } catch (e) {}
       try {
         const window = await playbackService.current('u_guest', 10, 10);
         const found = window?.items?.find((it: any) => it.item_id === item);
@@ -301,7 +305,11 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
                 } catch (e) {}
                 if (setCurrentSongId) setCurrentSongId(item);
                 // best-effort: tell playback service to set current (server-side)
-                try { await playbackService.setCurrent('u_guest', { song_id: item }); } catch (e) {}
+                try {
+                  let pos: number | undefined = undefined;
+                  try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
+                  await playbackService.setCurrent('u_guest', { song_id: item, position_ms: pos ?? null });
+                } catch (e) {}
                 return;
               } catch (e) {
                 console.warn('createOrLoad with catalog playback url failed', e);
@@ -310,7 +318,11 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
             }
 
             // if catalog didn't yield a URL, try the playback service current window
-            try { await playbackService.setCurrent('u_guest', { song_id: item }); } catch (e) {}
+            try {
+              let pos: number | undefined = undefined;
+              try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
+              await playbackService.setCurrent('u_guest', { song_id: item, position_ms: pos ?? null });
+            } catch (e) {}
             try {
               const window = await playbackService.current('u_guest', 10, 10);
               const found = window?.items?.find((it: any) => it.item_id === item);
@@ -410,7 +422,11 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
                 }
 
                 // fallback: try playback service window
-                try { await playbackService.setCurrent('u_guest', { song_id: item! }); } catch (e) {}
+                try {
+                  let pos: number | undefined = undefined;
+                  try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
+                  await playbackService.setCurrent('u_guest', { song_id: item!, position_ms: pos ?? null });
+                } catch (e) {}
                 try {
                   const window = await playbackService.current('u_guest', 10, 10);
                   const found = window?.items?.find((it: any) => it.item_id === item);
@@ -549,7 +565,11 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
             if (md) playerStore.setMetadata({ title: md?.title ?? md?.name ?? null, artist: Array.isArray(md?.artists_names) ? md.artists_names.join(', ') : (md?.artists && md?.artists[0]) ?? null, coverUrl: md?.cover_url ?? md?.image_url ?? null });
           } catch (e) {}
           if (setCurrentSongId) setCurrentSongId(item);
-          try { await playbackService.setCurrent('u_guest', { song_id: item }); } catch (e) {}
+          try {
+            let pos: number | undefined = undefined;
+            try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
+            await playbackService.setCurrent('u_guest', { song_id: item, position_ms: pos ?? null });
+          } catch (e) {}
           return;
         } catch (e) {
           console.warn('tail: createOrLoad with catalog playback failed', e);
@@ -558,7 +578,11 @@ export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, 
       }
 
       // fallback: server window or load
-      try { await playbackService.setCurrent('u_guest', { song_id: item }); } catch (e) {}
+      try {
+        let pos: number | undefined = undefined;
+        try { const s: any = await playerStore.getStatusAsync(); if (s && s.positionMillis != null) pos = s.positionMillis; } catch (ee) {}
+        await playbackService.setCurrent('u_guest', { song_id: item, position_ms: pos ?? null });
+      } catch (e) {}
       try {
         const window = await playbackService.current('u_guest', 10, 10);
         const found = window?.items?.find((it: any) => it.item_id === item);

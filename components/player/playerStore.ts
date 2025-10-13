@@ -347,6 +347,52 @@ class PlayerStore {
     }
   }
 
+  // --- Position sync (send playback position to server periodically) ---
+  private _positionSyncInterval: any = null;
+  private _lastSentPos: number | null = null;
+  private _lastSentAt: number | null = null;
+  private _syncUserId: string | null = null;
+
+  // Start automatic position sync for the given user id. If already started for the same user, no-op.
+  startPositionSync(userId: string = 'u_guest') {
+    if (this._positionSyncInterval && this._syncUserId === userId) return;
+    this._syncUserId = userId;
+    const MIN_SEND_INTERVAL_MS = 4000;
+    const MIN_DELTA_MS = 1500;
+    const doCheckpoint = async () => {
+      try {
+        if (!this.sound) return;
+        const status: any = await this.getStatusAsync();
+        if (!status || !status.isLoaded) return;
+        // only sync position when actively playing
+        if (!status.isPlaying) return;
+        const pos = status.positionMillis ?? 0;
+        const now = Date.now();
+        if (this._lastSentPos != null && Math.abs(pos - this._lastSentPos) < MIN_DELTA_MS && this._lastSentAt && (now - this._lastSentAt) < MIN_SEND_INTERVAL_MS) return;
+        // only send if we have an associated song id
+        if (!this.currentSongId) return;
+        // fire-and-forget
+        try {
+          await (await import('@/services/playbackService')).playbackService.setCurrent(userId, { song_id: this.currentSongId, position_ms: pos });
+          this._lastSentPos = pos;
+          this._lastSentAt = now;
+        } catch (e) {
+          // ignore network errors; consider storing to AsyncStorage for retry
+        }
+      } catch (e) {}
+    };
+    // run every 5s
+    this._positionSyncInterval = setInterval(() => { try { doCheckpoint(); } catch (e) {} }, 5000);
+  }
+
+  stopPositionSync() {
+    try { if (this._positionSyncInterval) clearInterval(this._positionSyncInterval); } catch (e) {}
+    this._positionSyncInterval = null;
+    this._lastSentPos = null;
+    this._lastSentAt = null;
+    this._syncUserId = null;
+  }
+
   // Prefetch playback URL and load sound without starting playback to reduce startup latency
   async prefetchSongById(songId: string, ttlSeconds?: number) {
     try {

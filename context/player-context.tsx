@@ -88,6 +88,13 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
         if (playbackUrl) {
           try {
             await playerStore.createOrLoad(songId, playbackUrl, false);
+            // restore saved position if available
+            try {
+              const pos = q.current_position_ms ?? 0;
+              if (pos && pos > 0) {
+                try { await playerStore.setPositionAsync(pos); console.log('PlayerProvider: restored position', pos); } catch (pe) { console.warn('PlayerProvider: restore position failed', pe); }
+              }
+            } catch (e) {}
             console.log('PlayerProvider: loaded current item into playerStore', songId);
             // fetch metadata and populate playerStore so UI (PlayerBar) shows details
             try {
@@ -115,7 +122,9 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
         console.warn('PlayerProvider: startup queue check failed', e);
       }
     })();
-    return () => { cancelled = true; };
+    // start global position sync for this user
+    try { const userId = (user && user.id) ? user.id : 'u_guest'; playerStore.startPositionSync(userId); } catch (e) {}
+    return () => { cancelled = true; try { playerStore.stopPositionSync(); } catch (e) {} };
   }, [user && user.id]);
 
   return (
