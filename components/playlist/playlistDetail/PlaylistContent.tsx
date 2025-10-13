@@ -6,38 +6,54 @@ import PlaylistActions from "@/components/playlist/playlistDetail/PlaylistAction
 import SongList from "@/components/playlist/playlistDetail/SongList";
 import { Playlist } from "@/types/playlist";
 import { Song } from "@/types/song";
+import ReproductionBar from "@/components/playlist/playlistDetail/ReproductionBar";
+import { PublicUser } from "@/types/user";
+// import { visualizeUser } from "@/services/usersService";
+import { useUser } from "@/context/user-context";
 
 export default function PlaylistContent({
   playlist,
+  ownerUser,
   songs,
   onShare,
+  onSave,
   onTogglePrivacy,
   onDelete,
   onAddSong,
   onSongOptionsPress,
+  onReproducePlaylist,
 }: {
   playlist: Playlist;
+  ownerUser: PublicUser|null;
   songs: Song[];
   onShare: () => void;
+  onSave: () => void;
   onTogglePrivacy: () => void;
   onDelete: () => void;
   onAddSong: () => void;
   onSongOptionsPress: (song: Song) => void;
+  onReproducePlaylist: () => void;
 }) {
+  const { user } = useUser();
+  console.log("usuario actual", user?.id);
+  console.log("usuario dueño", ownerUser?.id);
 
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 40 }}>
       <HeaderAlt transparent />
       <PlaylistHeader playlist={playlist} />
-      <PlaylistActions
-        playlist={playlist}
-        onShare={onShare}
-        onTogglePrivacy={onTogglePrivacy}
-        onEdit={() => {}}
-        onDelete={onDelete}
-        onCreate={onAddSong}
-      />
+      {user?.id === ownerUser?.id && (
+        <PlaylistActions
+          playlist={playlist}
+          onTogglePrivacy={onTogglePrivacy}
+          onEdit={() => {}}
+          onDelete={onDelete}
+          onCreate={onAddSong}
+        />
+      )}
+      
+      <ReproductionBar ownerUser={ownerUser} onShare={onShare} onSave={onSave} onReproducePlaylist={onReproducePlaylist}/>
       <SongList songs={songs} cantSongs={playlist.cant_songs} onAddSong={onAddSong} onSongOptionsPress={onSongOptionsPress}/>
     </ScrollView>
   );

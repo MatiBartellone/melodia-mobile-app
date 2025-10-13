@@ -19,3 +19,9 @@ export type UserRole = "listener" | "artist";
 export type UserGender = "male" | "female" | "other";
 
 export type UserUpdateForm = Partial<Omit<User, "id" | "email" | "role">>;
+
+export type PublicUser = {
+    id?: string;
+    username?: string;
+    photo_profile?: string;
+};

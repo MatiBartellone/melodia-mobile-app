@@ -3,18 +3,20 @@ import Options from "./Options";
 import { Song } from "@/types/song";
 import { View, Image } from "react-native";
 import { StyleSheet } from "react-native";
-import { FavoriteIcon } from "@/utils/icons";
 import AppText from "@/components/AppText";
-import { UnknownSongIcon } from "@/utils/icons";
+import { MusicalNoteIcon } from "@/utils/icons";
+import { COLORS } from "@/constants/colors";
+// import { usePlaylists } from "@/context/playlist-context";
 
 interface SongOptionsSlidePanelProps {
   showOptions: boolean;
   selectedSong: Song | null;
+  playlistOwnerId: string;
   handleSongsOptionsClose: () => void;
   handleFavoritePress: () => void;
   handleTrashPress: () => void;
 }
-export function SongOptionsSlidePanel({ showOptions, selectedSong, handleSongsOptionsClose, handleFavoritePress, handleTrashPress }: SongOptionsSlidePanelProps) {
+export function SongOptionsSlidePanel({ showOptions, selectedSong, playlistOwnerId,handleSongsOptionsClose, handleFavoritePress, handleTrashPress }: SongOptionsSlidePanelProps) {
   return (
     <>
     {showOptions && (selectedSong !== null) ? (
@@ -24,16 +26,16 @@ export function SongOptionsSlidePanel({ showOptions, selectedSong, handleSongsOp
         direction="bottom"
         panelHeight={600}
       >
-        <Options song={selectedSong!} onFavoritePress={handleFavoritePress} onTrashPress={handleTrashPress} />
+        <Options song={selectedSong!} onFavoritePress={handleFavoritePress} onTrashPress={handleTrashPress} playlistOwnerId={playlistOwnerId} />
         {selectedSong!.cover_url ? (
             <Image source={{ uri: selectedSong!.cover_url }} style={styles.songIconImage} />
         ) : (
             <View style={[styles.image, styles.placeholder]}>
-              <UnknownSongIcon  size={370} />
+              <MusicalNoteIcon  size={200} color="#888" />
             </View>
         )}
-        <AppText style={styles.songArtist}>{selectedSong!.artists_names?.join(", ") || "Artista desconocido"}</AppText>
-        <AppText style={styles.songArtist}>{selectedSong!.genres?.join(", ") || "Género desconocido"}</AppText>
+        <AppText style={styles.songArtist}>{selectedSong!.artists_names?.join(", ") }</AppText>
+        <AppText style={styles.songGenre}>{selectedSong!.genres?.join(", ") || "Género desconocido"}</AppText>
       </SlidePanel>
     ) : null}
     </>
@@ -50,12 +52,17 @@ const styles = StyleSheet.create({
   },
   songArtist: {
     color: "#aaa",
-    fontSize: 18,
+    fontSize: 20,
     marginTop: 20,
     textAlign: "center",
   },
-
-  image: { width: 320, height: 300, borderRadius: 12, backgroundColor: "#222" , alignSelf: "center"},
+  songGenre: {
+    color: "#aaa",
+    fontSize: 12,
+    marginTop: 20,
+    textAlign: "center",
+  },
+  image: { width: 250, height: 250, borderRadius: 28, backgroundColor: COLORS.placeholderBackground , alignSelf: "center",overflow: "hidden"},
   placeholder: { alignItems: "center", justifyContent: "center" },
   separator: {
     width: 1.5,

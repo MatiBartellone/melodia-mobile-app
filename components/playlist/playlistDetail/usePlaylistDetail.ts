@@ -8,6 +8,8 @@ import { Playlist } from "@/types/playlist";
 import { useSlideSearch } from "@/components/playlist/playlistDetail/SlideSearch";
 import { SearchItem } from "@/features/search";
 import { Song } from "@/types/song";
+import { PublicUser } from "@/types/user";
+import { visualizeUser } from "@/services/usersService";
 
 export function usePlaylistDetail() {
 const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
@@ -23,12 +25,16 @@ const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
   const { query, setQuery, results, loadingSearch, errorSearch } = useSlideSearch(300);
   const [showOptions, setShowOptions] = useState(false);
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
+  const [ownerUser, setOwnerUser] = useState<PublicUser|null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         const data = await playlistService.getPlaylistById(playlistId);
         const songIdsResponse = await playlistService.getPlaylistSongs(playlistId);
+        const ownerUserResponse = await visualizeUser(data.owner_id);
+        console.log(ownerUserResponse);
+        setOwnerUser(ownerUserResponse);
         setPlaylist(data);
         setSongs(songIdsResponse);
       } catch (error: any) {
@@ -128,6 +134,10 @@ const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
     }
     
   };
+  const handleReproducePlaylist = () => {
+    if (!playlist) return;
+    showToast(`Reproducir "${playlist.name}" aún no implementado`, "error");
+  };
 
   return {
     playlist,
@@ -155,5 +165,7 @@ const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
     handleFavoritePress,
     handleTrashPress,
     handleSongOptionsPress,
+    handleReproducePlaylist,
+    ownerUser,
   };
 }

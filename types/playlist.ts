@@ -4,6 +4,7 @@ export interface Playlist {
     public: boolean;
     frontpage_image_url: string | null;
     cant_songs: number;
+    owner_id: string;
 }
 export interface PlaylistList {
     playlists: Playlist[];
