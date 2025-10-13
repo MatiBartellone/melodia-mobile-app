@@ -1,5 +1,5 @@
 // Player-specific utilities (shared between player components)
-// Currently: fetchSongMetadata — fetch and normalize metadata from catalogService
+// Currently: fetchSongMetadata — fetches and normalizes metadata from catalogService
 export default async function fetchSongMetadata(songId: string): Promise<{ title: string | null; artist: string | null; coverUrl: string | null } | null> {
   try {
     const catalogMod = await import('@/services/catalogService');
@@ -66,12 +66,13 @@ export async function loadAndAttach(songId: string, url: string, shouldPlay: boo
 
 // Send a setCurrent to the playback service for the given user id and body.
 // Extracted here so position controller doesn't import playbackService directly.
-export async function sendSetCurrent(userId: string, body: { song_id: string; position_ms: number }): Promise<void> {
+export async function sendSetCurrent(userId: string, body: { position_ms: number }): Promise<void> {
   try {
     const playbackMod = await import('@/services/playbackService');
     const playbackService = (playbackMod && (playbackMod.default || playbackMod.playbackService)) as any;
     if (!playbackService) return;
-    await playbackService.setCurrent(userId, body);
+    // Only send position_ms - no song_id or index to avoid changing current position in duplicates
+    await playbackService.setCurrent(userId, { position_ms: body.position_ms });
   } catch (e) {
     // swallow network errors — controller will ignore
     console.warn('playerUtils.sendSetCurrent failed', e);
@@ -101,7 +102,7 @@ export function createPositionSync(getUserId: () => Promise<string | null>, getS
       const songId = getCurrentSongId();
       if (!songId) return;
       try {
-        await sendSetCurrent(userId, { song_id: songId, position_ms: pos });
+        await sendSetCurrent(userId, { position_ms: pos });
         _lastSentPos = pos;
         _lastSentAt = now;
         _syncUserId = userId;
@@ -143,7 +144,7 @@ export function createPositionSync(getUserId: () => Promise<string | null>, getS
 export type PositionSyncOptions = {
   getCurrentSongId: () => string | null;
   getStatusAsync: () => Promise<any> | null;
-  sendSetCurrent: (userId: string, body: { song_id: string; position_ms: number }) => Promise<void>;
+  sendSetCurrent: (userId: string, body: { position_ms: number }) => Promise<void>;
 };
 
 export function startPositionSyncForUser(opts: PositionSyncOptions, userId: string) {
@@ -165,7 +166,7 @@ export function startPositionSyncForUser(opts: PositionSyncOptions, userId: stri
       const songId = opts.getCurrentSongId();
       if (!songId) return;
       try {
-        await opts.sendSetCurrent(userId, { song_id: songId, position_ms: pos });
+        await opts.sendSetCurrent(userId, { position_ms: pos });
         lastSentPos = pos;
         lastSentAt = now;
       } catch (e) {

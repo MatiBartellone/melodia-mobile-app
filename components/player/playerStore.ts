@@ -72,8 +72,8 @@ class PlayerStore {
           console.warn('playerStore: force unload failed', e);
         }
       }
-      // if we have a loaded sound and the songId matches, reuse it
-      if (songId && this.currentSongId === songId) {
+      // if we have a loaded sound and the songId matches, reuse it ONLY if not forcing reload
+      if (songId && this.currentSongId === songId && !forceReload) {
         console.log('playerStore: reusing existing sound by songId', songId);
         // if caller requested playback, ensure the reused sound is playing
         if (shouldPlay) {
@@ -81,8 +81,8 @@ class PlayerStore {
         }
         return this.sound;
       }
-      // fallback: if no songId provided, compare by url
-      if (!songId && url && this.playbackUrl === url) {
+      // fallback: if no songId provided, compare by url ONLY if not forcing reload
+      if (!songId && url && this.playbackUrl === url && !forceReload) {
         console.log('playerStore: reusing existing sound by url');
         if (shouldPlay) {
           try { await this.sound.playAsync(); } catch (e) { console.warn('playerStore: failed to resume reused sound by url', e); }
@@ -487,7 +487,8 @@ class PlayerStore {
         console.warn('playerStore.next: no playback url returned for', songId);
         return false;
       }
-      await this.createOrLoad(songId, playbackUrl, true);
+      // Force reload to ensure proper queue advancement, especially for duplicate songs
+      await this.createOrLoad(songId, playbackUrl, true, true);
   // fetch metadata async (best-effort)
   (async () => { try { const md = await fetchSongMetadata(songId); if (md) this.setMetadata(md); } catch (e) {} })();
       return true;
@@ -516,7 +517,8 @@ class PlayerStore {
         console.warn('playerStore.prev: no playback url returned for', songId);
         return false;
       }
-      await this.createOrLoad(songId, playbackUrl, true);
+      // Force reload to ensure proper queue movement, especially for duplicate songs  
+      await this.createOrLoad(songId, playbackUrl, true, true);
   // fetch metadata async (best-effort)
   (async () => { try { const md = await fetchSongMetadata(songId); if (md) this.setMetadata(md); } catch (e) {} })();
       return true;

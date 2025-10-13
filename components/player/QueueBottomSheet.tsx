@@ -20,7 +20,7 @@ type Props = {
 
 export default function QueueBottomSheet({ visible, onClose }: Props) {
   const { user } = useUser();
-  const [queue, setQueue] = React.useState<string[]>([]);
+  const [queueItems, setQueueItems] = React.useState<string[]>([]);
   const [songs, setSongs] = React.useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = React.useState<number>(0);
   const [currentSongId, setCurrentSongId] = React.useState<string | null>(null);
@@ -40,6 +40,45 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
     });
     return () => { mounted = false; try { unsub(); } catch (e) {} };
   }, []);
+
+  // Re-sync queue state when song changes (for visual updates with duplicates)
+  React.useEffect(() => {
+    if (!visible) return;
+    let mounted = true;
+    
+    // Function to sync with backend
+    const syncQueueState = async () => {
+      try {
+        const userId = (user && user.id) ? user.id : null;
+        if (!userId || !mounted) return;
+        
+        const q = await playbackService.getQueue(userId);
+        console.log('QueueBottomSheet: re-syncing queue state', { backendIndex: q?.current_index, currentQueueItems: queueItems.length });
+        
+        // Update current index from backend
+        if (typeof q?.current_index === 'number' && q.current_index >= 0 && queueItems.length > 0) {
+          const newIndex = Math.min(q.current_index, queueItems.length - 1);
+          setCurrentIndex(newIndex);
+          setCurrentSongId(queueItems[newIndex] ?? null);
+          console.log('QueueBottomSheet: synced to index', newIndex, 'song', queueItems[newIndex]?.substring(0, 6));
+        }
+      } catch (e) {
+        console.warn('QueueBottomSheet: failed to re-sync queue state', e);
+      }
+    };
+
+    // Listen to playerStore metadata changes as a proxy for song changes
+    const metadataUnsub = playerStore.addMetadataListener(() => {
+      if (!mounted) return;
+      console.log('QueueBottomSheet: metadata changed, re-syncing queue state...');
+      syncQueueState();
+    });
+    
+    return () => { 
+      mounted = false; 
+      try { metadataUnsub(); } catch (e) {}
+    };
+  }, [visible, user, queueItems]);
   const [panEnabled, setPanEnabled] = React.useState<boolean>(true);
   const [isLoadingSongs, setIsLoadingSongs] = React.useState<boolean>(false);
   const [isExpanded, setIsExpanded] = React.useState<boolean>(false);
@@ -55,7 +94,7 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
         const userId = (user && user.id) ? user.id : null;
         if (!userId) {
           // no authenticated user: leave queue empty
-          setQueue([]);
+          setQueueItems([]);
           return;
         }
         const q = await playbackService.getQueue(userId);
@@ -68,28 +107,23 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
           return i?.item_id ?? i?.song_id ?? i?.id ?? null;
         });
 
-        // Normalize: stringify ids, filter falsy, and deduplicate while preserving order
-        const seen = new Set<string>();
+        // Normalize: stringify ids, filter falsy, preserve order and allow duplicates
         const ids: string[] = [];
         for (const raw of idsRaw) {
           const id = raw == null ? null : String(raw);
           if (!id) continue; // skip null/undefined/empty
-          if (seen.has(id)) continue; // skip duplicates
-          seen.add(id);
           ids.push(id);
         }
 
-  setQueue(ids);
-        // determine current song index from playerStore if available
-        const curId = playerStore.currentSongId ?? null;
-        let idx = -1;
-        if (curId) idx = ids.findIndex((x) => x === curId);
-        if (idx < 0) {
-          // fallback: treat first item as current
-          idx = 0;
+        setQueueItems(ids);
+        // get current index from backend response instead of searching by song_id
+        let idx = 0;
+        if (typeof q?.current_index === 'number' && q.current_index >= 0) {
+          idx = Math.min(q.current_index, ids.length - 1);
         }
         setCurrentIndex(idx);
         setCurrentSongId(ids[idx] ?? null);
+        console.log('QueueBottomSheet: synced with backend currentIndex:', idx, 'songId:', ids[idx]);
         if (ids.length > 0) {
           setIsLoadingSongs(true);
           try {
@@ -220,77 +254,21 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
     if (!isExpanded) setPanEnabled(true);
   }, [isExpanded]);
 
-  // Keep currentIndex in sync when `currentSongId` changes (e.g. user
-  // clicked an item in the list). This updates the visible head/tail so
-  // the UI shows the queue from that item onward.
-  React.useEffect(() => {
-    if (!currentSongId) return;
-    try {
-      const idx = queue.findIndex((x) => x === currentSongId);
-      if (idx >= 0) setCurrentIndex(idx);
-    } catch (e) {}
-  }, [currentSongId, queue]);
+  // Remove this effect - currentIndex should only be managed by backend sync
+  // to avoid conflicts with duplicate songs. The backend is the source of truth.
 
-  const headHeight = 72;
   let canClear: boolean = false;
   try {
-    if (Array.isArray(queue) && queue.length > 0) {
-      const onlyCurrent = queue.length === 1 && queue[0] === (playerStore.currentSongId ?? null);
+    if (Array.isArray(queueItems) && queueItems.length > 0) {
+      const onlyCurrent = queueItems.length === 1 && queueItems[0] === (playerStore.currentSongId ?? null);
       canClear = !onlyCurrent;
     }
   } catch (e) { canClear = false; }
 
   if (!visible) return null;
 
-  const headIndex = Math.max(0, currentIndex);
-  const headId = queue[headIndex] ?? null;
-  const tail = queue.slice(headIndex + 1);
-
-  const renderHead = (headIdLocal: string | null) => {
-    if (!headIdLocal) return null;
-    const sAny: any = songs.find((s) => String(s.id) === String(headIdLocal)) || {};
-    const displayTitle: string = sAny?.title ?? sAny?.name ?? headIdLocal;
-    const artistsArr = sAny?.artists_names ?? sAny?.artists ?? [];
-    const displayArtists: string = Array.isArray(artistsArr) ? artistsArr.join(', ') : (artistsArr || '');
-    const coverUrl = sAny?.cover_url ?? sAny?.image_url ?? null;
-
-    return (
-      <View style={[styles.headContainer, { height: headHeight }]}> 
-        <View style={styles.headInner}>
-          {coverUrl ? (
-            <Image source={{ uri: coverUrl }} style={styles.headCover} />
-          ) : (
-            <View style={[styles.headCover, { backgroundColor: 'rgba(255,255,255,0.02)' }]} />
-          )}
-          <View style={{ flex: 1, paddingLeft: 12 }}>
-            <AppText weight={'book'} style={{ color: '#fff', fontSize: 16 }} numberOfLines={1}>{displayTitle}</AppText>
-            <AppText style={{ color: COLORS.textSecondary, fontSize: 12 }} numberOfLines={1}>{displayArtists}</AppText>
-          </View>
-          <View style={{ width: 48, alignItems: 'center', justifyContent: 'center' }}>
-            <Pressable onPress={async () => {
-              try {
-                const pre = await playerStore.getStatusAsync();
-                if (playerStore.sound && playerStore.currentSongId === headIdLocal) {
-                  const playing = !!(pre as any)?.isPlaying;
-                  if (playing) { await playerStore.pause(); setIsPlaying(false); } else { await playerStore.play(); setIsPlaying(true); }
-                  return;
-                }
-                let playbackUrl: string | null = null;
-                  // prefer server-side queue window for presigned playback URL
-                  try { const uid = (user && user.id) ? user.id : null; if (uid) { const window = await playbackService.current(uid, 10, 10); const found = window?.items?.find((it: any) => it.item_id === headIdLocal); if (found) playbackUrl = found.playback ?? null; } } catch (e) {}
-                if (!playbackUrl) return;
-                await playerStore.createOrLoad(headIdLocal, playbackUrl, true);
-                setIsPlaying(true);
-                if (setCurrentSongId) setCurrentSongId(headIdLocal);
-              } catch (e) { console.warn('head play failed', e); }
-            }}>
-              <Feather name={(playerStore.currentSongId === headIdLocal && (playerStore.getLastIsPlaying() || isPlaying)) ? 'pause' : 'play'} size={18} color="#fff" />
-            </Pressable>
-          </View>
-        </View>
-      </View>
-    );
-  };
+  // No more head/tail separation - use full queue with current index
+  const validCurrentIndex = Math.max(0, Math.min(currentIndex, queueItems.length - 1));
 
   return (
     <View style={styles.fullscreenContainer} pointerEvents="box-none">
@@ -321,7 +299,7 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
                     const cur = playerStore.currentSongId ?? null;
                     if (cur) {
                       await playbackService.load(uid, { items: [cur], index: 0 });
-                      setQueue([cur]);
+                      setQueueItems([cur]);
                       try {
                         const songsData = await catalogService.getSongsByIds([cur]);
                         setSongs(songsData || []);
@@ -330,7 +308,7 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
                       setCurrentSongId(cur);
                     } else {
                       try { await playbackService.load(uid, { items: [], index: 0 } as any); } catch (e) {}
-                      setQueue([]); setSongs([]); setCurrentIndex(0); setCurrentSongId(null);
+                      setQueueItems([]); setSongs([]); setCurrentIndex(0); setCurrentSongId(null);
                     }
                   } catch (e) { console.warn('QueueBottomSheet.clearQueue failed', e); }
                 }}
@@ -340,7 +318,7 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
             </View>
           </View>
           <View style={[styles.listContainer, { position: 'relative', flex: 1 }]}> 
-            {queue.length === 0 ? (
+            {queueItems.length === 0 ? (
               <AppText>La cola está vacía</AppText>
             ) : isLoadingSongs ? (
               <View style={{flex:1, alignItems:'center', justifyContent:'center'}}>
@@ -349,16 +327,36 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
             ) : (
               (
                 <>
-                  {/* sticky head overlay */}
+                  {/* full queue list with current index */}
                   <View ref={setListAreaRef} style={{ flex: 1}}>
                     <QueueDraggableList
-                      headId={headId}
-                      tail={tail}
+                      queueItems={queueItems}
                       songs={songs}
                       isExpanded={isExpanded}
                       setIsPlaying={setIsPlaying}
                       setCurrentSongId={setCurrentSongId}
                       setPanEnabled={setPanEnabled}
+                      currentIndex={validCurrentIndex}
+                      onQueuePositionChanged={async () => {
+                        // Re-sync with backend after queue position change
+                        try {
+                          const userId = (user && user.id) ? user.id : null;
+                          if (!userId) return;
+                          
+                          await new Promise(resolve => setTimeout(resolve, 200)); // Small delay for backend consistency
+                          const q = await playbackService.getQueue(userId);
+                          console.log('QueueBottomSheet: manual re-sync after position change', { backendIndex: q?.current_index });
+                          
+                          if (typeof q?.current_index === 'number' && q.current_index >= 0 && queueItems.length > 0) {
+                            const newIndex = Math.min(q.current_index, queueItems.length - 1);
+                            setCurrentIndex(newIndex);
+                            setCurrentSongId(queueItems[newIndex] ?? null);
+                            console.log('QueueBottomSheet: manually synced to index', newIndex);
+                          }
+                        } catch (e) {
+                          console.warn('QueueBottomSheet: manual re-sync failed', e);
+                        }
+                      }}
                     />
                   </View>
                 </>
