@@ -10,6 +10,8 @@ class PlayerStore {
   currentSongId: string | null = null;
   // support multiple listeners
   statusCbs: StatusCallback[] = [];
+  // cache of last playback status for synchronous queries
+  private _lastStatus: any = null;
   // optional metadata-change callbacks so UI can react to changes
   metadataCbs: Array<(meta: { title?: string | null; artist?: string | null; coverUrl?: string | null }) => void> = [];
   // optional metadata for the currently loaded track
@@ -28,7 +30,7 @@ class PlayerStore {
    * If songId is provided, we prefer idempotency by songId so signed-url rotations
    * don't force reloads for the same song.
    */
-  async createOrLoad(arg1: string, arg2?: string, shouldPlay: boolean = false) {
+  async createOrLoad(arg1: string, arg2?: string, shouldPlay: boolean = false, forceReload: boolean = false) {
     let songId: string | null = null;
     let url: string | null = null;
     if (typeof arg2 === 'undefined') {
@@ -45,6 +47,14 @@ class PlayerStore {
   this.isTransitioning = true;
 
   if (this.sound) {
+      if (forceReload) {
+        console.log('playerStore.createOrLoad: forceReload requested, unloading existing sound');
+        try {
+          await this._unloadExistingSound();
+        } catch (e) {
+          console.warn('playerStore: force unload failed', e);
+        }
+      }
       // if we have a loaded sound and the songId matches, reuse it
       if (songId && this.currentSongId === songId) {
         console.log('playerStore: reusing existing sound by songId', songId);
@@ -95,6 +105,7 @@ class PlayerStore {
     this.currentSongId = songId ?? null;
     // set a wrapper that dispatches to all registered callbacks
     this.sound.setOnPlaybackStatusUpdate((status) => {
+      try { this._lastStatus = status; } catch (e) {}
       try {
         this.statusCbs.forEach((cb) => {
           try { cb(status); } catch (e) { console.warn('playerStore.status listener error', e); }
@@ -118,6 +129,39 @@ class PlayerStore {
     // transition complete - allow has-track to reflect actual state
     this.isTransitioning = false;
     return this.sound;
+  }
+
+  // synchronous helper to get last-known isPlaying state (may be null)
+  getLastIsPlaying() {
+    try { return !!(this._lastStatus && this._lastStatus.isPlaying); } catch (e) { return false; }
+  }
+
+  /**
+   * Synchronously emit a playback status to all registered status listeners
+   * and update the internal _lastStatus cache. Useful for optimistic UI
+   * updates when the app wants to reflect play/pause changes immediately.
+   */
+  emitStatus(status: any) {
+    try { this._lastStatus = status; } catch (e) {}
+    try {
+      this.statusCbs.forEach((cb) => {
+        try { cb(status); } catch (e) { console.warn('playerStore.status listener error', e); }
+      });
+    } catch (e) {}
+  }
+
+  /**
+   * Convenience helper to set playing state (true/false) and notify
+   * listeners synchronously. Leaves other status fields untouched.
+   */
+  setPlayingState(isPlaying: boolean) {
+    try {
+      const prev = this._lastStatus || {};
+      const next = Object.assign({}, prev, { isPlaying });
+      this.emitStatus(next);
+    } catch (e) {
+      console.warn('playerStore.setPlayingState error', e);
+    }
   }
 
   setMetadata({ title, artist, coverUrl }: { title?: string | null; artist?: string | null; coverUrl?: string | null }) {
@@ -154,6 +198,17 @@ class PlayerStore {
   // subscribe to status updates. Returns unsubscribe function.
   addStatusListener(cb: StatusCallback) {
     this.statusCbs.push(cb);
+    // If we have a cached last status, call the listener synchronously
+    // so UI can initialize immediately. Otherwise try getStatusAsync.
+    try {
+      if (this._lastStatus != null) {
+        try { cb(this._lastStatus); } catch (e) { /* swallow */ }
+      } else {
+        this.getStatusAsync().then((status) => {
+          try { if (status) cb(status); } catch (e) { /* swallow */ }
+        }).catch(() => {});
+      }
+    } catch (e) {}
     return () => {
       this.statusCbs = this.statusCbs.filter((c) => c !== cb);
     };

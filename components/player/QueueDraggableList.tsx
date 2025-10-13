@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, Image, StyleSheet, Pressable } from 'react-native';
-import DraggableFlatList from 'react-native-draggable-flatlist';
+import { View, Image, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
+import { FlatList } from 'react-native';
 import AppText from '@/components/AppText';
 import playbackService from '@/services/playbackService';
 import catalogService from '@/services/catalogService';
 import playerStore from './playerStore';
+import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
 import { COLORS } from '@/constants/colors';
 
@@ -14,13 +15,14 @@ type Props = {
   // tail is an array of upcoming item ids (draggable among themselves)
   tail: string[];
   songs: any[];
-  onReorder: (newTail: string[]) => Promise<void> | void;
+  // onReorder removed: reordering is no longer supported
   setIsPlaying: (v: boolean) => void;
   setCurrentSongId?: (id: string | null) => void;
   setPanEnabled?: (v: boolean) => void;
+  isExpanded?: boolean;
 };
 
-export default function QueueDraggableList({ headId, tail, songs, onReorder, setIsPlaying, setCurrentSongId, setPanEnabled }: Props) {
+export default function QueueDraggableList({ headId, tail, songs, setIsPlaying, setCurrentSongId, setPanEnabled, isExpanded = false }: Props) {
   React.useEffect(() => {
     // mount trace (kept minimal)
     console.log('QueueDraggableList mounted, tailItems:', tail?.length, 'headId:', headId ? headId.substring(0,6) : null);
@@ -40,16 +42,114 @@ export default function QueueDraggableList({ headId, tail, songs, onReorder, set
       if (!mounted) return;
       setDummy((d) => d + 1);
     });
+
+    // initialize local play state from the actual player status so icons
+    // reflect paused/playing immediately on mount
+    (async () => {
+      try {
+        const s = await playerStore.getStatusAsync();
+        if (!mounted) return;
+        setLocalIsPlaying(!!(s as any)?.isPlaying);
+      } catch (e) {}
+    })();
     return () => { mounted = false; try { statusRem(); } catch (e) {} try { metaRem(); } catch (e) {} };
   }, []);
 
-  const [localIsPlaying, setLocalIsPlaying] = React.useState<boolean>(!!(playerStore.sound));
+  const [localIsPlaying, setLocalIsPlaying] = React.useState<boolean>(playerStore.getLastIsPlaying());
   const [dummy, setDummy] = React.useState<number>(0);
   const songsById = React.useMemo(() => {
     const m: Record<string, any> = {};
     for (const s of songs || []) if (s && s.id) m[String(s.id)] = s;
     return m;
   }, [songs]);
+  // Track inner list scroll position so we only enable parent pan when
+  // the inner list is at top (so upward drags scroll the list, downward
+  // drags at top collapse the sheet).
+  const [scrollOffset, setScrollOffset] = React.useState<number>(0);
+  const [loadingIds, setLoadingIds] = React.useState<Record<string, boolean>>({});
+
+  const setLoading = (id: string, v: boolean) => setLoadingIds((s) => ({ ...(s || {}), [id]: v }));
+
+  // Extracted handler for head item's play/pause button to keep JSX concise
+  const handleHeadPlayPress = async (e: any, item: string | null) => {
+    try {
+      // Toggle play/pause for head item
+      const pre = await playerStore.getStatusAsync();
+      console.log('head press pre-status', { currentSongId: playerStore.currentSongId, isPlaying: !!(pre as any)?.isPlaying });
+      if (playerStore.sound && playerStore.currentSongId === item) {
+        const status = pre;
+        const playing = !!(status as any)?.isPlaying;
+        if (playing) { await playerStore.pause(); setIsPlaying(false); } else { await playerStore.play(); setIsPlaying(true); }
+        const post = await playerStore.getStatusAsync();
+        console.log('head press post-status', { isPlaying: !!(post as any)?.isPlaying });
+        return;
+      }
+
+      // otherwise try to load and play. Fast path: try catalog presigned URL first
+      setLoading(item ?? '', true);
+      let playbackUrl: string | null = null;
+      try {
+        const resp = await catalogService.getSongPlayback(item!);
+        playbackUrl = resp?.playback ?? null;
+      } catch (e) {
+        // ignore
+      }
+
+      if (playbackUrl) {
+        try {
+                await playerStore.createOrLoad(item!, playbackUrl, true, true);
+                try { const s = await playerStore.getStatusAsync(); if (!(s as any)?.isPlaying) await playerStore.play(); } catch (ee) {}
+                if (!playerStore.sound) {
+                  // fallback if createOrLoad didn't produce a sound
+                  const ok = await playerStore.playSongById(item!);
+                  if (!ok) throw new Error('fallback playSongById failed');
+                }
+          if (setCurrentSongId) setCurrentSongId(item);
+          setIsPlaying(true);
+          return;
+        } catch (e) {
+          console.warn('head: createOrLoad with catalog playback failed', e);
+          playbackUrl = null;
+        }
+      }
+
+      // fallback: try playback service window
+      try { await playbackService.setCurrent('u_guest', { song_id: item! }); } catch (e) {}
+      try {
+        const window = await playbackService.current('u_guest', 10, 10);
+        const found = window?.items?.find((it: any) => it.item_id === item);
+        playbackUrl = found?.playback ?? null;
+      } catch (e) {}
+
+      if (playbackUrl) {
+        try {
+                await playerStore.createOrLoad(item!, playbackUrl, true, true);
+                try { const s = await playerStore.getStatusAsync(); if (!(s as any)?.isPlaying) await playerStore.play(); } catch (ee) {}
+                if (!playerStore.sound) {
+                  const ok = await playerStore.playSongById(item!);
+                  if (!ok) throw new Error('fallback playSongById failed');
+                }
+          if (setCurrentSongId) setCurrentSongId(item);
+          setIsPlaying(true);
+          return;
+        } catch (e) {
+          console.warn('head: createOrLoad with playbackService current failed', e);
+        }
+      }
+
+      // last resort: use playSongById
+      try {
+        const ok = await playerStore.playSongById(item!);
+        if (ok) {
+          if (setCurrentSongId) setCurrentSongId(item);
+          setIsPlaying(true);
+          return;
+        }
+      } catch (e) {
+        console.warn('head fallback playSongById failed', e);
+      }
+    } catch (e) { console.warn('head play/pause failed', e); } finally { try { setLoading(item ?? '', false); } catch (e) {} }
+  };
   // Helper to render a single queue row (used for head)
   const renderRow = (item: string | null, index: number | null, isCurrentRow: boolean) => {
     const s = item ? (songsById[item] ?? songs[index ?? 0] ?? null) : null;
@@ -57,9 +157,105 @@ export default function QueueDraggableList({ headId, tail, songs, onReorder, set
     const displayTitle: string = sAny?.title ?? sAny?.name ?? (item ?? '—');
     const artistsArr = sAny?.artists_names ?? sAny?.artists ?? [];
     const displayArtists: string = Array.isArray(artistsArr) ? artistsArr.join(', ') : (artistsArr || '');
-    const coverUrl = sAny?.cover_url ?? sAny?.image_url ?? null;
+  const coverUrl = sAny?.cover_url ?? sAny?.image_url ?? null;
+  const isLoading = !!(item && loadingIds[String(item)]);
 
     return (
+      <Pressable onPress={async () => {
+        if (!item) return;
+        // optimistic UI: set metadata (if available), mark loading and set current/playing
+        try {
+          const s = songsById[item];
+          if (s) {
+            try { playerStore.setMetadata({ title: s.title ?? s.name ?? null, artist: Array.isArray(s.artists_names) ? s.artists_names.join(', ') : (s.artists && s.artists[0]) ?? null, coverUrl: s.cover_url ?? s.image_url ?? null }); } catch (e) {}
+          }
+          // update parent UI and optimistic playing state, but DO NOT set
+          // playerStore.currentSongId yet — wait until the sound is loaded
+          // to avoid reusing the existing sound instance accidentally.
+          if (setCurrentSongId) setCurrentSongId(item);
+          try { playerStore.setPlayingState(true); } catch (e) {}
+          try { setIsPlaying(true); } catch (e) {}
+          // small haptic to indicate the click
+          try { Haptics.selectionAsync(); } catch (e) {}
+          setLoading(item, true);
+        } catch (e) {}
+        // background: try a non-mutating presigned URL from catalog (fast path),
+        // then fall back to the playback service window or load fallback.
+        (async () => {
+          try {
+            let playbackUrl: string | null = null;
+            try {
+              const resp = await catalogService.getSongPlayback(item);
+              playbackUrl = resp?.playback ?? null;
+            } catch (e) {
+              // catalog endpoint may fail or be slow; we'll continue to server-based methods
+            }
+
+            if (playbackUrl) {
+              try {
+                try { await playerStore.unload(); } catch (e) {}
+                await playerStore.createOrLoad(item, playbackUrl, true, true);
+                // playerStore.currentSongId will be set after a successful load by the store; avoid premature assignment here
+                // ensure playback started; some platforms need an explicit play call
+                try { const s = await playerStore.getStatusAsync(); if (!(s as any)?.isPlaying) await playerStore.play(); } catch (ee) {}
+                try { setIsPlaying(true); } catch (e) {}
+                try {
+                  const md = await catalogService.getSongById(item);
+                  if (md) playerStore.setMetadata({ title: md?.title ?? md?.name ?? null, artist: Array.isArray(md?.artists_names) ? md.artists_names.join(', ') : (md?.artists && md?.artists[0]) ?? null, coverUrl: md?.cover_url ?? md?.image_url ?? null });
+                } catch (e) {}
+                if (setCurrentSongId) setCurrentSongId(item);
+                // best-effort: tell playback service to set current (server-side)
+                try { await playbackService.setCurrent('u_guest', { song_id: item }); } catch (e) {}
+                return;
+              } catch (e) {
+                console.warn('createOrLoad with catalog playback url failed', e);
+                playbackUrl = null;
+              }
+            }
+
+            // if catalog didn't yield a URL, try the playback service current window
+            try { await playbackService.setCurrent('u_guest', { song_id: item }); } catch (e) {}
+            try {
+              const window = await playbackService.current('u_guest', 10, 10);
+              const found = window?.items?.find((it: any) => it.item_id === item);
+              playbackUrl = found?.playback ?? null;
+            } catch (e) {
+              // ignore
+            }
+
+            if (playbackUrl) {
+              try {
+                try { await playerStore.unload(); } catch (e) {}
+                await playerStore.createOrLoad(item!, playbackUrl, true, true);
+                // don't assign currentSongId here; let playerStore manage it after load
+                try { const s = await playerStore.getStatusAsync(); if (!(s as any)?.isPlaying) await playerStore.play(); } catch (ee) {}
+                if (!playerStore.sound) {
+                  return;
+                }
+              } catch (e) {
+                console.warn('createOrLoad with playbackService current failed', e);
+                playbackUrl = null;
+              }
+            }
+
+            // last-resort: ask playerStore to load via playbackService.load (this mutates server queue)
+            try {
+              const ok = await playerStore.playSongById(item);
+              if (ok) {
+                if (setCurrentSongId) setCurrentSongId(item);
+                try { setIsPlaying(true); } catch (e) {}
+                return;
+              }
+            } catch (e) {
+              console.warn('fallback playSongById failed', e);
+            }
+          } catch (e) {
+            console.warn('play click flow failed', e);
+          } finally {
+            try { setLoading(item, false); } catch (e) {}
+          }
+        })();
+      }}>
       <View style={[localStyles.queueItem, isCurrentRow ? localStyles.currentRow : null]} key={item ?? `head_${index}`}>
         <View style={[localStyles.row, isCurrentRow ? localStyles.currentRowInner : null]}>
           {coverUrl ? (
@@ -73,7 +269,7 @@ export default function QueueDraggableList({ headId, tail, songs, onReorder, set
           </View>
 
           <View style={localStyles.rightControl}>
-            <Pressable onPress={async () => {
+              <Pressable onPress={async (e) => {
               try {
                 // Toggle play/pause for head item
                 const pre = await playerStore.getStatusAsync();
@@ -86,25 +282,224 @@ export default function QueueDraggableList({ headId, tail, songs, onReorder, set
                   console.log('head press post-status', { isPlaying: !!(post as any)?.isPlaying });
                   return;
                 }
-                // otherwise try to load and play
+
+                // otherwise try to load and play. Fast path: try catalog presigned URL first
+                setLoading(item ?? '', true);
                 let playbackUrl: string | null = null;
-                try { const window = await playbackService.current('u_guest', 10, 10); const found = window?.items?.find((it: any) => it.item_id === item); if (found) playbackUrl = found.playback ?? null; } catch (e) {}
-                if (!playbackUrl) { try { const resp = await catalogService.getSongPlayback(item!); playbackUrl = resp?.playback ?? null; } catch (e) {} }
-                if (!playbackUrl) return;
-                await playerStore.createOrLoad(item!, playbackUrl, true);
-                if (setCurrentSongId) setCurrentSongId(item);
-                setIsPlaying(true);
-                const post = await playerStore.getStatusAsync();
-                console.log('head loaded post-status', { isPlaying: !!(post as any)?.isPlaying });
-              } catch (e) { console.warn('head play/pause failed', e); }
+                try {
+                  const resp = await catalogService.getSongPlayback(item!);
+                  playbackUrl = resp?.playback ?? null;
+                } catch (e) {
+                  // ignore
+                }
+
+                if (playbackUrl) {
+                  try {
+                    await playerStore.createOrLoad(item!, playbackUrl, true, true);
+                    if (!playerStore.sound) {
+                      // fallback if createOrLoad didn't produce a sound
+                      const ok = await playerStore.playSongById(item!);
+                      if (!ok) throw new Error('fallback playSongById failed');
+                    }
+                    if (setCurrentSongId) setCurrentSongId(item);
+                    setIsPlaying(true);
+                    return;
+                  } catch (e) {
+                    console.warn('head: createOrLoad with catalog playback failed', e);
+                    playbackUrl = null;
+                  }
+                }
+
+                // fallback: try playback service window
+                try { await playbackService.setCurrent('u_guest', { song_id: item! }); } catch (e) {}
+                try {
+                  const window = await playbackService.current('u_guest', 10, 10);
+                  const found = window?.items?.find((it: any) => it.item_id === item);
+                  playbackUrl = found?.playback ?? null;
+                } catch (e) {}
+
+                if (playbackUrl) {
+                  try {
+                    await playerStore.createOrLoad(item!, playbackUrl, true, true);
+                    if (!playerStore.sound) {
+                      const ok = await playerStore.playSongById(item!);
+                      if (!ok) throw new Error('fallback playSongById failed');
+                    }
+                    if (setCurrentSongId) setCurrentSongId(item);
+                    setIsPlaying(true);
+                    return;
+                  } catch (e) {
+                    console.warn('head: createOrLoad with playbackService current failed', e);
+                  }
+                }
+
+                // last resort: use playSongById
+                try {
+                  const ok = await playerStore.playSongById(item!);
+                  if (ok) {
+                    if (setCurrentSongId) setCurrentSongId(item);
+                    setIsPlaying(true);
+                    return;
+                  }
+                } catch (e) {
+                  console.warn('head fallback playSongById failed', e);
+                }
+              } catch (e) { console.warn('head play/pause failed', e); } finally { try { setLoading(item ?? '', false); } catch (e) {} }
             }} style={localStyles.playIconContainer}>
-              {/* show pause if currently playing */}
-              <Feather name={(playerStore.currentSongId === item && localIsPlaying) ? 'pause' : 'play'} size={18} color="#fff" />
+                {/* show pause if currently playing */}
+                {isLoading ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Feather name={(playerStore.currentSongId === item && (playerStore.getLastIsPlaying() || localIsPlaying)) ? 'pause' : 'play'} size={18} color="#fff" />
+                )}
             </Pressable>
           </View>
         </View>
       </View>
+        </Pressable>
+      );
+  };
+
+  // render item for the tail list
+  const renderTailItem = ({ item, index }: any) => {
+    const s = songsById[item] ?? songs[index] ?? null;
+    const sAny: any = s ?? {};
+    const displayTitle: string = sAny?.title ?? sAny?.name ?? item;
+    const artistsArr = sAny?.artists_names ?? sAny?.artists ?? [];
+    const displayArtists: string = Array.isArray(artistsArr) ? artistsArr.join(', ') : (artistsArr || '');
+    const coverUrl = sAny?.cover_url ?? sAny?.image_url ?? null;
+    // item is part of tail; it's never the current/playing track in this list
+    const isCurrent = false;
+
+    return (
+      <Pressable onPress={() => handleTailPress(item)}>
+      <View style={[localStyles.queueItem, isCurrent ? localStyles.currentRow : null]}>
+        <View style={[localStyles.row, isCurrent ? localStyles.currentRowInner : null]}>
+          {coverUrl ? (
+            <Image source={{ uri: coverUrl }} style={localStyles.coverThumb} />
+          ) : (
+            <View style={[localStyles.coverThumb, { backgroundColor: 'rgba(255,255,255,0.02)' }]} />
+          )}
+          <View style={localStyles.meta}>
+            <AppText weight={'book'} style={[localStyles.songTitle, isCurrent ? localStyles.currentTitle : {}]} numberOfLines={1}>{displayTitle}</AppText>
+            <AppText style={localStyles.artistText} numberOfLines={1}>{displayArtists}</AppText>
+          </View>
+
+          <View style={localStyles.rightControl}>
+            {isCurrent ? (
+              <Pressable onPress={async (e:any) => {
+                try { e?.stopPropagation?.(); } catch (er) {}
+                try {
+                  if (playerStore.sound && playerStore.currentSongId === item) {
+                    const status = await playerStore.getStatusAsync();
+                    const playing = !!(status as any)?.isPlaying;
+                    if (playing) { await playerStore.pause(); setIsPlaying(false); } else { await playerStore.play(); setIsPlaying(true); }
+                    return;
+                  }
+                  let playbackUrl: string | null = null;
+                  try { const window = await playbackService.current('u_guest', 10, 10); const found = window?.items?.find((it: any) => it.item_id === item); if (found) playbackUrl = found.playback ?? null; } catch (e) {}
+                  if (!playbackUrl) { try { const resp = await catalogService.getSongPlayback(item); playbackUrl = resp?.playback ?? null; } catch (e) {} }
+                  if (!playbackUrl) return;
+                  await playerStore.createOrLoad(item, playbackUrl, true, true);
+                  if (setCurrentSongId) setCurrentSongId(item);
+                  setIsPlaying(true);
+                } catch (e) { console.warn('queue play/pause failed', e); }
+              }} style={localStyles.playIconContainer}>
+                <Feather name={(playerStore.currentSongId === item && (playerStore.sound ? true : false)) ? 'pause' : 'play'} size={18} color="#fff" />
+              </Pressable>
+            ) : (
+              // No reorder handle anymore; keep a small placeholder so layout stays the same
+              <View style={localStyles.reorderHandleTouchable} />
+            )}
+          </View>
+        </View>
+      </View>
+      </Pressable>
     );
+  };
+
+  // extracted tail press handler to keep JSX clean and avoid brace mismatches
+  const handleTailPress = async (item: string | null) => {
+    if (!item) return;
+
+    // optimistic UI: update parent and optimistic playing state only
+    if (setCurrentSongId) setCurrentSongId(item);
+    try { playerStore.setPlayingState(true); } catch (e) {}
+    try { setIsPlaying(true); } catch (e) {}
+    try { Haptics.selectionAsync(); } catch (e) {}
+    try { setLoading(item, true); } catch (e) {}
+
+    try {
+      // Fast path: catalog presigned URL
+      let playbackUrl: string | null = null;
+      try {
+        const resp = await catalogService.getSongPlayback(item);
+        playbackUrl = resp?.playback ?? null;
+      } catch (e) {
+        // ignore
+      }
+
+      if (playbackUrl) {
+        try {
+          try { await playerStore.unload(); } catch (e) {}
+          await playerStore.createOrLoad(item, playbackUrl, true, true);
+          try { const s = await playerStore.getStatusAsync(); if (!(s as any)?.isPlaying) await playerStore.play(); } catch (ee) {}
+          setIsPlaying(true);
+          try {
+            const md = await catalogService.getSongById(item).catch(() => null);
+            if (md) playerStore.setMetadata({ title: md?.title ?? md?.name ?? null, artist: Array.isArray(md?.artists_names) ? md.artists_names.join(', ') : (md?.artists && md?.artists[0]) ?? null, coverUrl: md?.cover_url ?? md?.image_url ?? null });
+          } catch (e) {}
+          if (setCurrentSongId) setCurrentSongId(item);
+          try { await playbackService.setCurrent('u_guest', { song_id: item }); } catch (e) {}
+          return;
+        } catch (e) {
+          console.warn('tail: createOrLoad with catalog playback failed', e);
+          playbackUrl = null;
+        }
+      }
+
+      // fallback: server window or load
+      try { await playbackService.setCurrent('u_guest', { song_id: item }); } catch (e) {}
+      try {
+        const window = await playbackService.current('u_guest', 10, 10);
+        const found = window?.items?.find((it: any) => it.item_id === item);
+        playbackUrl = found?.playback ?? null;
+      } catch (e) {}
+
+      if (playbackUrl) {
+        try {
+          try { await playerStore.unload(); } catch (e) {}
+          await playerStore.createOrLoad(item!, playbackUrl, true, true);
+          try { const s = await playerStore.getStatusAsync(); if (!(s as any)?.isPlaying) await playerStore.play(); } catch (ee) {}
+          setIsPlaying(true);
+          try {
+            const md = await catalogService.getSongById(item).catch(() => null);
+            if (md) playerStore.setMetadata({ title: md?.title ?? md?.name ?? null, artist: Array.isArray(md?.artists_names) ? md.artists_names.join(', ') : (md?.artists && md?.artists[0]) ?? null, coverUrl: md?.cover_url ?? md?.image_url ?? null });
+          } catch (e) {}
+          if (setCurrentSongId) setCurrentSongId(item);
+          return;
+        } catch (e) {
+          console.warn('tail: createOrLoad with playbackService current failed', e);
+        }
+      }
+
+      // last-resort fallback
+      try {
+        const ok = await playerStore.playSongById(item);
+        if (ok) {
+          if (setCurrentSongId) setCurrentSongId(item);
+          setIsPlaying(true);
+          return;
+        }
+      } catch (e) {
+        console.warn('tail: playSongById fallback failed', e);
+      }
+
+    } catch (e) {
+      console.warn('tail press flow failed', e);
+    } finally {
+      try { setLoading(item, false); } catch (e) {}
+    }
   };
 
   return (
@@ -112,86 +507,40 @@ export default function QueueDraggableList({ headId, tail, songs, onReorder, set
       {/* Head (current song) */}
       {headId ? renderRow(headId, null, true) : null}
 
-      <DraggableFlatList
-      data={tail}
-      activationDistance={8}
-      keyExtractor={(id: string, index: number) => {
-        // Guard against undefined/null ids — fallback to index-based key
+    <FlatList
+  data={tail}
+  scrollEnabled={!!isExpanded}
+  nestedScrollEnabled={true}
+  // ensure last items can scroll above any bottom overlays (player bar / safe area)
+  contentContainerStyle={{ paddingBottom: 220 }}
+  keyExtractor={(id: string, index: number) => {
+    // Guard against undefined/null ids — fallback to index-based key
+    try {
+      if (id == null || id === '') return `idx_${index}`;
+      return String(id);
+    } catch (e) {
+      return `idx_${index}`;
+    }
+  }}
+  renderItem={renderTailItem}
+      // track scroll to coordinate gestures with parent sheet
+      onScroll={(e: any) => {
         try {
-          if (id == null || id === '') return `idx_${index}`;
-          return String(id);
-        } catch (e) {
-          return `idx_${index}`;
-        }
+          const y = e?.nativeEvent?.contentOffset?.y ?? 0;
+          // dev log: confirm inner list scroll events
+          // console.debug('QueueDraggableList onScroll', { y });
+          setScrollOffset(y);
+        } catch (e) {}
       }}
-      onDragBegin={() => {
+      onScrollBeginDrag={() => {
+        // when the user starts scrolling, ensure parent pan is disabled so
+        // the inner list receives the gesture
         try { setPanEnabled && setPanEnabled(false); } catch (e) {}
-        console.log('QueueDraggableList: onDragBegin');
       }}
-      onDragEnd={async ({ data, from, to }: any) => {
-        console.log('QueueDraggableList: onDragEnd', { from, to });
-        try {
-          // data is the new tail order; notify parent to persist
-          await onReorder(data);
-        } catch (e) {
-          console.warn('QueueDraggableList: onReorder failed', e);
-        } finally {
-          try { setPanEnabled && setPanEnabled(true); } catch (e) {}
-        }
-      }}
-      renderItem={({ item, index, drag, isActive }: any) => {
-        const s = songsById[item] ?? songs[index] ?? null;
-        const sAny: any = s ?? {};
-        const displayTitle: string = sAny?.title ?? sAny?.name ?? item;
-        const artistsArr = sAny?.artists_names ?? sAny?.artists ?? [];
-        const displayArtists: string = Array.isArray(artistsArr) ? artistsArr.join(', ') : (artistsArr || '');
-        const coverUrl = sAny?.cover_url ?? sAny?.image_url ?? null;
-  // item is part of tail; it's never the current/playing track in this list
-  const isCurrent = false;
-
-        return (
-          <View style={[localStyles.queueItem, isCurrent ? localStyles.currentRow : null]}>
-            <View style={[localStyles.row, isCurrent ? localStyles.currentRowInner : null]}>
-              {coverUrl ? (
-                <Image source={{ uri: coverUrl }} style={localStyles.coverThumb} />
-              ) : (
-                <View style={[localStyles.coverThumb, { backgroundColor: 'rgba(255,255,255,0.02)' }]} />
-              )}
-              <View style={localStyles.meta}>
-                <AppText weight={'book'} style={[localStyles.songTitle, isCurrent ? localStyles.currentTitle : {}]} numberOfLines={1}>{displayTitle}</AppText>
-                <AppText style={localStyles.artistText} numberOfLines={1}>{displayArtists}</AppText>
-              </View>
-
-              <View style={localStyles.rightControl}>
-                {isCurrent ? (
-                  <Pressable onPress={async () => {
-                    try {
-                      if (playerStore.sound && playerStore.currentSongId === item) {
-                        const status = await playerStore.getStatusAsync();
-                        const playing = !!(status as any)?.isPlaying;
-                        if (playing) { await playerStore.pause(); setIsPlaying(false); } else { await playerStore.play(); setIsPlaying(true); }
-                        return;
-                      }
-                      let playbackUrl: string | null = null;
-                      try { const window = await playbackService.current('u_guest', 10, 10); const found = window?.items?.find((it: any) => it.item_id === item); if (found) playbackUrl = found.playback ?? null; } catch (e) {}
-                      if (!playbackUrl) { try { const resp = await catalogService.getSongPlayback(item); playbackUrl = resp?.playback ?? null; } catch (e) {} }
-                      if (!playbackUrl) return;
-                      await playerStore.createOrLoad(item, playbackUrl, true);
-                      if (setCurrentSongId) setCurrentSongId(item);
-                      setIsPlaying(true);
-                    } catch (e) { console.warn('queue play/pause failed', e); }
-                  }} style={localStyles.playIconContainer}>
-                    <Feather name={isActive ? 'pause' : ( (playerStore.currentSongId === item && (playerStore.sound ? true : false)) ? 'pause' : 'play')} size={18} color="#fff" />
-                  </Pressable>
-                ) : (
-                  <Pressable onLongPress={drag} style={localStyles.reorderHandleTouchable}>
-                    <View style={localStyles.reorderHandle}><View style={localStyles.reorderBar} /><View style={[localStyles.reorderBar, { marginTop: 3 }]} /><View style={[localStyles.reorderBar, { marginTop: 3 }]} /></View>
-                  </Pressable>
-                )}
-              </View>
-            </View>
-          </View>
-        );
+      onScrollEndDrag={() => {
+        // when scroll ends and we're at top, re-enable parent pan so
+        // downward drags can collapse the sheet
+        try { if (scrollOffset <= 0) setPanEnabled && setPanEnabled(true); } catch (e) {}
       }}
     />
     </>
