@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
   FlatList,
 } from "react-native";
+import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import * as DocumentPicker from "expo-document-picker";
@@ -798,9 +799,10 @@ export default function UploadSong() {
   }
 
   return (
-    <>
+    <View style={styles.container}>
+      <HeaderAlt title="Subir canción" transparent />
       <ScrollView
-        style={{ flex: 1 }}
+        style={styles.scroll}
         contentContainerStyle={{ paddingBottom: 32 }}
       >
         {renderStep()}
@@ -883,11 +885,20 @@ export default function UploadSong() {
           router.back();
         }}
       />
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  scroll: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    paddingTop: 8,
+  },
   card: {
     backgroundColor: "rgba(255,255,255,0.04)",
     borderRadius: 18,

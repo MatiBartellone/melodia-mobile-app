@@ -9,6 +9,7 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
+import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import * as ImagePicker from "expo-image-picker";
 import { COLORS } from "@/constants/colors";
@@ -408,9 +409,10 @@ export default function CreateCollection() {
   }
 
   return (
-    <>
+    <View style={styles.container}>
+      <HeaderAlt title="Crear colección" transparent />
       <ScrollView
-        style={{ flex: 1 }}
+        style={styles.scroll}
         contentContainerStyle={{ paddingBottom: 32 }}
       >
         {renderStep()}
@@ -453,11 +455,20 @@ export default function CreateCollection() {
           router.push("/(tabs)/create");
         }}
       />
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  scroll: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    paddingTop: 8,
+  },
   card: {
     backgroundColor: "rgba(255,255,255,0.04)",
     borderRadius: 18,
