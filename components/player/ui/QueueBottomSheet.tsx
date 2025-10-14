@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, Dimensions, Animated, PanResponder, Pressable, Image, Alert, Modal } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import QueueDraggableList from './QueueDraggableList';
+import QueueList from './QueueList';
 import { usePlayerManager } from '@/hooks/usePlayerManager';
 import AppText from '@/components/AppText';
 import playbackService from '@/services/playbackService';
@@ -414,37 +414,9 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
             ) : (
               (
                 <>
-                  {/* full queue list with current index */}
+                  {/* New clean queue list */}
                   <View ref={setListAreaRef} style={{ flex: 1}}>
-                    <QueueDraggableList
-                      queueItems={queueItems}
-                      songs={songs}
-                      isExpanded={isExpanded}
-                      setIsPlaying={setIsPlaying}
-                      setCurrentSongId={setCurrentSongId}
-                      setPanEnabled={setPanEnabled}
-                      currentIndex={validCurrentIndex}
-                      onQueuePositionChanged={async () => {
-                        // Re-sync with backend after queue position change
-                        try {
-                          const userId = (user && user.id) ? user.id : null;
-                          if (!userId) return;
-                          
-                          await new Promise(resolve => setTimeout(resolve, 200)); // Small delay for backend consistency
-                          const q = await playbackService.getQueue(userId);
-                          console.log('QueueBottomSheet: manual re-sync after position change', { backendIndex: q?.current_index });
-                          
-                          if (typeof q?.current_index === 'number' && q.current_index >= 0 && queueItems.length > 0) {
-                            const newIndex = Math.min(q.current_index, queueItems.length - 1);
-                            setCurrentIndex(newIndex);
-                            setCurrentSongId(queueItems[newIndex] ?? null);
-                            console.log('QueueBottomSheet: manually synced to index', newIndex);
-                          }
-                        } catch (e) {
-                          console.warn('QueueBottomSheet: manual re-sync failed', e);
-                        }
-                      }}
-                    />
+                    <QueueList onClose={onClose} />
                   </View>
                 </>
               )

@@ -338,9 +338,9 @@ const styles = StyleSheet.create({
   },
   queueOvalHollow: {
     position: 'absolute',
-    top: 10, // lift the oval a bit
-    width: 20,
-    height: 8,
+    top: 12, // lift the oval a bit
+    width: 17,
+    height: 7,
     borderRadius: 8,
     borderWidth: 2,
     borderColor: '#fff',
