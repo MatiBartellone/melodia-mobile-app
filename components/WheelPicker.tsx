@@ -53,10 +53,10 @@ const WheelPicker = ({ data, onSelect, initialIndex = 0, itemHeight = DEFAULT_IT
 
   return (
     <View style={[styles.wheelContainer, { height: itemHeight * visibleItems, width }]}> 
-      {/* Línea superior */}
-      <View style={[styles.divider, { top: itemHeight - 1 }]} pointerEvents="none" />
-      {/* Línea inferior */}
-      <View style={[styles.divider, { top: itemHeight * (visibleItems - 1) + (itemHeight - 1) }]} pointerEvents="none" />
+      {/* Línea superior - exactamente arriba del item central */}
+      <View style={[styles.divider, { top: itemHeight }]} pointerEvents="none" />
+      {/* Línea inferior - exactamente abajo del item central */}
+      <View style={[styles.divider, { top: itemHeight * 2 }]} pointerEvents="none" />
 
       <FlatList
         ref={listRef}
