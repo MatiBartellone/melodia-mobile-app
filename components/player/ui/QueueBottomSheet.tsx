@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Dimensions, Animated, PanResponder, Pressable, Image, Alert } from 'react-native';
+import { View, StyleSheet, Dimensions, Animated, PanResponder, Pressable, Image, Alert, Modal } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import QueueDraggableList from './QueueDraggableList';
 import { usePlayerManager } from '@/hooks/usePlayerManager';
@@ -28,8 +28,71 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
   const [isPlaying, setIsPlaying] = React.useState<boolean>(false);
   const [usingNewSystem, setUsingNewSystem] = React.useState<boolean>(false);
   const [isClearing, setIsClearing] = React.useState<boolean>(false);
+  const [showClearConfirmModal, setShowClearConfirmModal] = React.useState<boolean>(false);
   
   // keep isPlaying in sync with appropriate player system
+  
+  // Function to clear the queue (extracted for reuse)
+  const clearQueue = async () => {
+    try {
+      const uid = (user && user.id) ? user.id : null;
+      if (!uid) {
+        console.warn('QueueBottomSheet.clearQueue: no authenticated user');
+        return;
+      }
+      
+      // Get current state from PlayerManager
+      const state = newPlayer.getState();
+      const currentIndex = state?.currentIndex ?? 0;
+      const queueItems = state?.queueItems ?? [];
+      const currentSong = state?.currentSongId;
+      
+      if (queueItems.length <= 1) {
+        console.log('QueueBottomSheet: Queue already has only current song or is empty');
+        return;
+      }
+      
+      // Set clearing flag to prevent listener updates
+      setIsClearing(true);
+      
+      // INSTANT visual feedback: clear everything first
+      setQueueItems([]);
+      setSongs([]);
+      setCurrentIndex(0);
+      setCurrentSongId(null);
+      
+      // Quick delay for visual effect, then show current song
+      setTimeout(() => {
+        if (currentSong) {
+          setQueueItems([currentSong]);
+          setCurrentIndex(0);
+          setCurrentSongId(currentSong);
+          const currentSongData = songs.find(s => String(s.id) === currentSong);
+          setSongs(currentSongData ? [currentSongData] : []);
+        }
+      }, 50);
+      
+      // Remove all items except current in background
+      // Do this sequentially but fast to avoid race conditions
+      for (let i = queueItems.length - 1; i >= 0; i--) {
+        if (i !== currentIndex) {
+          try {
+            await newPlayer.removeFromQueue(i);
+          } catch (e) {
+            console.warn(`Failed to remove item at index ${i}:`, e);
+          }
+        }
+      }
+      
+      console.log('QueueBottomSheet: Queue cleared, kept current song:', currentSong);
+    } catch (e) { 
+      console.warn('QueueBottomSheet.clearQueue failed', e); 
+    } finally {
+      // Re-enable listeners
+      setIsClearing(false);
+    }
+  };
+
   // Helper function to load song metadata
   const loadSongsForQueue = async (songIds: string[]) => {
     if (songIds.length > 0) {
@@ -333,64 +396,8 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
               <Pressable
                 disabled={!canClear}
                 style={!canClear ? { opacity: 0.4 } : undefined}
-                onPress={async () => {
-                  try {
-                    const uid = (user && user.id) ? user.id : null;
-                    if (!uid) {
-                      console.warn('QueueBottomSheet.clearQueue: no authenticated user');
-                      return;
-                    }
-                    
-                    // Get current state from PlayerManager
-                    const state = newPlayer.getState();
-                    const currentIndex = state?.currentIndex ?? 0;
-                    const queueItems = state?.queueItems ?? [];
-                    const currentSong = state?.currentSongId;
-                    
-                    if (queueItems.length <= 1) {
-                      console.log('QueueBottomSheet: Queue already has only current song or is empty');
-                      return;
-                    }
-                    
-                    // Set clearing flag to prevent listener updates
-                    setIsClearing(true);
-                    
-                    // INSTANT visual feedback: clear everything first
-                    setQueueItems([]);
-                    setSongs([]);
-                    setCurrentIndex(0);
-                    setCurrentSongId(null);
-                    
-                    // Quick delay for visual effect, then show current song
-                    setTimeout(() => {
-                      if (currentSong) {
-                        setQueueItems([currentSong]);
-                        setCurrentIndex(0);
-                        setCurrentSongId(currentSong);
-                        const currentSongData = songs.find(s => String(s.id) === currentSong);
-                        setSongs(currentSongData ? [currentSongData] : []);
-                      }
-                    }, 50);
-                    
-                    // Remove all items except current in background
-                    // Do this sequentially but fast to avoid race conditions
-                    for (let i = queueItems.length - 1; i >= 0; i--) {
-                      if (i !== currentIndex) {
-                        try {
-                          await newPlayer.removeFromQueue(i);
-                        } catch (e) {
-                          console.warn(`Failed to remove item at index ${i}:`, e);
-                        }
-                      }
-                    }
-                    
-                    console.log('QueueBottomSheet: Queue cleared, kept current song:', currentSong);
-                  } catch (e) { 
-                    console.warn('QueueBottomSheet.clearQueue failed', e); 
-                  } finally {
-                    // Re-enable listeners
-                    setIsClearing(false);
-                  }
+                onPress={() => {
+                  setShowClearConfirmModal(true);
                 }}
               >
                 <Feather name="trash-2" size={18} color="#fff" />
@@ -446,6 +453,46 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
         </View>
       </Animated.View>
       {/* fixed bottom bar removed per request */}
+      
+      {/* Clear Queue Confirmation Modal */}
+      <Modal
+        visible={showClearConfirmModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowClearConfirmModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <Feather name="trash-2" size={24} color="#FF6B6B" />
+              <AppText style={styles.modalTitle}>Limpiar cola</AppText>
+            </View>
+            
+            <AppText style={styles.modalMessage}>
+              ¿Estás seguro de que quieres limpiar toda la cola de reproducción? Se mantendrá únicamente la canción actual.
+            </AppText>
+            
+            <View style={styles.modalButtons}>
+              <Pressable 
+                style={styles.modalButtonCancel}
+                onPress={() => setShowClearConfirmModal(false)}
+              >
+                <AppText style={styles.modalButtonCancelText}>Cancelar</AppText>
+              </Pressable>
+              
+              <Pressable 
+                style={styles.modalButtonConfirm}
+                onPress={async () => {
+                  setShowClearConfirmModal(false);
+                  await clearQueue();
+                }}
+              >
+                <AppText style={styles.modalButtonConfirmText}>Limpiar</AppText>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -514,5 +561,73 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.04)'
   },
   headInner: { flexDirection: 'row', alignItems: 'center' },
-  headCover: { width: 56, height: 56, borderRadius: 6 }
+  headCover: { width: 56, height: 56, borderRadius: 6 },
+  
+  // Modal styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  modalContainer: {
+    backgroundColor: COLORS.background,
+    borderRadius: 16,
+    padding: 24,
+    width: '100%',
+    maxWidth: 340,
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+    gap: 12,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FF6B6B',
+  },
+  modalMessage: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    lineHeight: 20,
+    marginBottom: 24,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  modalButtonCancel: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    alignItems: 'center',
+  },
+  modalButtonCancelText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.textSecondary,
+  },
+  modalButtonConfirm: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: '#FF6B6B',
+    alignItems: 'center',
+  },
+  modalButtonConfirmText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
 });
