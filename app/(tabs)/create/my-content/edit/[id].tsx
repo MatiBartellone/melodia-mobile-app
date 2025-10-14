@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, ScrollView } from "react-native";
+import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import catalogService from "@/services/catalogService";
@@ -146,8 +147,9 @@ export default function EditCollection() {
   const isScheduled = !!(collection && (collection.state === 'Programado' || (collection.state && collection.state.toLowerCase().includes('program'))));
 
   return (
-    <>
-    <ScrollView contentContainerStyle={styles.container}>
+    <View style={styles.container}>
+      <HeaderAlt title={`Editar: ${collection?.name || ''}`} transparent />
+      <ScrollView style={styles.scroll}>
       <AppText weight="bold" style={styles.header}>Editar colección</AppText>
       <View style={{ gap: 12 }}>
         <TouchableOpacity onPress={() => {
@@ -409,7 +411,7 @@ export default function EditCollection() {
         buttonText="Aceptar"
         onClose={() => { setSuccessModal(false); router.back(); }}
       />
-    </>
+    </View>
   );
 }
 
@@ -425,7 +427,8 @@ const styles = StyleSheet.create({
   }
   ,
   // Match create screens: subtle background (no solid dark full-screen)
-  container: { padding: 16, flex: 1 },
+  container: { flex: 1, backgroundColor: '#111' },
+  scroll: { flex: 1, paddingHorizontal: 16 },
   header: { fontSize: 20, marginBottom: 12, color: '#fff' },
   rowBtn: { padding: 14, backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 10 },
   rowBtnDisabled: { opacity: 0.5, backgroundColor: 'rgba(255,255,255,0.02)' },

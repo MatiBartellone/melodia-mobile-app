@@ -415,7 +415,7 @@ export default function UploadSong() {
             <View style={styles.artistTagMain}>
               <Feather name="user" size={18} color="#fff" />
               <AppText style={{ color: "#fff", marginLeft: 6 }}>
-                {user.fullName}
+                {user.username}
               </AppText>
               <AppText
                 style={{
