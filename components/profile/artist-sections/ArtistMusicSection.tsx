@@ -39,7 +39,8 @@ export default function ArtistMusicSection({
   onSeeMorePress,
 }: ArtistMusicSectionProps) {
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
-  const { likeSong, unlikeSong, isSongLiked } = usePlaylists();
+  const { likeSong, unlikeSong, isSongLiked, refreshLikedSongs } =
+    usePlaylists();
   const [likedSongsByArtist, setLikedSongsByArtist] = useState<Song[]>([]);
   const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
@@ -96,7 +97,10 @@ export default function ArtistMusicSection({
       } else {
         await likeSong(song.id);
       }
-      // Refrescar la lista de "me gusta" del artista después de cada acción
+
+      // ⭐ Forzar la actualización del estado global.
+      await refreshLikedSongs();
+
       const likedSongs = await playlistService.getLikedSongsByArtist(user.id);
       setLikedSongsByArtist(likedSongs);
     } catch (error) {

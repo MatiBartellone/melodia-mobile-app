@@ -49,15 +49,15 @@ export default function FullScreenPlayer({
   onSkipForward,
   formatTime,
 }: FullScreenPlayerProps) {
-  const insets = useSafeAreaInsets();
-  const { likeSong, unlikeSong, isSongLiked } = usePlaylists();
+  const { likeSong, unlikeSong, isSongLiked, refreshLikedSongs } =
+    usePlaylists();
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
   const showToast = (message: string) => {
     setToastMessage(message);
     setToastVisible(true);
-    setTimeout(() => setToastVisible(false), 2000); // Ocultar el toast después de 2 segundos
+    setTimeout(() => setToastVisible(false), 2000);
   };
 
   const progress = duration > 0 ? position / duration : 0;
@@ -71,6 +71,8 @@ export default function FullScreenPlayer({
         await likeSong(songId);
         showToast("Canción agregada a Tus me gusta");
       }
+
+      await refreshLikedSongs();
     } catch (error) {
       console.error("Error updating like status:", error);
       showToast("Error al actualizar el estado de Me gusta");
@@ -78,7 +80,12 @@ export default function FullScreenPlayer({
   };
 
   return (
-    <Modal key={songId} visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal
+      key={songId}
+      visible={visible}
+      animationType="slide"
+      onRequestClose={onClose}
+    >
       <LinearGradient
         colors={[COLORS.tertiary, COLORS.primary, "#0B0B0B"]}
         start={{ x: 0, y: 0 }}
