@@ -1,7 +1,9 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, Image, Modal } from 'react-native';
+import QueueBottomSheet from './QueueBottomSheet';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { usePlayerManager } from '@/hooks/usePlayerManager';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/colors';
 import AppText from '@/components/AppText';
@@ -46,7 +48,9 @@ export default function FullScreenPlayer({
   formatTime,
 }: FullScreenPlayerProps) {
   const insets = useSafeAreaInsets();
+  const newPlayer = usePlayerManager();
   const [isLiked, setIsLiked] = React.useState(false);
+  const [queueOpen, setQueueOpen] = React.useState(false);
 
   const progress = duration > 0 ? position / duration : 0;
 
@@ -132,7 +136,15 @@ export default function FullScreenPlayer({
 
           {/* Controles de reproducción */}
           <View style={styles.controls}>
-            <TouchableOpacity onPress={onSkipBack} style={styles.controlButton}>
+            <TouchableOpacity onPress={async () => { 
+              console.log('FullScreenPlayer: prev button pressed');
+              try { 
+                await newPlayer.prev(); 
+                console.log('FullScreenPlayer: prev completed successfully');
+              } catch (e) { 
+                console.warn('FullScreenPlayer: prev failed:', e); 
+              } 
+            }} style={styles.controlButton}>
               <Feather name="skip-back" size={32} color="#fff" />
             </TouchableOpacity>
             
@@ -152,11 +164,34 @@ export default function FullScreenPlayer({
               </LinearGradient>
             </TouchableOpacity>
             
-            <TouchableOpacity onPress={onSkipForward} style={styles.controlButton}>
+            <TouchableOpacity onPress={async () => { 
+              console.log('FullScreenPlayer: next button pressed');
+              try { 
+                await newPlayer.next(); 
+                console.log('FullScreenPlayer: next completed successfully');
+              } catch (e) { 
+                console.warn('FullScreenPlayer: next failed:', e); 
+              } 
+            }} style={styles.controlButton}>
               <Feather name="skip-forward" size={32} color="#fff" />
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Queue button bottom-right (hollow oval + two horizontal lines) */}
+        <TouchableOpacity style={styles.queueButton} onPress={() => setQueueOpen(true)}>
+          <View style={styles.queueIconContainer}>
+            <View style={styles.queueOvalHollow} />
+            <View style={styles.queueBars}>
+              <View style={styles.queueBar} />
+              <View style={[styles.queueBar, { marginTop: 4 }]} />
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        <QueueBottomSheet visible={queueOpen} onClose={() => setQueueOpen(false)}>
+          {/* Placeholder: later we will render queue items */}
+        </QueueBottomSheet>
       </LinearGradient>
     </Modal>
   );
@@ -281,5 +316,47 @@ const styles = StyleSheet.create({
     borderRadius: 35,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  queueButton: {
+    position: 'absolute',
+    right: 18,
+    bottom: 80,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'transparent', // no circle around icon
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 0,
+  },
+  // removed old queueIconOuter
+  queueIconContainer: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  queueOvalHollow: {
+    position: 'absolute',
+    top: 12, // lift the oval a bit
+    width: 17,
+    height: 7,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#fff',
+    backgroundColor: 'transparent',
+  },
+  queueBars: {
+    position: 'absolute',
+    bottom: 6,
+    width: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  queueBar: {
+    width: 16,
+    height: 2,
+    backgroundColor: '#fff',
+    borderRadius: 2,
   },
 });
