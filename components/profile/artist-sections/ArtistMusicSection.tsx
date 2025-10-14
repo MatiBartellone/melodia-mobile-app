@@ -16,7 +16,6 @@ import type { Song } from "@/types/song";
 import type { Collection } from "@/types/collection";
 import BottomSheetModal from "@/components/modals/BottomSheetModal";
 import { playlistService } from "@/services/playlistService";
-import playerStore from "@/components/player/playerStore";
 import { router } from "expo-router";
 import { usePlaylists } from "@/context/playlist-context";
 import LikeButton from "@/components/buttons/LikeButton";
@@ -151,13 +150,7 @@ export default function ArtistMusicSection({
   ) => (
     <TouchableOpacity
       key={song.id || index}
-      onPress={async () => {
-        try {
-          await playerStore.playSongById(song.id);
-        } catch (err) {
-          console.warn("playerStore.playSongById failed", err);
-        }
-      }}
+      onPress={() => console.log("reproducir canción")}
       style={[styles.songItem, isLastVisible && styles.songItemFading]}
     >
       {showIndex && <AppText style={styles.songIndex}>{index + 1}</AppText>}
@@ -204,7 +197,9 @@ export default function ArtistMusicSection({
   const renderLikedSongsSection = () => (
     <TouchableOpacity
       style={styles.likedSongsContainer}
-      onPress={() => router.push(`/artist/${user.id}/liked-songs`)}
+      onPress={() =>
+        router.push(`/artist/${user.id}/liked-songs`)
+      }
     >
       <View style={styles.likedSongsContent}>
         <View style={styles.likedSongsAvatarContainer}>

@@ -34,7 +34,7 @@ export const usersService = {
   async fetchUserById(userId: string) {
     try {
       // Intentar como artista
-      const url = `${USERS_BASE}/users/artist/${userId}`;
+      const url = `${USERS_BASE}/artist/${userId}`;
       const res = await fetchWithAuth(url);
       const text = await res.text().catch(() => null);
 
@@ -52,7 +52,7 @@ export const usersService = {
         };
       } else {
         // Intentar como listener
-        const listenerUrl = `${USERS_BASE}/users/${userId}/profile`;
+        const listenerUrl = `${USERS_BASE}/${userId}/profile`;
         const listenerRes = await fetchWithAuth(listenerUrl);
         const listenerText = await listenerRes.text().catch(() => null);
 
