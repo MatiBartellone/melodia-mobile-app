@@ -4,11 +4,11 @@ import { FlatList } from 'react-native';
 import AppText from '@/components/AppText';
 import playbackService from '@/services/playbackService';
 import { useUser } from '@/context/user-context';
-import fetchSongMetadata from './playerUtils';
-import playerStore from './playerStore';
+import fetchSongMetadata from '../utils/MetadataUtils';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
 import { COLORS } from '@/constants/colors';
+import { usePlayerManager } from '@/hooks/usePlayerManager';
 
 type Props = {
   // full queue items array 
@@ -25,39 +25,48 @@ type Props = {
 
 export default function QueueDraggableList({ queueItems, songs, setIsPlaying, setCurrentSongId, setPanEnabled, isExpanded = false, currentIndex, onQueuePositionChanged }: Props) {
   const { user } = useUser();
+  const newPlayer = usePlayerManager();
   React.useEffect(() => {
     // mount trace (kept minimal)
     console.log('QueueDraggableList mounted, queueItems:', queueItems?.length, 'currentIndex:', currentIndex, 'visibleItems:', queueItems?.slice(currentIndex)?.length);
 
-    // subscribe to playback status & metadata so UI updates (play/pause icon)
+    // subscribe to PlayerManager for playback status updates
     let mounted = true;
-    const statusRem = playerStore.addStatusListener((status: any) => {
+    
+    if (!newPlayer.isReady) {
+      console.log('QueueDraggableList: PlayerManager not ready yet');
+      return;
+    }
+
+    // Initialize state from PlayerManager
+    const initialState = newPlayer.getState();
+    if (initialState && mounted) {
+      setLocalIsPlaying(initialState.isPlaying || false);
+    }
+
+    // Subscribe to PlayerManager state changes
+    const stateRemover = newPlayer.addStateChangeListener?.((state) => {
       if (!mounted) return;
       try {
-        setLocalIsPlaying(!!(status?.isPlaying));
+        setLocalIsPlaying(state?.isPlaying || false);
       } catch (e) {
-        // fallback
         setLocalIsPlaying(false);
       }
     });
-    const metaRem = playerStore.addMetadataListener(() => {
+
+    const metadataRemover = newPlayer.addMetadataChangeListener?.(() => {
       if (!mounted) return;
       setDummy((d) => d + 1);
     });
 
-    // initialize local play state from the actual player status so icons
-    // reflect paused/playing immediately on mount
-    (async () => {
-      try {
-        const s = await playerStore.getStatusAsync();
-        if (!mounted) return;
-        setLocalIsPlaying(!!(s as any)?.isPlaying);
-      } catch (e) {}
-    })();
-    return () => { mounted = false; try { statusRem(); } catch (e) {} try { metaRem(); } catch (e) {} };
-  }, []);
+    return () => { 
+      mounted = false; 
+      try { stateRemover?.(); } catch (e) {} 
+      try { metadataRemover?.(); } catch (e) {} 
+    };
+  }, [newPlayer.isReady]);
 
-  const [localIsPlaying, setLocalIsPlaying] = React.useState<boolean>(playerStore.getLastIsPlaying());
+  const [localIsPlaying, setLocalIsPlaying] = React.useState<boolean>(false);
   const [dummy, setDummy] = React.useState<number>(0);
   const songsById = React.useMemo(() => {
     const m: Record<string, any> = {};
@@ -173,7 +182,7 @@ export default function QueueDraggableList({ queueItems, songs, setIsPlaying, se
           )}
           <View style={localStyles.meta}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              {isCurrent ? <SoundIndicator isPlaying={playerStore.getLastIsPlaying() || localIsPlaying} /> : null}
+              {isCurrent ? <SoundIndicator isPlaying={localIsPlaying} /> : null}
               <AppText weight={'book'} style={[localStyles.songTitle, isCurrent ? localStyles.currentTitle : {}]} numberOfLines={1}>{displayTitle}</AppText>
             </View>
             <AppText style={localStyles.artistText} numberOfLines={1}>{displayArtists}</AppText>
@@ -184,25 +193,23 @@ export default function QueueDraggableList({ queueItems, songs, setIsPlaying, se
               <Pressable onPress={async (e:any) => {
                 try { e?.stopPropagation?.(); } catch (er) {}
                 try {
-                  if (playerStore.sound && playerStore.currentSongId === item) {
-                    const status = await playerStore.getStatusAsync();
-                    const playing = !!(status as any)?.isPlaying;
-                    if (playing) { await playerStore.pause(); setIsPlaying(false); } else { await playerStore.play(); setIsPlaying(true); }
-                    return;
+                  // Use PlayerManager for play/pause
+                  const state = newPlayer.getState();
+                  if (state?.isPlaying) {
+                    await newPlayer.pause();
+                    setIsPlaying(false);
+                  } else {
+                    await newPlayer.play();
+                    setIsPlaying(true);
                   }
-                  let playbackUrl: string | null = null;
-                  try { const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null; const found = window?.items?.find((it: any) => it.item_id === item); if (found) playbackUrl = found.playback ?? null; } catch (e) {}
-                  if (!playbackUrl) { try { const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null; const found = window?.items?.find((it: any) => it.item_id === item); playbackUrl = found?.playback ?? null; } catch (e) {} }
-                  if (!playbackUrl) return;
-                  await playerStore.createOrLoad(item, playbackUrl, true, true);
-                  if (setCurrentSongId) setCurrentSongId(item);
-                  setIsPlaying(true);
-                } catch (e) { console.warn('queue play/pause failed', e); }
+                } catch (e) { 
+                  console.warn('queue play/pause failed', e); 
+                }
               }} style={localStyles.playIconContainer}>
                 {loadingIds[item] ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Feather name={(playerStore.currentSongId === item && (playerStore.getLastIsPlaying() || localIsPlaying)) ? 'pause' : 'play'} size={18} color="#fff" />
+                  <Feather name={localIsPlaying ? 'pause' : 'play'} size={18} color="#fff" />
                 )}
               </Pressable>
             ) : (
@@ -220,111 +227,30 @@ export default function QueueDraggableList({ queueItems, songs, setIsPlaying, se
   const handleQueueItemPress = async (item: string | null, queueIndex: number) => {
     if (!item) return;
     
-    // queueIndex is now the direct index in the queueItems array
     console.log('QueueDraggableList.handleQueueItemPress: clicked item', item, 'at queue index:', queueIndex);
 
-    if (setCurrentSongId) setCurrentSongId(item);
-    try { playerStore.setPlayingState(true); } catch (e) {}
-    try { setIsPlaying(true); } catch (e) {}
-    try { Haptics.selectionAsync(); } catch (e) {}
-    try { setLoading(item, true); } catch (e) {}
-
-    // Optimistic metadata update to trigger queue re-sync
     try {
-      const s = songsById[item];
-      if (s) {
-        playerStore.setMetadata({ 
-          title: s.title ?? s.name ?? null, 
-          artist: Array.isArray(s.artists_names) ? s.artists_names.join(', ') : (s.artists && s.artists[0]) ?? null, 
-          coverUrl: s.cover_url ?? s.image_url ?? null 
-        });
-      }
-    } catch (e) {}
-
-    // FIRST: Update queue position in backend before loading audio
-    try {
-      console.log('QueueDraggableList.handleQueueItemPress: calling setCurrent with index', queueIndex);
-      if (user && user.id) await playbackService.setCurrent(user.id, { index: queueIndex, position_ms: 0 });
-      console.log('QueueDraggableList.handleQueueItemPress: setCurrent completed successfully');
+      // Update queue position using PlayerManager
+      await newPlayer.setCurrent(queueIndex, 0);
+      
+      // Force auto-play after setting current
+      await newPlayer.play();
+      
+      // Haptic feedback
+      try { Haptics.selectionAsync(); } catch (e) {}
+      
+      // Update parent state
+      if (setCurrentSongId) setCurrentSongId(item);
+      setIsPlaying(true);
       
       // Trigger parent re-sync
       if (onQueuePositionChanged) {
         onQueuePositionChanged();
       }
+      
+      console.log('QueueDraggableList.handleQueueItemPress: successfully loaded and started playing song at index', queueIndex);
     } catch (e) {
-      console.warn('QueueDraggableList.handleQueueItemPress: setCurrent failed:', e);
-    }
-
-    try {
-      // Fast path: try catalog presigned URL
-      let playbackUrl: string | null = null;
-      try {
-        const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
-        const found = window?.items?.find((it: any) => it.item_id === item);
-        playbackUrl = found?.playback ?? null;
-      } catch (e) {
-        // ignore
-      }
-
-      if (playbackUrl) {
-        try {
-          try { await playerStore.unload(); } catch (e) {}
-          await playerStore.createOrLoad(item, playbackUrl, true, true);
-          try { const s = await playerStore.getStatusAsync(); if (!(s as any)?.isPlaying) await playerStore.play(); } catch (ee) {}
-          setIsPlaying(true);
-          try {
-            const md = await fetchSongMetadata(item).catch(() => null);
-            if (md) playerStore.setMetadata({ title: md?.title ?? null, artist: md?.artist ?? null, coverUrl: md?.coverUrl ?? null });
-          } catch (e) {}
-          if (setCurrentSongId) setCurrentSongId(item);
-          return;
-        } catch (e) {
-          console.warn('queue: createOrLoad with catalog playback failed', e);
-          playbackUrl = null;
-        }
-      }
-
-      // fallback: try server for a playback URL
-
-      try {
-        const window = (user && user.id) ? await playbackService.current(user.id, 10, 10) : null;
-        const found = window?.items?.find((it: any) => it.item_id === item);
-        playbackUrl = found?.playback ?? null;
-      } catch (e) {}
-
-      if (playbackUrl) {
-        try {
-          try { await playerStore.unload(); } catch (e) {}
-          await playerStore.createOrLoad(item!, playbackUrl, true, true);
-          try { const s = await playerStore.getStatusAsync(); if (!(s as any)?.isPlaying) await playerStore.play(); } catch (ee) {}
-          setIsPlaying(true);
-          try {
-            const md = await fetchSongMetadata(item).catch(() => null);
-            if (md) playerStore.setMetadata({ title: md?.title ?? null, artist: md?.artist ?? null, coverUrl: md?.coverUrl ?? null });
-          } catch (e) {}
-          if (setCurrentSongId) setCurrentSongId(item);
-          return;
-        } catch (e) {
-          console.warn('queue: createOrLoad with playbackService current failed', e);
-        }
-      }
-
-      // last-resort fallback: load via playbackService through playerStore
-      try {
-        const ok = await playerStore.playSongById(item);
-        if (ok) {
-          if (setCurrentSongId) setCurrentSongId(item);
-          setIsPlaying(true);
-          return;
-        }
-      } catch (e) {
-        console.warn('queue: playSongById fallback failed', e);
-      }
-
-    } catch (e) {
-      console.warn('queue item press flow failed', e);
-    } finally {
-      try { setLoading(item, false); } catch (e) {}
+      console.warn('QueueDraggableList.handleQueueItemPress: failed to load song:', e);
     }
   };
 

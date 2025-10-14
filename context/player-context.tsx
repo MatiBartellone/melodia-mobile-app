@@ -1,20 +1,69 @@
-import React, { createContext, useContext, useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Audio } from 'expo-av';
-import playerStore from '@/components/player/playerStore';
+import { PlayerManager } from '@/components/player/core/PlayerManager';
 import { useUser } from './user-context';
 import playbackService from '@/services/playbackService';
+import catalogService from '@/services/catalogService';
 
-const PlayerContext = createContext({
-  store: playerStore,
+interface PlayerContextValue {
+  playerManager: PlayerManager | null;
+  isBridgeReady: boolean; // Keep name for compatibility but represents PlayerManager ready state
+}
+
+const PlayerContext = createContext<PlayerContextValue>({
+  playerManager: null,
+  isBridgeReady: false,
 });
 
 export const PlayerProvider = ({ children } : { children: React.ReactNode }) => {
   const { user } = useUser();
+  const [playerManager, setPlayerManager] = useState<PlayerManager | null>(null);
+  const [isPlayerReady, setIsPlayerReady] = useState(false);
+
+  // Initialize PlayerManager when provider mounts or user changes
+  useEffect(() => {
+    console.log('PlayerProvider: Initializing PlayerManager for user:', user?.id);
+    
+    if (!user?.id) {
+      console.log('PlayerProvider: No user, clearing PlayerManager');
+      setPlayerManager(null);
+      setIsPlayerReady(false);
+      return;
+    }
+
+    const initializePlayer = async () => {
+      try {
+        // Create new PlayerManager system
+        const manager = new PlayerManager();
+        
+        // Initialize for user
+        if (user.id) {
+          await manager.initializeForUser(user.id);
+          console.log('PlayerProvider: PlayerManager initialized for user:', user.id);
+        }
+        
+        setPlayerManager(manager);
+        setIsPlayerReady(true);
+        
+      } catch (error) {
+        console.error('PlayerProvider: Failed to initialize PlayerManager:', error);
+        setPlayerManager(null);
+        setIsPlayerReady(false);
+      }
+    };
+
+    initializePlayer();
+
+    return () => {
+      console.log('PlayerProvider: Cleaning up PlayerManager');
+      // PlayerManager cleanup if needed
+    };
+  }, [user?.id]);
+
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
-        // ensure audio continues while navigating and when app goes to background
         await Audio.setAudioModeAsync({
           allowsRecordingIOS: false,
           playsInSilentModeIOS: true,
@@ -30,120 +79,56 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
     return () => { mounted = false; };
   }, []);
 
-  // Check queue whenever user id changes (or on mount). Prefetch current item
-  // so UI components that read playerStore (via useHasTrack) will show PlayerBar.
+  // Load queue into PlayerManager when user changes
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        // If there's no authenticated user, don't fetch the queue for a guest
-        // and ensure the player is unloaded so the PlayerBar won't show.
-        if (!user || !user.id) {
-          console.log('PlayerProvider: no authenticated user, skipping queue fetch and unloading player');
-          try { await playerStore.unload(); } catch (e) {}
-          try { playerStore.setMetadata({ title: null, artist: null, coverUrl: null }); } catch (e) {}
-          return;
-        }
-
-        const userId = user.id;
-        console.log('PlayerProvider: fetching queue for userId=', userId);
-        let q = null;
-        try {
-          q = await playbackService.getQueue(userId);
-          console.log('PlayerProvider: getQueue response:', q);
-        } catch (e) {
-          console.warn('PlayerProvider: getQueue failed for', userId, e);
-        }
-
-        if (cancelled) return;
-        if (!q || !q.items || q.items.length === 0) {
-          console.log('PlayerProvider: no queue items for userId=', userId);
-          // ensure player is unloaded when the queue is empty
-          try { await playerStore.unload(); } catch (e) {}
-          try { playerStore.setMetadata({ title: null, artist: null, coverUrl: null }); } catch (e) {}
-          return;
-        }
-
-        const currentIndex = q.current_index ?? 0;
-        const songId = q.items[currentIndex];
-        console.log('PlayerProvider: queue currentIndex=', currentIndex, 'songId=', songId);
-        if (!songId) return;
-
-        // Try to get a presigned playback URL for that exact song without mutating the queue.
-        let playbackUrl: string | null = null;
-        try {
-          // request a small window first (should include the current if server honors prev/next)
-          const window = await playbackService.current(userId, 0, 0);
-          console.log('PlayerProvider: current(window 0,0) response:', window);
-          if (window && window.items) {
-            const found = window.items.find((it: any) => it.item_id === songId);
-            if (found) playbackUrl = found.playback ?? null;
-          }
-        } catch (e) {
-          console.warn('PlayerProvider: playbackService.current (0,0) failed', e);
-        }
-
-        // If not found, expand the window to try to include the item
-        if (!playbackUrl) {
-          try {
-            const window2 = await playbackService.current(userId, 10, 10);
-            console.log('PlayerProvider: current(window 10,10) response length=', window2?.items?.length ?? 0);
-            if (window2 && window2.items) {
-              const found = window2.items.find((it: any) => it.item_id === songId);
-              if (found) playbackUrl = found.playback ?? null;
-            }
-          } catch (e) {
-            console.warn('PlayerProvider: playbackService.current expanded window failed', e);
-          }
-        }
-
-        if (playbackUrl) {
-          try {
-            await playerStore.createOrLoad(songId, playbackUrl, false);
-            // restore saved position if available
-            try {
-              const pos = q.current_position_ms ?? 0;
-              if (pos && pos > 0) {
-                try { await playerStore.setPositionAsync(pos); console.log('PlayerProvider: restored position', pos); } catch (pe) { console.warn('PlayerProvider: restore position failed', pe); }
-              }
-            } catch (e) {}
-            console.log('PlayerProvider: loaded current item into playerStore', songId);
-            // fetch metadata and populate playerStore so UI (PlayerBar) shows details
-            try {
-              const catalogMod = await import('@/services/catalogService');
-              const catalogService = (catalogMod && (catalogMod.default || catalogMod.catalogService)) as any;
-              const md = await catalogService.getSongById(songId);
-              const title = md?.title ?? md?.name ?? null;
-              const artistNames = md?.artists_names ?? md?.artists ?? [];
-              const artist = Array.isArray(artistNames) ? artistNames.join(', ') : (artistNames || null);
-              const cover = md?.cover_url ?? null;
-              playerStore.setMetadata({ title, artist, coverUrl: cover });
-              console.log('PlayerProvider: set metadata for', songId, { title, artist, cover });
-            } catch (merr) {
-              console.warn('PlayerProvider: metadata fetch after load failed', merr);
-            }
-          } catch (e) {
-            console.warn('PlayerProvider: createOrLoad failed for', songId, e);
-            try { const ok = await playerStore.prefetchSongById(songId); console.log('PlayerProvider: fallback prefetch result', ok); } catch (pe) { console.warn('PlayerProvider: fallback prefetch failed', pe); }
-          }
-        } else {
-          // fallback to catalog prefetch which doesn't mutate server queue
-          try { const ok = await playerStore.prefetchSongById(songId); console.log('PlayerProvider: catalog prefetch result for', songId, ok); } catch (pe) { console.warn('PlayerProvider: catalog prefetch failed', pe); }
-        }
-      } catch (e) {
-        console.warn('PlayerProvider: startup queue check failed', e);
+    
+    const loadUserQueue = async () => {
+      if (!user?.id || !playerManager || !isPlayerReady) {
+        console.log('PlayerProvider: No user, PlayerManager not ready, or missing deps');
+        return;
       }
-    })();
-    // start global position sync for authenticated user only
-    try {
-      // playerStore will resolve the authenticated user id internally
-      playerStore.startPositionSync();
-    } catch (e) {}
-    return () => { cancelled = true; try { playerStore.stopPositionSync(); } catch (e) {} };
-  }, [user && user.id]);
+
+      try {
+        console.log('PlayerProvider: Loading queue into PlayerManager for user:', user.id);
+        
+        // Get queue from backend
+        const queue = await playbackService.getQueue(user.id);
+        if (!queue || !queue.items || queue.items.length === 0) {
+          console.log('PlayerProvider: No queue items found');
+          return;
+        }
+
+        console.log('PlayerProvider: Found queue with', queue.items.length, 'items, current index:', queue.current_index);
+        
+        // Load queue into PlayerManager
+        await playerManager.loadQueue(queue.items, queue.current_index ?? 0);
+        
+        // Restore position if available
+        if (queue.current_position_ms && queue.current_position_ms > 0) {
+          await playerManager.setPosition(queue.current_position_ms);
+          console.log('PlayerProvider: Restored position:', queue.current_position_ms);
+        }
+
+        console.log('PlayerProvider: Queue loaded successfully into PlayerManager');
+        
+      } catch (error) {
+        console.warn('PlayerProvider: Failed to load queue:', error);
+      }
+    };
+
+    if (!cancelled) {
+      loadUserQueue();
+    }
+
+    return () => { cancelled = true; };
+  }, [user?.id, playerManager, isPlayerReady]);
 
   return (
-    <PlayerContext.Provider value={{ store: playerStore }}>
+    <PlayerContext.Provider value={{ 
+      playerManager,
+      isBridgeReady: isPlayerReady // Rename for compatibility
+    }}>
       {children}
     </PlayerContext.Provider>
   );

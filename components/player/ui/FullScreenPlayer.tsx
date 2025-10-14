@@ -3,7 +3,7 @@ import { View, StyleSheet, TouchableOpacity, Image, Modal } from 'react-native';
 import QueueBottomSheet from './QueueBottomSheet';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import playerStore from './playerStore';
+import { usePlayerManager } from '@/hooks/usePlayerManager';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/colors';
 import AppText from '@/components/AppText';
@@ -48,6 +48,7 @@ export default function FullScreenPlayer({
   formatTime,
 }: FullScreenPlayerProps) {
   const insets = useSafeAreaInsets();
+  const newPlayer = usePlayerManager();
   const [isLiked, setIsLiked] = React.useState(false);
   const [queueOpen, setQueueOpen] = React.useState(false);
 
@@ -135,7 +136,15 @@ export default function FullScreenPlayer({
 
           {/* Controles de reproducción */}
           <View style={styles.controls}>
-            <TouchableOpacity onPress={async () => { try { await playerStore.prev(); if (onSkipBack) onSkipBack(); } catch (e) { console.warn(e); } }} style={styles.controlButton}>
+            <TouchableOpacity onPress={async () => { 
+              console.log('FullScreenPlayer: prev button pressed');
+              try { 
+                await newPlayer.prev(); 
+                console.log('FullScreenPlayer: prev completed successfully');
+              } catch (e) { 
+                console.warn('FullScreenPlayer: prev failed:', e); 
+              } 
+            }} style={styles.controlButton}>
               <Feather name="skip-back" size={32} color="#fff" />
             </TouchableOpacity>
             
@@ -155,7 +164,15 @@ export default function FullScreenPlayer({
               </LinearGradient>
             </TouchableOpacity>
             
-            <TouchableOpacity onPress={async () => { try { await playerStore.next(); if (onSkipForward) onSkipForward(); } catch (e) { console.warn(e); } }} style={styles.controlButton}>
+            <TouchableOpacity onPress={async () => { 
+              console.log('FullScreenPlayer: next button pressed');
+              try { 
+                await newPlayer.next(); 
+                console.log('FullScreenPlayer: next completed successfully');
+              } catch (e) { 
+                console.warn('FullScreenPlayer: next failed:', e); 
+              } 
+            }} style={styles.controlButton}>
               <Feather name="skip-forward" size={32} color="#fff" />
             </TouchableOpacity>
           </View>

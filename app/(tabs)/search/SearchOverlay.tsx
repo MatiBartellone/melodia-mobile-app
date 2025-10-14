@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Modal, StyleSheet, TouchableOpacity, Text, ScrollView } from 'react-native';
-import playerStore from '@/components/player/playerStore';
-import PlayerBar from '@/components/player/PlayerBar';
-import { useHasTrack } from '@/components/player/playerStoreHook';
+import { usePlayerManager } from '@/hooks/usePlayerManager';
+import PlayerBar from '@/components/player/ui/PlayerBar';
+import { useHasTrack } from '@/hooks/useHasTrack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { query, setQuery, activeType, setActiveType, loading, error, results, topResult } = useSearch();
+  const newPlayer = usePlayerManager();
 
   const handleResultPress = async (item: any) => {
     switch (item.type) {
@@ -24,9 +25,14 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
       case 'song':
         console.debug(`Playing song: ${item.title}`);
         try {
-          await playerStore.playSongById(item.id);
+          if (newPlayer.isReady) {
+            console.log('SearchOverlay: Using new system to play song');
+            await newPlayer.playSongById(item.id);
+          } else {
+            console.warn('SearchOverlay: PlayerManager not ready');
+          }
         } catch (err) {
-          console.warn('playerStore.playSongById failed', err);
+          console.warn('Play song failed', err);
         }
         break;
       case 'playlist':
@@ -82,8 +88,12 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
                 onPress={handleResultPress}
                 onAdd={async (item) => {
                   try {
-                    await playerStore.enqueueSong(item.id);
-                    console.log('Enqueued', item.id);
+                    if (newPlayer.isReady) {
+                      await newPlayer.addToQueue(item.id);
+                      console.log('Enqueued', item.id);
+                    } else {
+                      console.warn('SearchOverlay: PlayerManager not ready for enqueue');
+                    }
                   } catch (e) {
                     console.warn('enqueue failed', e);
                   }

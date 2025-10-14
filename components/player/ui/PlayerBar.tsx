@@ -4,7 +4,7 @@ import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
 import catalogService from "@/services/catalogService";
 import { useRouter } from 'expo-router';
-import playerStore from './playerStore';
+import { usePlayerManager } from '@/hooks/usePlayerManager';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { COLORS } from "@/constants/colors";
@@ -15,6 +15,7 @@ const HARD_CODED_COLLECTION_ID = "68e1689cd0e30f33747725eb";
 
 export default function PlayerBar() {
   const insets = useSafeAreaInsets();
+  const newPlayer = usePlayerManager();
   const PLAYER_BAR_HEIGHT = 64;
   const TAB_BAR_HEIGHT = 60; // Altura aproximada de la TabBar
   // place player above the TabBar, not flush with bottom
@@ -35,53 +36,93 @@ export default function PlayerBar() {
   const [songTitle, setSongTitle] = useState("Loading...");
   const [artistName, setArtistName] = useState("");
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const [loading, setLoading] = useState(false); // Simplified - new system handles loading internally
   const soundRef = useRef<any>(null);
+  const [usingNewSystem, setUsingNewSystem] = useState(true); // Always true now
 
   useEffect(() => {
     let mounted = true;
-    console.log("PlayerBar: mounted (subscribe only)");
+    console.log("PlayerBar: mounted - using new PlayerManager system");
+    console.log("PlayerBar: New player ready:", newPlayer.isReady);
 
-    // Initialize UI from the shared playerStore state (if any)
+    // Always use new system - legacy is removed
+    setUsingNewSystem(true);
     setLoading(false);
-    setLoadError(false);
-    setPlaybackUrl(playerStore.playbackUrl);
-    setCoverUrl(playerStore.coverUrl ?? null);
-    setSongTitle(playerStore.title ?? 'Título');
-    setArtistName(playerStore.artist ?? '');
 
-    // subscribe to metadata changes so UI reflects search-initiated plays
-    const removeMeta = playerStore.addMetadataListener((meta) => {
-      if (!meta) return;
-      console.log('PlayerBar: metadata listener got', meta);
-      setSongTitle(meta.title ?? 'Título');
-      setArtistName(meta.artist ?? '');
-      setCoverUrl(meta.coverUrl ?? null);
-    });
+    let newMetaRem: (() => void) | undefined;
+    let newStateRem: (() => void) | undefined;
 
-    // attach status callback so UI stays in sync
-    const removeStatus = playerStore.addStatusListener((status: any) => {
-      if (!status) return;
-      if (!isSeekingRef.current) setPosition(status.positionMillis ?? 0);
-      setDuration(status.durationMillis ?? 1);
-      setIsPlaying((status as any).isPlaying ?? false);
-    });
+    if (newPlayer.isReady && newPlayer.addMetadataChangeListener && newPlayer.addStateChangeListener) {
+      // Use new system exclusively
+      console.log("PlayerBar: Setting up new system listeners");
+      
+      const state = newPlayer.getState();
+      const metadata = newPlayer.getMetadata();
+      
+      // Initialize from new system state
+      if (state) {
+        setPosition(state.positionMs ?? 0);
+        setDuration(state.durationMs ?? 1);
+        setIsPlaying(state.isPlaying ?? false);
+      }
+      
+      if (metadata) {
+        setSongTitle(metadata.title ?? 'Título');
+        setArtistName(metadata.artist ?? '');
+        setCoverUrl(metadata.coverUrl ?? null);
+      }
+
+      // Subscribe to new system changes
+      newMetaRem = newPlayer.addMetadataChangeListener((meta) => {
+        if (!meta || !mounted) return;
+        console.log('PlayerBar: new system metadata listener got', meta);
+        setSongTitle(meta.title ?? 'Título');
+        setArtistName(meta.artist ?? '');
+        setCoverUrl(meta.coverUrl ?? null);
+      });
+
+      newStateRem = newPlayer.addStateChangeListener((state) => {
+        if (!state || !mounted) return;
+        if (!isSeekingRef.current) setPosition(state.positionMs ?? 0);
+        setDuration(state.durationMs ?? 1);
+        setIsPlaying(state.isPlaying ?? false);
+      });
+    } else {
+      console.log("PlayerBar: New player not ready yet, waiting...");
+    }
 
     return () => {
       mounted = false;
-      // Clear callbacks
-      try { removeMeta(); } catch (e) { /* ignore */ }
-      try { removeStatus(); } catch (e) { /* ignore */ }
+      console.log("PlayerBar: unmounted, cleaning up listeners");
+      newMetaRem?.();
+      newStateRem?.();
       soundRef.current = null;
     };
-  }, []);
+  }, [newPlayer.isReady, newPlayer.playerManager]); // Depend on new player state
 
   const togglePlay = async () => {
-    const status = await playerStore.getStatusAsync();
-    if (!status) return;
-    const isPlaying = (status as any).isPlaying;
-    if (isPlaying) await playerStore.pause(); else await playerStore.play();
+    try {
+      // Always use new system - legacy removed
+      console.log("PlayerBar: togglePlay using new system");
+      if (!newPlayer.isReady) {
+        console.warn("PlayerBar: New player not ready for togglePlay");
+        return;
+      }
+      
+      const state = newPlayer.getState();
+      if (!state) {
+        console.warn("PlayerBar: No state available from new player");
+        return;
+      }
+      
+      if (state.isPlaying) {
+        await newPlayer.pause();
+      } else {
+        await newPlayer.play();
+      }
+    } catch (error) {
+      console.warn('PlayerBar: togglePlay failed:', error);
+    }
   };
 
   const progress = duration > 0 ? position / duration : 0;
@@ -99,64 +140,14 @@ export default function PlayerBar() {
     Linking.openURL(playbackUrl).catch((err) => console.warn("Linking.openURL failed:", err));
   }, [playbackUrl]);
 
-  const openModal = () => setModalVisible(true);
-  const closeModal = () => setModalVisible(false);
-
-  const handleRetry = useCallback(() => {
-    // reload helper: prefer server window for a presigned URL, fallback to catalog for hard-coded demo
-    setLoadError(false);
-    setLoading(true);
-    (async () => {
-      try {
-        setLoading(true);
-        const coll = await catalogService.getCollectionById(HARD_CODED_COLLECTION_ID);
-        if (coll) setCoverUrl(coll.cover_url ?? (coll.cover as any) ?? null);
-
-        // prefer playerUtils helper to find a playback url and load the sound
-        try {
-          const utils = await import('./playerUtils');
-          const url = await utils.findPlaybackUrlForSong(HARD_CODED_SONG_ID, /* userId */ undefined, true);
-          if (url) {
-            setPlaybackUrl(url);
-            await utils.loadAndAttach(HARD_CODED_SONG_ID, url, true);
-          }
-        } catch (e) {
-          console.warn('PlayerBar: find/load via playerUtils failed', e);
-        }
-
-        // attach sound reference and status callback
-        soundRef.current = playerStore.sound;
-        playerStore.setStatusCallback((status: any) => {
-          if (!status) return;
-          if (!isSeekingRef.current) setPosition(status.positionMillis ?? 0);
-          setDuration(status.durationMillis ?? 1);
-          setIsPlaying((status as any).isPlaying ?? false);
-        });
-
-        // fetch metadata via player utils
-        try {
-          const utils = await import('./playerUtils');
-          const md = await (utils && (utils.default))?.(HARD_CODED_SONG_ID);
-          if (md) {
-            setSongTitle(md.title ?? 'Título');
-            setArtistName(md.artist ?? '');
-            playerStore.setMetadata({ title: md.title ?? null, artist: md.artist ?? null, coverUrl: coverUrl });
-          } else {
-            console.warn('PlayerBar: no metadata from playerUtils for', HARD_CODED_SONG_ID);
-          }
-        } catch (merr) {
-          console.warn('Retry metadata fetch failed:', merr);
-        }
-
-        setLoadError(false);
-      } catch (err) {
-        console.warn('Retry failed:', err);
-        setLoadError(true);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+  const openModal = () => {
+    console.log('PlayerBar: openModal called');
+    setModalVisible(true);
+  };
+  const closeModal = () => {
+    console.log('PlayerBar: closeModal called');
+    setModalVisible(false);
+  };
 
   // Funciones para el modal (FullScreenPlayer)
   // now accept pageX (absolute), compute local x using measured left
@@ -205,8 +196,15 @@ export default function PlayerBar() {
       rafRef.current = null;
     }
     setPosition(ms);
+    
     try {
-      await playerStore.setPositionAsync(ms);
+      // Always use new system - legacy removed
+      console.log("PlayerBar: seek using new system");
+      if (!newPlayer.isReady) {
+        console.warn("PlayerBar: New player not ready for seek");
+        return;
+      }
+      await newPlayer.setPosition(ms);
     } catch (e) {
       console.warn('seek failed', e);
     }
@@ -237,29 +235,6 @@ export default function PlayerBar() {
           <Pressable 
             onPress={() => {
               console.log('PlayerBar: content pressed (open modal)');
-              if (playbackUrl) {
-                // Avoid forcing a demo load. If there is no loaded sound, create it using available song id or url.
-                (async () => {
-                  try {
-                    if (!playerStore.sound) {
-                      if (playerStore.currentSongId) {
-                        await playerStore.createOrLoad(playerStore.currentSongId, playbackUrl);
-                      } else {
-                        await playerStore.createOrLoad(playbackUrl);
-                      }
-                    } else if (playerStore.playbackUrl !== playbackUrl) {
-                      // different url -> load it
-                      if (playerStore.currentSongId) {
-                        await playerStore.createOrLoad(playerStore.currentSongId, playbackUrl);
-                      } else {
-                        await playerStore.createOrLoad(playbackUrl);
-                      }
-                    }
-                  } catch (e) {
-                    console.warn('playerStore createOrLoad failed', e);
-                  }
-                })();
-              }
               openModal();
             }} 
             style={styles.content}
@@ -271,15 +246,6 @@ export default function PlayerBar() {
             </View>
             {loading ? (
               <ActivityIndicator color="#fff" />
-            ) : loadError ? (
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <TouchableOpacity onPress={handleRetry} style={styles.smallBtn}>
-                  <Text style={{ color: "#fff" }}>Reintentar</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={handleOpen} style={styles.smallBtn}>
-                  <Text style={{ color: "#fff" }}>Abrir</Text>
-                </TouchableOpacity>
-              </View>
             ) : (
               <TouchableOpacity onPress={togglePlay} style={styles.playBtn}>
                 <Feather name={isPlaying ? "pause" : "play"} size={20} color="#fff" />

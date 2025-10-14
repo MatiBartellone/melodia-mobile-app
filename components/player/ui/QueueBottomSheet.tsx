@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet, Dimensions, Animated, PanResponder, Pressable, Image, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import QueueDraggableList from './QueueDraggableList';
-import playerStore from './playerStore';
+import { usePlayerManager } from '@/hooks/usePlayerManager';
 import AppText from '@/components/AppText';
 import playbackService from '@/services/playbackService';
 import { useUser } from '@/context/user-context';
@@ -20,26 +20,80 @@ type Props = {
 
 export default function QueueBottomSheet({ visible, onClose }: Props) {
   const { user } = useUser();
+  const newPlayer = usePlayerManager();
   const [queueItems, setQueueItems] = React.useState<string[]>([]);
   const [songs, setSongs] = React.useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = React.useState<number>(0);
   const [currentSongId, setCurrentSongId] = React.useState<string | null>(null);
   const [isPlaying, setIsPlaying] = React.useState<boolean>(false);
-  // keep isPlaying in sync with playerStore status
+  const [usingNewSystem, setUsingNewSystem] = React.useState<boolean>(false);
+  const [isClearing, setIsClearing] = React.useState<boolean>(false);
+  
+  // keep isPlaying in sync with appropriate player system
+  // Helper function to load song metadata
+  const loadSongsForQueue = async (songIds: string[]) => {
+    if (songIds.length > 0) {
+      setIsLoadingSongs(true);
+      try {
+        const songsData = await catalogService.getSongsByIds(songIds);
+        setSongs(songsData || []);
+      } catch (e) {
+        console.warn('Failed to load songs metadata:', e);
+        setSongs([]);
+      } finally {
+        setIsLoadingSongs(false);
+      }
+    } else {
+      setSongs([]);
+    }
+  };
+
   React.useEffect(() => {
     let mounted = true;
-    (async () => {
-      try {
-        const status = await playerStore.getStatusAsync();
-        if (!mounted) return;
-        setIsPlaying(!!(status as any)?.isPlaying);
-      } catch (e) {}
-    })();
-    const unsub = playerStore.addStatusListener((status: any) => {
-      try { if (mounted) setIsPlaying(!!status?.isPlaying); } catch (e) {}
-    });
-    return () => { mounted = false; try { unsub(); } catch (e) {} };
-  }, []);
+    const shouldUseNew = newPlayer.isReady && !!newPlayer.playerManager;
+    setUsingNewSystem(shouldUseNew);
+    
+    let statusUnsub: (() => void) | undefined;
+    let stateUnsub: (() => void) | undefined;
+    
+    if (shouldUseNew && newPlayer.addStateChangeListener) {
+      // Use new system
+      const state = newPlayer.getState();
+      if (mounted && state) {
+        setIsPlaying(state.isPlaying);
+        // Update queue items from PlayerManager state
+        if (state.queueItems) {
+          setQueueItems(state.queueItems);
+          const currentIdx = state.currentIndex ?? 0;
+          setCurrentIndex(currentIdx);
+          setCurrentSongId(state.currentSongId);
+          // Load metadata for new queue
+          loadSongsForQueue(state.queueItems);
+        }
+      }
+      
+      stateUnsub = newPlayer.addStateChangeListener((state) => {
+        if (mounted && !isClearing) {
+          setIsPlaying(state.isPlaying);
+          // Update queue items when state changes (but not during clear operation)
+          if (state.queueItems) {
+            setQueueItems(state.queueItems);
+            const currentIdx = state.currentIndex ?? 0;
+            setCurrentIndex(currentIdx);
+            setCurrentSongId(state.currentSongId);
+            // Load metadata for new queue
+            loadSongsForQueue(state.queueItems);
+          }
+        }
+      });
+    }
+
+    return () => { 
+      mounted = false; 
+      try { statusUnsub && statusUnsub(); } catch (e) {} 
+      try { stateUnsub && stateUnsub(); } catch (e) {}
+    };
+  }, [newPlayer.isReady, isClearing]);
 
   // Re-sync queue state when song changes (for visual updates with duplicates)
   React.useEffect(() => {
@@ -67,16 +121,10 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
       }
     };
 
-    // Listen to playerStore metadata changes as a proxy for song changes
-    const metadataUnsub = playerStore.addMetadataListener(() => {
-      if (!mounted) return;
-      console.log('QueueBottomSheet: metadata changed, re-syncing queue state...');
-      syncQueueState();
-    });
+    // No need for additional listeners - PlayerManager state changes handle everything
     
     return () => { 
       mounted = false; 
-      try { metadataUnsub(); } catch (e) {}
     };
   }, [visible, user, queueItems]);
   const [panEnabled, setPanEnabled] = React.useState<boolean>(true);
@@ -124,15 +172,9 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
         setCurrentIndex(idx);
         setCurrentSongId(ids[idx] ?? null);
         console.log('QueueBottomSheet: synced with backend currentIndex:', idx, 'songId:', ids[idx]);
-        if (ids.length > 0) {
-          setIsLoadingSongs(true);
-          try {
-            const songsData = await catalogService.getSongsByIds(ids);
-            setSongs(songsData || []);
-          } finally {
-            setIsLoadingSongs(false);
-          }
-        }
+        
+        // Load song metadata
+        await loadSongsForQueue(ids);
       } catch (e) {
         console.warn('QueueBottomSheet: failed to load queue', e);
       }
@@ -142,7 +184,7 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
     Animated.timing(top, { toValue: initialTop, duration: 220, useNativeDriver: false }).start();
   }, [visible]);
 
-  // NOTE: position syncing moved to playerStore.startPositionSync so it runs
+  // NOTE: position syncing is handled by PlayerManager.startPositionSync
   // globally and is not tied to the queue sheet visibility.
 
   // render-time trace removed to avoid log spam
@@ -260,7 +302,9 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
   let canClear: boolean = false;
   try {
     if (Array.isArray(queueItems) && queueItems.length > 0) {
-      const onlyCurrent = queueItems.length === 1 && queueItems[0] === (playerStore.currentSongId ?? null);
+      const state = newPlayer.getState();
+      const currentSong = state?.currentSongId ?? null;
+      const onlyCurrent = queueItems.length === 1 && queueItems[0] === currentSong;
       canClear = !onlyCurrent;
     }
   } catch (e) { canClear = false; }
@@ -296,21 +340,57 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
                       console.warn('QueueBottomSheet.clearQueue: no authenticated user');
                       return;
                     }
-                    const cur = playerStore.currentSongId ?? null;
-                    if (cur) {
-                      await playbackService.load(uid, { items: [cur], index: 0 });
-                      setQueueItems([cur]);
-                      try {
-                        const songsData = await catalogService.getSongsByIds([cur]);
-                        setSongs(songsData || []);
-                      } catch (e) { setSongs([]); }
-                      setCurrentIndex(0);
-                      setCurrentSongId(cur);
-                    } else {
-                      try { await playbackService.load(uid, { items: [], index: 0 } as any); } catch (e) {}
-                      setQueueItems([]); setSongs([]); setCurrentIndex(0); setCurrentSongId(null);
+                    
+                    // Get current state from PlayerManager
+                    const state = newPlayer.getState();
+                    const currentIndex = state?.currentIndex ?? 0;
+                    const queueItems = state?.queueItems ?? [];
+                    const currentSong = state?.currentSongId;
+                    
+                    if (queueItems.length <= 1) {
+                      console.log('QueueBottomSheet: Queue already has only current song or is empty');
+                      return;
                     }
-                  } catch (e) { console.warn('QueueBottomSheet.clearQueue failed', e); }
+                    
+                    // Set clearing flag to prevent listener updates
+                    setIsClearing(true);
+                    
+                    // INSTANT visual feedback: clear everything first
+                    setQueueItems([]);
+                    setSongs([]);
+                    setCurrentIndex(0);
+                    setCurrentSongId(null);
+                    
+                    // Quick delay for visual effect, then show current song
+                    setTimeout(() => {
+                      if (currentSong) {
+                        setQueueItems([currentSong]);
+                        setCurrentIndex(0);
+                        setCurrentSongId(currentSong);
+                        const currentSongData = songs.find(s => String(s.id) === currentSong);
+                        setSongs(currentSongData ? [currentSongData] : []);
+                      }
+                    }, 50);
+                    
+                    // Remove all items except current in background
+                    // Do this sequentially but fast to avoid race conditions
+                    for (let i = queueItems.length - 1; i >= 0; i--) {
+                      if (i !== currentIndex) {
+                        try {
+                          await newPlayer.removeFromQueue(i);
+                        } catch (e) {
+                          console.warn(`Failed to remove item at index ${i}:`, e);
+                        }
+                      }
+                    }
+                    
+                    console.log('QueueBottomSheet: Queue cleared, kept current song:', currentSong);
+                  } catch (e) { 
+                    console.warn('QueueBottomSheet.clearQueue failed', e); 
+                  } finally {
+                    // Re-enable listeners
+                    setIsClearing(false);
+                  }
                 }}
               >
                 <Feather name="trash-2" size={18} color="#fff" />
