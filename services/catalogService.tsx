@@ -471,7 +471,7 @@ export const catalogService = {
       );
 
       // Validar que collections.items no sea null o undefined
-      if (!collections) {
+      if (!collections || !Array.isArray(collections.items)) {
         console.warn(
           "No collections found or invalid format for artist:",
           artistId

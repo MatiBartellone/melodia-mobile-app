@@ -107,6 +107,14 @@ export default function ListenerUserProfile({
 
         {/* Contenido scrolleable para oyentes */}
         <View style={styles.content}>
+          {user.bio && (
+            <>
+              <AppText weight="bold" style={styles.subtTitle}>
+                Biografía
+              </AppText>
+              <AppText style={styles.bioText}>{user.bio}</AppText>
+            </>
+          )}
           <AppText weight="bold" style={styles.subtTitle}>
             Playlists
           </AppText>
@@ -166,6 +174,11 @@ const styles = StyleSheet.create({
   subtTitle: {
     color: COLORS.textPrimary,
     fontSize: 20,
+    marginBottom: 20,
+  },
+  bioText: {
+    color: COLORS.textSecondary,
+    fontSize: 16,
     marginBottom: 20,
   },
 });

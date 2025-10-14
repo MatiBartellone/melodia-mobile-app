@@ -53,16 +53,15 @@ export default function ArtistMusicSection({
     const fetchData = async () => {
       try {
         setLoading(true);
-
         // Obtener canciones del artista (deberían ser las populares)
-        const songs = await catalogService.getSongsByArtist(user.id);
+        const songs = await catalogService.getSongsByArtist(user.id) || [];
         const publishedSongs = songs.filter(
           (song: Song) => song.state?.toLowerCase() === "publicado"
         );
         setPopularSongs(publishedSongs);
 
         // Obtener discografía
-        const albums = await catalogService.getAlbumsByArtist(user.id);
+        const albums = await catalogService.getAlbumsByArtist(user.id) || [];
         const publishedAlbums = albums.filter(
           (album: Collection) => album.state?.toLowerCase() === "publicado"
         );

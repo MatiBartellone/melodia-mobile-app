@@ -10,7 +10,7 @@ import { Playlist } from "@/types/playlist";
 
 type PlaylistsContextType = {
   playlists: Playlist[];
-  likedSongs: Set<string>; // Agregar canciones "Me gusta"
+  likedSongs: Set<string>;
   loading: boolean;
   loadingMore: boolean;
   hasMore: boolean;
@@ -20,7 +20,6 @@ type PlaylistsContextType = {
   removePlaylist: (playlistId: string) => void;
   updatePlaylist: (playlist: Playlist) => void;
   refresh: () => Promise<void>;
-  // Funciones para "Me gusta"
   likeSong: (songId: string) => Promise<void>;
   unlikeSong: (songId: string) => Promise<void>;
   isSongLiked: (songId: string) => boolean;
@@ -38,7 +37,7 @@ export const PlaylistsProvider = ({
   const [likedSongs, setLikedSongs] = useState<Set<string>>(new Set()); // Estado para canciones "Me gusta"
   const [likingInProgress, setLikingInProgress] = useState<Set<string>>(
     new Set()
-  ); // Nuevo estado
+  );
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -46,12 +45,10 @@ export const PlaylistsProvider = ({
 
   const PAGE_SIZE = 10;
 
-  // Función para obtener canciones "Me gusta" del servidor
   const fetchLikedSongs = async () => {
     try {
       console.log("Fetching liked songs from server...");
       const likedSongIds = await playlistService.getLikedSongs();
-      console.log("Liked songs from server:", likedSongIds);
       setLikedSongs(new Set(likedSongIds.map((id: any) => String(id))));
     } catch (error) {
       console.error("Error fetching liked songs:", error);
@@ -147,7 +144,6 @@ export const PlaylistsProvider = ({
     try {
       setLikingInProgress((prev) => new Set(prev).add(songId));
 
-      // Usar el servicio en lugar de duplicar la lógica HTTP
       await playlistService.likeSong(songId);
 
       // Actualizar el estado local solo si la llamada al servicio fue exitosa
@@ -171,7 +167,6 @@ export const PlaylistsProvider = ({
       return;
     }
 
-    // Verificar si NO está en "Me gusta"
     if (!likedSongs.has(songId)) {
       console.warn(`Song ${songId} is not liked`);
       return;
@@ -180,10 +175,8 @@ export const PlaylistsProvider = ({
     try {
       setLikingInProgress((prev) => new Set(prev).add(songId));
 
-      // Usar el servicio (ya lo estás haciendo correctamente)
       await playlistService.unlikeSong(songId);
 
-      // Actualizar el estado local solo si la llamada al servicio fue exitosa
       setLikedSongs((prev) => {
         const updated = new Set(prev);
         updated.delete(songId);
@@ -204,7 +197,7 @@ export const PlaylistsProvider = ({
   useEffect(() => {
     const initializeData = async () => {
       await fetchPlaylists(true);
-      await fetchLikedSongs(); // Cargar canciones "Me gusta" al inicializar
+      await fetchLikedSongs();
     };
 
     initializeData();

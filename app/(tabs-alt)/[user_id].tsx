@@ -8,6 +8,7 @@ import ArtistUserProfile from "@/components/profile/ArtistUserProfile";
 import ListenerUserProfile from "@/components/profile/ListenerUserProfile";
 import { COLORS } from "@/constants/colors";
 import { User } from "@/types/user";
+import usersService from "@/services/usersService";
 
 export default function UserProfileScreen() {
   const { user: currentUser } = useUser();
@@ -28,7 +29,8 @@ export default function UserProfileScreen() {
   });
 
   // Determinar si es nuestro propio perfil o el de otro usuario
-  const isOwnProfile = user_id === currentUser.id || !user_id || user_id === "me";
+  const isOwnProfile =
+    user_id === currentUser.id || !user_id || user_id === "me";
   const userToShow = isOwnProfile ? currentUser : profileUser;
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export default function UserProfileScreen() {
 
       try {
         setLoading(true);
-        const userData = await fetchUserById(user_id as string);
+        const userData = await usersService.fetchUserById(user_id as string);
         setProfileUser(userData);
       } catch (error) {
         setToast({
@@ -59,7 +61,8 @@ export default function UserProfileScreen() {
   }, [user_id, currentUser]);
 
   const handleBack = () => router.push("/(tabs)");
-  const handleEdit = () => router.push("/(tabs-alt)/settings/profile?from=profile");
+  const handleEdit = () =>
+    router.push("/(tabs-alt)/settings/profile?from=profile");
   const handleFollow = () => console.log("Seguir usuario:", user_id);
 
   if (loading) {
@@ -78,7 +81,7 @@ export default function UserProfileScreen() {
     );
   }
 
-  const isArtist = userToShow.role === 'artist';
+  const isArtist = userToShow.role === "artist";
 
   return (
     <View style={styles.container}>
@@ -109,37 +112,13 @@ export default function UserProfileScreen() {
   );
 }
 
-async function fetchUserById(userId: string) {
-  const API_USERS_URL = process.env.EXPO_PUBLIC_USERS_SERVICE_URL || 'http://localhost:8002';
-
-  try {
-    // Primero intenta obtenerlo como artista
-    const artistResponse = await fetch(`${API_USERS_URL}/users/artist/${userId}`);
-    if (artistResponse.ok) {
-      const artistData = await artistResponse.json();
-      return { ...artistData, role: 'artist', photo: artistData.photoProfile };
-    }
-    
-    // Si no es artista, obténlo como listener
-    const listenerResponse = await fetch(`${API_USERS_URL}/users/visualize/user/${userId}`);
-    if (listenerResponse.ok) {
-      const listenerData = await listenerResponse.json();
-      return { ...listenerData, role: 'listener' };
-    }
-    
-    throw new Error('Usuario no encontrado');
-  } catch (error) {
-    throw error;
-  }
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
   centered: {
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
 });
