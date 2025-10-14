@@ -8,8 +8,8 @@ import { Feather } from "@expo/vector-icons";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/toasts/Toast";
 import { COLORS } from "@/constants/colors";
-import PlayerBar from "@/components/player/PlayerBar";
-import { useHasTrack } from '@/components/player/playerStoreHook';
+import PlayerBar from "@/components/player/ui/PlayerBar";
+import { useHasTrack } from '@/hooks/useHasTrack';
 
 
 export const TopBarMenuContext = createContext({

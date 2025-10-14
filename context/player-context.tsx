@@ -1,17 +1,69 @@
-import React, { createContext, useContext, useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Audio } from 'expo-av';
-import playerStore from '@/components/player/playerStore';
+import { PlayerManager } from '@/components/player/core/PlayerManager';
+import { useUser } from './user-context';
+import playbackService from '@/services/playbackService';
+import catalogService from '@/services/catalogService';
 
-const PlayerContext = createContext({
-  store: playerStore,
+interface PlayerContextValue {
+  playerManager: PlayerManager | null;
+  isBridgeReady: boolean; // Keep name for compatibility but represents PlayerManager ready state
+}
+
+const PlayerContext = createContext<PlayerContextValue>({
+  playerManager: null,
+  isBridgeReady: false,
 });
 
 export const PlayerProvider = ({ children } : { children: React.ReactNode }) => {
+  const { user } = useUser();
+  const [playerManager, setPlayerManager] = useState<PlayerManager | null>(null);
+  const [isPlayerReady, setIsPlayerReady] = useState(false);
+
+  // Initialize PlayerManager when provider mounts or user changes
+  useEffect(() => {
+    console.log('PlayerProvider: Initializing PlayerManager for user:', user?.id);
+    
+    if (!user?.id) {
+      console.log('PlayerProvider: No user, clearing PlayerManager');
+      setPlayerManager(null);
+      setIsPlayerReady(false);
+      return;
+    }
+
+    const initializePlayer = async () => {
+      try {
+        // Create new PlayerManager system
+        const manager = new PlayerManager();
+        
+        // Initialize for user
+        if (user.id) {
+          await manager.initializeForUser(user.id);
+          console.log('PlayerProvider: PlayerManager initialized for user:', user.id);
+        }
+        
+        setPlayerManager(manager);
+        setIsPlayerReady(true);
+        
+      } catch (error) {
+        console.error('PlayerProvider: Failed to initialize PlayerManager:', error);
+        setPlayerManager(null);
+        setIsPlayerReady(false);
+      }
+    };
+
+    initializePlayer();
+
+    return () => {
+      console.log('PlayerProvider: Cleaning up PlayerManager');
+      // PlayerManager cleanup if needed
+    };
+  }, [user?.id]);
+
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
-        // ensure audio continues while navigating and when app goes to background
         await Audio.setAudioModeAsync({
           allowsRecordingIOS: false,
           playsInSilentModeIOS: true,
@@ -27,8 +79,56 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
     return () => { mounted = false; };
   }, []);
 
+  // Load queue into PlayerManager when user changes
+  useEffect(() => {
+    let cancelled = false;
+    
+    const loadUserQueue = async () => {
+      if (!user?.id || !playerManager || !isPlayerReady) {
+        console.log('PlayerProvider: No user, PlayerManager not ready, or missing deps');
+        return;
+      }
+
+      try {
+        console.log('PlayerProvider: Loading queue into PlayerManager for user:', user.id);
+        
+        // Get queue from backend
+        const queue = await playbackService.getQueue(user.id);
+        if (!queue || !queue.items || queue.items.length === 0) {
+          console.log('PlayerProvider: No queue items found');
+          return;
+        }
+
+        console.log('PlayerProvider: Found queue with', queue.items.length, 'items, current index:', queue.current_index);
+        
+        // Load queue into PlayerManager
+        await playerManager.loadQueue(queue.items, queue.current_index ?? 0);
+        
+        // Restore position if available
+        if (queue.current_position_ms && queue.current_position_ms > 0) {
+          await playerManager.setPosition(queue.current_position_ms);
+          console.log('PlayerProvider: Restored position:', queue.current_position_ms);
+        }
+
+        console.log('PlayerProvider: Queue loaded successfully into PlayerManager');
+        
+      } catch (error) {
+        console.warn('PlayerProvider: Failed to load queue:', error);
+      }
+    };
+
+    if (!cancelled) {
+      loadUserQueue();
+    }
+
+    return () => { cancelled = true; };
+  }, [user?.id, playerManager, isPlayerReady]);
+
   return (
-    <PlayerContext.Provider value={{ store: playerStore }}>
+    <PlayerContext.Provider value={{ 
+      playerManager,
+      isBridgeReady: isPlayerReady // Rename for compatibility
+    }}>
       {children}
     </PlayerContext.Provider>
   );

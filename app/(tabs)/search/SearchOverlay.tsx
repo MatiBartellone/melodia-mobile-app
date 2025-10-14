@@ -1,19 +1,19 @@
 import React from 'react';
 import { View, Modal, StyleSheet, TouchableOpacity, Text, ScrollView } from 'react-native';
-import SearchBar from '@/components/SearchBar';
-import catalogService from '@/services/catalogService';
-import playerStore from '@/components/player/playerStore';
-import PlayerBar from '@/components/player/PlayerBar';
-import { useHasTrack } from '@/components/player/playerStoreHook';
+import { usePlayerManager } from '@/hooks/usePlayerManager';
+import PlayerBar from '@/components/player/ui/PlayerBar';
+import { useHasTrack } from '@/hooks/useHasTrack';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
-import { useSearch, ResultsList, TopResultCard } from '@/features/search';
+import { useSearch, ResultsList, TopResultCard, SearchBar } from '@/features/search';
 import SearchTabs from './SearchTabs';
 import { COLORS } from '@/constants/colors';
 import { router } from 'expo-router';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { query, setQuery, activeType, setActiveType, loading, error, results, topResult } = useSearch();
+  const newPlayer = usePlayerManager();
 
   const handleResultPress = async (item: any) => {
     switch (item.type) {
@@ -25,9 +25,14 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
       case 'song':
         console.debug(`Playing song: ${item.title}`);
         try {
-          await playerStore.playSongById(item.id);
+          if (newPlayer.isReady) {
+            console.log('SearchOverlay: Using new system to play song');
+            await newPlayer.playSongById(item.id);
+          } else {
+            console.warn('SearchOverlay: PlayerManager not ready');
+          }
         } catch (err) {
-          console.warn('playerStore.playSongById failed', err);
+          console.warn('Play song failed', err);
         }
         break;
       case 'playlist':
@@ -45,13 +50,14 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}> 
         <StatusBar style="light" translucent backgroundColor="#353535" />
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <SearchBar value={query} onChangeText={setQuery} autoFocus />
           </View>
-          <TouchableOpacity onPress={onClose} style={{ marginHorizontal: 10, justifyContent: 'center' }}>
+          <TouchableOpacity onPress={() => { setQuery(''); onClose(); }} style={{ marginHorizontal: 10, justifyContent: 'center' }}>
             <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>Cancelar</Text>
           </TouchableOpacity>
         </View>
@@ -74,13 +80,32 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               showsVerticalScrollIndicator={false}
             >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-              <ResultsList items={results || []} onPress={handleResultPress} />
+              {topResult ? (
+                <TopResultCard item={topResult} onPress={handleResultPress} />
+              ) : null}
+              <ResultsList
+                items={rest}
+                onPress={handleResultPress}
+                onAdd={async (item) => {
+                  try {
+                    if (newPlayer.isReady) {
+                      await newPlayer.addToQueue(item.id);
+                      console.log('Enqueued', item.id);
+                    } else {
+                      console.warn('SearchOverlay: PlayerManager not ready for enqueue');
+                    }
+                  } catch (e) {
+                    console.warn('enqueue failed', e);
+                  }
+                }}
+              />
             </ScrollView>
           )}
         </View>
         {/* Ensure player controls are visible while the modal is open (only if a track exists) */}
         {useHasTrack() ? <PlayerBar /> : null}
       </SafeAreaView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

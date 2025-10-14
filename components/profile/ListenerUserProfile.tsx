@@ -20,7 +20,7 @@ const PROFILE_SIZE = 120;
 interface ListenerUserProfileProps {
   insets: any;
   onBack: () => void;
-  onEdit: () => void;
+  onAction: () => void;
   user: any;
   isOwnProfile: boolean;
 }
@@ -28,7 +28,7 @@ interface ListenerUserProfileProps {
 export default function ListenerUserProfile({
   insets,
   onBack,
-  onEdit,
+  onAction,
   user,
   isOwnProfile,
 }: ListenerUserProfileProps) {
@@ -36,7 +36,6 @@ export default function ListenerUserProfile({
 
   // Handlers específicos del oyente
   const handleMoreOptions = () => console.log("Más opciones");
-  const handleFollow = () => console.log("Seguir usuario");
 
   // Configuración de animaciones para el header principal
   const headerThreshold = 80;
@@ -100,7 +99,7 @@ export default function ListenerUserProfile({
           user={user}
           insets={insets}
           onBack={onBack}
-          onEdit={isOwnProfile ? onEdit : handleFollow}
+          onAction={onAction}
           onMoreOptions={handleMoreOptions}
           isOwnProfile={isOwnProfile}
         />

@@ -46,11 +46,7 @@ export default function UserProfileScreen() {
         const userData = await usersService.fetchUserById(user_id as string);
         setProfileUser(userData);
       } catch (error) {
-        setToast({
-          visible: true,
-          message: "Error al cargar el perfil del usuario",
-          type: "error",
-        });
+        setToast({ visible: true, message: "Error al cargar el perfil del usuario", type: "error" });
         console.error("Error fetching user profile:", error);
       } finally {
         setLoading(false);
@@ -61,9 +57,23 @@ export default function UserProfileScreen() {
   }, [user_id, currentUser]);
 
   const handleBack = () => router.push("/(tabs)");
-  const handleEdit = () =>
-    router.push("/(tabs-alt)/settings/profile?from=profile");
-  const handleFollow = () => console.log("Seguir usuario:", user_id);
+  const handleEdit = () => router.push("/(tabs-alt)/settings/profile?from=profile");
+  const handleFollow = async () => {
+    try {
+      console.log("Seguir usuario:", user_id);
+      const targetId = (userToShow?.id || (user_id as string)) as string;
+      const result = await usersService.followUser(targetId);
+      if (result === null) {
+        setToast({ visible: true, message: 'Error al seguir el usuario', type: 'error' });
+        return;
+      }
+      const userData = await usersService.fetchUserById(user_id as string);
+      setProfileUser(userData);
+    } catch (e) {
+      console.error('Error al seguir usuario', e);
+      setToast({ visible: true, message: 'Error al seguir el usuario', type: 'error' });
+    }
+  };
 
   if (loading) {
     return (
@@ -89,7 +99,7 @@ export default function UserProfileScreen() {
         <ArtistUserProfile
           insets={insets}
           onBack={handleBack}
-          onEdit={isOwnProfile ? handleEdit : handleFollow}
+          onAction={isOwnProfile ? handleEdit : handleFollow}
           user={userToShow}
           isOwnProfile={isOwnProfile}
         />
@@ -97,7 +107,7 @@ export default function UserProfileScreen() {
         <ListenerUserProfile
           insets={insets}
           onBack={handleBack}
-          onEdit={isOwnProfile ? handleEdit : handleFollow}
+          onAction={isOwnProfile ? handleEdit : handleFollow}
           user={userToShow}
           isOwnProfile={isOwnProfile}
         />

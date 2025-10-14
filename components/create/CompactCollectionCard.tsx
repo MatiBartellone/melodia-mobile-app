@@ -67,8 +67,8 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   cardActive: {
-    borderColor: COLORS.primary ?? "#1DB954",
-    backgroundColor: "rgba(29,185,84,0.06)",
+    borderColor: "#6024C0",
+    backgroundColor: "rgba(96, 36, 192, 0.12)",
   },
   cover: {
     width: 64,

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
 import { User } from "@/types/user";
+import { setCurrentUserId } from '@/utils/currentUser';
 
 type UserContextType = {
   user: User;
@@ -27,7 +28,8 @@ const defaultUser: User = {
   photos: undefined,
   links: undefined,
   followingCount: 0,
-  followersCount: 0
+  followersCount: 0,
+  isFollowing: false,
 };
 
 const UserContext = createContext<UserContextType>({
@@ -78,6 +80,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         bio: usersData.bio || "",
         followingCount: usersData.followingCount || 0,
         followersCount: usersData.followersCount || 0,
+        isFollowing: usersData.isFollowing || false,
       };
 
       if (usersData.photos !== undefined) {
@@ -87,7 +90,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         userData.links = usersData.links;
       }
 
-      setUser(userData);
+  setUser(userData);
+  try { setCurrentUserId(userData.id || null); } catch (e) {}
     } catch (e) {
       setUser(defaultUser);
       throw e;
@@ -96,6 +100,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   const clearUser = () => {
     setUser(defaultUser);
+    try { setCurrentUserId(null); } catch (e) {}
   };
 
   useEffect(() => {
