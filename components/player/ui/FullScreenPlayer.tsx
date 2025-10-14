@@ -1,7 +1,9 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, Image, Modal } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import QueueBottomSheet from './QueueBottomSheet';
+import { Feather, MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { usePlayerManager } from '@/hooks/usePlayerManager';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '@/constants/colors';
 import AppText from '@/components/AppText';
@@ -46,7 +48,9 @@ export default function FullScreenPlayer({
   formatTime,
 }: FullScreenPlayerProps) {
   const insets = useSafeAreaInsets();
+  const newPlayer = usePlayerManager();
   const [isLiked, setIsLiked] = React.useState(false);
+  const [queueOpen, setQueueOpen] = React.useState(false);
 
   const progress = duration > 0 ? position / duration : 0;
 
@@ -58,16 +62,19 @@ export default function FullScreenPlayer({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <LinearGradient
-        colors={[COLORS.tertiary, COLORS.primary, "#0B0B0B"]}
+        colors={["#0B0B0B", "#1a0b2e", "#6024C0"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
         style={[styles.container]}
       >
         {/* Header con controles */}
-        <View style={[styles.header]}>
+        <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
           <TouchableOpacity onPress={onClose} style={styles.headerButton}>
             <Feather name="chevron-down" size={28} color="#fff" />
           </TouchableOpacity>
+          <View style={styles.headerCenter}>
+            <AppText style={styles.headerTitle}>REPRODUCIENDO DESDE BIBLIOTECA</AppText>
+          </View>
           <TouchableOpacity style={styles.headerButton}>
             <Feather name="more-horizontal" size={24} color="#fff" />
           </TouchableOpacity>
@@ -76,33 +83,39 @@ export default function FullScreenPlayer({
         {/* Contenido principal */}
         <View style={styles.content}>
           {/* Cover de la canción */}
-          <Image 
-            source={coverUrl ? { uri: coverUrl } : require("@/assets/images/melodia-logo-white.png")} 
-            style={styles.cover} 
-          />
+          <View style={styles.coverContainer}>
+            <Image 
+              source={coverUrl ? { uri: coverUrl } : require("@/assets/images/melodia-logo-white.png")} 
+              style={styles.cover} 
+            />
+          </View>
 
           {/* Información de la canción */}
           <View style={styles.songInfo}>
             <View style={styles.songTextContainer}>
-              <AppText style={styles.songTitle} numberOfLines={1}>
+              <AppText style={styles.songTitle} numberOfLines={2}>
                 {songTitle}
               </AppText>
               <AppText style={styles.artistName} numberOfLines={1}>
                 {artistName}
               </AppText>
             </View>
-            <TouchableOpacity onPress={toggleLike} style={styles.likeButton}>
-              <Feather 
-                name="heart" 
+            <TouchableOpacity 
+              onPress={toggleLike} 
+              style={styles.likeButton}
+            >
+              <MaterialIcons 
+                name={isLiked ? "favorite" : "favorite-border"} 
                 size={24} 
-                color={isLiked ? COLORS.secondary : "#fff"} 
-                fill={isLiked ? COLORS.secondary : "transparent"}
+                color={isLiked ? "#6024C0" : "#b3b3b3"} 
               />
             </TouchableOpacity>
           </View>
 
-          {/* Barra de progreso */}
-          <View style={styles.progressSection}>
+          {/* Contenedor de barra de progreso y controles */}
+          <View style={styles.playerControlsContainer}>
+            {/* Barra de progreso */}
+            <View style={styles.progressSection}>
             <View
               style={styles.progressBarContainer}
               onLayout={(e) => onBarLayout(e.nativeEvent.layout.width)}
@@ -112,10 +125,7 @@ export default function FullScreenPlayer({
               onResponderRelease={(evt) => onSeekEnd(evt.nativeEvent.locationX, barWidth)}
             >
               <View style={styles.progressBarBackground}>
-                <LinearGradient
-                  colors={[COLORS.secondary, COLORS.tertiary]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
+                <View
                   style={[styles.progressBarFill, { width: `${Math.max(0, Math.min(100, progress * 100))}%` }]}
                 />
                 {/* Thumb/punto indicador */}
@@ -130,33 +140,58 @@ export default function FullScreenPlayer({
             </View>
           </View>
 
-          {/* Controles de reproducción */}
+          {/* Controles de reproducción principales */}
           <View style={styles.controls}>
-            <TouchableOpacity onPress={onSkipBack} style={styles.controlButton}>
+            <TouchableOpacity onPress={async () => { 
+              console.log('FullScreenPlayer: prev button pressed');
+              try { 
+                await newPlayer.prev(); 
+                console.log('FullScreenPlayer: prev completed successfully');
+              } catch (e) { 
+                console.warn('FullScreenPlayer: prev failed:', e); 
+              } 
+            }} style={styles.controlButton}>
               <Feather name="skip-back" size={32} color="#fff" />
             </TouchableOpacity>
             
             <TouchableOpacity onPress={onTogglePlay} style={styles.playButton}>
-              <LinearGradient
-                colors={[COLORS.secondary, COLORS.tertiary]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.playButtonGradient}
-              >
-                <Feather 
-                  name={isPlaying ? 'pause' : 'play'} 
-                  size={32} 
-                  color="#fff"
-                  style={isPlaying ? {} : { marginLeft: 3 }} // Ajuste visual para el ícono play
-                />
-              </LinearGradient>
+              <Feather 
+                name={isPlaying ? 'pause' : 'play'} 
+                size={32} 
+                color="#000"
+                style={isPlaying ? {} : { marginLeft: 3 }} // Ajuste visual para el ícono play
+              />
             </TouchableOpacity>
             
-            <TouchableOpacity onPress={onSkipForward} style={styles.controlButton}>
+            <TouchableOpacity onPress={async () => { 
+              console.log('FullScreenPlayer: next button pressed');
+              try { 
+                await newPlayer.next(); 
+                console.log('FullScreenPlayer: next completed successfully');
+              } catch (e) { 
+                console.warn('FullScreenPlayer: next failed:', e); 
+              } 
+            }} style={styles.controlButton}>
               <Feather name="skip-forward" size={32} color="#fff" />
             </TouchableOpacity>
           </View>
+          </View>
         </View>
+
+        {/* Queue button */}
+        <TouchableOpacity style={styles.queueButton} onPress={() => setQueueOpen(true)}>
+          <View style={styles.queueIconContainer}>
+            <View style={styles.queueOvalHollow} />
+            <View style={styles.queueBars}>
+              <View style={styles.queueBar} />
+              <View style={[styles.queueBar, { marginTop: 3 }]} />
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        <QueueBottomSheet visible={queueOpen} onClose={() => setQueueOpen(false)}>
+          {/* Placeholder: later we will render queue items */}
+        </QueueBottomSheet>
       </LinearGradient>
     </Modal>
   );
@@ -171,34 +206,53 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingVertical: 8,
   },
   headerButton: {
     padding: 8,
   },
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 11,
+    color: '#b3b3b3',
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
   content: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
+    paddingHorizontal: 24,
+    paddingVertical: 20,
+  },
+  coverContainer: {
+    marginTop: 20,
   },
   cover: {
-    width: 320,
-    height: 320,
-    borderRadius: 16,
-    marginBottom: 40,
+    width: 330,
+    height: 330,
+    borderRadius: 8,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.4,
     shadowRadius: 16,
-    elevation: 8,
+    elevation: 12,
   },
   songInfo: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     width: '100%',
-    marginBottom: 10,
+    marginTop: 32,
+  },
+  playerControlsContainer: {
+    width: '100%',
+    alignItems: 'center',
+    marginTop: 40,
+    paddingBottom: 40,
   },
   songTextContainer: {
     flex: 1,
@@ -208,19 +262,20 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: 'bold',
     color: '#fff',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   artistName: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
+    fontSize: 14,
+    color: '#b3b3b3',
+    fontWeight: '600',
   },
   likeButton: {
-    padding: 12,
+    padding: 4,
     marginLeft: 16,
   },
   progressSection: {
     width: '100%',
-    marginBottom: 4,
+    marginVertical: 16,
   },
   progressBarContainer: {
     height: 40,
@@ -228,24 +283,25 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   progressBarBackground: {
-    height: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 3,
+    height: 4,
+    backgroundColor: '#4f4f4f',
+    borderRadius: 2,
     position: 'relative',
     overflow: 'visible',
   },
   progressBarFill: {
     height: '100%',
-    borderRadius: 3,
+    borderRadius: 2,
+    backgroundColor: '#fff',
   },
   progressThumb: {
     position: 'absolute',
-    top: -4,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    top: -6,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
     backgroundColor: '#fff',
-    transform: [{ translateX: -7 }],
+    transform: [{ translateX: -8 }],
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
@@ -255,31 +311,75 @@ const styles = StyleSheet.create({
   timeContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 0,
+    marginTop: 8,
   },
   timeText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
+    fontSize: 11,
+    color: '#b3b3b3',
+    fontWeight: '400',
   },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 15,
+    width: '100%',
+    maxWidth: 200,
+    marginTop: -8,
+    marginBottom: 32,
   },
   controlButton: {
     padding: 8,
-    
-  },
-  playButton: {
-    borderRadius: 35,
-    overflow: 'hidden',
-  },
-  playButtonGradient: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  playButton: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+    marginHorizontal: 20,
+  },
+  queueButton: {
+    position: 'absolute',
+    right: 20,
+    bottom: 40,
+    padding: 12,
+  },
+  queueIconContainer: {
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  queueOvalHollow: {
+    position: 'absolute',
+    top: 6,
+    width: 14,
+    height: 6,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    borderColor: '#b3b3b3',
+    backgroundColor: 'transparent',
+  },
+  queueBars: {
+    position: 'absolute',
+    bottom: 4,
+    width: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  queueBar: {
+    width: 12,
+    height: 1.5,
+    backgroundColor: '#b3b3b3',
+    borderRadius: 1,
   },
 });

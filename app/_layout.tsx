@@ -1,5 +1,6 @@
 import { Slot } from "expo-router";
 import { View } from "react-native";
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../context/auth-context";
 import * as Font from "expo-font";
@@ -33,9 +34,11 @@ export default function RootLayout() {
       <AuthProvider>
         <PlayerProvider>
           <SafeAreaProvider>
-            <View style={{ flex: 1 }}>
-              <Slot />
-            </View>
+            <GestureHandlerRootView style={{ flex: 1 }}>
+              <View style={{ flex: 1 }}>
+                <Slot />
+              </View>
+            </GestureHandlerRootView>
           </SafeAreaProvider>
         </PlayerProvider>
       </AuthProvider>

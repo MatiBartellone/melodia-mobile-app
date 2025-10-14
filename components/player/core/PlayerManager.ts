@@ -1,0 +1,460 @@
+import { AudioManager, StatusCallback } from '../audio/AudioManager';
+import { BackendSyncManager } from '../sync/BackendSyncManager';
+import catalogService from '../../../services/catalogService';
+
+export interface PlayerMetadata {
+  title: string | null;
+  artist: string | null;
+  coverUrl: string | null;
+}
+
+export interface PlayerState {
+  isPlaying: boolean;
+  isLoaded: boolean;
+  positionMs: number;
+  durationMs: number;
+  metadata: PlayerMetadata;
+  queueItems: string[];
+  currentIndex: number | null;
+  currentSongId: string | null;
+}
+
+/**
+ * PlayerManager - Core player orchestrator that coordinates audio playback, 
+ * queue management, and backend synchronization.
+ * 
+ * This is the main entry point for all player operations and replaces the
+ * monolithic PlayerStore functionality.
+ */
+export class PlayerManager {
+  private audioManager: AudioManager;
+  private backendSyncManager: BackendSyncManager | null = null;
+  
+  // Internal state
+  private state: PlayerState = {
+    isPlaying: false,
+    isLoaded: false,
+    positionMs: 0,
+    durationMs: 0,
+    metadata: { title: null, artist: null, coverUrl: null },
+    queueItems: [],
+    currentIndex: null,
+    currentSongId: null,
+  };
+
+  // Position sync
+  private positionSyncStopFn: (() => void) | null = null;
+
+  // Event handlers
+  private stateChangeListeners: Array<(state: PlayerState) => void> = [];
+  private metadataChangeListeners: Array<(metadata: PlayerMetadata) => void> = [];
+
+  constructor() {
+    this.audioManager = new AudioManager();
+    this.setupAudioHandlers();
+  }
+
+  // Setup and initialization
+  initializeForUser(userId: string): void {
+    this.backendSyncManager = new BackendSyncManager(userId);
+    
+    // Start position synchronization
+    this.startPositionSync();
+  }
+
+  private setupAudioHandlers(): void {
+    // Handle audio status updates
+    this.audioManager.addStatusListener(this.handleAudioStatus.bind(this));
+    
+    // Handle track completion (advance to next)
+    this.audioManager.setDidJustFinishHandler(this.handleTrackCompletion.bind(this));
+  }
+
+  private handleAudioStatus(status: any): void {
+    if (!status) return;
+
+    const wasPlaying = this.state.isPlaying;
+    const wasLoaded = this.state.isLoaded;
+    const wasPosition = this.state.positionMs;
+    
+    this.state.isPlaying = status.isPlaying || false;
+    this.state.isLoaded = status.isLoaded || false;
+    this.state.positionMs = status.positionMillis || 0;
+    this.state.durationMs = status.durationMillis || 0;
+
+    // Notify if any relevant state changed
+    if (wasPlaying !== this.state.isPlaying || 
+        wasLoaded !== this.state.isLoaded || 
+        Math.abs(wasPosition - this.state.positionMs) > 100) { // Only notify position changes > 100ms to avoid spam
+      this.notifyStateChange();
+    }
+  }
+
+  private async handleTrackCompletion(): Promise<void> {
+    console.log('PlayerManager: Track completed, advancing to next');
+    try {
+      await this.next();
+    } catch (error) {
+      console.warn('PlayerManager: Failed to advance after track completion', error);
+    }
+  }
+
+  // State management and listeners
+  addStateChangeListener(listener: (state: PlayerState) => void): () => void {
+    this.stateChangeListeners.push(listener);
+    return () => {
+      const index = this.stateChangeListeners.indexOf(listener);
+      if (index > -1) {
+        this.stateChangeListeners.splice(index, 1);
+      }
+    };
+  }
+
+  addMetadataChangeListener(listener: (metadata: PlayerMetadata) => void): () => void {
+    this.metadataChangeListeners.push(listener);
+    return () => {
+      const index = this.metadataChangeListeners.indexOf(listener);
+      if (index > -1) {
+        this.metadataChangeListeners.splice(index, 1);
+      }
+    };
+  }
+
+  private notifyStateChange(): void {
+    this.stateChangeListeners.forEach(listener => {
+      try {
+        listener({ ...this.state });
+      } catch (error) {
+        console.warn('PlayerManager: State listener error', error);
+      }
+    });
+  }
+
+  private notifyMetadataChange(): void {
+    this.metadataChangeListeners.forEach(listener => {
+      try {
+        listener({ ...this.state.metadata });
+      } catch (error) {
+        console.warn('PlayerManager: Metadata listener error', error);
+      }
+    });
+  }
+
+  // Public API - Playback controls
+  async play(): Promise<void> {
+    if (!this.audioManager.hasSound()) {
+      throw new Error('PlayerManager: No audio loaded');
+    }
+    await this.audioManager.play();
+  }
+
+  async pause(): Promise<void> {
+    if (!this.audioManager.hasSound()) {
+      throw new Error('PlayerManager: No audio loaded');
+    }
+    await this.audioManager.pause();
+  }
+
+  async setPosition(positionMs: number): Promise<void> {
+    if (!this.audioManager.hasSound()) {
+      throw new Error('PlayerManager: No audio loaded');
+    }
+    await this.audioManager.setPosition(positionMs);
+  }
+
+  // Public API - Queue management
+  async loadQueue(songIds: string[], index: number = 0): Promise<void> {
+    if (!this.backendSyncManager) {
+      throw new Error('PlayerManager: Not initialized for user');
+    }
+
+    try {
+      // Update backend
+      const response = await this.backendSyncManager.loadQueue(songIds, index);
+      
+      // Update local state
+      this.state.queueItems = response.items || [];
+      this.state.currentIndex = response.current_index;
+      this.state.currentSongId = this.state.queueItems[this.state.currentIndex] || null;
+      
+      this.notifyStateChange();
+      
+      // Load the current track if we have one
+      if (this.state.currentSongId) {
+        await this.loadCurrentTrack();
+      }
+    } catch (error) {
+      console.warn('PlayerManager: Failed to load queue', error);
+      throw error;
+    }
+  }
+
+  async addToQueue(songId: string): Promise<void> {
+    if (!this.backendSyncManager) {
+      throw new Error('PlayerManager: Not initialized for user');
+    }
+
+    try {
+      const response = await this.backendSyncManager.enqueue([songId]);
+      
+      // Update local state
+      this.state.queueItems = response.items || [];
+      this.state.currentIndex = response.current_index;
+      
+      this.notifyStateChange();
+    } catch (error) {
+      console.warn('PlayerManager: Failed to add to queue', error);
+      throw error;
+    }
+  }
+
+  async playSongById(songId: string): Promise<boolean> {
+    if (!this.backendSyncManager) {
+      throw new Error('PlayerManager: Not initialized for user');
+    }
+
+    try {
+      console.log('PlayerManager: Playing song by ID:', songId);
+      
+      // Create a single-song queue and play it
+      await this.loadQueue([songId], 0);
+      
+      // Start playback
+      await this.play();
+      
+      return true;
+    } catch (error) {
+      console.warn('PlayerManager: Failed to play song by ID', songId, error);
+      return false;
+    }
+  }
+
+  async removeFromQueue(index: number): Promise<void> {
+    if (!this.backendSyncManager) {
+      throw new Error('PlayerManager: Not initialized for user');
+    }
+
+    try {
+      await this.backendSyncManager.removeFromQueue(index);
+      
+      // Re-sync state from backend
+      await this.syncFromBackend();
+    } catch (error) {
+      console.warn('PlayerManager: Failed to remove from queue', error);
+      throw error;
+    }
+  }
+
+  async setCurrent(index: number, positionMs: number = 0): Promise<void> {
+    if (!this.backendSyncManager) {
+      throw new Error('PlayerManager: Not initialized for user');
+    }
+
+    try {
+      const response = await this.backendSyncManager.setCurrent(index, positionMs);
+      
+      // Update local state
+      this.state.queueItems = response.items || [];
+      this.state.currentIndex = response.current_index;
+      this.state.currentSongId = this.state.queueItems[this.state.currentIndex] || null;
+      
+      this.notifyStateChange();
+      
+      // Load the new current track
+      if (this.state.currentSongId) {
+        await this.loadCurrentTrack();
+      }
+    } catch (error) {
+      console.warn('PlayerManager: Failed to set current', error);
+      throw error;
+    }
+  }
+
+  async next(): Promise<void> {
+    if (!this.backendSyncManager) {
+      throw new Error('PlayerManager: Not initialized for user');
+    }
+
+    try {
+      const response = await this.backendSyncManager.next();
+      
+      // Re-sync full state after navigation
+      await this.syncFromBackend();
+      
+      // Load the new track and always auto-play
+      if (this.state.currentSongId) {
+        await this.loadCurrentTrack();
+        console.log('PlayerManager: Auto-playing after next');
+        await this.play();
+      }
+    } catch (error) {
+      console.warn('PlayerManager: Failed to advance to next', error);
+      throw error;
+    }
+  }
+
+  async prev(): Promise<void> {
+    if (!this.backendSyncManager) {
+      throw new Error('PlayerManager: Not initialized for user');
+    }
+
+    try {
+      const response = await this.backendSyncManager.prev();
+      
+      // Re-sync full state after navigation
+      await this.syncFromBackend();
+      
+      // Load the new track and always auto-play
+      if (this.state.currentSongId) {
+        await this.loadCurrentTrack();
+        console.log('PlayerManager: Auto-playing after prev');
+        await this.play();
+      }
+    } catch (error) {
+      console.warn('PlayerManager: Failed to go to previous', error);
+      throw error;
+    }
+  }
+
+  // Public API - Audio loading
+  async loadTrack(songId: string, playbackUrl: string, shouldPlay: boolean = false): Promise<void> {
+    try {
+      await this.audioManager.createSound(playbackUrl, shouldPlay);
+      this.state.currentSongId = songId;
+      this.notifyStateChange();
+      
+      // Fetch and set metadata for the loaded track
+      try {
+        const metadata = await catalogService.getSongById(songId);
+        
+        // Extract artist from artists_names array or fallback to artist field
+        const artist = metadata.artists_names && metadata.artists_names.length > 0 
+          ? metadata.artists_names.join(', ')
+          : metadata.artist || null;
+        
+        this.setMetadata({
+          title: metadata.title || null,
+          artist: artist,
+          coverUrl: metadata.cover_url || null
+        });
+      } catch (metadataError) {
+        console.warn('PlayerManager: Failed to load metadata for track', songId, metadataError);
+        // Continue without metadata rather than failing the entire track load
+      }
+    } catch (error) {
+      console.warn('PlayerManager: Failed to load track', error);
+      throw error;
+    }
+  }
+
+  async unload(): Promise<void> {
+    try {
+      await this.audioManager.unloadCurrent();
+      this.state.currentSongId = null;
+      this.state.isLoaded = false;
+      this.state.isPlaying = false;
+      this.notifyStateChange();
+    } catch (error) {
+      console.warn('PlayerManager: Failed to unload', error);
+      throw error;
+    }
+  }
+
+  // Public API - Metadata
+  setMetadata(metadata: Partial<PlayerMetadata>): void {
+    this.state.metadata = { ...this.state.metadata, ...metadata };
+    this.notifyMetadataChange();
+  }
+
+  // Public API - State access
+  getState(): PlayerState {
+    return { ...this.state };
+  }
+
+  getMetadata(): PlayerMetadata {
+    return { ...this.state.metadata };
+  }
+
+  async getAudioStatus(): Promise<any> {
+    return await this.audioManager.getStatusAsync();
+  }
+
+  // Internal helper methods
+  private async loadCurrentTrack(): Promise<void> {
+    if (!this.state.currentSongId || !this.backendSyncManager) {
+      return;
+    }
+
+    try {
+      // Get queue state to restore position
+      const { currentPositionMs } = await this.backendSyncManager.syncQueue();
+      
+      // Try to get playback URL from backend
+      const window = await this.backendSyncManager.getWindow(0, 1);
+      const currentItem = window.items.find(item => item.item_id === this.state.currentSongId);
+      
+      if (currentItem && currentItem.playback) {
+        await this.loadTrack(this.state.currentSongId, currentItem.playback, false);
+        
+        // Restore position if available
+        if (currentPositionMs > 0) {
+          console.log('PlayerManager: Restoring position to', currentPositionMs, 'ms');
+          await this.setPosition(currentPositionMs);
+        }
+      }
+    } catch (error) {
+      console.warn('PlayerManager: Failed to load current track', error);
+    }
+  }
+
+  private async syncFromBackend(): Promise<void> {
+    if (!this.backendSyncManager) {
+      return;
+    }
+
+    try {
+      const { queue, currentIndex } = await this.backendSyncManager.syncQueue();
+      
+      this.state.queueItems = queue;
+      this.state.currentIndex = currentIndex;
+      this.state.currentSongId = queue[currentIndex] || null;
+      
+      this.notifyStateChange();
+    } catch (error) {
+      console.warn('PlayerManager: Failed to sync from backend', error);
+    }
+  }
+
+  // Position synchronization methods
+  startPositionSync(): void {
+    if (!this.backendSyncManager) {
+      console.warn('PlayerManager: Cannot start position sync - not initialized for user');
+      return;
+    }
+
+    // Stop any existing sync
+    this.stopPositionSync();
+
+    // Start periodic position sync every 5 seconds
+    this.positionSyncStopFn = this.backendSyncManager.startPeriodicPositionSync(
+      () => {
+        // Only sync if we have a loaded track and it's playing
+        if (this.state.isLoaded && this.state.isPlaying && this.state.positionMs > 0) {
+          return this.state.positionMs;
+        }
+        return null;
+      },
+      5000 // 5 second interval
+    );
+
+    console.log('PlayerManager: Position sync started');
+  }
+
+  stopPositionSync(): void {
+    if (this.positionSyncStopFn) {
+      this.positionSyncStopFn();
+      this.positionSyncStopFn = null;
+      console.log('PlayerManager: Position sync stopped');
+    }
+  }
+}

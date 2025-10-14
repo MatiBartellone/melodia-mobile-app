@@ -1,62 +1,99 @@
 import React from "react";
-import { View, TouchableOpacity, StyleSheet } from "react-native";
+import { View, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import { useRouter } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
+import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { Feather } from "@expo/vector-icons";
 import { COLORS } from "@/constants/colors";
+import { useUser } from "@/context/user-context";
 
 export default function CrearIndex() {
   const router = useRouter();
+  const { user } = useUser();
 
-  const Card = ({ title, subtitle, colors, icon, to }: any) => (
-    <TouchableOpacity style={styles.cardWrapper} onPress={() => router.push(to)} activeOpacity={0.9}>
-      <LinearGradient colors={colors} style={styles.cardGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-        <View style={styles.cardTop}>{icon}</View>
-        <AppText weight="bold" style={styles.cardTitle}>{title}</AppText>
-        <AppText style={styles.cardSubtitle}>{subtitle}</AppText>
-      </LinearGradient>
+  const Card = ({ title, subtitle, icon, to }: any) => (
+    <TouchableOpacity style={styles.playlistCard} onPress={() => router.push(to)} activeOpacity={0.9}>
+      <View style={[styles.playlistImage, styles.placeholderImage]}>{icon}</View>
+      <View style={styles.playlistInfo}>
+        <AppText weight="bold" style={styles.playlistName}>{title}</AppText>
+        <AppText style={styles.playlistDetails}>{subtitle}</AppText>
+      </View>
     </TouchableOpacity>
   );
 
+  const createItems = [
+    { title: "Mi contenido", subtitle: "Tus álbumes, singles y playlists", icon: <Feather name="music" size={28} color={COLORS.textPrimary} />, to: '/create/my-content' },
+    { title: "Crear colección", subtitle: "Álbumes, EPs o playlists oficiales", icon: <Feather name="layers" size={28} color={COLORS.textPrimary} />, to: '/create/create-collection' },
+    { title: "Subir canción", subtitle: "Subí audio en alta calidad", icon: <Feather name="upload" size={28} color={COLORS.textPrimary} />, to: '/create/upload-song' },
+    { title: "Publicar colección", subtitle: "Revisá y publicá tus colecciones", icon: <Feather name="check-circle" size={28} color={COLORS.textPrimary} />, to: '/create/publish' },
+    { title: "Programar colección", subtitle: "Elige fecha y hora para publicar", icon: <Feather name="clock" size={28} color={COLORS.textPrimary} />, to: '/create/schedule' },
+  ];
+
   return (
     <View style={styles.container}>
-      <View style={styles.innerOverlay}>
-        <View style={styles.grid}>
-          <View style={styles.fullRow}>
-            <TouchableOpacity style={styles.cardFullWrapper} onPress={() => router.push('/create/my-content')} activeOpacity={0.9}>
-              <LinearGradient colors={[COLORS.tertiary, COLORS.primary]} style={styles.cardGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-                <View style={styles.cardTop}><Feather name="music" size={28} color="#fff" /></View>
-                <AppText weight="bold" style={styles.cardTitle}>Mi contenido</AppText>
-                <AppText style={styles.cardSubtitle}>Tus álbumes, singles y playlists</AppText>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
+      <Header
+        username={user.username}
+        photo={user.profilePhoto}
+        right={
+          <AppText
+            weight="bold"
+            style={{ color: COLORS.textPrimary, fontSize: 24 }}
+          >
+            Crear
+          </AppText>
+        }
+      />
 
-          <View style={styles.twoCol}>
-            <Card title="Crear colección" subtitle="Álbumes, EPs o playlists oficiales" to="/create/create-collection" colors={[COLORS.primary, '#1b8b7a']} icon={<Feather name="layers" size={28} color="#fff" />} />
-            <Card title="Subir canción" subtitle="Subí audio en alta calidad" to="/create/upload-song" colors={[COLORS.tertiary, '#3b7bd3']} icon={<Feather name="upload" size={28} color="#fff" />} />
-          </View>
-
-          <View style={styles.twoCol}>
-            <Card title="Publicar colección" subtitle="Revisá y publicá tus colecciones" to="/create/publish" colors={['#2d3436', COLORS.primary]} icon={<Feather name="check-circle" size={28} color="#fff" />} />
-            <Card title="Programar colección" subtitle="Elige fecha y hora para publicar" to="/create/schedule" colors={['#5d2a7b', COLORS.primary]} icon={<Feather name="clock" size={28} color="#fff" />} />
-          </View>
-        </View>
-      </View>
+      <FlatList
+        data={createItems}
+        keyExtractor={(item, index) => index.toString()}
+        contentContainerStyle={styles.scrollContent}
+        renderItem={({ item }) => (
+          <Card title={item.title} subtitle={item.subtitle} icon={item.icon} to={item.to} />
+        )}
+      />
     </View>
   );
 }
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'transparent' },
-  innerOverlay: { flex: 1, backgroundColor: 'rgba(255,255,255,0.01)', paddingTop: 8 },
-  grid: { padding: 16, display: 'flex', gap: 12 },
-  fullRow: { width: '100%', marginBottom: 12 },
-  twoCol: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginBottom: 12 },
-  cardWrapper: { width: '48%', height: 140, borderRadius: 14, overflow: 'hidden' },
-  cardFullWrapper: { width: '100%', height: 160, borderRadius: 14, overflow: 'hidden' },
-  cardGradient: { flex: 1, padding: 16, justifyContent: 'center' },
-  cardTop: { position: 'absolute', right: 12, top: 12, opacity: 0.95 },
-  cardTitle: { color: '#fff', fontSize: 18 },
-  cardSubtitle: { color: 'rgba(255,255,255,0.9)', marginTop: 6, fontSize: 13 },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    position: "relative"
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 20,
+  },
+  playlistCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 16,
+    marginHorizontal: 16,
+    backgroundColor: "#111",
+    borderRadius: 12,
+    padding: 12,
+  },
+  playlistImage: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    backgroundColor: "#222",
+  },
+  placeholderImage: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  playlistInfo: {
+    marginLeft: 12,
+  },
+  playlistName: {
+    color: COLORS.textPrimary,
+    fontSize: 14,
+  },
+  playlistDetails: {
+    color: COLORS.textSecondary,
+    marginTop: 4,
+    fontSize: 13,
+  },
 });

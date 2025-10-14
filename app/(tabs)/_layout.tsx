@@ -9,8 +9,8 @@ import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/Toast";
 import { COLORS } from "@/constants/colors";
-import PlayerBar from "@/components/player/PlayerBar";
-import { useHasTrack } from '@/components/player/playerStoreHook';
+import PlayerBar from "@/components/player/ui/PlayerBar";
+import { useHasTrack } from '@/hooks/useHasTrack';
 
 
 export const TopBarMenuContext = createContext({

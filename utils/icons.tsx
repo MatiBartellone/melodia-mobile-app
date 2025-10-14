@@ -53,12 +53,12 @@ function LibraryIcon({ color }: { color: string }) {
 
 function CreateIcon({ color }: { color: string }) {
   return (
-    <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+    <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
       {/* Línea vertical */}
       <Path
         d="M12 5v14"
         stroke={color}
-        strokeWidth={3}
+        strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -66,7 +66,7 @@ function CreateIcon({ color }: { color: string }) {
       <Path
         d="M5 12h14"
         stroke={color}
-        strokeWidth={3}
+        strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
       />

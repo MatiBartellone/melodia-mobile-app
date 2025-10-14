@@ -1,0 +1,154 @@
+import { playbackService, QueueResponse, QueueWindowResponse, QueueSetCurrentRequest, QueueEnqueueRequest, QueueRemoveRequest } from '../../../services/playbackService';
+
+/**
+ * BackendSyncManager - Handles all synchronization with the backend playback service
+ * Manages queue state updates, position updates, and backend state reconciliation
+ */
+export class BackendSyncManager {
+  private userId: string;
+
+  constructor(userId: string) {
+    this.userId = userId;
+  }
+
+  // Backend synchronization methods
+  async syncQueue(): Promise<{ queue: string[]; currentIndex: number; currentPositionMs: number }> {
+    try {
+      const queueResponse = await playbackService.getQueue(this.userId);
+      
+      return {
+        queue: queueResponse?.items || [],
+        currentIndex: queueResponse?.current_index ?? 0,
+        currentPositionMs: queueResponse?.current_position_ms ?? 0,
+      };
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to sync queue from backend', error);
+      throw error;
+    }
+  }
+
+  async getWindow(prev: number = 0, next: number = 0): Promise<QueueWindowResponse> {
+    try {
+      return await playbackService.current(this.userId, prev, next);
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to get window from backend', error);
+      throw error;
+    }
+  }
+
+  async enqueue(songIds: string[]): Promise<QueueResponse> {
+    try {
+      return await playbackService.enqueue(this.userId, { items: songIds });
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to enqueue items', error);
+      throw error;
+    }
+  }
+
+  async enqueueFront(songIds: string[]): Promise<QueueResponse> {
+    try {
+      return await playbackService.enqueueFront(this.userId, { items: songIds });
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to enqueue front', error);
+      throw error;
+    }
+  }
+
+  async removeFromQueue(index: number): Promise<{ status: string }> {
+    try {
+      return await playbackService.remove(this.userId, { index });
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to remove from queue', error);
+      throw error;
+    }
+  }
+
+  async loadQueue(songIds: string[], index?: number): Promise<QueueResponse> {
+    try {
+      return await playbackService.load(this.userId, { items: songIds, index });
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to load queue', error);
+      throw error;
+    }
+  }
+
+  async setCurrent(index?: number, positionMs?: number): Promise<QueueResponse> {
+    try {
+      return await playbackService.setCurrent(this.userId, { index, position_ms: positionMs });
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to set current', error);
+      throw error;
+    }
+  }
+
+  async next(behavior?: string): Promise<{ item_id: string; playback?: string | null }> {
+    try {
+      return await playbackService.next(this.userId, behavior);
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to advance to next', error);
+      throw error;
+    }
+  }
+
+  async prev(): Promise<{ item_id: string; playback?: string | null }> {
+    try {
+      return await playbackService.prev(this.userId);
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to go to previous', error);
+      throw error;
+    }
+  }
+
+  // Position management through setCurrent (no separate updatePosition method exists)
+  async updatePosition(positionMs: number): Promise<QueueResponse> {
+    try {
+      return await this.setCurrent(undefined, positionMs);
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to update position', error);
+      throw error;
+    }
+  }
+
+  // Utility methods for managing backend state
+  async ensureBackendSync(expectedIndex: number | null, maxRetries: number = 3): Promise<void> {
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      try {
+        const { currentIndex } = await this.syncQueue();
+        
+        if (currentIndex === expectedIndex) {
+          return; // Successfully synced
+        }
+
+        // If not synced and we have retries left, wait a bit
+        if (attempt < maxRetries - 1) {
+          await new Promise(resolve => setTimeout(resolve, 200 * (attempt + 1)));
+        }
+      } catch (error) {
+        if (attempt === maxRetries - 1) {
+          throw error;
+        }
+        // Wait before retry
+        await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
+      }
+    }
+    
+    throw new Error(`Failed to sync backend after ${maxRetries} attempts`);
+  }
+
+  // Periodic sync utilities
+  startPeriodicPositionSync(getCurrentPositionMs: () => number | null, intervalMs: number = 5000): () => void {
+    const intervalId = setInterval(async () => {
+      const position = getCurrentPositionMs();
+      if (position !== null && position > 0) {
+        try {
+          await this.updatePosition(position);
+        } catch (error) {
+          // Position sync failures are not critical
+          console.debug('BackendSyncManager: Position sync failed', error);
+        }
+      }
+    }, intervalMs);
+
+    return () => clearInterval(intervalId);
+  }
+}

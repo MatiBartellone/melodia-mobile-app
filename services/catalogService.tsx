@@ -93,6 +93,12 @@ const handleJsonResponse = async (response: Response) => {
 };
 
 export const catalogService = {
+  // Simple in-memory cache for song metadata to avoid refetching when the UI
+  // repeatedly opens the queue. Uses a TTL to avoid serving stale data and a
+  // pendingFetches map to dedupe concurrent requests for the same id.
+  _songCache: new Map<string, { ts: number; data: any }>(),
+  _pendingFetches: new Map<string, Promise<any>>(),
+  CACHE_TTL_MS: 1000 * 60 * 2, // 2 minutes
   // === Helpers ===
   async authHeaders(): Promise<Record<string, string>> {
     const token = await getAccessToken();
@@ -305,26 +311,39 @@ export const catalogService = {
     return await handleJsonResponse(res);
   },
 
-  // Get presigned playback URL for a song
-  async getSongPlayback(songID: string, ttlSeconds?: number): Promise<{ playback: string; expires_in: number }> {
-    const headers = await this.authHeaders();
-    const qs = ttlSeconds ? `?ttl=${encodeURIComponent(String(ttlSeconds))}` : "";
-    const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songID)}/playback${qs}`;
-    console.log("catalogService GET", url);
-    const res = await fetch(url, {
-      method: "GET",
-      headers,
-    });
-    return await handleJsonResponse(res);
-  },
-
   // Get song metadata by id
   async getSongById(songID: string): Promise<any> {
-    const headers = await this.authHeaders();
-    const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songID)}`;
-    console.log("catalogService GET", url);
-    const res = await fetch(url, { method: "GET", headers });
-    return await handleJsonResponse(res);
+    // Check cache first
+    try {
+      const cached = this._songCache.get(songID);
+      if (cached && (Date.now() - cached.ts) < this.CACHE_TTL_MS) {
+        return cached.data;
+      }
+    } catch (e) {
+      // ignore cache errors
+    }
+
+    // Deduplicate concurrent fetches
+    const pending = this._pendingFetches.get(songID);
+    if (pending) return pending;
+
+    const fetchPromise = (async () => {
+      const headers = await this.authHeaders();
+      const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songID)}`;
+      console.log("catalogService GET", url);
+      const res = await fetch(url, { method: "GET", headers });
+      const json = await handleJsonResponse(res);
+      try {
+        this._songCache.set(songID, { ts: Date.now(), data: json });
+      } catch (e) {
+        // ignore cache set errors
+      }
+      this._pendingFetches.delete(songID);
+      return json;
+    })();
+
+    this._pendingFetches.set(songID, fetchPromise);
+    return fetchPromise;
   },
 
   // Update song (partial). Accepts fields like { track_number: 2 }
@@ -369,18 +388,24 @@ export const catalogService = {
   },
 
   async getSongsByIds(ids: string[]): Promise<Song[]> {
-    let songs: Song[] = [];
-
+    const songs: Song[] = [];
     for (let i = 0; i < ids.length; i += 1) {
-        const response = await fetchWithAuth(`${CATALOG_SERVICE_URL}/songs/${ids[i]}`);
-        if (response.ok) {
-            songs.push(await response.json());
-        } else {
-            songs.push(createUnknownSong(ids[i]));
-        }
+      try {
+        const md = await this.getSongById(ids[i]);
+        songs.push(md as Song);
+      } catch (e) {
+        songs.push(createUnknownSong(ids[i]));
+      }
     }
     return songs;
-}
+  },
+
+  // Helper to clear song cache (useful for dev + tests)
+  clearSongCache(id?: string) {
+    if (id) return this._songCache.delete(id);
+    this._songCache.clear();
+    return true;
+  },
 };
 
 export default catalogService;
