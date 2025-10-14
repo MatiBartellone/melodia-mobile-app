@@ -7,7 +7,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
-import { Feather, FontAwesome } from "@expo/vector-icons";
+import { Feather, Octicons } from "@expo/vector-icons";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import ArtistSummaryCard from "./ArtistSummaryCard";
@@ -19,6 +19,7 @@ import { playlistService } from "@/services/playlistService";
 import playerStore from "@/components/player/playerStore";
 import { router } from "expo-router";
 import { usePlaylists } from "@/context/playlist-context";
+import LikeButton from "@/components/buttons/LikeButton";
 
 interface Song2 {
   id: string;
@@ -53,7 +54,7 @@ export default function ArtistMusicSection({
       try {
         setLoading(true);
 
-        // Obtener canciones del artista
+        // Obtener canciones del artista (deberían ser las populares)
         const songs = await catalogService.getSongsByArtist(user.id);
         const publishedSongs = songs.filter(
           (song: Song) => song.state?.toLowerCase() === "publicado"
@@ -98,7 +99,7 @@ export default function ArtistMusicSection({
         await likeSong(song.id);
       }
 
-      // ⭐ Forzar la actualización del estado global.
+      // ⭐Forzar la actualización del estado global.
       await refreshLikedSongs();
 
       const likedSongs = await playlistService.getLikedSongsByArtist(user.id);
@@ -113,43 +114,6 @@ export default function ArtistMusicSection({
   }
 
   const artistPick: Song2 | null = null;
-  // const discography: Album[] = [
-  //   {
-  //     id: "1",
-  //     title: "Álbum Debut",
-  //     artist: user.username,
-  //     year: "2023",
-  //     type: "album",
-  //   },
-  //   {
-  //     id: "2",
-  //     title: "Single Reciente",
-  //     artist: user.username,
-  //     year: "2024",
-  //     type: "single",
-  //   },
-  //   {
-  //     id: "3",
-  //     title: "EP Experimental",
-  //     artist: user.username,
-  //     year: "2024",
-  //     type: "ep",
-  //   },
-  //   {
-  //     id: "4",
-  //     title: "Segundo Álbum",
-  //     artist: user.username,
-  //     year: "2024",
-  //     type: "album",
-  //   },
-  //   {
-  //     id: "5",
-  //     title: "Single Navideño",
-  //     artist: user.username,
-  //     year: "2023",
-  //     type: "single",
-  //   },
-  // ];
 
   const appearsOn: Collection[] = [
     {
@@ -210,6 +174,14 @@ export default function ArtistMusicSection({
           {song.title}
         </AppText>
       </View>
+      {isSongLiked(song.id) && (
+        <Octicons
+          name="check-circle-fill"
+          size={20}
+          color={COLORS.textPrimary}
+          style={{ marginRight: 8 }}
+        />
+      )}
       <TouchableOpacity
         style={styles.moreButton}
         onPress={() => openOptionsModal(song)}
@@ -231,7 +203,10 @@ export default function ArtistMusicSection({
   };
 
   const renderLikedSongsSection = () => (
-    <TouchableOpacity style={styles.likedSongsContainer}>
+    <TouchableOpacity
+      style={styles.likedSongsContainer}
+      onPress={() => router.push(`/artist/${user.id}/liked-songs`)}
+    >
       <View style={styles.likedSongsContent}>
         <View style={styles.likedSongsAvatarContainer}>
           <View style={styles.likedSongsAvatar}>
@@ -528,11 +503,7 @@ export default function ArtistMusicSection({
               style={styles.modalOption}
               onPress={() => handleLikeToggle(selectedSong)}
             >
-              <FontAwesome
-                name={isSongLiked(selectedSong.id) ? "heart" : "heart-o"}
-                size={20}
-                color={COLORS.textPrimary}
-              />
+              <LikeButton songId={selectedSong.id} size={24} color={COLORS.textPrimary} />
               <AppText style={styles.modalOptionText}>
                 {isSongLiked(selectedSong.id)
                   ? "Eliminar de Tus me gusta"

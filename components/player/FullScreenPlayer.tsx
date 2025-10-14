@@ -1,12 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Image, Modal } from "react-native";
-import { Feather, FontAwesome } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS } from "@/constants/colors";
 import AppText from "@/components/AppText";
 import SimpleToast from "@/components/toasts/SimpleToast";
-import { usePlaylists } from "@/context/playlist-context";
+import LikeButton from "../buttons/LikeButton";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -49,35 +48,10 @@ export default function FullScreenPlayer({
   onSkipForward,
   formatTime,
 }: FullScreenPlayerProps) {
-  const { likeSong, unlikeSong, isSongLiked, refreshLikedSongs } =
-    usePlaylists();
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
-  const showToast = (message: string) => {
-    setToastMessage(message);
-    setToastVisible(true);
-    setTimeout(() => setToastVisible(false), 2000);
-  };
-
   const progress = duration > 0 ? position / duration : 0;
-
-  const toggleLike = async () => {
-    try {
-      if (isSongLiked(songId)) {
-        await unlikeSong(songId);
-        showToast("Canción eliminada de Tus me gusta");
-      } else {
-        await likeSong(songId);
-        showToast("Canción agregada a Tus me gusta");
-      }
-
-      await refreshLikedSongs();
-    } catch (error) {
-      console.error("Error updating like status:", error);
-      showToast("Error al actualizar el estado de Me gusta");
-    }
-  };
 
   return (
     <Modal
@@ -126,13 +100,7 @@ export default function FullScreenPlayer({
                 {artistName}
               </AppText>
             </View>
-            <TouchableOpacity onPress={toggleLike} style={styles.likeButton}>
-              {isSongLiked(songId) ? (
-                <FontAwesome name="heart" size={24} color={COLORS.secondary} />
-              ) : (
-                <FontAwesome name="heart-o" size={24} color="#fff" />
-              )}
-            </TouchableOpacity>
+            <LikeButton songId={songId} size={24} color={COLORS.textPrimary} />
           </View>
 
           {/* Barra de progreso */}

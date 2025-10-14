@@ -156,8 +156,6 @@ export function usePlaylistDetail() {
         error.message || "Error al actualizar el estado de Me gusta",
         "error"
       );
-    } finally {
-      deleteSongFromPlaylist();
     }
   };
 
