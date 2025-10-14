@@ -18,6 +18,7 @@ import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useUser } from "@/context/user-context";
 import ArtistSearch from "@/components/inputs/ArtistSearch";
+import ScrollingText from "@/components/create/ScrollingText";
 import ConfirmModal from "@/components/create/ConfirmModal";
 import SummaryRow from "@/components/create/SummaryRow";
 import SelectionSection from '@/components/create/SelectionSection';
@@ -119,7 +120,8 @@ export default function CreateCollection() {
   const canContinue = () => {
     if (step === 1) return !!title && !!type;
     if (step === 2) return artists.length > 0;
-    if (step === 3) return genres.length > 0 && regions.length > 0;
+    if (step === 3) return genres.length > 0; // Solo géneros
+    if (step === 4) return regions.length > 0; // Solo regiones
     return true;
   };
 
@@ -227,10 +229,16 @@ export default function CreateCollection() {
               onChangeText={setDescription}
               multiline
             />
-            <View style={styles.typeRow}>
+            <ScrollView 
+              horizontal 
+              showsHorizontalScrollIndicator={false}
+              style={styles.typeRow}
+              contentContainerStyle={{ gap: 12, paddingHorizontal: 4 }}
+            >
               {[
                 { label: "Álbum", value: "album", icon: "album" },
                 { label: "Single", value: "single", icon: "music-note" },
+                { label: "EP", value: "ep", icon: "play-circle" },
                 {
                   label: "Compilado",
                   value: "compilation",
@@ -242,10 +250,10 @@ export default function CreateCollection() {
                   style={[
                     styles.typeBtn,
                     type === t.value && styles.typeBtnActive,
-                    t.value === "compilation" && {
-                      minWidth: 110,
-                      maxWidth: 120,
-                      paddingHorizontal: 10,
+                    {
+                      minWidth: 100,
+                      maxWidth: 130,
+                      paddingHorizontal: 12,
                     },
                   ]}
                   onPress={() => setType(t.value)}
@@ -266,7 +274,7 @@ export default function CreateCollection() {
                   </AppText>
                 </TouchableOpacity>
               ))}
-            </View>
+            </ScrollView>
           </View>
         );
       case 2:
@@ -327,16 +335,27 @@ export default function CreateCollection() {
         return (
           <View style={styles.card}>
             <SelectionSection
-              mainTitle="Regiones y géneros"
-              description="Seleccioná las regiones donde estará disponible y los géneros de la colección."
+              mainTitle="Géneros musicales"
+              description="Seleccioná los géneros que mejor describan tu colección."
               groups={[
                 { title: 'Géneros', options: availableGenres, selected: genres, onToggle: (g: string) => setGenres(genres.includes(g) ? genres.filter((x) => x !== g) : [...genres, g]) },
-                { title: 'Regiones', options: availableRegions, selected: regions, onToggle: (r: string) => setRegions(regions.includes(r) ? regions.filter((x) => x !== r) : [...regions, r]) },
               ]}
             />
           </View>
         );
       case 4:
+        return (
+          <View style={styles.card}>
+            <SelectionSection
+              mainTitle="Regiones de disponibilidad"
+              description="Seleccioná las regiones donde estará disponible tu colección."
+              groups={[
+                { title: 'Regiones', options: availableRegions, selected: regions, onToggle: (r: string) => setRegions(regions.includes(r) ? regions.filter((x) => x !== r) : [...regions, r]) },
+              ]}
+            />
+          </View>
+        );
+      case 5:
         return (
               <View style={[styles.card, styles.confirmCard]}>
                 <AppText
@@ -346,22 +365,32 @@ export default function CreateCollection() {
                   <Feather
                     name="check-circle"
                     size={22}
-                    color={COLORS.primary ?? "#1DB954"}
+                    color="#6024C0"
                   />{" "}
                   Confirmá tu colección
                 </AppText>
-                <SummaryRow icon={<Feather name="disc" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Título:" value={<AppText weight="bold">{title}</AppText>} />
-                <SummaryRow icon={<MaterialIcons name="album" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Tipo:" value={<AppText weight="bold">{type}</AppText>} />
-                <SummaryRow icon={<Feather name="users" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Artistas:" value={
+                <SummaryRow icon={<Feather name="disc" size={20} color="#fff" />} label="Título:" value={<AppText weight="bold" style={{ color: "#fff" }}>{title}</AppText>} />
+                <SummaryRow icon={<MaterialIcons name="album" size={20} color="#fff" />} label="Tipo:" value={<AppText weight="bold" style={{ color: "#fff" }}>{type}</AppText>} />
+                <SummaryRow icon={<Feather name="users" size={20} color="#fff" />} label="Artistas:" value={
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                     {artists.map((a, i) => (
-                      <AppText key={`summary-artist-${a.id ?? i}`} weight="bold" style={{ backgroundColor: "rgba(29,185,84,0.12)", borderRadius: 8, paddingHorizontal: 8, marginRight: 4 }}>@{a.username}</AppText>
+                      <AppText key={`summary-artist-${a.id ?? i}`} weight="bold" style={{ backgroundColor: "rgba(96,36,192,0.15)", borderRadius: 8, paddingHorizontal: 8, marginRight: 4, color: "#fff" }}>@{a.username}</AppText>
                     ))}
                   </View>
                 } />
-                <SummaryRow icon={<Feather name="music" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Géneros:" value={<AppText weight="bold">{renderLimitedList(genres)}</AppText>} />
-                <SummaryRow icon={<Feather name="globe" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Regiones:" value={<AppText weight="bold">{renderLimitedList(regions)}</AppText>} />
-                <SummaryRow icon={<Feather name="flag" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Estado:" value={<AppText weight="bold">{state}</AppText>} />
+                <SummaryRow icon={<Feather name="music" size={20} color="#fff" />} label="Géneros:" value={
+                  <ScrollingText 
+                    text={genres.join(", ")} 
+                    style={{ color: "#fff", fontWeight: "bold" }}
+                  />
+                } />
+                <SummaryRow icon={<Feather name="globe" size={20} color="#fff" />} label="Regiones:" value={
+                  <ScrollingText 
+                    text={regions.join(", ")} 
+                    style={{ color: "#fff", fontWeight: "bold" }}
+                  />
+                } />
+                <SummaryRow icon={<Feather name="flag" size={20} color="#fff" />} label="Estado:" value={<AppText weight="bold" style={{ color: "#fff" }}>{state}</AppText>} />
             {cover && (
               <View style={{ alignItems: "center", marginTop: 24 }}>
                 <Image
@@ -413,7 +442,7 @@ export default function CreateCollection() {
       <HeaderAlt title="Crear colección" transparent />
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 120 }}
       >
         {renderStep()}
         <View style={styles.navRow}>
@@ -425,7 +454,7 @@ export default function CreateCollection() {
               <AppText style={{ color: "#fff" }}>Atrás</AppText>
             </TouchableOpacity>
           )}
-          {step < 4 && (
+          {step < 5 && (
             <TouchableOpacity
               style={[styles.primaryBtn, { opacity: canContinue() ? 1 : 0.5 }]}
               onPress={() => canContinue() && setStep(step + 1)}
@@ -482,8 +511,8 @@ const styles = StyleSheet.create({
   },
   confirmCard: {
     borderWidth: 2,
-    borderColor: COLORS.primary ?? "#1DB954",
-    backgroundColor: "rgba(29,185,84,0.08)",
+    borderColor: "#6024C0",
+    backgroundColor: "rgba(96,36,192,0.08)",
   },
   stepTitle: { fontSize: 20, color: "#fff", marginBottom: 16, marginTop: 8 },
   stepTitleLabel: {
