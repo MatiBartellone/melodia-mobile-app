@@ -36,7 +36,7 @@ export default function CreateCollection() {
   const [description, setDescription] = useState("");
 
   // Paso 2
-  const [artists, setArtists] = useState<{ id: string; name: string }[]>([]);
+  const [artists, setArtists] = useState<{ id: string; username: string }[]>([]);
 
   // Paso 3
   const [genres, setGenres] = useState<string[]>([]);
@@ -94,7 +94,7 @@ export default function CreateCollection() {
   // El artista principal siempre es el usuario logueado
   useEffect(() => {
     if (user.id) {
-      setArtists([{ id: user.id, name: user.fullName }]);
+      setArtists([{ id: user.id, username: user.username }]);
     } else {
       setArtists([]);
     }
@@ -144,7 +144,7 @@ export default function CreateCollection() {
         type,
         description,
         artists_ids: artists.map((a) => a.id),
-        artists_names: artists.map((a) => a.name),
+        artists_names: artists.map((a) => a.username),
         regions,
         genres,
         state,
@@ -281,7 +281,7 @@ export default function CreateCollection() {
             <View style={styles.artistTagMain}>
               <Feather name="user" size={18} color="#fff" />
               <AppText style={{ color: "#fff", marginLeft: 6 }}>
-                {user.fullName}
+                {user.username}
               </AppText>
               <AppText
                 style={{
@@ -299,7 +299,7 @@ export default function CreateCollection() {
               onSelect={(a) => {
                 if (!a) return;
                 if (!artists.some((ar) => ar.id === a.id)) {
-                  setArtists([...artists, { id: a.id, name: a.fullName }]);
+                  setArtists([...artists, { id: a.id, username: a.username }]);
                 }
               }}
             />
@@ -308,7 +308,7 @@ export default function CreateCollection() {
             >
               {artists.slice(1).map((a, i) => (
                 <View key={`artist-${a.id ?? i}`} style={styles.artistTag}>
-                  <AppText style={{ color: "#fff" }}>{a.name}</AppText>
+                  <AppText style={{ color: "#fff" }}>@{a.username}</AppText>
                   <TouchableOpacity
                     onPress={() =>
                       setArtists(artists.filter((ar) => ar.id !== a.id))
@@ -355,7 +355,7 @@ export default function CreateCollection() {
                 <SummaryRow icon={<Feather name="users" size={20} color={COLORS.primary ?? "#1DB954"} />} label="Artistas:" value={
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                     {artists.map((a, i) => (
-                      <AppText key={`summary-artist-${a.id ?? i}`} weight="bold" style={{ backgroundColor: "rgba(29,185,84,0.12)", borderRadius: 8, paddingHorizontal: 8, marginRight: 4 }}>{a.name}</AppText>
+                      <AppText key={`summary-artist-${a.id ?? i}`} weight="bold" style={{ backgroundColor: "rgba(29,185,84,0.12)", borderRadius: 8, paddingHorizontal: 8, marginRight: 4 }}>@{a.username}</AppText>
                     ))}
                   </View>
                 } />

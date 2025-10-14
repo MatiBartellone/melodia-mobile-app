@@ -48,7 +48,7 @@ export default function UploadSong() {
   const [file, setFile] = useState<any>(null);
 
   // Paso 2: Artistas
-  const [artists, setArtists] = useState<{ id: string; name: string }[]>([]);
+  const [artists, setArtists] = useState<{ id: string; username: string }[]>([]);
 
   // Paso 3: Asociación
   const [assocType, setAssocType] = useState<"collection" | "single" | null>(
@@ -142,7 +142,7 @@ export default function UploadSong() {
   // El artista principal siempre es el usuario logueado
   useEffect(() => {
     if (user.id) {
-      setArtists([{ id: user.id, name: user.fullName }]);
+      setArtists([{ id: user.id, username: user.username }]);
     }
   }, [user]);
 
@@ -202,7 +202,7 @@ export default function UploadSong() {
         title: singleTitle || title,
         type: "single",
         artists_ids: artists.map((a) => a.id),
-        artists_names: artists.map((a) => a.name),
+        artists_names: artists.map((a) => a.username),
         state: "Borrador",
       };
       // include selected genres/regions from the song options if present
@@ -293,7 +293,7 @@ export default function UploadSong() {
       const metadata: any = {
         title,
         artists_ids: artists.map((a) => a.id),
-        artists_names: artists.map((a) => a.name),
+        artists_names: artists.map((a) => a.username),
         // for both 'collection' and 'single', if we have a selectedCollectionId use it
         collection_id: overrideCollectionId ?? selectedCollectionId ?? null,
         anticipated: anticipated || undefined,
@@ -433,7 +433,7 @@ export default function UploadSong() {
               onSelect={(a) => {
                 if (!a) return;
                 if (!artists.some((ar) => ar.id === a.id)) {
-                  setArtists([...artists, { id: a.id, name: a.fullName }]);
+                  setArtists([...artists, { id: a.id, username: a.username }]);
                 }
               }}
             />
@@ -442,7 +442,7 @@ export default function UploadSong() {
             >
               {artists.slice(1).map((a) => (
                 <View key={a.id} style={styles.artistTag}>
-                  <AppText style={{ color: "#fff" }}>{a.name}</AppText>
+                  <AppText style={{ color: "#fff" }}>@{a.username}</AppText>
                   <TouchableOpacity
                     onPress={() =>
                       setArtists(artists.filter((ar) => ar.id !== a.id))
@@ -688,7 +688,7 @@ export default function UploadSong() {
                       },
                     ]}
                   >
-                    {a.name}
+                    @{a.username}
                   </AppText>
                 ))}
               </View>
