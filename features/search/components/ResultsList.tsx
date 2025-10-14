@@ -1,11 +1,55 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Image, StyleSheet, Animated, Dimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { COLORS } from '@/constants/colors';
 import { Swipeable } from 'react-native-gesture-handler';
+import { Feather } from '@expo/vector-icons';
 import type { SearchItem } from '../types';
 
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
 export default function ResultsList({ items, onPress, onAdd }: { items: SearchItem[]; onPress?: (i: SearchItem) => void; onAdd?: (i: SearchItem) => void }) {
+  
+  // Toast state
+  const [showToast, setShowToast] = React.useState(false);
+  const toastOpacity = React.useRef(new Animated.Value(0)).current;
+  const toastTranslateY = React.useRef(new Animated.Value(50)).current;
+
+  // Show toast animation
+  const showToastMessage = () => {
+    setShowToast(true);
+    
+    Animated.parallel([
+      Animated.timing(toastOpacity, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(toastTranslateY, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    // Hide after 2.5 seconds
+    setTimeout(() => {
+      Animated.parallel([
+        Animated.timing(toastOpacity, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(toastTranslateY, {
+          toValue: 50,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        setShowToast(false);
+      });
+    }, 2500);
+  };
 
   const getImageBorderRadius = (type: string) => {
     if (type === 'profile' || type === 'artist') return 50;
@@ -41,10 +85,18 @@ export default function ResultsList({ items, onPress, onAdd }: { items: SearchIt
     return (
       <Swipeable
         ref={swipeRef}
+        overshootLeft={false} // Prevent overshooting
+        overshootRight={false} // Prevent overshooting on the right too
+        leftThreshold={80} // Trigger action at 80px
+        rightThreshold={0} // No right swipe
+        friction={2} // Make it harder to swipe (limits distance)
+        useNativeAnimations={true}
         onSwipeableLeftOpen={() => {
           // when user swipes right far enough, treat as "add to queue" and close
           try {
             onAdd?.(item);
+            // Show toast message
+            showToastMessage();
             // subtle haptic feedback
             Haptics.selectionAsync();
           } catch (e) {
@@ -53,10 +105,34 @@ export default function ResultsList({ items, onPress, onAdd }: { items: SearchIt
           // close immediately (Swipeable.close handles animation)
           swipeRef.current?.close();
         }}
-        renderLeftActions={() => (
-          // minimal visual feedback (no text) — colored background like Spotify
-          <View style={s.leftAction} />
-        )}
+        renderLeftActions={(progressAnimatedValue, dragAnimatedValue) => {
+          const translateX = dragAnimatedValue.interpolate({
+            inputRange: [0, 80, 80], // Clamp at 80px
+            outputRange: [-80, 0, 0],
+            extrapolate: 'clamp',
+          });
+
+          const scale = progressAnimatedValue.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0.8, 1],
+            extrapolate: 'clamp',
+          });
+
+          return (
+            <View style={s.leftActionContainer}>
+              <Animated.View 
+                style={[
+                  s.leftAction,
+                  {
+                    transform: [{ translateX }, { scale }],
+                  }
+                ]}
+              >
+                <Feather name="plus" size={18} color="#000" />
+              </Animated.View>
+            </View>
+          );
+        }}
       >
         <TouchableOpacity style={s.row} onPress={() => onPress?.(item)}>
           {item.image ? (
@@ -77,11 +153,29 @@ export default function ResultsList({ items, onPress, onAdd }: { items: SearchIt
   }
 
   return (
-    <View>
+    <View style={{ position: 'relative' }}>
       {items.length === 0 && <Text style={{ color: '#888', textAlign: 'center', marginTop: 20 }}>No se encontraron resultados</Text>}
       {items.map((item) => (
         <RowItem key={item.id} item={item} />
       ))}
+      
+      {/* Toast Message */}
+      {showToast && (
+        <Animated.View 
+          style={[
+            s.toast,
+            {
+              opacity: toastOpacity,
+              transform: [{ translateY: toastTranslateY }],
+            }
+          ]}
+        >
+          <Feather name="check" size={16} color="#000" style={{ marginRight: 8 }} />
+          <Text style={s.toastText}>
+            Se agregó a la cola de reproducción
+          </Text>
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -92,6 +186,42 @@ const s = StyleSheet.create({
   placeholder: { width: 50, height: 50, backgroundColor: '#222' },
   title: { color: '#fff', fontSize: 16, marginTop: -1 },
   sub: { color: '#bbb', fontSize: 13, marginBottom: -1 },
-  leftAction: { backgroundColor: COLORS.secondary, justifyContent: 'center', paddingHorizontal: 20 },
-  leftActionText: { color: '#000', fontWeight: '700' },
+  leftActionContainer: {
+    width: 80, // Fixed width instead of flex: 1
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  leftAction: { 
+    backgroundColor: COLORS.secondary,
+    justifyContent: 'center', 
+    alignItems: 'center',
+    width: 80,
+    height: '100%',
+    borderRadius: 8,
+    marginVertical: 4,
+  },
+  toast: {
+    position: 'absolute',
+    bottom: 20,
+    left: 16,
+    right: 16,
+    backgroundColor: COLORS.secondary,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    zIndex: 1000,
+    elevation: 5, // Android shadow
+    shadowColor: '#000', // iOS shadow
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+  },
+  toastText: {
+    color: '#000',
+    fontSize: 14,
+    fontWeight: '500',
+    flex: 1,
+  },
 });

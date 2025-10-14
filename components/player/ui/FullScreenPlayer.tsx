@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
   queueButton: {
     position: 'absolute',
     right: 18,
-    bottom: 36,
+    bottom: 80,
     width: 56,
     height: 56,
     borderRadius: 28,
