@@ -17,7 +17,7 @@ import HeaderAlt from "@/components/tabs/HeaderAlt";
 import UserConfigField from "@/components/config-fields/UserConfigField";
 import { Feather } from "@expo/vector-icons";
 import NextBtn from "@/components/buttons/NextBtn";
-import Toast from "@/components/Toast";
+import Toast from "@/components/toasts/Toast";
 import { useUser } from "@/context/user-context";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as ImagePicker from "expo-image-picker";

@@ -6,7 +6,7 @@ import TopBarMenu from "@/components/modals/TopMenu";
 import React, { useState, createContext } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useUser } from "@/context/user-context";
-import Toast from "@/components/Toast";
+import Toast from "@/components/toasts/Toast";
 import { COLORS } from "@/constants/colors";
 import PlayerBar from "@/components/player/PlayerBar";
 import { useHasTrack } from '@/components/player/playerStoreHook';

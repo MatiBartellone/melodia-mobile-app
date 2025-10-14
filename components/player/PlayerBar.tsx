@@ -294,6 +294,7 @@ export default function PlayerBar() {
         visible={modalVisible}
         onClose={closeModal}
         songTitle={songTitle}
+        songId={playerStore.currentSongId ?? ""}
         artistName={artistName}
         coverUrl={coverUrl}
         isPlaying={isPlaying}

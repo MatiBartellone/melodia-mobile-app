@@ -1,4 +1,4 @@
-import Toast from "@/components/Toast";
+import Toast from "@/components/toasts/Toast";
 import { useEffect, useState } from "react";
 import { View, StyleSheet, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

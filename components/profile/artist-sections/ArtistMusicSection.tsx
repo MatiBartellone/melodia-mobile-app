@@ -18,6 +18,7 @@ import BottomSheetModal from "@/components/modals/BottomSheetModal";
 import { playlistService } from "@/services/playlistService";
 import playerStore from "@/components/player/playerStore";
 import { router } from "expo-router";
+import { usePlaylists } from "@/context/playlist-context";
 
 interface Song2 {
   id: string;
@@ -38,8 +39,8 @@ export default function ArtistMusicSection({
   onSeeMorePress,
 }: ArtistMusicSectionProps) {
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
-  const [isLiked, setIsLiked] = useState(false);
-  const [likedSongs, setLikedSongs] = useState<Song[]>([]);
+  const { likeSong, unlikeSong, isSongLiked } = usePlaylists();
+  const [likedSongsByArtist, setLikedSongsByArtist] = useState<Song[]>([]);
   const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
   const [popularSongs, setPopularSongs] = useState<Song[]>([]);
@@ -51,17 +52,12 @@ export default function ArtistMusicSection({
       try {
         setLoading(true);
 
-        // Con esto obtengo todas las canciones, eventualmenete deberían ser solo las populares
+        // Obtener canciones del artista
         const songs = await catalogService.getSongsByArtist(user.id);
         const publishedSongs = songs.filter(
           (song: Song) => song.state?.toLowerCase() === "publicado"
         );
         setPopularSongs(publishedSongs);
-
-        const likedSongsByArtist = await playlistService.getLikedSongsByArtist(
-          user.id
-        );
-        setLikedSongs(likedSongsByArtist);
 
         // Obtener discografía
         const albums = await catalogService.getAlbumsByArtist(user.id);
@@ -69,6 +65,10 @@ export default function ArtistMusicSection({
           (album: Collection) => album.state?.toLowerCase() === "publicado"
         );
         setDiscography(publishedAlbums);
+
+        // Obtener canciones "Me gusta" del artista para mostrar el contador
+        const likedSongs = await playlistService.getLikedSongsByArtist(user.id);
+        setLikedSongsByArtist(likedSongs);
       } catch (error) {
         console.error("Error fetching artist data:", error);
       } finally {
@@ -79,16 +79,9 @@ export default function ArtistMusicSection({
     fetchData();
   }, [user.id]);
 
-  const openOptionsModal = async (song: Song) => {
+  const openOptionsModal = (song: Song) => {
     setSelectedSong(song);
     setIsOptionsModalVisible(true);
-
-    try {
-      const isLikedSongs = await playlistService.isSongLiked(song.id);
-      setIsLiked(isLikedSongs);
-    } catch (error) {
-      console.error("Error checking if song is liked:", error);
-    }
   };
 
   const closeOptionsModal = () => {
@@ -98,16 +91,14 @@ export default function ArtistMusicSection({
 
   const handleLikeToggle = async (song: Song) => {
     try {
-      if (isLiked) {
-        await playlistService.unlikeSong(song.id);
-        setLikedSongs((prev) =>
-          prev.filter((likedSong) => likedSong.id !== song.id)
-        );
+      if (isSongLiked(song.id)) {
+        await unlikeSong(song.id);
       } else {
-        await playlistService.likeSong(song.id);
-        setLikedSongs((prev) => [...prev, song]);
+        await likeSong(song.id);
       }
-      setIsLiked(!isLiked);
+      // Refrescar la lista de "me gusta" del artista después de cada acción
+      const likedSongs = await playlistService.getLikedSongsByArtist(user.id);
+      setLikedSongsByArtist(likedSongs);
     } catch (error) {
       console.error("Error updating like status:", error);
     }
@@ -259,7 +250,7 @@ export default function ArtistMusicSection({
             Tus me gusta
           </AppText>
           <AppText style={styles.likedSongsSubtitle}>
-            {likedSongs.length} canciones · {user.username}
+            {likedSongsByArtist.length} canciones · {user.username}
           </AppText>
         </View>
 
@@ -381,7 +372,7 @@ export default function ArtistMusicSection({
       )}
 
       {/* Liked Songs */}
-      {likedSongs.length > 0 && (
+      {likedSongsByArtist.length > 0 && (
         <View style={styles.section}>{renderLikedSongsSection()}</View>
       )}
 
@@ -526,7 +517,6 @@ export default function ArtistMusicSection({
               </View>
             </View>
 
-            {/* Línea divisora */}
             <View style={styles.divider} />
 
             {/* Opciones */}
@@ -535,12 +525,12 @@ export default function ArtistMusicSection({
               onPress={() => handleLikeToggle(selectedSong)}
             >
               <FontAwesome
-                name={isLiked ? "heart" : "heart-o"}
+                name={isSongLiked(selectedSong.id) ? "heart" : "heart-o"}
                 size={20}
-                color={isLiked ? COLORS.textPrimary : COLORS.textSecondary}
+                color={COLORS.textPrimary}
               />
               <AppText style={styles.modalOptionText}>
-                {isLiked
+                {isSongLiked(selectedSong.id)
                   ? "Eliminar de Tus me gusta"
                   : "Agregar a Tus me gusta"}
               </AppText>
@@ -758,6 +748,7 @@ const styles = StyleSheet.create({
   albumType: {
     fontSize: 14,
     color: COLORS.textSecondary,
+    marginRight: 3,
   },
   albumYear: {
     fontSize: 14,
