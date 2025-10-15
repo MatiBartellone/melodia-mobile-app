@@ -67,13 +67,13 @@ export default function ListenerProfileView({
               {user.username || "Usuario"}
             </AppText>
             <View style={styles.followInfoContainer}>
-              <TouchableOpacity onPress={goToFollowed}>
+              <TouchableOpacity onPress={goToFollowed} style={styles.followInfoContainer}>
                 <AppText weight="medium" style={styles.followNumber}>
                   {followingCount}
                 </AppText>
                 <AppText style={styles.followText}> Seguidos ･ </AppText>
               </TouchableOpacity>
-              <TouchableOpacity onPress={goToFollowers}>
+              <TouchableOpacity onPress={goToFollowers} style={styles.followInfoContainer}>
                 <AppText weight="medium" style={styles.followNumber}>
                   {followersCount}
                 </AppText>
