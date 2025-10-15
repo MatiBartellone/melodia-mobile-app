@@ -7,7 +7,7 @@ export type User = {
   gender: string;
   role: string;
   profilePhoto: string;
-  phone: string;
+  phoneNumber: string;
   address: string;
   bio: string;
   followingCount: number;
@@ -28,3 +28,5 @@ export type PublicUser = {
     username?: string;
     photo_profile?: string;
 };
+
+export type AuthInfo =Pick<User, "email" | "role">;
