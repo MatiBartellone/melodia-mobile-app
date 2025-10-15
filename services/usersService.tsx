@@ -36,11 +36,11 @@ const usersService = {
     return await res.json();
   },
 
-  async getFollowed(userId: string) {
-    const url = `${USERS_BASE}/${userId}/followed`;
+  async getFollowing(userId: string) {
+    const url = `${USERS_BASE}/${userId}/following`;
     const res = await fetchWithAuth(url);
     if (!res.ok) {
-      console.error('Error fetching followed:', res.status, await res.text());
+      console.error('Error fetching following:', res.status, await res.text());
       return [];
     }
     return await res.json();

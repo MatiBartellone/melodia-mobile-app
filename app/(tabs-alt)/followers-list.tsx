@@ -24,11 +24,10 @@ export default function FollowersListScreen() {
         let data = [];
         if (type === "followers") {
           data = await usersService.getFollowers(userId);
-          setUsers(data.followers || []);
         } else {
-          data = await usersService.getFollowed(userId);
-          setUsers(data.followed || []);
+          data = await usersService.getFollowing(userId);
         }
+        setUsers(data.follows || []);
         console.log("Fetched users:", users);
       } catch (e) {
         setError("Error al cargar la lista");
