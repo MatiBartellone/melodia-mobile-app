@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator } from "react-native";
 import { UserProvider } from "@/context/user-context";
 import { PlayerProvider } from "@/context/player-context";
+import { PlaylistsProvider } from "@/context/playlist-context";
 
 export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
@@ -30,18 +31,20 @@ export default function RootLayout() {
   }
 
   return (
-    <UserProvider>
-      <AuthProvider>
-        <PlayerProvider>
-          <SafeAreaProvider>
-            <GestureHandlerRootView style={{ flex: 1 }}>
+    <PlaylistsProvider>
+      <UserProvider>
+        <AuthProvider>
+          <PlayerProvider>
+            <SafeAreaProvider>
+              <GestureHandlerRootView style={{ flex: 1 }}>
               <View style={{ flex: 1 }}>
-                <Slot />
-              </View>
-            </GestureHandlerRootView>
+                  <Slot />
+                </View>
+              </GestureHandlerRootView>
           </SafeAreaProvider>
-        </PlayerProvider>
-      </AuthProvider>
-    </UserProvider>
+          </PlayerProvider>
+        </AuthProvider>
+      </UserProvider>
+    </PlaylistsProvider>
   );
 }

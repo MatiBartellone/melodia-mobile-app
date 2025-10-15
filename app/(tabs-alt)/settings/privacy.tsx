@@ -1,7 +1,7 @@
 import AppText from "@/components/AppText";
 import EmailVerificationModal from "@/components/modals/EmailVerificationModal";
 import HeaderAlt from "@/components/tabs/HeaderAlt";
-import Toast from "@/components/Toast";
+import Toast from "@/components/toasts/Toast";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import { Feather } from "@expo/vector-icons";

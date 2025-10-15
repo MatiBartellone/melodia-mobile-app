@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { View, Text, Image, StyleSheet, TouchableOpacity, ActivityIndicator, Linking, Pressable } from "react-native";
-import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
-import catalogService from "@/services/catalogService";
 import { useRouter } from 'expo-router';
 import { usePlayerManager } from '@/hooks/usePlayerManager';
 import { useSafeAreaInsets } from "react-native-safe-area-context";

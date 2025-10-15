@@ -14,7 +14,7 @@ import UserConfigField from "@/components/config-fields/UserConfigField";
 import UserConfigDropdown from "@/components/config-fields/UserConfigDropdown";
 import UserConfigDateField from "@/components/config-fields/UserConfigDateField";
 import NextBtn from "@/components/buttons/NextBtn";
-import Toast from "@/components/Toast";
+import Toast from "@/components/toasts/Toast";
 import { useUser } from "@/context/user-context";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import EmailVerificationModal from "@/components/modals/EmailVerificationModal";

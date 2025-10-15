@@ -3,7 +3,6 @@ import Options from "./Options";
 import { Song } from "@/types/song";
 import { View, Image } from "react-native";
 import { StyleSheet } from "react-native";
-import { FavoriteIcon } from "@/utils/icons";
 import AppText from "@/components/AppText";
 import { UnknownSongIcon } from "@/utils/icons";
 

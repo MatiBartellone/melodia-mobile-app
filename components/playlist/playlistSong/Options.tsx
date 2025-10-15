@@ -1,23 +1,30 @@
 import { Song } from "@/types/song";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
-import { FavoriteIcon, TrashIcon } from "@/utils/icons";
+import { TrashIcon } from "@/utils/icons";
+import LikeButton from "@/components/buttons/LikeButton";
+
 interface OptionsProps {
-    song: Song;
-    onFavoritePress: () => void;
-    onTrashPress: () => void;
+  song: Song;
+  onFavoritePress: () => void;
+  onTrashPress: () => void;
 }
-export default function Options({ song, onFavoritePress, onTrashPress }: OptionsProps) {
+
+export default function Options({
+  song,
+  onFavoritePress,
+  onTrashPress,
+}: OptionsProps) {
   return (
     <View style={styles.container}>
       <AppText style={styles.title}>{song.title}</AppText>
-      <View style={styles.separator}/>
+      <View style={styles.separator} />
       <TouchableOpacity onPress={onFavoritePress}>
-          <FavoriteIcon size={24} color="white"/>
+        <LikeButton songId={song.id} size={24} color="white" />
       </TouchableOpacity>
-      <View style={styles.separator}/>
+      <View style={styles.separator} />
       <TouchableOpacity onPress={onTrashPress}>
-          <TrashIcon size={43} color="white"/>
+        <TrashIcon size={43} color="white" />
       </TouchableOpacity>
     </View>
   );
