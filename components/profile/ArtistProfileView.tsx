@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   TouchableOpacity,
@@ -8,14 +8,18 @@ import {
   StyleSheet,
 } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
+import { usePlayerManager } from "@/hooks/usePlayerManager";
+import { catalogService } from "@/services/catalogService";
+import type { Song } from "@/types/song";
 import { LinearGradient } from "expo-linear-gradient";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import ArtistNavBar from "./ArtistNavBar";
 import ArtistInfoSection from "./artist-sections/ArtistInfoSection";
-import ArtistMusicSection from "./artist-sections/ArtistMusicSection";
+import { ArtistMusicSection } from "./artist-sections/ArtistMusicSection";
 import FollowButton from "../buttons/FollowButton";
+import SimpleToast from "../toasts/SimpleToast";
 
 interface ArtistProfileViewProps {
   user: ReturnType<typeof useUser>["user"];
@@ -50,6 +54,69 @@ export default function ArtistProfileView({
   const monthlyListeners = 0;
   const bannerHeight = BANNER_HEIGHT + insets.top;
   const [isShuffleActive, setIsShuffleActive] = useState(false);
+  const [originalSongIds, setOriginalSongIds] = useState<string[]>([]);
+  const [popularSongs, setPopularSongs] = useState<Song[]>([]);
+  const [queueSongIds, setQueueSongIds] = useState<string[]>([]);
+  const [isArtistQueueActive, setIsArtistQueueActive] = useState(false);
+  const [toastVisible, setToastVisible] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const player = usePlayerManager();
+
+  // Cargar canciones populares del artista
+  useEffect(() => {
+    const fetchSongs = async () => {
+      try {
+        if (!user.id) return;
+        const songs =
+          (await catalogService.getSongsByArtist(String(user.id))) || [];
+        const publishedSongs = songs.filter(
+          (song: Song) => song.state?.toLowerCase() === "publicado"
+        );
+        setPopularSongs(publishedSongs);
+      } catch (err) {
+        console.warn("Error fetching artist songs", err);
+      }
+    };
+    fetchSongs();
+  }, [user.id]);
+
+  useEffect(() => {
+    if (!player.addStateChangeListener) return;
+    const unsubscribe = player.addStateChangeListener((state) => {
+      setIsPlaying(state.isPlaying);
+
+      // Verifica si la queue actual es la del artista A
+      const artistSongIds = popularSongs.map((s) => s.id);
+      const isSameQueue =
+        state.queueItems.length === artistSongIds.length &&
+        state.queueItems.every((id, idx) => id === artistSongIds[idx]);
+      setIsArtistQueueActive(isSameQueue);
+    });
+    // Estado inicial
+    const initialState = player.getState?.();
+    if (initialState) {
+      setIsPlaying(initialState.isPlaying);
+      const artistSongIds = popularSongs.map((s) => s.id);
+      const isSameQueue =
+        initialState.queueItems.length === artistSongIds.length &&
+        initialState.queueItems.every((id, idx) => id === artistSongIds[idx]);
+      setIsArtistQueueActive(isSameQueue);
+    }
+    return unsubscribe;
+  }, [player, popularSongs]);
+
+  useEffect(() => {
+    setOriginalSongIds(popularSongs.map((s) => s.id));
+  }, [popularSongs]);
+
+  useEffect(() => {
+    if (toastVisible) {
+      const timer = setTimeout(() => setToastVisible(false), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastVisible]);
 
   const renderTabContent = () => {
     switch (activeTab) {
@@ -59,6 +126,7 @@ export default function ArtistProfileView({
             user={user}
             isOwnProfile={isOwnProfile}
             onSeeMorePress={() => onTabChange("informacion")}
+            popularSongs={popularSongs}
           />
         );
       case "informacion":
@@ -68,9 +136,81 @@ export default function ArtistProfileView({
     }
   };
 
-  const handleShufflePress = () => {
-    setIsShuffleActive(!isShuffleActive);
-    onShuffle();
+  const handleShufflePress = async () => {
+    if (!player.isReady || !popularSongs.length) return;
+
+    const prevShuffle = isShuffleActive;
+    setIsShuffleActive(!isShuffleActive); // Cambio optimista
+
+    try {
+      const state = player.getState?.();
+      const currentSongId = state?.currentSongId;
+      let newQueue: string[] = [];
+
+      if (!prevShuffle) {
+        // Activando shuffle
+        const rest = originalSongIds.filter((id) => id !== currentSongId);
+        const shuffled = rest
+          .map((id) => ({ id, sort: Math.random() }))
+          .sort((a, b) => a.sort - b.sort)
+          .map(({ id }) => id);
+
+        if (currentSongId) {
+          newQueue = [currentSongId, ...shuffled];
+          await player.loadQueue(newQueue, 0);
+          if (state.isPlaying) {
+            await player.play();
+          }
+        }
+      } else {
+        // Desactivando shuffle
+        if (currentSongId) {
+          const idx = originalSongIds.indexOf(currentSongId);
+          if (idx !== -1) {
+            await player.loadQueue(originalSongIds, idx);
+            if (state.isPlaying) {
+              await player.play();
+            }
+          }
+        }
+      }
+      onShuffle && onShuffle();
+    } catch (err) {
+      setIsShuffleActive(prevShuffle); // Revertir si hay error
+      setToastMessage("No se pudo cambiar el modo aleatorio");
+      setToastVisible(true);
+    }
+  };
+
+  const handlePlayPausePress = async () => {
+    const songIds = popularSongs.map((s) => s.id);
+    if (!songIds.length) return;
+    try {
+      if (player.isReady) {
+        const state = player.getState?.();
+        const isArtistQueue =
+          state?.queueItems &&
+          state.queueItems.length === songIds.length &&
+          state.queueItems.every((id, idx) => id === songIds[idx]);
+
+        if (!isArtistQueue) {
+          // Siempre cargar la lista del artista y reproducir
+          await player.loadQueue(songIds, 0);
+          await player.play();
+        } else {
+          // Si ya es la queue del artista, alternar play/pause
+          if (state.isPlaying) {
+            await player.pause();
+          } else {
+            await player.play();
+          }
+        }
+      } else {
+        console.warn("ArtistProfileView: PlayerManager not ready");
+      }
+    } catch (err) {
+      console.warn("Play/pause failed", err);
+    }
   };
 
   return (
@@ -79,7 +219,10 @@ export default function ArtistProfileView({
       <View style={[styles.bannerContainer, { height: bannerHeight }]}>
         {/* Banner background */}
         {user.profilePhoto ? (
-          <Image source={{ uri: user.profilePhoto }} style={styles.bannerImage} />
+          <Image
+            source={{ uri: user.profilePhoto }}
+            style={styles.bannerImage}
+          />
         ) : (
           <LinearGradient
             colors={[COLORS.tertiary, COLORS.primary]}
@@ -120,7 +263,7 @@ export default function ArtistProfileView({
 
         <View style={styles.artistButtonContainer}>
           <View style={styles.leftButtons}>
-            <FollowButton 
+            <FollowButton
               isFollowing={user.isFollowing}
               isOwnProfile={isOwnProfile}
               onPress={onAction}
@@ -152,11 +295,19 @@ export default function ArtistProfileView({
               {isShuffleActive && <View style={styles.shuffleDot} />}
             </View>
 
-            <TouchableOpacity onPress={onPlay} style={styles.playBtn}>
-              <Ionicons name="play" size={24} color="#fff" />
+            <TouchableOpacity
+              onPress={handlePlayPausePress}
+              style={styles.playBtn}
+            >
+              <Ionicons
+                name={isPlaying && isArtistQueueActive ? "pause" : "play"}
+                size={24}
+                color="#fff"
+              />
             </TouchableOpacity>
           </View>
         </View>
+        <SimpleToast visible={toastVisible} message={toastMessage} />
       </View>
 
       {/* NavBar normal (en su posición original) - SE OCULTA al hacer scroll */}

@@ -17,6 +17,7 @@ import type { Collection } from "@/types/collection";
 import BottomSheetModal from "@/components/modals/BottomSheetModal";
 import { playlistService } from "@/services/playlistService";
 import { router } from "expo-router";
+import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { usePlaylists } from "@/context/playlist-context";
 import LikeButton from "@/components/buttons/LikeButton";
 
@@ -27,40 +28,45 @@ interface Song2 {
   plays: number;
 }
 
-interface ArtistMusicSectionProps {
+export interface ArtistMusicSectionProps {
   user: any;
   isOwnProfile?: boolean;
   onSeeMorePress?: () => void;
+  popularSongs?: Song[];
 }
 
-export default function ArtistMusicSection({
-  user,
-  isOwnProfile = false,
-  onSeeMorePress,
-}: ArtistMusicSectionProps) {
+export function ArtistMusicSection(props: ArtistMusicSectionProps) {
+  const {
+    user,
+    isOwnProfile = false,
+    onSeeMorePress,
+    popularSongs: popularSongsProp,
+  } = props;
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
   const { likeSong, unlikeSong, isSongLiked, refreshLikedSongs } =
     usePlaylists();
   const [likedSongsByArtist, setLikedSongsByArtist] = useState<Song[]>([]);
   const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
-  const [popularSongs, setPopularSongs] = useState<Song[]>([]);
+  const [popularSongs, setPopularSongs] = useState<Song[]>(
+    popularSongsProp || []
+  );
   const [discography, setDiscography] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Player manager para reproducir canciones
+  const player = usePlayerManager();
+
+  useEffect(() => {
+    setPopularSongs(popularSongsProp || []);
+  }, [popularSongsProp]);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        // Obtener canciones del artista (deberían ser las populares)
-        const songs = await catalogService.getSongsByArtist(user.id) || [];
-        const publishedSongs = songs.filter(
-          (song: Song) => song.state?.toLowerCase() === "publicado"
-        );
-        setPopularSongs(publishedSongs);
-
-        // Obtener discografía
-        const albums = await catalogService.getAlbumsByArtist(user.id) || [];
+        // Solo cargar discografía y likedSongs, no canciones populares
+        const albums = (await catalogService.getAlbumsByArtist(user.id)) || [];
         const publishedAlbums = albums.filter(
           (album: Collection) => album.state?.toLowerCase() === "publicado"
         );
@@ -142,6 +148,20 @@ export default function ArtistMusicSection({
     { id: "3", name: "Similar 3" },
   ];
 
+  // Reproducir una canción al hacer click
+  const handlePlaySong = async (song: Song) => {
+    try {
+      if (player.isReady) {
+        await player.playSongById(song.id);
+      } else {
+        console.warn("ArtistMusicSection: PlayerManager not ready");
+      }
+    } catch (err) {
+      console.warn("Play song failed", err);
+    }
+  };
+
+  // Render de cada canción
   const renderSongItem = (
     song: Song | any,
     index: number,
@@ -150,7 +170,7 @@ export default function ArtistMusicSection({
   ) => (
     <TouchableOpacity
       key={song.id || index}
-      onPress={() => console.log("reproducir canción")}
+      onPress={() => handlePlaySong(song)}
       style={[styles.songItem, isLastVisible && styles.songItemFading]}
     >
       {showIndex && <AppText style={styles.songIndex}>{index + 1}</AppText>}
@@ -197,9 +217,7 @@ export default function ArtistMusicSection({
   const renderLikedSongsSection = () => (
     <TouchableOpacity
       style={styles.likedSongsContainer}
-      onPress={() =>
-        router.push(`/artist/${user.id}/liked-songs`)
-      }
+      onPress={() => router.push(`/artist/${user.id}/liked-songs`)}
     >
       <View style={styles.likedSongsContent}>
         <View style={styles.likedSongsAvatarContainer}>
@@ -313,6 +331,21 @@ export default function ArtistMusicSection({
   );
 
   const hasMorePopularSongs = popularSongs.length > 5;
+
+  // Reproducir todas las canciones populares
+  const handlePlayPopularSongs = async () => {
+    try {
+      if (player.isReady) {
+        const songIds = popularSongs.map((s) => s.id);
+        await player.loadQueue(songIds, 0);
+        await player.play();
+      } else {
+        console.warn("ArtistMusicSection: PlayerManager not ready");
+      }
+    } catch (err) {
+      console.warn("Play playlist failed", err);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -497,7 +530,11 @@ export default function ArtistMusicSection({
               style={styles.modalOption}
               onPress={() => handleLikeToggle(selectedSong)}
             >
-              <LikeButton songId={selectedSong.id} size={24} color={COLORS.textPrimary} />
+              <LikeButton
+                songId={selectedSong.id}
+                size={24}
+                color={COLORS.textPrimary}
+              />
               <AppText style={styles.modalOptionText}>
                 {isSongLiked(selectedSong.id)
                   ? "Eliminar de Tus me gusta"
