@@ -1,5 +1,6 @@
 import React from "react";
 import { View, TouchableOpacity, Image, Animated, StyleSheet } from "react-native";
+import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import AppText from "@/components/AppText";
@@ -26,9 +27,13 @@ export default function ListenerProfileView({
   onMoreOptions,
   isOwnProfile
 }: ListenerProfileViewProps) {
+  const router = useRouter();
   const followingCount = user.followingCount;
   const followersCount = user.followersCount;
   const firstLetter = user.username ? user.username[0].toUpperCase() : "?";
+
+  const goToFollowers = () => router.push(`/(tabs-alt)/followers-list?userId=${user.id}&type=followers`);
+  const goToFollowed = () => router.push(`/(tabs-alt)/followers-list?userId=${user.id}&type=followed`);
 
   return (
     <>
@@ -62,14 +67,18 @@ export default function ListenerProfileView({
               {user.username || "Usuario"}
             </AppText>
             <View style={styles.followInfoContainer}>
-              <AppText weight="medium" style={styles.followNumber}>
-                {followingCount}
-              </AppText>
-              <AppText style={styles.followText}> Seguidos ･ </AppText>
-              <AppText weight="medium" style={styles.followNumber}>
-                {followersCount}
-              </AppText>
-              <AppText style={styles.followText}> Seguidores</AppText>
+              <TouchableOpacity onPress={goToFollowed}>
+                <AppText weight="medium" style={styles.followNumber}>
+                  {followingCount}
+                </AppText>
+                <AppText style={styles.followText}> Seguidos ･ </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={goToFollowers}>
+                <AppText weight="medium" style={styles.followNumber}>
+                  {followersCount}
+                </AppText>
+                <AppText style={styles.followText}> Seguidores</AppText>
+              </TouchableOpacity>
             </View>
           </View>
         </View>

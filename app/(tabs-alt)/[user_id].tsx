@@ -130,14 +130,14 @@ async function fetchUserById(userId: string) {
     const artistResponse = await fetchWithAuth(`${API_USERS_URL}/users/artist/${userId}`);
     if (artistResponse.ok) {
       const artistData = await artistResponse.json();
-      return { ...artistData, role: 'artist', photo: artistData.photoProfile };
+      return { ...artistData, id: userId, role: 'artist', photo: artistData.photoProfile };
     }
     
     // Si no es artista, obténlo como listener
     const listenerResponse = await fetchWithAuth(`${API_USERS_URL}/users/${userId}/profile`);
     if (listenerResponse.ok) {
       const listenerData = await listenerResponse.json();
-      return { ...listenerData, role: 'listener' };
+      return { ...listenerData, id: userId, role: 'listener' };
     }
     
     throw new Error('Usuario no encontrado');
