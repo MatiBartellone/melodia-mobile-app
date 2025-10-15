@@ -59,19 +59,16 @@ export default function UserProfileScreen() {
   const handleBack = () => router.push("/(tabs)");
   const handleEdit = () => router.push("/(tabs-alt)/settings/profile?from=profile");
   const handleFollow = async () => {
+    setProfileUser(prev => (prev ? { ...prev, followersCount: prev.followersCount + (prev.isFollowing ? -1 : 1), isFollowing: !prev.isFollowing } : null));
     try {
-      console.log("Seguir usuario:", user_id);
-      const targetId = (userToShow?.id || (user_id as string)) as string;
-      const result = await usersService.followUser(targetId);
-      if (result === null) {
-        setToast({ visible: true, message: 'Error al seguir el usuario', type: 'error' });
-        return;
+      const res = await usersService.followUser((userToShow?.id || user_id) as string);
+      if (res === null) {
+        setProfileUser(prev => (prev ? { ...prev, isFollowing: !prev.isFollowing } : null));
+        setToast({ visible: true, message: 'Error al actualizar el estado de seguimiento', type: 'error' });
       }
-      const userData = await fetchUserById(user_id as string);
-      setProfileUser(userData);
     } catch (e) {
-      console.error('Error al seguir usuario', e);
-      setToast({ visible: true, message: 'Error al seguir el usuario', type: 'error' });
+      setProfileUser(prev => (prev ? { ...prev, isFollowing: !prev.isFollowing } : null));
+      setToast({ visible: true, message: 'Error al actualizar el estado de seguimiento', type: 'error' });
     }
   };
 
