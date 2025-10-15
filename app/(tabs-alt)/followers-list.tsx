@@ -43,7 +43,7 @@ export default function FollowersListScreen() {
     id: String(user.id),
     image: user.profilePhoto,
     title: user.username,
-    subtitle: user.followersCount + " seguidores",
+    subtitle: `${user.followersCount} ${user.followersCount === 1 ? 'seguidor' : 'seguidores'}`,
     type: "profile",
     score: 0
   }));
@@ -57,12 +57,10 @@ export default function FollowersListScreen() {
   const handleToggleFollow = async (targetId: string) => {
     if (!targetId) return;
     toggleProcessing(targetId, true);
-    // optimistic update
-    setUsers(prev => prev.map(u => (String(u.id) === String(targetId) ? { ...u, isFollowing: !u.isFollowing } : u)));
+    setUsers(prev => prev.map(u => (String(u.id) === String(targetId) ? { ...u, followersCount: u.followersCount + (u.isFollowing ? -1 : 1), isFollowing: !u.isFollowing } : u)));
     try {
       const res = await usersService.followUser(targetId);
       if (res === null) {
-        // revert on error
         setUsers(prev => prev.map(u => (String(u.id) === String(targetId) ? { ...u, isFollowing: !u.isFollowing } : u)));
         setError('Error al actualizar el estado de seguimiento');
       }
