@@ -2,7 +2,13 @@ import React from 'react';
 import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
 import type { SearchItem } from '../types';
 
-export default function ResultsList({ items, onPress }: { items: SearchItem[]; onPress?: (i: SearchItem) => void }) {
+type ResultsListProps = {
+  items: SearchItem[];
+  onPress?: (i: SearchItem) => void;
+  renderRight?: (i: SearchItem) => React.ReactNode;
+};
+
+export default function ResultsList({ items, onPress, renderRight }: ResultsListProps) {
 
   const getImageBorderRadius = (type: string) => {
     if (type === 'profile' || type === 'artist') return 50;
@@ -28,6 +34,7 @@ export default function ResultsList({ items, onPress }: { items: SearchItem[]; o
               <Text style={s.title}>{item.title ?? '—'}</Text>
               <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
             </View>
+            {renderRight ? <View style={s.rightContainer}>{renderRight(item)}</View> : null}
           </TouchableOpacity>
         );
       })}
@@ -41,4 +48,5 @@ const s = StyleSheet.create({
   placeholder: { width: 50, height: 50, backgroundColor: '#222' },
   title: { color: '#fff', fontSize: 16, marginTop: -1 },
   sub: { color: '#bbb', fontSize: 13, marginBottom: -1 },
+  rightContainer: { marginLeft: 12, justifyContent: 'center', alignItems: 'center' },
 });
