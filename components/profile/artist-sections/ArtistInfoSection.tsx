@@ -1,21 +1,19 @@
 import React, { useRef, useState } from "react";
-import { 
-  View, 
-  StyleSheet, 
-  ScrollView, 
-  Image, 
-  TouchableOpacity, 
+import {
+  View,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
   Dimensions,
-  Linking, 
-  Animated
+  Linking,
+  Animated,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
-import { useUser } from "@/context/user-context";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const PHOTO_SIZE = SCREEN_WIDTH * 0.80;
+const PHOTO_SIZE = SCREEN_WIDTH * 0.8;
 const CAROUSEL_SPACING = 0;
 
 interface ArtistInfoSectionProps {
@@ -30,18 +28,24 @@ interface ArtistInfoSectionProps {
 // Mapeo de URLs a redes sociales
 const getSocialMediaInfo = (url: string) => {
   const domain = url.toLowerCase();
-  
-  if (domain.includes('instagram')) return { icon: 'instagram', name: 'Instagram' };
-  if (domain.includes('twitter') || domain.includes('x.com')) return { icon: 'twitter', name: 'Twitter' };
-  if (domain.includes('facebook')) return { icon: 'facebook', name: 'Facebook' };
-  if (domain.includes('youtube')) return { icon: 'youtube', name: 'YouTube' };
-  if (domain.includes('tiktok')) return { icon: 'video', name: 'TikTok' };
-  if (domain.includes('wikipedia')) return { icon: 'wikipedia', name: 'Wikipedia' };
-  
-  return { icon: 'link', name: 'Sitio web' };
+
+  if (domain.includes("instagram"))
+    return { icon: "instagram", name: "Instagram" };
+  if (domain.includes("twitter") || domain.includes("x.com"))
+    return { icon: "twitter", name: "Twitter" };
+  if (domain.includes("facebook"))
+    return { icon: "facebook", name: "Facebook" };
+  if (domain.includes("youtube")) return { icon: "youtube", name: "YouTube" };
+  if (domain.includes("tiktok")) return { icon: "video", name: "TikTok" };
+  if (domain.includes("wikipedia"))
+    return { icon: "wikipedia", name: "Wikipedia" };
+
+  return { icon: "link", name: "Sitio web" };
 };
 
-export default function ArtistInformationSection({ user }: ArtistInfoSectionProps) {
+export default function ArtistInformationSection({
+  user,
+}: ArtistInfoSectionProps) {
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
 
@@ -65,7 +69,7 @@ export default function ArtistInformationSection({ user }: ArtistInfoSectionProp
         await Linking.openURL(url);
       }
     } catch (error) {
-      console.error('Error opening URL:', error);
+      console.error("Error opening URL:", error);
     }
   };
 
@@ -79,13 +83,13 @@ export default function ArtistInformationSection({ user }: ArtistInfoSectionProp
     const scale = scrollX.interpolate({
       inputRange,
       outputRange: [0.8, 1, 0.8], // La foto central se ve al 100%, las laterales al 80%
-      extrapolate: 'clamp',
+      extrapolate: "clamp",
     });
 
     const opacity = scrollX.interpolate({
       inputRange,
       outputRange: [0.5, 1, 0.5], // La foto central opacidad 100%, las laterales 50%
-      extrapolate: 'clamp',
+      extrapolate: "clamp",
     });
 
     return { scale, opacity };
@@ -112,10 +116,10 @@ export default function ArtistInformationSection({ user }: ArtistInfoSectionProp
           >
             {photos.map((photo, index) => {
               const { scale, opacity } = getPhotoTransform(index);
-              
+
               return (
-                <Animated.View 
-                  key={index} 
+                <Animated.View
+                  key={index}
                   style={[
                     styles.photoContainer,
                     {
@@ -135,7 +139,7 @@ export default function ArtistInformationSection({ user }: ArtistInfoSectionProp
               );
             })}
           </Animated.ScrollView>
-          
+
           {/* Indicadores del carousel */}
           {photos.length > 1 && (
             <View style={styles.photoIndicators}>
@@ -144,7 +148,7 @@ export default function ArtistInformationSection({ user }: ArtistInfoSectionProp
                   key={index}
                   style={[
                     styles.indicator,
-                    index === currentPhotoIndex && styles.activeIndicator
+                    index === currentPhotoIndex && styles.activeIndicator,
                   ]}
                 />
               ))}
@@ -158,16 +162,12 @@ export default function ArtistInformationSection({ user }: ArtistInfoSectionProp
         <AppText weight="bold" style={styles.listenersNumber}>
           {monthlyListeners.toLocaleString()}
         </AppText>
-        <AppText style={styles.listenersLabel}>
-          OYENTES MENSUALES
-        </AppText>
+        <AppText style={styles.listenersLabel}>OYENTES MENSUALES</AppText>
       </View>
 
       {/* Biografía/Descripción */}
       <View style={styles.bioContainer}>
-        <AppText style={styles.bioText}>
-          {bio}
-        </AppText>
+        <AppText style={styles.bioText}>{bio}</AppText>
       </View>
 
       {/* Redes sociales */}
@@ -176,7 +176,7 @@ export default function ArtistInformationSection({ user }: ArtistInfoSectionProp
           <AppText weight="medium" style={styles.socialTitle}>
             Redes sociales
           </AppText>
-          
+
           {socialLinks.map((link, index) => {
             const socialInfo = getSocialMediaInfo(link);
             return (
@@ -185,18 +185,16 @@ export default function ArtistInformationSection({ user }: ArtistInfoSectionProp
                 style={styles.socialItem}
                 onPress={() => handleSocialLinkPress(link)}
               >
-                <Feather 
-                  name={socialInfo.icon as any} 
-                  size={20} 
-                  color={COLORS.textSecondary} 
+                <Feather
+                  name={socialInfo.icon as any}
+                  size={20}
+                  color={COLORS.textSecondary}
                 />
-                <AppText style={styles.socialText}>
-                  {socialInfo.name}
-                </AppText>
-                <Feather 
-                  name="external-link" 
-                  size={16} 
-                  color={COLORS.textSecondary} 
+                <AppText style={styles.socialText}>{socialInfo.name}</AppText>
+                <Feather
+                  name="external-link"
+                  size={16}
+                  color={COLORS.textSecondary}
                 />
               </TouchableOpacity>
             );
@@ -213,7 +211,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 20,
   },
-  
+
   // Carousel de fotos
   photoCarouselContainer: {
     marginBottom: 30,
@@ -228,8 +226,8 @@ const styles = StyleSheet.create({
     width: PHOTO_SIZE,
     height: PHOTO_SIZE, // Hacer que el container también sea cuadrado
     marginRight: CAROUSEL_SPACING,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   firstPhoto: {
     marginLeft: (SCREEN_WIDTH - PHOTO_SIZE) / 2, // Centrar la primera foto
@@ -284,7 +282,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.textPrimary,
     lineHeight: 24,
-    textAlign: "center",
   },
 
   // Redes sociales

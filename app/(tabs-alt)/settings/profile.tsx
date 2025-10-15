@@ -17,11 +17,12 @@ import HeaderAlt from "@/components/tabs/HeaderAlt";
 import UserConfigField from "@/components/config-fields/UserConfigField";
 import { Feather } from "@expo/vector-icons";
 import NextBtn from "@/components/buttons/NextBtn";
-import Toast from "@/components/Toast";
+import Toast from "@/components/toasts/Toast";
 import { useUser } from "@/context/user-context";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import BiographyField from "@/components/config-fields/BioField";
 
 const PROFILE_SIZE = 135;
 const { width: screenWidth } = Dimensions.get("window");
@@ -597,12 +598,18 @@ export default function AccountScreen() {
             }}
           />
 
-          <UserConfigField
+          <BiographyField
             label="Biografía"
             value={form.bio}
             onChange={(nuevoValor) => {
               setForm({ ...form, bio: nuevoValor });
             }}
+            placeholder={
+              user.role === "artist" 
+                ? "Cuéntanos sobre tu música, tu historia como artista..."
+                : "Cuéntanos un poco sobre ti..."
+            }
+            maxLength={500}
           />
 
           {/* Sección de fotos para artistas */}

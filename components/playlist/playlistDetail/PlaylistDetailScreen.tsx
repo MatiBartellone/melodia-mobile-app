@@ -5,8 +5,9 @@ import { COLORS } from "@/constants/colors";
 import { usePlaylistDetail } from "./usePlaylistDetail";
 import PlaylistContent from "./PlaylistContent";
 import AddSongSlidePanel from "./customSlidePanel/AddSongSlidePanel";
-import PlaylistToast from "./PlaylistToast";
+// import PlaylistToast from "./PlaylistToast";
 import {SongOptionsSlidePanel} from "../playlistSong/SongOptionsSlidePanel";
+import SimpleToast from "@/components/toasts/SimpleToast";
 
 export default function PlaylistDetailScreen() {
   const state = usePlaylistDetail();
@@ -36,7 +37,6 @@ export default function PlaylistDetailScreen() {
         onReproducePlaylist={state.handleReproducePlaylist}
       />
 
-      <PlaylistToast toast={state.toast} opacity={state.toastOpacity} />
       <AddSongSlidePanel {...state} />
       <SongOptionsSlidePanel 
         showOptions={state.showOptions} 
@@ -46,7 +46,7 @@ export default function PlaylistDetailScreen() {
         handleFavoritePress={state.handleFavoritePress} 
         handleTrashPress={state.handleTrashPress} 
         />
-      
+      <SimpleToast visible={state.toast.visible} message={state.toast.message} />
     </View>
   );
 }

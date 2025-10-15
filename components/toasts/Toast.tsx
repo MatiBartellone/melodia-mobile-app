@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet, Animated } from "react-native";
 import { COLORS } from "@/constants/colors";
-import AppText from "./AppText";
+import AppText from "../AppText";
 import Feather from "@expo/vector-icons/build/Feather";
 
 type ToastProps = {
@@ -42,6 +42,6 @@ const styles = StyleSheet.create({
   },
   text: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: 14,
   },
 });
