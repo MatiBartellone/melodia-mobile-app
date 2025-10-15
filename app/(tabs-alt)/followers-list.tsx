@@ -5,6 +5,7 @@ import { Feather } from "@expo/vector-icons";
 import { COLORS } from "@/constants/colors";
 import usersService from "@/services/usersService";
 import { ResultsList, SearchItem } from "@/features/search";
+import FollowButton from "@/components/buttons/FollowButton";
 
 export default function FollowersListScreen() {
   const router = useRouter();
@@ -47,6 +48,33 @@ export default function FollowersListScreen() {
     score: 0
   }));
 
+  const [processingIds, setProcessingIds] = useState<string[]>([]);
+
+  const toggleProcessing = (id: string, on: boolean) => {
+    setProcessingIds(prev => on ? Array.from(new Set([...prev, id])) : prev.filter(x => x !== id));
+  };
+
+  const handleToggleFollow = async (targetId: string) => {
+    if (!targetId) return;
+    toggleProcessing(targetId, true);
+    // optimistic update
+    setUsers(prev => prev.map(u => (String(u.id) === String(targetId) ? { ...u, isFollowing: !u.isFollowing } : u)));
+    try {
+      const res = await usersService.followUser(targetId);
+      if (res === null) {
+        // revert on error
+        setUsers(prev => prev.map(u => (String(u.id) === String(targetId) ? { ...u, isFollowing: !u.isFollowing } : u)));
+        setError('Error al actualizar el estado de seguimiento');
+      }
+    } catch (e) {
+      console.error('follow error', e);
+      setUsers(prev => prev.map(u => (String(u.id) === String(targetId) ? { ...u, isFollowing: !u.isFollowing } : u)));
+      setError('Error al actualizar el estado de seguimiento');
+    } finally {
+      toggleProcessing(targetId, false);
+    }
+  };
+
   const handleResultPress = async (item: any) => {
     router.push(`/(tabs-alt)/${item.id}`);
   };
@@ -71,7 +99,23 @@ export default function FollowersListScreen() {
           contentContainerStyle={{ padding: 16 }}
           showsVerticalScrollIndicator={false}
         >
-          <ResultsList items={mappedUsers as SearchItem[]} onPress={handleResultPress} />
+          <ResultsList
+            items={mappedUsers as SearchItem[]}
+            onPress={handleResultPress}
+            renderRight={(item) => {
+              const userObj = users.find(u => String(u.id) === String(item.id));
+              if (!userObj) return null;
+              return (
+                <FollowButton
+                  isOwnProfile={false}
+                  isFollowing={!!userObj.isFollowing}
+                  onPress={() => handleToggleFollow(String(userObj.id))}
+                  disabled={processingIds.includes(String(userObj.id))}
+                  asIcon={true}
+                />
+              );
+            }}
+          />
         </ScrollView>
       )}
     </View>
