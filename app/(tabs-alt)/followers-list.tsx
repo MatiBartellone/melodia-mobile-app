@@ -5,10 +5,12 @@ import { Feather } from "@expo/vector-icons";
 import { COLORS } from "@/constants/colors";
 import usersService from "@/services/usersService";
 import { ResultsList, SearchItem } from "@/features/search";
+import { useUser } from "@/context/user-context";
 import FollowButton from "@/components/buttons/FollowButton";
 
 export default function FollowersListScreen() {
   const router = useRouter();
+  const { user: currentUser } = useUser();
   const { userId, type } = useLocalSearchParams<{ userId: string; type: string }>();
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<any[]>([]);
@@ -103,6 +105,7 @@ export default function FollowersListScreen() {
             renderRight={(item) => {
               const userObj = users.find(u => String(u.id) === String(item.id));
               if (!userObj) return null;
+              if (String(userObj.id) === String(currentUser?.id)) return null;
               return (
                 <FollowButton
                   isOwnProfile={false}
