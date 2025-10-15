@@ -5,7 +5,6 @@ import { COLORS } from "@/constants/colors";
 import { usePlaylistDetail } from "./usePlaylistDetail";
 import PlaylistContent from "./PlaylistContent";
 import AddSongSlidePanel from "./customSlidePanel/AddSongSlidePanel";
-// import PlaylistToast from "./PlaylistToast";
 import {SongOptionsSlidePanel} from "../playlistSong/SongOptionsSlidePanel";
 import SimpleToast from "@/components/toasts/SimpleToast";
 

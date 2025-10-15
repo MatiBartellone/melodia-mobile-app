@@ -23,6 +23,7 @@ export function usePlaylistDetail() {
     message: string;
     type: "error" | "success";
   }>({ visible: false, message: "", type: "error" });
+  
   const toastOpacity = useRef(new Animated.Value(0)).current;
   const [slidePanelVisible, setSlidePanelVisible] = useState(false);
   const [showSearchView, setShowSearchView] = useState(false);
@@ -41,6 +42,8 @@ export function usePlaylistDetail() {
         const songIdsResponse = await playlistService.getPlaylistSongs(
           playlistId
         );
+        const ownerUserResponse = await usersService.getPublicUser(data.owner_id);
+        setOwnerUser(ownerUserResponse);
         setPlaylist(data);
         setSongs(songIdsResponse);
       } catch (error: any) {
@@ -176,6 +179,10 @@ const handleTrashPress = async () => {
       showToast(error.message || "Error al eliminar canción", "error");
     }
     
+  };
+  const handleReproducePlaylist = () => {
+    if (!playlist) return;
+    showToast(`Reproducir "${playlist.name}" aún no implementado`, "error");
   };
 
   return {

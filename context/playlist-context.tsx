@@ -6,7 +6,7 @@ import React, {
   useCallback,
 } from "react";
 import { playlistService } from "@/services/playlistService";
-import { Playlist } from "@/types/playlist";
+import { Playlist, PlaylistList } from "@/types/playlist";
 
 type PlaylistsContextType = {
   playlists: Playlist[];
@@ -68,11 +68,13 @@ export const PlaylistsProvider = ({
           setLoading(true);
         }
 
-        const data = await playlistService.getPlaylists(
+        const data :PlaylistList= await playlistService.searchPlaylists(
+          "",
+          undefined,
           reset ? 1 : page,
           PAGE_SIZE,
           true
-        );
+        );  
 
         if (reset) {
           setPlaylists(data.playlists);

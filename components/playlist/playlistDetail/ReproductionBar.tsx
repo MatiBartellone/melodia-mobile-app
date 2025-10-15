@@ -11,7 +11,6 @@ import { useUser } from "@/context/user-context";
 export default function ReproductionBar({ ownerUser, onShare, onSave, onReproducePlaylist }: { ownerUser: PublicUser | null, onShare: () => void, onSave: () => void ,onReproducePlaylist: () => void}) {
   const { user } = useUser();
   const firstLetter = ownerUser?.username ? ownerUser.username[0].toUpperCase() : "?";
-  if (!ownerUser?.photo_profile) return null;
   return (
     <View style={styles.container}>
       {/* Avatar */}
