@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import { useFocusEffect } from '@react-navigation/native';
 import { View, StyleSheet, TouchableOpacity, Text, ActivityIndicator, ScrollView } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -16,27 +17,35 @@ export default function FollowersListScreen() {
   const [users, setUsers] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchUsers = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        let data = [];
-        if (type === "followers") {
-          data = await usersService.getFollowers(userId);
-        } else {
-          data = await usersService.getFollowing(userId);
+  useFocusEffect(
+    React.useCallback(() => {
+      let isActive = true;
+      const fetchUsers = async () => {
+        setLoading(true);
+        setError(null);
+        try {
+          let data: any = [];
+          if (type === "followers") {
+            data = await usersService.getFollowers(userId);
+          } else {
+            data = await usersService.getFollowing(userId);
+          }
+          if (!isActive) return;
+          const list = data.follows || [];
+          setUsers(list);
+          console.log("Fetched users:", list);
+        } catch (e) {
+          if (!isActive) return;
+          setError("Error al cargar la lista");
+        } finally {
+          if (!isActive) return;
+          setLoading(false);
         }
-        setUsers(data.follows || []);
-        console.log("Fetched users:", users);
-      } catch (e) {
-        setError("Error al cargar la lista");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchUsers();
-  }, [userId, type]);
+      };
+      fetchUsers();
+      return () => { isActive = false; };
+    }, [userId, type])
+  );
 
   const title = type === "followers" ? "Seguidores" : "Seguidos";
 
@@ -82,7 +91,7 @@ export default function FollowersListScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity onPress={() => router.push(`/(tabs-alt)/${userId}`)} style={styles.backBtn}>
           <Feather name="arrow-left" size={24} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{title}</Text>
