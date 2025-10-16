@@ -6,10 +6,16 @@ import { Swipeable } from 'react-native-gesture-handler';
 import { Feather } from '@expo/vector-icons';
 import type { SearchItem } from '../types';
 
+type ResultsListProps = {
+  items: SearchItem[];
+  onPress?: (i: SearchItem) => void;
+  renderRight?: (i: SearchItem) => React.ReactNode;
+  onAdd?: (i: SearchItem) => void;
+};
+
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-export default function ResultsList({ items, onPress, onAdd }: { items: SearchItem[]; onPress?: (i: SearchItem) => void; onAdd?: (i: SearchItem) => void }) {
-  
+export default function ResultsList({ items, onPress, renderRight, onAdd }: ResultsListProps) {
   // Toast state
   const [showToast, setShowToast] = React.useState(false);
   const toastOpacity = React.useRef(new Animated.Value(0)).current;
@@ -78,6 +84,7 @@ export default function ResultsList({ items, onPress, onAdd }: { items: SearchIt
             <Text style={s.title}>{item.title ?? '—'}</Text>
             <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
           </View>
+          {renderRight ? <View style={s.rightContainer}>{renderRight(item)}</View> : null}
         </TouchableOpacity>
       );
     }
@@ -186,6 +193,7 @@ const s = StyleSheet.create({
   placeholder: { width: 50, height: 50, backgroundColor: '#222' },
   title: { color: '#fff', fontSize: 16, marginTop: -1 },
   sub: { color: '#bbb', fontSize: 13, marginBottom: -1 },
+  rightContainer: { marginLeft: 12, justifyContent: 'center', alignItems: 'center' },
   leftActionContainer: {
     width: 80, // Fixed width instead of flex: 1
     flexDirection: 'row',
