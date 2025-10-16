@@ -9,6 +9,7 @@ import LikeButton from "@/components/buttons/LikeButton";
 import QueueBottomSheet from "./QueueBottomSheet";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { usePlaylists } from "@/context/playlist-context";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -58,6 +59,7 @@ export default function FullScreenPlayer({
 
   const progress = duration > 0 ? position / duration : 0;
   const state = newPlayer.getState();
+  const { likedSongPressed } = usePlaylists();
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -112,6 +114,9 @@ export default function FullScreenPlayer({
               songId={state?.currentSongId ?? ""}
               size={24}
               color={COLORS.textPrimary}
+              onPress={() => {
+                likedSongPressed(state?.currentSongId ?? "");
+              }}
             />
           </View>
 
