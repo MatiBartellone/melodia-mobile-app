@@ -59,12 +59,8 @@ export const PlaylistsProvider = ({
     try {
       const likedPlaylistId = await playlistService.getLikedSongsPlaylistId();
       const likedSongsIds = await playlistService.getPlaylistSongsIds(likedPlaylistId);
-      console.log("likedPlaylistId recibidas ",likedPlaylistId);
-      // console.log("likedSongsIds",likedSongsIds);
       setLikedSongsPlaylistId(likedPlaylistId);
-      console.log("está a punto de fetchear el set de las canciones favoritas");
       setLikedSongs(new Set(likedSongsIds));
-      console.log("sale de fetchear el set de las canciones favoritas: ", likedSongs);
 
     } catch (error) {
       console.error("error al actualizar la lista de canciones favoritas: ",error);
