@@ -68,6 +68,7 @@ export const usersService = {
 
         return {
           ...parsed,
+          id: userId,
           role: "artist",
         };
       } else {
@@ -86,6 +87,7 @@ export const usersService = {
 
           return {
             ...parsed,
+            id: userId,
             role: "listener",
           };
         }
