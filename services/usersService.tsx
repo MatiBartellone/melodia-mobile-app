@@ -1,5 +1,6 @@
-import fetchWithAuth from "../utils/fetchWithAuth";
-
+import { PublicUser, User } from "@/types/user";
+import fetchWithAuth from "@/utils/fetchWithAuth";
+// import { PublicUser } from "@/types/user";
 const USERS_BASE = process.env.EXPO_PUBLIC_USERS_SERVICE_URL + "/users";
 type Opts = { signal?: AbortSignal };
 
@@ -27,8 +28,30 @@ export const usersService = {
       return null;
     }
 
-    const data = await res.json();
-    return data.message;
+      const data = await res.json();
+      return data.message;
+    },
+
+  async getPublicUser(userId: string) : Promise<PublicUser> {
+      const res = await fetchWithAuth(`${USERS_BASE}/${userId}/profile`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw { status: res.status, ...err };
+      }
+      let data = await res.json();
+      data.id = userId;
+      return data;
+    },
+
+  async getMyProfile(): Promise<User> {
+    const res = await fetchWithAuth(`${USERS_BASE}/me`);
+    if (!res.ok) {
+      console.error("Error fetching my profile:", res.status, await res.text());
+      const err = await res.json().catch(() => ({}));
+      throw { status: res.status, ...err };
+    }
+    let data = await res.json();
+    return data;
   },
 
   async fetchUserById(userId: string) {
@@ -75,6 +98,6 @@ export const usersService = {
       throw error;
     }
   },
-};
+}
 
 export default usersService;

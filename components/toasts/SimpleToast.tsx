@@ -5,13 +5,14 @@ import AppText from "../AppText";
 type SimpleToastProps = {
   visible: boolean;
   message: string;
+  bottom?: number;
 };
 
-export default function SimpleToast({ visible, message }: SimpleToastProps) {
+export default function SimpleToast({ visible, message,bottom=15 }: SimpleToastProps) {
   if (!visible) return null;
 
   return (
-    <View style={styles.toast}>
+    <View style={[styles.toast,{bottom:bottom}]}>
       <AppText style={styles.text}>{message}</AppText>
     </View>
   );
@@ -20,7 +21,6 @@ export default function SimpleToast({ visible, message }: SimpleToastProps) {
 const styles = StyleSheet.create({
   toast: {
     position: "absolute",
-    bottom: 15,
     paddingVertical: 10,
     paddingHorizontal: 20,
     backgroundColor: "#fff",

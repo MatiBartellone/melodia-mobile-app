@@ -6,8 +6,10 @@ import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/toasts/Toast";
 import WelcomeModal from "@/components/modals/WelcomeModal";
+import { usePlaylists } from "@/context/playlist-context";
 
 export default function HomeScreen() {
+  const { refreshLikedSongs} = usePlaylists();
   const { user, isNewUser, setIsNewUser } = useUser();
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -23,6 +25,7 @@ export default function HomeScreen() {
         }
     };
     fetchUser();
+    refreshLikedSongs();
   }, [isNewUser]);
 
   const handleCloseWelcomeModal = () => {

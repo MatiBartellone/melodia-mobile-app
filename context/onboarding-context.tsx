@@ -77,9 +77,6 @@ export function OnboardingProvider({
         }
         throw new Error(`${response.status}|${errorMessage}`);
       }
-
-      createLikedPlaylist();
-
       const result = await response.json();
       return result;
     } catch (error) {
@@ -87,37 +84,7 @@ export function OnboardingProvider({
     }
   };
 
-  const createLikedPlaylist = async () => {
-    try {
-      const accessToken = await SecureStore.getItemAsync("access_token");
-      const response = await fetch(`${API_AUTH_URL}/liked-songs`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-      });
-
-      if (!response.ok) {
-        let errorMessage = "Error al crear la playlist de Me gusta";
-        try {
-          const errorData = await response.json();
-          errorMessage = errorData.detail || errorData.message || errorMessage;
-        } catch (e) {
-          errorMessage = `Error ${response.status}: ${response.statusText}`;
-        }
-        throw new Error(`${response.status}|${errorMessage}`);
-      }
-
-      const result = await response.json();
-      console.log("Playlist de Me gusta creada:", result);
-      return result;
-    } catch (error) {
-      console.error("Error al crear la playlist de Me gusta:", error);
-      throw error;
-    }
-  };
-
+  
   return (
     <OnboardingContext.Provider
       value={{ data, setData, registerProfile, resetData }}

@@ -2,44 +2,36 @@ import React, { useState, useEffect } from "react";
 import { TouchableOpacity } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { usePlaylists } from "@/context/playlist-context";
-import SimpleToast from "@/components/toasts/SimpleToast";
 
 type Props = {
   songId: string;
   size?: number;
   color?: string;
+  onPress?: () => void;
 };
 
-export default function LikeButton({ songId, size = 24, color = "white" }: Props) {
-  const { isSongLiked, likeSong, unlikeSong, refreshLikedSongs } = usePlaylists();
-  const [optimisticLiked, setOptimisticLiked] = useState(isSongLiked(songId));
+export default function LikeButton({ songId, size = 24, color = "white" ,onPress}: Props) {
+  const { isLikedSong, refresh } = usePlaylists();
+  const [optimisticLiked, setOptimisticLiked] = useState(isLikedSong(songId));
   const [loading, setLoading] = useState(false);
-  const [toast, setToast] = useState({ visible: false, message: "" });
 
   useEffect(() => {
-    setOptimisticLiked(isSongLiked(songId));
-  }, [songId, isSongLiked(songId)]);
+    setOptimisticLiked(isLikedSong(songId));
+  }, [songId, isLikedSong(songId)]);
 
   const handleLike = async () => {
     if (loading) return;
     setLoading(true);
     const prev = optimisticLiked;
     setOptimisticLiked(!prev);
-
     try {
-      if (prev) {
-        await unlikeSong(songId);
-      } else {
-        await likeSong(songId);
-      }
-      await refreshLikedSongs();
-    } catch (e) {
-      setOptimisticLiked(prev); // Revertir si falla
-      setToast({ visible: true, message: "Error al actualizar Me gusta" });
-      setTimeout(() => setToast({ visible: false, message: "" }), 2000);
-    } finally {
-      setLoading(false);
+      onPress?.();
+    } catch (error) {
+      setOptimisticLiked(prev);
+      throw error;
     }
+    await refresh();
+    setLoading(false);
   };
 
   return (
@@ -51,7 +43,6 @@ export default function LikeButton({ songId, size = 24, color = "white" }: Props
           color={color}
         />
       </TouchableOpacity>
-      <SimpleToast visible={toast.visible} message={toast.message} />
     </>
   );
 }

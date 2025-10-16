@@ -13,6 +13,7 @@ const purpleTheme = {
     neutral: "#9A9A9A",
     background: "#0B0B0B",
     surface: "#1d1c1eff",
+    placeholderBackground: "#0004",
 }
 
 const galaxyTheme = {
@@ -30,6 +31,7 @@ const galaxyTheme = {
     neutral: "#9A9A9A",
     background: "#0B0B0B",
     surface: "#1d1c1eff",
+    placeholderBackground: "#0004",
 }
 
 export const THEMES = {

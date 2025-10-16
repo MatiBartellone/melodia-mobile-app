@@ -14,14 +14,14 @@ export default function PlaylistSong({ song ,onSongOptionsPress}: { song: Song ,
       {song.cover_url ? (
           <Image source={{ uri: song.cover_url }} style={styles.songIconImage} />
       )  : (
-          <View style={styles.songIcon}>
-              <MusicalNoteIcon color="white" size={22} />
+          <View style={styles.placeholder}>
+            <MusicalNoteIcon color="white" size={35} />
           </View>
       )}
       <View style={styles.songInfo}>
           <AppText style={styles.songTitle}>{song.title}</AppText>
           <AppText style={styles.songArtist}>
-              {song.artists_names?.join(", ") || "Artista desconocido"}
+            {song.artists_names?.join(", ") || "Artista desconocido"}
           </AppText>
       </View>
       
@@ -48,10 +48,7 @@ const styles = StyleSheet.create({
       marginBottom: 15,
       height: 70
     },
-    songIcon: {
-      marginLeft: 16,
-      marginRight: 12,
-    },
+
     songIconImage: {
       width: 50,
       height: 50,
@@ -73,6 +70,16 @@ const styles = StyleSheet.create({
       fontSize: 12,
       marginTop: 6,
       marginLeft: 2,
+    },
+    placeholder: {
+      backgroundColor: COLORS.placeholderBackground,
+      borderRadius: 10,
+      width: 50,
+      height: 50,
+      justifyContent: "center",
+      overflow: "hidden",
+      alignItems: "center",
+
     },
     emptyWrapper: {
       alignItems: "center",
