@@ -14,7 +14,7 @@ import  usersService  from "@/services/usersService";
 export function usePlaylistDetail() {
   const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
   const router = useRouter();
-  const { removePlaylist, updatePlaylist } = usePlaylists();
+  const { removePlaylist, updatePlaylist, likedSongsPlaylistId, likedSongs } = usePlaylists();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,8 +32,7 @@ export function usePlaylistDetail() {
   const [showOptions, setShowOptions] = useState(false);
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
   const [ownerUser, setOwnerUser] = useState<PublicUser|null>(null);
-  const { likeSong, unlikeSong, isSongLiked, refreshLikedSongs } =
-    usePlaylists();
+
 
   useEffect(() => {
     const fetchData = async () => {
@@ -104,6 +103,7 @@ export function usePlaylistDetail() {
 
   const handleAddSong = () => setSlidePanelVisible(true);
 
+
   const handleResultPress = async (item: SearchItem) => {
     if (item.type !== "song" || !playlist) return;
     try {
@@ -135,55 +135,86 @@ export function usePlaylistDetail() {
   const handleSongsOptionsClose = () => {
     setShowOptions(false);
     setSelectedSong(null);
+
   };
 
-  const handleFavoritePress = async () => {
-    if (!selectedSong) return;
 
+  const addLikedSong = async (songId: string) => {
+    if (!likedSongsPlaylistId) return;
     try {
-      if (isSongLiked(selectedSong.id)) {
-        await unlikeSong(selectedSong.id);
-        showToast(
-          `Canción "${selectedSong.title}" eliminada de Tus me gusta`,
-          "success"
-        );
-      } else {
-        await likeSong(selectedSong.id);
-        showToast(
-          `Canción "${selectedSong.title}" agregada a Tus me gusta`,
-          "success"
-        );
-      }
-
-      // Forzar la actualización del estado global.
-      await refreshLikedSongs();
+      await playlistService.addSongToPlaylist(likedSongsPlaylistId, songId);
+      likedSongs.add(songId);
     } catch (error: any) {
-      showToast(
-        error.message || "Error al actualizar el estado de Me gusta",
-        "error"
-      );
+      showToast(error.message || "Error al agregar canción a Tus me gusta", "error");
+    }
+  };
+  
+  const handleFavoritePress = async () => {
+    if (!selectedSong || likedSongsPlaylistId === null){
+      showToast("Error al agregar canción a favoritos", "error");
+      return;
+    }
+    if (likedSongs.has(selectedSong.id)) {
+      removeLikedSong(selectedSong.id);
+      showToast(`Canción "${selectedSong?.title}" eliminada de Tus me gusta`, "success");
+      return;
+    }
+    addLikedSong(selectedSong.id);
+    showToast(`Canción "${selectedSong?.title}" agregada a Tus me gusta`, "success");
+
+  };
+
+  const removeLikedSong = async (songId: string) => {
+    if (!likedSongsPlaylistId) return;
+    try{
+      if (playlist?.id === likedSongsPlaylistId) {
+        await deleteSongFromPlaylist(playlist,songId);
+      }
+      likedSongs.delete(songId);
+      showToast("Canción eliminada de Tus me gusta", "success");
+    }catch(error: any){
+      showToast(error.message || "Error al eliminar canción de Tus me gusta", "error");
     }
   };
 
-const handleTrashPress = async () => {
+  const deleteSongFromPlaylist = async (playlist: Playlist,songId:string) => {
+    await playlistService.removeSongFromPlaylist(playlist.id, songId);
+    const updatedPlaylist = { ...playlist, cant_songs: playlist.cant_songs - 1 };
+    setPlaylist(updatedPlaylist);
+    updatePlaylist(updatedPlaylist);
+    setSongs(prev => prev.filter(song => song.id !== songId));
+    handleSongsOptionsClose();
+      
+  };
+
+  const handleTrashPress = async () => {
     if (!selectedSong || !playlist) return;
     try {
-      await playlistService.removeSongFromPlaylist(playlist.id, selectedSong.id);
-      const updatedPlaylist = { ...playlist, cant_songs: playlist.cant_songs - 1 };
-      setPlaylist(updatedPlaylist);
-      updatePlaylist(updatedPlaylist);
-      setSongs(prev => prev.filter(song => song.id !== selectedSong.id));
-      handleSongsOptionsClose();
-      showToast(`Canción "${selectedSong?.title}" eliminada`, "success");
+      deleteSongFromPlaylist(playlist,selectedSong.id);
+      showToast(`Canción "${selectedSong?.title}" eliminada de "${playlist?.name}"`, "success");
+      
     } catch (error: any) {
       showToast(error.message || "Error al eliminar canción", "error");
     }
-    
   };
+
   const handleReproducePlaylist = () => {
     if (!playlist) return;
     showToast(`Reproducir "${playlist.name}" aún no implementado`, "error");
   };
+
+  const resetState = () => {
+    setPlaylist(null);
+    setSongs([]);
+    setToast({ visible: false, message: "", type: "error" });
+    setSlidePanelVisible(false);
+    setShowSearchView(false);
+    setQuery("");
+    setShowOptions(false);
+    setSelectedSong(null);
+    setOwnerUser(null);
+  };
+
 
   return {
     playlist,
@@ -192,26 +223,29 @@ const handleTrashPress = async () => {
     toast,
     toastOpacity,
     visible: slidePanelVisible,
-    setSlidePanelVisible,
+
     showSearchView,
-    setShowSearchView,
     query,
-    setQuery,
+
     results,
     loadingSearch,
     errorSearch,
+    showOptions,
+    selectedSong,
+    ownerUser,
+    setShowSearchView,
+    setSlidePanelVisible,
+    setQuery,
     showToast,
     handleDelete,
     handleTogglePrivacy,
     handleAddSong,
     handleResultPress,
-    showOptions,
-    selectedSong,
     handleSongsOptionsClose,
     handleFavoritePress,
     handleTrashPress,
     handleSongOptionsPress,
     handleReproducePlaylist,
-    ownerUser,
+    resetState,
   };
 }

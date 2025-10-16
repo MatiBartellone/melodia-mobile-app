@@ -1,7 +1,13 @@
 import { COLORS } from "@/constants/colors";
 import { Stack } from "expo-router";
+import { usePlaylists } from "@/context/playlist-context";
+import { useEffect } from "react";
 
 export default function LibraryStackLayout() {
+  const { refresh } = usePlaylists();
+  useEffect(() => {
+    refresh();
+  }, []);
   return (
     <Stack
       screenOptions={{

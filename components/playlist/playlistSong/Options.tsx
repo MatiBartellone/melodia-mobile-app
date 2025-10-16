@@ -1,13 +1,16 @@
 import { Song } from "@/types/song";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
-import { FavoriteIcon, TrashIcon } from "@/utils/icons";
+import { TrashIcon } from "@/utils/icons";
 import { useUser } from "@/context/user-context";
+import LikeButton from "@/components/buttons/LikeButton";
+
 interface OptionsProps {
     song: Song;
     onFavoritePress: () => void;
     onTrashPress: () => void;
     playlistOwnerId: string;
+    
 }
 
 export default function Options({
@@ -27,10 +30,7 @@ export default function Options({
       <View style={styles.separator} />
 
       <View style={styles.rightSection}>
-        <TouchableOpacity onPress={onFavoritePress} style={styles.icon}>
-          <FavoriteIcon size={22} color="white" />
-        </TouchableOpacity>
-
+        <LikeButton songId={song.id} size={24} color="white" onPress={onFavoritePress} />
         {playlistOwnerId === user?.id && (
           <TouchableOpacity onPress={onTrashPress} style={styles.icon}>
             <TrashIcon size={34} color="white" />

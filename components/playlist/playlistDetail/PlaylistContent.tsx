@@ -10,6 +10,7 @@ import ReproductionBar from "@/components/playlist/playlistDetail/ReproductionBa
 import { PublicUser } from "@/types/user";
 // import { visualizeUser } from "@/services/usersService";
 import { useUser } from "@/context/user-context";
+import { usePlaylists } from "@/context/playlist-context";
 
 export default function PlaylistContent({
   playlist,
@@ -35,13 +36,11 @@ export default function PlaylistContent({
   onReproducePlaylist: () => void;
 }) {
   const { user } = useUser();
-  console.log("usuario actual", user?.id);
-  console.log("usuario dueño", ownerUser?.id);
-
+  const { refresh } = usePlaylists();
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 40 }}>
-      <HeaderAlt transparent />
+      <HeaderAlt transparent onPress={() => {refresh()}} />
       <PlaylistHeader playlist={playlist} />
       {user?.id === ownerUser?.id && (
         <PlaylistActions

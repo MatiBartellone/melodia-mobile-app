@@ -130,11 +130,11 @@ export const playlistService = {
     return true;
   },
 
-  async getPlaylistSongs(
+  async getPlaylistSongsIds(
     playlistId: string,
     page = 1,
     page_size = 10
-  ): Promise<Song[]> {
+  ): Promise<string[]> {
     const response_playlist = await fetchWithAuth(
       `${PLAYLISTS_BASE}/songs/${playlistId}?page=${page}&page_size=${page_size}`
     );
@@ -142,23 +142,33 @@ export const playlistService = {
       await formatError(response_playlist,"Error al obtener las canciones de la playlist");
     }
     const ids = (await response_playlist.json()).songs_ids;
+    return ids;
+  },
+
+  async getPlaylistSongs(
+    playlistId: string,
+    page = 1,
+    page_size = 10
+  ): Promise<Song[]> {
+    const ids = await this.getPlaylistSongsIds(playlistId, page, page_size);
     return catalogService.getSongsByIds(ids);
   },
 
-  async getLikedSongs(): Promise<String[]> {
+  async getLikedSongsPlaylistId():Promise<string>{
+    console.log("\n\n\nSE PIDE EL ID DE LAS LIKED SONGS\n\n\n")
     const response = await fetchWithAuth(
-      `${PLAYLISTS_BASE}/liked-songs/songs`
+      `${PLAYLISTS_BASE}/playlist/info-liked-songs`
     );
     if (!response.ok) {
-      await formatError(response,"Error al obtener las canciones de liked songs");
+      await formatError(response,"Error al obtener información de Tus me gusta");
     }
     const data = await response.json();
-    return data.songs_ids || [];
+    return data.playlist_id;
   },
 
   async getLikedSongsByArtist(artistId: string): Promise<Song[]> {
     try {
-      const likedSongIds = await playlistService.getLikedSongs();
+      const likedSongIds = await this.getLikedSongsPlaylistId();
       const artistSongs = await catalogService.getSongsByArtist(artistId);
 
       const likedSongsByArtist = artistSongs.filter((song) =>
@@ -170,63 +180,5 @@ export const playlistService = {
       console.error("Error fetching liked songs by artist:", error);
       throw error;
     }
-  },
-
-  async isSongLiked(songId: string): Promise<boolean> {
-    const likedSongIds = await playlistService.getLikedSongs();
-    console.log("Liked Song IDs:", likedSongIds);
-    const isLiked = likedSongIds.includes(songId); // <-- comparar string con string
-    console.log(`Song ID: ${songId}, Is Liked: ${isLiked}`);
-    return isLiked;
-  },
-
-  async likeSong(songId: string): Promise<boolean> {
-    const url = `${PLAYLISTS_BASE}/liked-songs/songs/${songId}`;
-    console.log("URL:", url); // Verifica la URL
-    const response = await fetchWithAuth(url, {
-      method: "POST",
-    });
-
-    // Registra la respuesta completa
-    const textResponse = await response.text();
-    console.log("Raw Response:", textResponse);
-
-    if (response.ok) return true;
-
-    let errorMessage = "Error al likear la canción";
-    try {
-      const errorData = JSON.parse(textResponse); // Intenta analizar el JSON
-      errorMessage =
-        errorData.detail ||
-        errorData.message ||
-        errorData.error ||
-        errorMessage;
-    } catch (e) {
-      console.error("Error al procesar la respuesta del servidor:", e);
-    }
-    throw new Error(errorMessage);
-  },
-
-  async unlikeSong(songId: string): Promise<boolean> {
-    const response = await fetchWithAuth(
-      `${PLAYLISTS_BASE}/liked-songs/songs/${songId}`,
-      {
-        method: "DELETE",
-      }
-    );
-    if (response.ok) return true;
-
-    let errorMessage = "Error al eliminar el like de la canción";
-    try {
-      const errorData = await response.json();
-      errorMessage =
-        errorData.detail ||
-        errorData.message ||
-        errorData.error ||
-        errorMessage;
-    } catch (e) {
-      console.error("Error al procesar la respuesta del servidor:", e);
-    }
-    throw new Error(errorMessage);
   },
 };

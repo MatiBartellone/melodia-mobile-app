@@ -6,17 +6,19 @@ import { StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
 import { MusicalNoteIcon } from "@/utils/icons";
 import { COLORS } from "@/constants/colors";
-// import { usePlaylists } from "@/context/playlist-context";
+import { Playlist } from "@/types/playlist";
 
 interface SongOptionsSlidePanelProps {
   showOptions: boolean;
   selectedSong: Song | null;
-  playlistOwnerId: string;
+  playlist: Playlist;
   handleSongsOptionsClose: () => void;
   handleFavoritePress: () => void;
   handleTrashPress: () => void;
 }
-export function SongOptionsSlidePanel({ showOptions, selectedSong, playlistOwnerId,handleSongsOptionsClose, handleFavoritePress, handleTrashPress }: SongOptionsSlidePanelProps) {
+export function SongOptionsSlidePanel({ showOptions, selectedSong, playlist,handleSongsOptionsClose, handleFavoritePress, handleTrashPress }: SongOptionsSlidePanelProps) {
+  const playlistOwnerId = playlist.owner_id;
+
   return (
     <>
     {showOptions && (selectedSong !== null) ? (

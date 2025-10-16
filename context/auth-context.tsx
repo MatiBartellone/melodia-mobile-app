@@ -2,6 +2,8 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { authService } from "../services/authService";
 import { useUser } from "./user-context";
 import { resetSessionExpiredState, setForceLogoutCallback } from "../utils/fetchWithAuth";
+import { usePlaylists } from "./playlist-context";
+import { usePlaylistDetail } from "../components/playlist/playlistDetail/usePlaylistDetail";
 
 type AuthContextType = {
   isSignedIn: boolean | undefined;
@@ -50,13 +52,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isSignedIn, setIsSignedIn] = useState<boolean | undefined>(undefined);
   const [recoveryEmail, setRecoveryEmail] = useState<string | null>(null);
   const { clearUser } = useUser();
+  const { reset } = usePlaylists();
+  const { resetState } = usePlaylistDetail();
 
   // Función para forzar logout (será llamada desde fetchWithAuth)
   const forceLogout = async () => {
     await authService.clearTokens();
     clearUser();
     setIsSignedIn(false);
-  };
+    reset();
+    resetState();
+    };
 
   // Conectar el callback con fetchWithAuth
   useEffect(() => {
@@ -109,9 +115,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = async () => {
     try {
       await authService.logout();
+      reset();
       clearUser();
       setIsSignedIn(false);
       resetSessionExpiredState();
+      reset();
+      resetState();
     } catch (error) {
       console.error("Error durante logout:", error);
       await authService.clearTokens();

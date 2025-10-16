@@ -40,7 +40,7 @@ export default function PlaylistDetailScreen() {
       <SongOptionsSlidePanel 
         showOptions={state.showOptions} 
         selectedSong={state.selectedSong} 
-        playlistOwnerId={state.playlist?.owner_id} 
+        playlist={state.playlist} 
         handleSongsOptionsClose={state.handleSongsOptionsClose} 
         handleFavoritePress={state.handleFavoritePress} 
         handleTrashPress={state.handleTrashPress} 
