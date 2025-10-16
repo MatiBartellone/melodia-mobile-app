@@ -11,6 +11,7 @@ import {
   Modal,
   Dimensions,
 } from "react-native";
+import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
@@ -306,8 +307,9 @@ export default function Publish() {
   }
 
   return (
-    <>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
+    <View style={styles.container}>
+      <HeaderAlt title="Publicar colección" transparent />
+      <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 32 }}>
         {renderStep()}
         <View style={styles.navRow}>
           {step > 1 && (
@@ -353,13 +355,22 @@ export default function Publish() {
           router.push("/(tabs)/create");
         }}
       />
-    </>
+    </View>
   );
 }
 
 const CARD_HEIGHT = 320;
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  scroll: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    paddingTop: 8,
+  },
   card: {
     backgroundColor: "rgba(255,255,255,0.04)",
     borderRadius: 18,

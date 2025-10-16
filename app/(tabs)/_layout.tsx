@@ -5,12 +5,11 @@ import { View, StyleSheet } from "react-native";
 import TopBarMenu from "@/components/modals/TopMenu";
 import React, { useState, createContext } from "react";
 import { Feather } from "@expo/vector-icons";
-import { useAuth } from "@/context/auth-context";
 import { useUser } from "@/context/user-context";
-import Toast from "@/components/Toast";
+import Toast from "@/components/toasts/Toast";
 import { COLORS } from "@/constants/colors";
-import PlayerBar from "@/components/player/PlayerBar";
-import { useHasTrack } from '@/components/player/playerStoreHook';
+import PlayerBar from "@/components/player/ui/PlayerBar";
+import { useHasTrack } from '@/hooks/useHasTrack';
 
 
 export const TopBarMenuContext = createContext({
@@ -19,7 +18,6 @@ export const TopBarMenuContext = createContext({
 });
 
 export default function TabsLayout() {
-  const { logout } = useAuth();
   const { user, refreshUser } = useUser();
   const [topBarVisible, setTopBarVisible] = useState(false);
   const [toast, setToast] = useState<{
@@ -56,11 +54,6 @@ export default function TabsLayout() {
       fetchUser();
     }, [user.email, user.fullName, refreshUser])
   );
-
-  const handleLogout = async () => {
-    await logout();
-    router.replace("/(auth)");
-  };
 
   const menuItems = [
     {
@@ -122,13 +115,5 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
-  },
-  overlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "#0A0A0A99",
-    zIndex: 10,
   },
 });

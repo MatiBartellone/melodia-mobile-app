@@ -10,25 +10,34 @@ import { SearchItem } from "@/features/search";
 import { Song } from "@/types/song";
 
 export function usePlaylistDetail() {
-const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
+  const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
   const router = useRouter();
   const { removePlaylist, updatePlaylist } = usePlaylists();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState<{ visible: boolean; message: string; type: "error" | "success" }>({ visible: false, message: "", type: "error" });
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    message: string;
+    type: "error" | "success";
+  }>({ visible: false, message: "", type: "error" });
   const toastOpacity = useRef(new Animated.Value(0)).current;
   const [slidePanelVisible, setSlidePanelVisible] = useState(false);
   const [showSearchView, setShowSearchView] = useState(false);
-  const { query, setQuery, results, loadingSearch, errorSearch } = useSlideSearch(300);
+  const { query, setQuery, results, loadingSearch, errorSearch } =
+    useSlideSearch(300);
   const [showOptions, setShowOptions] = useState(false);
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
+  const { likeSong, unlikeSong, isSongLiked, refreshLikedSongs } =
+    usePlaylists();
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         const data = await playlistService.getPlaylistById(playlistId);
-        const songIdsResponse = await playlistService.getPlaylistSongs(playlistId);
+        const songIdsResponse = await playlistService.getPlaylistSongs(
+          playlistId
+        );
         setPlaylist(data);
         setSongs(songIdsResponse);
       } catch (error: any) {
@@ -42,14 +51,19 @@ const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
 
   const showToast = (message: string, type: "error" | "success") => {
     setToast({ visible: true, message, type });
-    Animated.timing(toastOpacity, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+    Animated.timing(toastOpacity, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
     setTimeout(() => {
-      Animated.timing(toastOpacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(() =>
-        setToast({ visible: false, message: "", type: "error" })
-      );
+      Animated.timing(toastOpacity, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start(() => setToast({ visible: false, message: "", type: "error" }));
     }, 3000);
   };
-
 
   const handleDelete = () => {
     Alert.alert("Eliminar playlist", "¿Estás segura?", [
@@ -87,10 +101,18 @@ const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
   const handleResultPress = async (item: SearchItem) => {
     if (item.type !== "song" || !playlist) return;
     try {
-      const addedSongId = await playlistService.addSongToPlaylist(playlist.id, item.id);
-      const addedSong = await catalogService.getSongsByIds([addedSongId.song_id]);
-      setSongs(prev => [...prev, addedSong[0]]);
-      const updatedPlaylist = { ...playlist, cant_songs: playlist.cant_songs + 1 };
+      const addedSongId = await playlistService.addSongToPlaylist(
+        playlist.id,
+        item.id
+      );
+      const addedSong = await catalogService.getSongsByIds([
+        addedSongId.song_id,
+      ]);
+      setSongs((prev) => [...prev, addedSong[0]]);
+      const updatedPlaylist = {
+        ...playlist,
+        cant_songs: playlist.cant_songs + 1,
+      };
       setPlaylist(updatedPlaylist);
       updatePlaylist(updatedPlaylist);
       showToast(`Canción "${item.title}" agregada`, "success");
@@ -105,29 +127,63 @@ const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
   };
 
   const handleSongsOptionsClose = () => {
-     setShowOptions(false);
-     setSelectedSong(null);
+    setShowOptions(false);
+    setSelectedSong(null);
   };
 
-  const handleFavoritePress = () => {
-    showToast(`Agregar "${selectedSong?.title}" a favoritos aún no implementado`, "error");
+  const handleFavoritePress = async () => {
+    if (!selectedSong) return;
+
+    try {
+      if (isSongLiked(selectedSong.id)) {
+        await unlikeSong(selectedSong.id);
+        showToast(
+          `Canción "${selectedSong.title}" eliminada de Tus me gusta`,
+          "success"
+        );
+      } else {
+        await likeSong(selectedSong.id);
+        showToast(
+          `Canción "${selectedSong.title}" agregada a Tus me gusta`,
+          "success"
+        );
+      }
+
+      // Forzar la actualización del estado global.
+      await refreshLikedSongs();
+    } catch (error: any) {
+      showToast(
+        error.message || "Error al actualizar el estado de Me gusta",
+        "error"
+      );
+    }
   };
 
   const handleTrashPress = async () => {
     if (!selectedSong || !playlist) return;
     try {
-      await playlistService.removeSongFromPlaylist(playlist.id, selectedSong.id);
-      const updatedPlaylist = { ...playlist, cant_songs: playlist.cant_songs - 1 };
-      setPlaylist(updatedPlaylist);
-      updatePlaylist(updatedPlaylist);
-      setSongs(prev => prev.filter(song => song.id !== selectedSong.id));
-      handleSongsOptionsClose();
+      await playlistService.removeSongFromPlaylist(
+        playlist.id,
+        selectedSong.id
+      );
+      deleteSongFromPlaylist();
       showToast(`Canción "${selectedSong?.title}" eliminada`, "success");
     } catch (error: any) {
       showToast(error.message || "Error al eliminar canción", "error");
     }
-    
   };
+
+  const deleteSongFromPlaylist = async () => {
+    if (!selectedSong || !playlist) return;
+    const updatedPlaylist = {
+        ...playlist,
+        cant_songs: playlist.cant_songs - 1,
+      };
+      setPlaylist(updatedPlaylist);
+      updatePlaylist(updatedPlaylist);
+      setSongs((prev) => prev.filter((song) => song.id !== selectedSong.id));
+      handleSongsOptionsClose();
+  }
 
   return {
     playlist,
@@ -135,7 +191,7 @@ const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
     loading,
     toast,
     toastOpacity,
-    visible:slidePanelVisible,
+    visible: slidePanelVisible,
     setSlidePanelVisible,
     showSearchView,
     setShowSearchView,

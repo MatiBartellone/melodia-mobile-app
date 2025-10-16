@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Image, FlatList, ActivityIndicator, TouchableOpacity, Modal, TextInput, Alert } from "react-native";
+import { View, StyleSheet, Image, FlatList, ActivityIndicator, TouchableOpacity, Modal, TextInput, Alert, ScrollView } from "react-native";
+import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import catalogService from "@/services/catalogService";
@@ -77,81 +78,94 @@ export default function CollectionDetail() {
     return () => { active = false };
   }, [id]);
 
-  return (
-    <View style={{ flex: 1, padding: 16 }}>
-      {loading ? (
-        <ActivityIndicator color={COLORS.primary} />
-      ) : (
-        <View style={{ flex: 1 }}>
-          {collection && (
-            <View style={styles.header}> 
-              <View style={styles.coverContainer}>
-                <View style={styles.coverCard}>
-                  {collection.cover ? (
-                    <Image source={{ uri: collection.cover }} style={styles.headerCover} resizeMode="cover" />
-                  ) : (
-                    <View style={[styles.headerCover, styles.coverPlaceholder]}>
-                      <AppText style={{ color: '#666' }}>No cover</AppText>
-                    </View>
-                  )}
-                </View>
-                {/* Edit handled in separate screen */}
-              </View>
+  const renderHeader = () => {
+    if (loading) {
+      return <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />;
+    }
 
-              <View style={styles.titleBlock}>
-                <AppText weight="bold" style={styles.titleText}>{collection.title}</AppText>
-                <AppText style={styles.artistsText}>{(collection.artists_names || collection.artists || []).join(", ")}</AppText>
-                {collection.description ? (
-                  <AppText style={{ color: '#ccc', marginTop: 8 }}>{collection.description}</AppText>
-                ) : null}
+    if (!collection) return null;
 
-                <View style={styles.metaRow}>
-                  <AppText style={styles.metaPill}>{collection.type}</AppText>
-                  {Array.isArray(collection.genres) && collection.genres.map((g: string) => (
-                    <AppText key={g} style={styles.metaPill}>{String(g).toLowerCase()}</AppText>
-                  ))}
-                  {collection.published_at ? (
-                    <AppText style={styles.metaPill}>Publicada: {new Date(collection.published_at).toLocaleDateString()}</AppText>
-                  ) : collection.scheduled_date ? (
-                    <AppText style={styles.metaPill}>Programada: {new Date(collection.scheduled_date).toLocaleDateString()}</AppText>
-                  ) : collection.state && collection.state.toLowerCase().includes('program') ? (
-                    <AppText style={styles.metaPill}>Programada</AppText>
-                  ) : null}
-                </View>
-
-                <View style={{ marginTop: 10, alignSelf: 'flex-start' }}>
-                  <TouchableOpacity onPress={() => router.push({ pathname: `/create/my-content/edit/${encodeURIComponent(collection.id)}` } as any)} style={styles.editBtn}>
-                    <AppText style={{ color: '#fff', fontSize: 14 }}>Editar</AppText>
-                  </TouchableOpacity>
-                </View>
-              </View>
-              
-            </View>
-            
-          )}
-
-          <FlatList
-            data={songs}
-            keyExtractor={(s) => s.id}
-            renderItem={({ item, index }) => (
-              <View style={styles.songRow}>
-                  <AppText style={styles.trackIndex}>{item.track_number ?? index + 1}</AppText>
-                <View style={{ flex: 1 }}>
-                  <AppText style={styles.songTitle}>{item.title}</AppText>
-                  <AppText style={styles.songMeta}>{(item.artists || []).join(", ")}</AppText>
-                </View>
-                <AppText style={styles.songDuration}>{formatDurationMs(item.duration_ms)}</AppText>
+    return (
+      <View style={styles.header}> 
+        <View style={styles.coverContainer}>
+          <View style={styles.coverCard}>
+            {collection.cover ? (
+              <Image source={{ uri: collection.cover }} style={styles.headerCover} resizeMode="cover" />
+            ) : (
+              <View style={[styles.headerCover, styles.coverPlaceholder]}>
+                <AppText style={{ color: '#666' }}>No cover</AppText>
               </View>
             )}
-          />
- 
+          </View>
+          {/* Edit handled in separate screen */}
         </View>
-      )}
+
+        <View style={styles.titleBlock}>
+          <AppText weight="bold" style={styles.titleText}>{collection.title}</AppText>
+          <AppText style={styles.artistsText}>{(collection.artists_names || collection.artists || []).join(", ")}</AppText>
+          {collection.description ? (
+            <AppText style={{ color: '#ccc', marginTop: 8 }}>{collection.description}</AppText>
+          ) : null}
+
+          <View style={styles.metaRow}>
+            <AppText style={styles.metaPill}>{collection.type}</AppText>
+            {Array.isArray(collection.genres) && collection.genres.map((g: string) => (
+              <AppText key={g} style={styles.metaPill}>{String(g).toLowerCase()}</AppText>
+            ))}
+            {collection.published_at ? (
+              <AppText style={styles.metaPill}>Publicada: {new Date(collection.published_at).toLocaleDateString()}</AppText>
+            ) : collection.scheduled_date ? (
+              <AppText style={styles.metaPill}>Programada: {new Date(collection.scheduled_date).toLocaleDateString()}</AppText>
+            ) : collection.state && collection.state.toLowerCase().includes('program') ? (
+              <AppText style={styles.metaPill}>Programada</AppText>
+            ) : null}
+          </View>
+
+          <View style={{ marginTop: 10, alignSelf: 'flex-start' }}>
+            <TouchableOpacity onPress={() => router.push({ pathname: `/create/my-content/edit/${encodeURIComponent(collection.id)}` } as any)} style={styles.editBtn}>
+              <AppText style={{ color: '#fff', fontSize: 14 }}>Editar</AppText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    );
+  };
+
+  return (
+    <View style={styles.container}>
+      <HeaderAlt transparent />
+      <FlatList
+        data={songs}
+        keyExtractor={(s) => s.id}
+        style={styles.scroll}
+        contentContainerStyle={{ paddingBottom: 20 }}
+        ListHeaderComponent={renderHeader}
+        renderItem={({ item, index }) => (
+          <View style={styles.songRow}>
+            <AppText style={styles.trackIndex}>{item.track_number ?? index + 1}</AppText>
+            <View style={{ flex: 1 }}>
+              <AppText style={styles.songTitle}>{item.title}</AppText>
+              <AppText style={styles.songMeta}>{(item.artists || []).join(", ")}</AppText>
+            </View>
+            <AppText style={styles.songDuration}>{formatDurationMs(item.duration_ms)}</AppText>
+          </View>
+        )}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  scroll: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
   header: { marginBottom: 12, alignItems: 'flex-start' },
   headerCover: { width: 220, height: 220, borderRadius: 8, overflow: 'hidden' },
   coverContainer: { alignItems: 'center', justifyContent: 'center', width: '100%' },
