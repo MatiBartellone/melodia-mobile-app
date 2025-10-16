@@ -4,9 +4,14 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
+import { Animated } from "react-native";
 import { playlistService } from "@/services/playlistService";
 import { Playlist, PlaylistList } from "@/types/playlist";
+import { Song } from "@/types/song";
+import SimpleToast from "@/components/toasts/SimpleToast";
+// import { usePlaylistDetail } from "@/components/playlist/playlistDetail/usePlaylistDetail";
 
 type PlaylistsContextType = {
   playlists: Playlist[];
@@ -27,6 +32,8 @@ type PlaylistsContextType = {
   isLikedSong: (songId: string) => boolean;
   refreshLikedSongs: () => Promise<void>;
   reset: () => void;
+  likedSongPressed: (songId: string, Song?: Song | undefined, visitorDislike?: () => void, visitorLike?: () => void) => void;
+  showToast: (message: string, type: "error" | "success") => void;
 };
 
 const PlaylistsContext = createContext<PlaylistsContextType | null>(null);
@@ -43,16 +50,24 @@ export const PlaylistsProvider = ({
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [toast, setToast] = useState({ visible: false, message: "", type: "success" });
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+
   const PAGE_SIZE = 10;
 
   const fetchLikedSongsPlaylistInfo = async () => {
     try {
       const likedPlaylistId = await playlistService.getLikedSongsPlaylistId();
       const likedSongsIds = await playlistService.getPlaylistSongsIds(likedPlaylistId);
+      console.log("likedPlaylistId recibidas ",likedPlaylistId);
+      // console.log("likedSongsIds",likedSongsIds);
       setLikedSongsPlaylistId(likedPlaylistId);
+      console.log("está a punto de fetchear el set de las canciones favoritas");
       setLikedSongs(new Set(likedSongsIds));
+      console.log("sale de fetchear el set de las canciones favoritas: ", likedSongs);
+
     } catch (error) {
-      console.error(error);
+      console.error("error al actualizar la lista de canciones favoritas: ",error);
     }
   };
 
@@ -92,7 +107,7 @@ export const PlaylistsProvider = ({
         if (reset) setPage(1);
         else setPage((prev) => prev + 1);
       } catch (error) {
-        console.error("Error fetching playlists:", error);
+        console.log("Error fetching playlists:", error);
         setHasMore(false);
       } finally {
         setLoading(false);
@@ -141,19 +156,62 @@ export const PlaylistsProvider = ({
 
   const addLikedSong = async (songId: string) => {
     if (!likedSongsPlaylistId) return;
-    // dejo que el error se propague para que el catch muestre un toast donde se use
     await playlistService.addSongToPlaylist(likedSongsPlaylistId, songId);
+    if (likedSongs.has(songId)) 
     setLikedSongs((prev) => new Set([...prev, songId]));
   };
 
   const removeLikedSong = (songId: string) => {
     if (!likedSongsPlaylistId) return;
-    // dejo que el error se propague para que el catch muestre un toast donde se use
     playlistService.removeSongFromPlaylist(likedSongsPlaylistId, songId);
     setLikedSongs((prev) => new Set([...prev].filter((id) => id !== songId)));
   };
 
   const isLikedSong = (songId: string) => likedSongs.has(songId);
+
+
+  const likedSongPressed = (songId?: string, Song?: Song, visitorDislike?:() => void ,visitorLike?:() => void ) => {
+    if (!likedSongsPlaylistId) return;
+
+    if (Song) songId = Song.id;
+    if (!songId) return;
+    const name = Song?.title || "";
+
+    try {
+      if (isLikedSong(songId)) {
+        removeLikedSong(songId);
+
+        showToast(`Canción ${name} eliminada de Tus me gusta`, "success");
+        visitorDislike?.();
+      } else {
+        addLikedSong(songId);
+        showToast(`Canción ${name} agregada a Tus me gusta`, "success");
+        visitorLike?.();
+      }
+      fetchPlaylists(true);
+    } catch (error) {
+      showToast(`Error al agregar la canción ${name} a Tus me gusta`, "error");
+    }
+  };
+
+  const showToast = (message: string, type: "error" | "success") => {
+    setToast({ visible: true, message, type });
+    Animated.timing(toastOpacity, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+
+    setTimeout(() => {
+      Animated.timing(toastOpacity, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start(() => setToast({ visible: false, message: "", type: "error" }));
+    }, 3000);
+  };
+
+
 
   const reset = () => {
     setPlaylists([]);
@@ -184,10 +242,15 @@ export const PlaylistsProvider = ({
         removeLikedSong,
         isLikedSong,
         refreshLikedSongs,
-        reset
+        reset,
+        likedSongPressed,
+        showToast,
       }}
     >
       {children}
+      <Animated.View style={{ opacity: toastOpacity }}>
+        <SimpleToast visible={toast.visible} message={toast.message} bottom={120} />
+      </Animated.View>
     </PlaylistsContext.Provider>
   );
 };
