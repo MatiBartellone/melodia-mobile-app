@@ -910,12 +910,13 @@ export default function UploadSong() {
             </AppText>
 
             {/* Selector de tipo */}
-            <View style={{ marginTop: 16, gap: 8 }}>
-              <AppText style={{ color: "#fff", fontWeight: "bold", fontSize: 14 }}>Tipo:</AppText>
+            <View style={{ marginTop: 16 }}>
+              <AppText style={{ color: "#fff", fontWeight: "bold", fontSize: 14, marginBottom: 8 }}>Tipo:</AppText>
               <ScrollView 
                 horizontal 
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 8, paddingHorizontal: 4 }}
+                style={{ maxHeight: 40 }}
+                contentContainerStyle={{ gap: 8, paddingHorizontal: 4, alignItems: 'center' }}
               >
                 {[
                   { label: "Single", value: "single", icon: "music" },
@@ -927,28 +928,29 @@ export default function UploadSong() {
                     key={type.value}
                     style={[
                       {
-                        paddingVertical: 8,
-                        paddingHorizontal: 12,
+                        paddingVertical: 6,
+                        paddingHorizontal: 10,
                         borderRadius: 8,
                         borderWidth: 1,
                         borderColor: newCollectionType === type.value ? "#6024C0" : "rgba(255,255,255,0.2)",
                         backgroundColor: newCollectionType === type.value ? "rgba(96,36,192,0.15)" : "transparent",
                         flexDirection: "row",
                         alignItems: "center",
-                        gap: 6,
-                        minWidth: 90
+                        gap: 4,
+                        minWidth: 80,
+                        height: 32,
                       }
                     ]}
                     onPress={() => setNewCollectionType(type.value)}
                   >
                     <Feather 
                       name={type.icon as any} 
-                      size={14} 
+                      size={12} 
                       color={newCollectionType === type.value ? "#6024C0" : "#aaa"} 
                     />
                     <AppText style={{ 
                       color: newCollectionType === type.value ? "#fff" : "#aaa",
-                      fontSize: 12
+                      fontSize: 11
                     }}>
                       {type.label}
                     </AppText>
@@ -957,13 +959,17 @@ export default function UploadSong() {
               </ScrollView>
             </View>
 
-            <View style={{ marginTop: 14, alignItems: "center" }}>
-              <TouchableOpacity onPress={pickCoverForNewCollection} style={[styles.coverPicker, { width: 180, height: 180 }]}>
+            <View style={{ marginTop: 12, alignItems: "center" }}>
+              <TouchableOpacity onPress={pickCoverForNewCollection} style={[styles.coverPicker, { width: 100, height: 100 }]}>
                 {!newCollectionCover && (
-                  <AppText style={{ color: "#aaa" }}>Seleccionar portada</AppText>
+                  <View style={{ alignItems: "center" }}>
+                    <Feather name="image" size={24} color="#888" />
+                    <AppText style={{ color: "#aaa", fontSize: 10, marginTop: 2, textAlign: "center" }}>
+                      Portada
+                    </AppText>
+                  </View>
                 )}
                 {newCollectionCover && (
-                  // visually enforce a square preview without changing the picked image
                   <View style={styles.squarePreview} pointerEvents="none">
                     {/* @ts-ignore */}
                     <Image source={{ uri: newCollectionCover.uri || newCollectionCover.uri }} style={styles.squareImage} />
@@ -975,12 +981,12 @@ export default function UploadSong() {
             <TextInput
               placeholder="Título de la colección"
               placeholderTextColor="rgba(255,255,255,0.5)"
-              style={[styles.input, { width: 260, marginTop: 12 }]}
+              style={[styles.input, { width: "100%", marginTop: 12 }]}
               value={newCollectionTitle}
               onChangeText={setNewCollectionTitle}
             />
 
-            <View style={{ flexDirection: "row", gap: 12, marginTop: 16 }}>
+            <View style={{ flexDirection: "row", gap: 12, marginTop: 12 }}>
               <TouchableOpacity style={[styles.modalBtn, { backgroundColor: "rgba(255,255,255,0.08)" }]} onPress={() => { setCreateCollectionModalVisible(false); }}>
                 <AppText style={{ color: "#fff" }}>Cancelar</AppText>
               </TouchableOpacity>
@@ -1298,29 +1304,34 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   modalCard: {
-    backgroundColor: "#181f1b",
+    backgroundColor: "#1a0b2e",
     borderRadius: 22,
-    padding: 32,
+    padding: 24,
     alignItems: "center",
-    width: 320,
+    width: "90%",
+    maxWidth: 350,
     shadowColor: "#000",
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
     borderWidth: 2,
-    borderColor: COLORS.primary ?? "#1DB954",
+    borderColor: "#6024C0",
   },
   modalBtn: {
-    marginTop: 18,
-    backgroundColor: COLORS.primary ?? "#1DB954",
-    borderRadius: 10,
+    marginTop: 12,
+    backgroundColor: "#6024C0",
+    borderRadius: 12,
     paddingVertical: 10,
-    paddingHorizontal: 32,
+    paddingHorizontal: 20,
     alignItems: "center",
+    shadowColor: "#6024C0",
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
   },
   squarePreview: {
-    width: 220,
-    height: 220,
+    width: 100,
+    height: 100,
     borderRadius: 12,
     overflow: "hidden",
     alignItems: "center",
@@ -1328,8 +1339,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.05)",
   },
   squareImage: {
-    width: 220,
-    height: 220,
+    width: 100,
+    height: 100,
     resizeMode: "cover",
   },
 });
