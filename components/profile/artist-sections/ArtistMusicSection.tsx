@@ -43,7 +43,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     popularSongs: popularSongsProp,
   } = props;
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
-  const { likeSong, unlikeSong, isSongLiked, refreshLikedSongs } =
+  const { addLikedSong, removeLikedSong, isLikedSong, refreshLikedSongs } =
     usePlaylists();
   const [likedSongsByArtist, setLikedSongsByArtist] = useState<Song[]>([]);
   const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
@@ -97,10 +97,10 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
 
   const handleLikeToggle = async (song: Song) => {
     try {
-      if (isSongLiked(song.id)) {
-        await unlikeSong(song.id);
+      if (isLikedSong(song.id)) {
+        await removeLikedSong(song.id);
       } else {
-        await likeSong(song.id);
+        await addLikedSong(song.id);
       }
 
       // ⭐Forzar la actualización del estado global.
@@ -186,7 +186,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           {song.title}
         </AppText>
       </View>
-      {isSongLiked(song.id) && (
+      {isLikedSong(song.id) && (
         <Octicons
           name="check-circle-fill"
           size={20}
@@ -536,7 +536,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
                 color={COLORS.textPrimary}
               />
               <AppText style={styles.modalOptionText}>
-                {isSongLiked(selectedSong.id)
+                {isLikedSong(selectedSong.id)
                   ? "Eliminar de Tus me gusta"
                   : "Agregar a Tus me gusta"}
               </AppText>

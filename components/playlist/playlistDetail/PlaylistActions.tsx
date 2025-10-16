@@ -1,19 +1,18 @@
 import React from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import ActionButton from "./ActionButton";
-import { ShareIcon, LockIcon, GlobalIcon, EditIcon, DeleteIcon, CreateIcon } from "@/utils/icons";
+import { LockIcon, GlobalIcon, EditIcon, DeleteIcon, CreateIcon } from "@/utils/icons";
 import { Playlist } from "@/types/playlist";
 
 interface PlaylistActionsProps {
   playlist: Playlist;
-  onShare: () => void;
   onTogglePrivacy: () => void;
   onEdit: () => void;
   onDelete: () => void;
   onCreate: () => void;
 }
 
-export default function PlaylistActions({ playlist, onShare, onTogglePrivacy, onEdit, onDelete, onCreate}: PlaylistActionsProps) {
+export default function PlaylistActions({ playlist, onTogglePrivacy, onEdit, onDelete, onCreate}: PlaylistActionsProps) {
   return (
     <ScrollView
       horizontal
@@ -21,7 +20,6 @@ export default function PlaylistActions({ playlist, onShare, onTogglePrivacy, on
       contentContainerStyle={styles.container}
     >
       <ActionButton icon={<CreateIcon color="#fff" />} text="Agregar canción" onPress={onCreate} />
-      <ActionButton icon={<ShareIcon color="#fff" size={20} />} text="Compartir" onPress={onShare} />
       <ActionButton
         icon={playlist.public ? <LockIcon color="#fff" size={20} /> : <GlobalIcon color="#fff" size={20} />}
         text={playlist.public ? "Hacer privada" : "Hacer pública"}

@@ -2,48 +2,46 @@ import { Song } from "@/types/song";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
 import { TrashIcon } from "@/utils/icons";
+import { useUser } from "@/context/user-context";
 import LikeButton from "@/components/buttons/LikeButton";
 
 interface OptionsProps {
-  song: Song;
-  onFavoritePress: () => void;
-  onTrashPress: () => void;
+    song: Song;
+    onFavoritePress: () => void;
+    onTrashPress: () => void;
+    playlistOwnerId: string;
+    
 }
 
 export default function Options({
   song,
   onFavoritePress,
   onTrashPress,
+  playlistOwnerId,
 }: OptionsProps) {
+  const { user } = useUser();
+
   return (
     <View style={styles.container}>
-      <AppText style={styles.title}>{song.title}</AppText>
+      <View style={styles.leftSection}>
+        <AppText style={styles.title}>{song.title}</AppText>
+      </View>
+
       <View style={styles.separator} />
-      <TouchableOpacity onPress={onFavoritePress}>
-        <LikeButton songId={song.id} size={24} color="white" />
-      </TouchableOpacity>
-      <View style={styles.separator} />
-      <TouchableOpacity onPress={onTrashPress}>
-        <TrashIcon size={43} color="white" />
-      </TouchableOpacity>
+
+      <View style={styles.rightSection}>
+        <LikeButton songId={song.id} size={24} color="white" onPress={onFavoritePress} />
+        {playlistOwnerId === user?.id && (
+          <TouchableOpacity onPress={onTrashPress} style={styles.icon}>
+            <TrashIcon size={34} color="white" />
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  separator: {
-    width: 1.5,
-    height: 25,
-    backgroundColor: "white",
-    marginHorizontal: 5,
-  },
-  title: {
-    color: "white",
-    fontSize: 18,
-    fontWeight: "600",
-    textAlign: "center",
-    // paddingBottom: 16,
-  },
   container: {
     backgroundColor: "#111",
     borderRadius: 8,
@@ -51,6 +49,37 @@ const styles = StyleSheet.create({
     marginBottom: 15,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+  },
+
+  leftSection: {
+    flex: 7,
+    paddingRight: 10,
+  },
+
+  rightSection: {
+    flex: 3,
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: 10,
+  },
+
+  separator: {
+    width: 1.5,
+    backgroundColor: "white",
+    alignSelf: "stretch",
+    marginHorizontal: 8,
+  },
+
+  title: {
+    color: "white",
+    fontSize: 20,
+    fontWeight: "600",
+    flexShrink: 1,
+    flexWrap: "wrap",
+  },
+
+  icon: {
+    marginLeft: 10,
   },
 });

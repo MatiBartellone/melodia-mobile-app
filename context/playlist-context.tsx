@@ -4,26 +4,36 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
+import { Animated } from "react-native";
 import { playlistService } from "@/services/playlistService";
-import { Playlist } from "@/types/playlist";
+import { Playlist, PlaylistList } from "@/types/playlist";
+import { Song } from "@/types/song";
+import SimpleToast from "@/components/toasts/SimpleToast";
+// import { usePlaylistDetail } from "@/components/playlist/playlistDetail/usePlaylistDetail";
 
 type PlaylistsContextType = {
   playlists: Playlist[];
-  likedSongs: Set<string>;
+  likedSongsPlaylistId: string | null;
+  likedSongs: Set<String>;
   loading: boolean;
   loadingMore: boolean;
   hasMore: boolean;
+
   fetchPlaylists: (reset?: boolean) => Promise<void>;
   loadMore: () => Promise<void>;
   addPlaylist: (playlist: Playlist) => void;
   removePlaylist: (playlistId: string) => void;
   updatePlaylist: (playlist: Playlist) => void;
   refresh: () => Promise<void>;
-  likeSong: (songId: string) => Promise<void>;
-  unlikeSong: (songId: string) => Promise<void>;
-  isSongLiked: (songId: string) => boolean;
+  addLikedSong: (songId: string) => void;
+  removeLikedSong: (songId: string) => void;
+  isLikedSong: (songId: string) => boolean;
   refreshLikedSongs: () => Promise<void>;
+  reset: () => void;
+  likedSongPressed: (songId: string, Song?: Song | undefined, visitorDislike?: () => void, visitorLike?: () => void) => void;
+  showToast: (message: string, type: "error" | "success") => void;
 };
 
 const PlaylistsContext = createContext<PlaylistsContextType | null>(null);
@@ -34,24 +44,26 @@ export const PlaylistsProvider = ({
   children: React.ReactNode;
 }) => {
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
-  const [likedSongs, setLikedSongs] = useState<Set<string>>(new Set()); // Estado para canciones "Me gusta"
-  const [likingInProgress, setLikingInProgress] = useState<Set<string>>(
-    new Set()
-  );
+  const [likedSongsPlaylistId, setLikedSongsPlaylistId] = useState<string | null >(null);
+  const [likedSongs, setLikedSongs] = useState<Set<String>>(new Set());
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [toast, setToast] = useState({ visible: false, message: "", type: "success" });
+  const toastOpacity = useRef(new Animated.Value(0)).current;
 
   const PAGE_SIZE = 10;
 
-  const fetchLikedSongs = async () => {
+  const fetchLikedSongsPlaylistInfo = async () => {
     try {
-      console.log("Fetching liked songs from server...");
-      const likedSongIds = await playlistService.getLikedSongs();
-      setLikedSongs(new Set(likedSongIds.map((id: any) => String(id))));
+      const likedPlaylistId = await playlistService.getLikedSongsPlaylistId();
+      const likedSongsIds = await playlistService.getPlaylistSongsIds(likedPlaylistId);
+      setLikedSongsPlaylistId(likedPlaylistId);
+      setLikedSongs(new Set(likedSongsIds));
+
     } catch (error) {
-      console.error("Error fetching liked songs:", error);
+      console.error("error al actualizar la lista de canciones favoritas: ",error);
     }
   };
 
@@ -68,11 +80,13 @@ export const PlaylistsProvider = ({
           setLoading(true);
         }
 
-        const data = await playlistService.getPlaylists(
+        const data :PlaylistList= await playlistService.searchPlaylists(
+          "",
+          undefined,
           reset ? 1 : page,
           PAGE_SIZE,
           true
-        );
+        );  
 
         if (reset) {
           setPlaylists(data.playlists);
@@ -89,7 +103,7 @@ export const PlaylistsProvider = ({
         if (reset) setPage(1);
         else setPage((prev) => prev + 1);
       } catch (error) {
-        console.error("Error fetching playlists:", error);
+        console.log("Error fetching playlists:", error);
         setHasMore(false);
       } finally {
         setLoading(false);
@@ -106,7 +120,7 @@ export const PlaylistsProvider = ({
 
   const refresh = async () => {
     await fetchPlaylists(true);
-    await fetchLikedSongs();
+    await fetchLikedSongsPlaylistInfo();
   };
 
   const addPlaylist = (playlist: Playlist) => {
@@ -123,109 +137,116 @@ export const PlaylistsProvider = ({
     );
   };
 
-  // Funciones para "Me gusta"
-  const isSongLiked = (songId: string) => {
-    return likedSongs.has(songId);
-  };
-
-  const likeSong = async (songId: string) => {
-    // Prevenir múltiples llamadas simultáneas
-    if (likingInProgress.has(songId)) {
-      console.warn(`Like operation already in progress for song ${songId}`);
-      return;
-    }
-
-    // Verificar si ya está en "Me gusta"
-    if (likedSongs.has(songId)) {
-      console.warn(`Song ${songId} is already liked, skipping request`);
-      return;
-    }
-
-    try {
-      setLikingInProgress((prev) => new Set(prev).add(songId));
-
-      await playlistService.likeSong(songId);
-
-      // Actualizar el estado local solo si la llamada al servicio fue exitosa
-      setLikedSongs((prev) => new Set(prev).add(songId));
-    } catch (error) {
-      console.error("Error liking song:", error);
-      throw error;
-    } finally {
-      setLikingInProgress((prev) => {
-        const updated = new Set(prev);
-        updated.delete(songId);
-        return updated;
-      });
-    }
-  };
-
-  const unlikeSong = async (songId: string) => {
-    // Prevenir múltiples llamadas simultáneas
-    if (likingInProgress.has(songId)) {
-      console.warn(`Unlike operation already in progress for song ${songId}`);
-      return;
-    }
-
-    if (!likedSongs.has(songId)) {
-      console.warn(`Song ${songId} is not liked`);
-      return;
-    }
-
-    try {
-      setLikingInProgress((prev) => new Set(prev).add(songId));
-
-      await playlistService.unlikeSong(songId);
-
-      setLikedSongs((prev) => {
-        const updated = new Set(prev);
-        updated.delete(songId);
-        return updated;
-      });
-    } catch (error) {
-      console.error("Error unliking song:", error);
-      throw error;
-    } finally {
-      setLikingInProgress((prev) => {
-        const updated = new Set(prev);
-        updated.delete(songId);
-        return updated;
-      });
-    }
-  };
-
   useEffect(() => {
     const initializeData = async () => {
       await fetchPlaylists(true);
-      await fetchLikedSongs();
+      await fetchLikedSongsPlaylistInfo();
     };
 
     initializeData();
   }, []);
 
-  const refreshLikedSongs = fetchLikedSongs;
+  const refreshLikedSongs = async () => {
+    await fetchLikedSongsPlaylistInfo();
+  };
+
+  const addLikedSong = async (songId: string) => {
+    if (!likedSongsPlaylistId) return;
+    await playlistService.addSongToPlaylist(likedSongsPlaylistId, songId);
+    if (likedSongs.has(songId)) 
+    setLikedSongs((prev) => new Set([...prev, songId]));
+  };
+
+  const removeLikedSong = (songId: string) => {
+    if (!likedSongsPlaylistId) return;
+    playlistService.removeSongFromPlaylist(likedSongsPlaylistId, songId);
+    setLikedSongs((prev) => new Set([...prev].filter((id) => id !== songId)));
+  };
+
+  const isLikedSong = (songId: string) => likedSongs.has(songId);
+
+
+  const likedSongPressed = (songId?: string, Song?: Song, visitorDislike?:() => void ,visitorLike?:() => void ) => {
+    if (!likedSongsPlaylistId) return;
+
+    if (Song) songId = Song.id;
+    if (!songId) return;
+    const name = Song?.title || "";
+
+    try {
+      if (isLikedSong(songId)) {
+        removeLikedSong(songId);
+
+        showToast(`Canción ${name} eliminada de Tus me gusta`, "success");
+        visitorDislike?.();
+      } else {
+        addLikedSong(songId);
+        showToast(`Canción ${name} agregada a Tus me gusta`, "success");
+        visitorLike?.();
+      }
+      fetchPlaylists(true);
+    } catch (error) {
+      showToast(`Error al agregar la canción ${name} a Tus me gusta`, "error");
+    }
+  };
+
+  const showToast = (message: string, type: "error" | "success") => {
+    setToast({ visible: true, message, type });
+    Animated.timing(toastOpacity, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+
+    setTimeout(() => {
+      Animated.timing(toastOpacity, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start(() => setToast({ visible: false, message: "", type: "error" }));
+    }, 3000);
+  };
+
+
+
+  const reset = () => {
+    setPlaylists([]);
+    setLikedSongsPlaylistId(null);
+    setLikedSongs(new Set());
+    setPage(1);
+    setHasMore(true);
+    setLoading(false);
+    setLoadingMore(false);
+  };
 
   return (
     <PlaylistsContext.Provider
       value={{
         playlists,
-        likedSongs,
         loading,
         loadingMore,
         hasMore,
+        likedSongsPlaylistId,
+        likedSongs,
         fetchPlaylists,
         loadMore,
         addPlaylist,
         removePlaylist,
         updatePlaylist,
         refresh,
-        likeSong,
-        unlikeSong,
-        isSongLiked,
+        addLikedSong,
+        removeLikedSong,
+        isLikedSong,
         refreshLikedSongs,
+        reset,
+        likedSongPressed,
+        showToast,
       }}
     >
       {children}
+      <Animated.View style={{ opacity: toastOpacity }}>
+        <SimpleToast visible={toast.visible} message={toast.message} bottom={120} />
+      </Animated.View>
     </PlaylistsContext.Provider>
   );
 };
