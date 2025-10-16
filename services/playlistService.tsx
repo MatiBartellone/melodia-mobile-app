@@ -6,6 +6,7 @@ import catalogService from "./catalogService";
 type Opts = { signal?: AbortSignal };
 const PLAYLISTS_BASE = process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL + "/playlists";
 
+
 const formatError = async (response: Response, errorMessage: string) => {
     try {
       const errorData = await response.json();
@@ -155,7 +156,6 @@ export const playlistService = {
   },
 
   async getLikedSongsPlaylistId():Promise<string>{
-    console.log("\n\n\nSE PIDE EL ID DE LAS LIKED SONGS\n\n\n")
     const response = await fetchWithAuth(
       `${PLAYLISTS_BASE}/playlist/info-liked-songs`
     );
@@ -168,13 +168,11 @@ export const playlistService = {
 
   async getLikedSongsByArtist(artistId: string): Promise<Song[]> {
     try {
-      const likedSongIds = await this.getLikedSongsPlaylistId();
+      const likedSongs = await this.getPlaylistSongs(await this.getLikedSongsPlaylistId());
       const artistSongs = await catalogService.getSongsByArtist(artistId);
-
       const likedSongsByArtist = artistSongs.filter((song) =>
-        likedSongIds.includes(song.id)
+        likedSongs.map((song) => song.id).includes(song.id)
       );
-
       return likedSongsByArtist;
     } catch (error) {
       console.error("Error fetching liked songs by artist:", error);
