@@ -18,18 +18,19 @@ export default function RegisterScreen() {
 
   const ANDROID_CLIENT_ID = (Constants?.expoConfig as any)?.extra?.GOOGLE_ANDROID_CLIENT_ID || "REPLACE_WITH_ANDROID_CLIENT_ID";
 
-  const [request, response, promptAsync] = Google.useAuthRequest(({
+  const [request, response, promptAsync] = Google.useAuthRequest({
     androidClientId: ANDROID_CLIENT_ID,
-    scopes: ["profile", "email"],
-  } as any) as any);
+    scopes: ['openid', "profile", "email"],
+  } as any);
 
   useEffect(() => {
+    console.log('Google auth response:', response);
     if (response?.type === "success") {
       const { authentication } = response;
       const idToken = (authentication as any)?.idToken;
       const accessToken = (authentication as any)?.accessToken;
 
-      Alert.alert("Google auth success", `idToken: ${idToken ? "(received)" : "(none)"}\naccessToken: ${accessToken ? "(received)" : "(none)"}`);
+      console.log("Google auth success, idToken:", idToken, "accessToken:", accessToken);
 
       // Example: POST idToken to your backend
       // fetch(`${Constants?.expoConfig?.extra?.AUTH_SERVICE_URL}/auth/google`, {
@@ -38,7 +39,7 @@ export default function RegisterScreen() {
       //   body: JSON.stringify({ idToken }),
       // }).then(...)
     } else if (response?.type === "error") {
-      Alert.alert("Google auth error", JSON.stringify(response));
+      console.error("Google auth error:", response);
     }
   }, [response]);
 
@@ -52,17 +53,18 @@ export default function RegisterScreen() {
             Continuar con email
           </AccentBtn>
           <GhostBtn
-            onPress={() => {
+            onPress={async () => {
               if (!request) {
                 Alert.alert("No auth request", "Google auth request not ready yet.");
                 return;
               }
-              
-              console.log('ANDROID_CLIENT_ID (from Constants):', ANDROID_CLIENT_ID);
-              console.log('Google auth request redirectUri:', request?.redirectUri);
-              Alert.alert('Debug', `clientId: ${ANDROID_CLIENT_ID}\nredirectUri: ${request?.redirectUri}`);
 
-              (promptAsync as any)({ useProxy: false });
+              try {
+                const result = await (promptAsync as any)({ useProxy: false });
+                console.log('promptAsync result', result);
+              } catch (error) {
+                console.error('Error during Google auth:', error);
+              }
             }}
             leftIcon={<AntDesign name="google" size={20} color="#fff" />}
           >
