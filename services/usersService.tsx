@@ -54,6 +54,26 @@ export const usersService = {
     return data;
   },
 
+  async getFollowers(userId: string) {
+    const url = `${USERS_BASE}/${userId}/followers`;
+    const res = await fetchWithAuth(url);
+    if (!res.ok) {
+      console.error('Error fetching followers:', res.status, await res.text());
+      return [];
+    }
+    return await res.json();
+  },
+
+  async getFollowing(userId: string) {
+    const url = `${USERS_BASE}/${userId}/following`;
+    const res = await fetchWithAuth(url);
+    if (!res.ok) {
+      console.error('Error fetching following:', res.status, await res.text());
+      return [];
+    }
+    return await res.json();
+  },
+
   async fetchUserById(userId: string) {
     try {
       // Intentar como artista
@@ -71,6 +91,7 @@ export const usersService = {
 
         return {
           ...parsed,
+          id: userId,
           role: "artist",
         };
       } else {
@@ -89,6 +110,7 @@ export const usersService = {
 
           return {
             ...parsed,
+            id: userId,
             role: "listener",
           };
         }
