@@ -20,6 +20,7 @@ export function usePlaylistDetail(playlistId: string) {
   const [loading, setLoading] = useState(true);
   const [slidePanelVisible, setSlidePanelVisible] = useState(false);
   const [showSearchView, setShowSearchView] = useState(false);
+  const [showEditPlaylistData, setShowEditPlaylistData] = useState(false);
   const { query, setQuery, results, loadingSearch, errorSearch } =
     useSlideSearch(300);
   const [showOptions, setShowOptions] = useState(false);
@@ -193,9 +194,6 @@ export function usePlaylistDetail(playlistId: string) {
   const visitorDislike = () => {
     if (!selectedSong || !playlist) return;
     if (playlist.id === likedSongsPlaylistId) {
-      console.log(
-        "quitaste corazón desde dentro de la playlist de tus me gusta "
-      );
       updateCurrentPlaylistFromDeletion(playlist, selectedSong.id);
     }
   };
@@ -203,12 +201,10 @@ export function usePlaylistDetail(playlistId: string) {
   const visitorLike = () => {
     if (!selectedSong || !playlist) return;
     if (playlist.id === likedSongsPlaylistId) {
-      console.log(
-        "agregaste corazón desde dentro de la playlist de tus me gusta "
-      );
       updateCurrentPlaylistFromAddition(playlist, selectedSong);
     }
   };
+
 
   const resetState = () => {
     setPlaylist(null);
@@ -226,15 +222,14 @@ export function usePlaylistDetail(playlistId: string) {
     songs,
     loading,
     visible: slidePanelVisible,
-
     showSearchView,
-    query,
-
+    query,  
     results,
     loadingSearch,
     errorSearch,
     showOptions,
     selectedSong,
+    showEditPlaylistData,
     ownerUser,
     setShowSearchView,
     setSlidePanelVisible,
@@ -249,6 +244,7 @@ export function usePlaylistDetail(playlistId: string) {
     handleTrashPress,
     handleSongOptionsPress,
     handleReproducePlaylist,
+    setShowEditPlaylistData,
     resetState,
   };
 }

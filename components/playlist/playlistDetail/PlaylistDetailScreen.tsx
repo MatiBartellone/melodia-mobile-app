@@ -7,6 +7,7 @@ import PlaylistContent from "./PlaylistContent";
 import AddSongSlidePanel from "./customSlidePanel/AddSongSlidePanel";
 import {SongOptionsSlidePanel} from "../playlistSong/SongOptionsSlidePanel";
 import { usePlaylists } from "@/context/playlist-context";
+import EditPlaylistDataSlidePanel from "./customSlidePanel/EditPlaylistDataSlidePanel";
 
 export default function PlaylistDetailScreen({playlistId}: {playlistId: string}) {
   const state = usePlaylistDetail(playlistId);
@@ -34,6 +35,10 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         onAddSong={state.handleAddSong}
         onSongOptionsPress={state.handleSongOptionsPress}
         onReproducePlaylist={state.handleReproducePlaylist}
+        onEditPlaylistData={() => {
+          state.setShowEditPlaylistData(true);
+          console.log("Edit playlist data");
+        }} // en principio solo debe de desplegar el coso
       />
 
       <AddSongSlidePanel {...state} />
@@ -44,6 +49,11 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         handleSongsOptionsClose={state.handleSongsOptionsClose} 
         handleFavoritePress={state.handleFavoritePress} 
         handleTrashPress={state.handleTrashPress} 
+        />
+      <EditPlaylistDataSlidePanel 
+        visible={state.showEditPlaylistData} 
+        setSlidePanelVisible={state.setShowEditPlaylistData} 
+        playlist={state.playlist}
         />
     </View>
   );

@@ -25,3 +25,7 @@ export type PlaylistsContextType = {
     refresh: () => Promise<void>;
     updatePlaylist: (playlist: Playlist) => void;
 };
+
+export interface PlaylistPhotoFrontpage {
+    photo_frontpage: string;
+}
