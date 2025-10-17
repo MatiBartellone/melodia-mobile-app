@@ -6,10 +6,13 @@ export type User = {
   birthdate: string;
   gender: string;
   role: string;
-  photo: string;
-  phone: string;
+  profilePhoto: string;
+  phoneNumber: string;
   address: string;
   bio: string;
+  followingCount: number;
+  followersCount: number;
+  isFollowing?: boolean;
   photos?: string[];
   links?: string[];
 };
@@ -19,3 +22,11 @@ export type UserRole = "listener" | "artist";
 export type UserGender = "male" | "female" | "other";
 
 export type UserUpdateForm = Partial<Omit<User, "id" | "email" | "role">>;
+
+export type PublicUser = {
+    id?: string;
+    username?: string;
+    photo_profile?: string;
+};
+
+export type AuthInfo =Pick<User, "email" | "role">;

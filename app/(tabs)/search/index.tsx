@@ -1,10 +1,11 @@
 import React, { useState, useRef } from "react";
+import { useLocalSearchParams, router } from 'expo-router';
 import { View, StyleSheet, ScrollView, Animated } from "react-native";
 import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
-import Toast from "@/components/Toast";
+import Toast from "@/components/toasts/Toast";
 import SearchBar from "@/components/SearchBar";
 import SearchOverlay from "./SearchOverlay";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +22,11 @@ export default function SearchScreen() {
   }>({ visible: false, message: "", type: "error" });
   const [searchText, setSearchText] = useState("");
   const [showOverlay, setShowOverlay] = useState(false);
+  const { overlay } = useLocalSearchParams() as { overlay?: string };
+
+  React.useEffect(() => {
+    if (overlay === '1') setShowOverlay(true);
+  }, [overlay]);
 
   // Interpolaciones para las animaciones
   const headerOpacity = scrollY.interpolate({
@@ -61,7 +67,7 @@ export default function SearchScreen() {
       >
         <Header
           username={user.username}
-          photo={user.photo}
+          photo={user.profilePhoto}
           right={
             <AppText
               weight="bold"
@@ -134,7 +140,7 @@ export default function SearchScreen() {
         message={toast.message}
         type={toast.type}
       />
-      <SearchOverlay visible={showOverlay} onClose={() => setShowOverlay(false)} />
+  <SearchOverlay visible={showOverlay} onClose={() => { setShowOverlay(false); router.push('/(tabs)/search'); }} />
     </View>
   );
 }

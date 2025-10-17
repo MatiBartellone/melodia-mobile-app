@@ -1,5 +1,6 @@
 import { Slot } from "expo-router";
 import { View } from "react-native";
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../context/auth-context";
 import * as Font from "expo-font";
@@ -7,6 +8,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator } from "react-native";
 import { UserProvider } from "@/context/user-context";
 import { PlayerProvider } from "@/context/player-context";
+import { PlaylistsProvider } from "@/context/playlist-context";
 
 export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
@@ -29,16 +31,20 @@ export default function RootLayout() {
   }
 
   return (
-    <UserProvider>
-      <AuthProvider>
-        <PlayerProvider>
-          <SafeAreaProvider>
-            <View style={{ flex: 1 }}>
-              <Slot />
-            </View>
+    <PlaylistsProvider>
+      <UserProvider>
+        <AuthProvider>
+          <PlayerProvider>
+            <SafeAreaProvider>
+              <GestureHandlerRootView style={{ flex: 1 }}>
+              <View style={{ flex: 1 }}>
+                  <Slot />
+                </View>
+              </GestureHandlerRootView>
           </SafeAreaProvider>
-        </PlayerProvider>
-      </AuthProvider>
-    </UserProvider>
+          </PlayerProvider>
+        </AuthProvider>
+      </UserProvider>
+    </PlaylistsProvider>
   );
 }

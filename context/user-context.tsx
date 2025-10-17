@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
-import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
-import { User } from "@/types/user";
+import { setCurrentUserId } from '@/utils/currentUser';
+import { authService } from "@/services/authService";
+import { usersService } from "@/services/usersService";
+import { AuthInfo ,User} from "@/types/user";
 
 type UserContextType = {
   user: User;
@@ -20,12 +22,15 @@ const defaultUser: User = {
   role: "",
   birthdate: "",
   gender: "",
-  phone: "",
+  phoneNumber: "",
   address: "",
-  photo: "",
+  profilePhoto: "",
   bio: "",
   photos: undefined,
   links: undefined,
+  followingCount: 0,
+  followersCount: 0,
+  isFollowing: false,
 };
 
 const UserContext = createContext<UserContextType>({
@@ -51,29 +56,28 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       // Obtener email desde AUTH
-      const authRes = await fetchWithAuth(
-        `${process.env.EXPO_PUBLIC_AUTH_SERVICE_URL}/auth/me`
-      );
-      const authData = await authRes.json();
+      const authData: AuthInfo = await authService.getMe();
+      console.log(" la data de auth de mi perfil",authData);
 
       // Obtener datos de usuario desde USERS
-      const usersRes = await fetchWithAuth(
-        `${process.env.EXPO_PUBLIC_USERS_SERVICE_URL}/users/me`
-      );
-      const usersData = await usersRes.json();
+      const usersData : User = await usersService.getMyProfile();
+      console.log(" la data de users de mi perfil",usersData);
 
       const userData: User = {
-        id: usersData.id || usersData.userId || authData.sub || "",
+        id: usersData.id || "",
         fullName: usersData.fullName || "-",
         username: usersData.username || "",
         email: authData.email || "",
         role: authData.role || "",
         birthdate: usersData.birthdate || "",
         gender: usersData.gender || "",
-        phone: usersData.phoneNumber || "",
+        phoneNumber: usersData.phoneNumber || "",
         address: usersData.address || "",
-        photo: usersData.profilePhoto || "",
+        profilePhoto: usersData.profilePhoto || "",
         bio: usersData.bio || "",
+        followingCount: usersData.followingCount || 0,
+        followersCount: usersData.followersCount || 0,
+        isFollowing: usersData.isFollowing || false,
       };
 
       if (usersData.photos !== undefined) {
@@ -83,7 +87,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         userData.links = usersData.links;
       }
 
-      setUser(userData);
+  setUser(userData);
+  try { setCurrentUserId(userData.id || null); } catch (e) {}
     } catch (e) {
       setUser(defaultUser);
       throw e;
@@ -92,6 +97,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   const clearUser = () => {
     setUser(defaultUser);
+    try { setCurrentUserId(null); } catch (e) {}
   };
 
   useEffect(() => {

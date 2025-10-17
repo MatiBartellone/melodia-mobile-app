@@ -4,10 +4,12 @@ import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
-import Toast from "@/components/Toast";
+import Toast from "@/components/toasts/Toast";
 import WelcomeModal from "@/components/modals/WelcomeModal";
+import { usePlaylists } from "@/context/playlist-context";
 
 export default function HomeScreen() {
+  const { refreshLikedSongs} = usePlaylists();
   const { user, isNewUser, setIsNewUser } = useUser();
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -23,6 +25,7 @@ export default function HomeScreen() {
         }
     };
     fetchUser();
+    refreshLikedSongs();
   }, [isNewUser]);
 
   const handleCloseWelcomeModal = () => {
@@ -32,7 +35,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <Header username={user.username} photo={user.photo} />
+      <Header username={user.username} photo={user.profilePhoto} />
       
       <ScrollView 
         style={styles.scrollView}

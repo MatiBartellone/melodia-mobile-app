@@ -10,15 +10,17 @@ type Props = {
   backTo?: string;
   backgroundColor?: string;
   transparent?: boolean;
+  onPress?: () => void;
 };
 
-export default function HeaderAlt({ title, backTo,transparent,backgroundColor }: Props) {
+export default function HeaderAlt({ title, backTo,transparent,backgroundColor ,onPress}: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
   const handleBack = () => {
     if (backTo) router.push(backTo as any);
-    else router.back();
+    else {router.back();
+    onPress?.();}
   };
 
   const headerStyle =[

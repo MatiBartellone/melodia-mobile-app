@@ -1,4 +1,5 @@
-import Svg, {Rect, Path, Polyline, Line} from "react-native-svg";
+import Svg, {Rect, Path, Polyline, Line, Defs, ClipPath,Image as SvgImage,G} from "react-native-svg";
+import {ImageSourcePropType} from "react-native";
 
 // SVGs de los iconos de Spotify
 function HomeIcon({ color }: { color: string }) {
@@ -52,12 +53,12 @@ function LibraryIcon({ color }: { color: string }) {
 
 function CreateIcon({ color }: { color: string }) {
   return (
-    <Svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+    <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
       {/* Línea vertical */}
       <Path
         d="M12 5v14"
         stroke={color}
-        strokeWidth={3}
+        strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -65,7 +66,7 @@ function CreateIcon({ color }: { color: string }) {
       <Path
         d="M5 12h14"
         stroke={color}
-        strokeWidth={3}
+        strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -94,26 +95,35 @@ function MusicalNoteIcon({ color = ICON_PLAYLIST_COLOR, size = 20 }: { color?: s
   );
 }
 
-function ShareIcon({ color = ICON_PLAYLIST_COLOR, size = 24 }: { color?: string; size?: number }) {
+function ShareIcon({
+  size = 24,
+  color = "#FFFFFF", // blanco tipo Spotify
+  strokeWidth = 1,
+}: {
+  size?: number;
+  color?: string;
+  strokeWidth?: number;
+}) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      {/* Rect transparente (de fondo, opcional) */}
-      <Rect width="24" height="24" fill="white" opacity="0" />
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {/* Contorno del recuadro */}
+      <Path d="M4 8a3 3 0 0 1 3-3h6M20 12v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8" />
 
-      {/* Marco del link */}
-      <Path
-        d="M20,11a1,1,0,0,0-1,1v6a1,1,0,0,1-1,1H6a1,1,0,0,1-1-1V6A1,1,0,0,1,6,5h6a1,1,0,0,0,0-2H6A3,3,0,0,0,3,6V18a3,3,0,0,0,3,3H18a3,3,0,0,0,3-3V12A1,1,0,0,0,20,11Z"
-        fill={color}
-      />
-      {/* Flecha de compartir */}
-      <Path
-        d="M16,5h1.58l-6.29,6.28a1,1,0,0,0,0,1.42,1,1,0,0,0,1.42,0L19,6.42V8a1,1,0,0,0,1,1h0a1,1,0,0,0,1-1V4a1,1,0,0,0-1-1L16,3h0a1,1,0,0,0,0,2Z"
-        fill={color}
-      />
+      {/* Flecha de enlace externa */}
+      <Path d="M14 3h7v7" />
+      <Path d="M21 3L10 14" />
     </Svg>
   );
 }
-
 function LockIcon({ color = ICON_PLAYLIST_COLOR, size = 24 }: { color?: string; size?: number }) {
   return (
     <Svg
@@ -126,11 +136,8 @@ function LockIcon({ color = ICON_PLAYLIST_COLOR, size = 24 }: { color?: string; 
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {/* Cuerpo del candado */}
       <Path d="M5 11h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z" />
-      {/* Arco del candado */}
       <Path d="M7 11V7a5 5 0 0 1 10 0v4" />
-      {/* Agujero central */}
       <Path d="M12 15v2" />
     </Svg>
   );
@@ -209,10 +216,10 @@ function EditIcon({
 }
 
 function UnknownSongIcon({
-  color = ICON_PLAYLIST_COLOR,
+  color = "#999",
   size = 24,
   bold = false,
-  fill = "black",
+  fill = "#0009",
 }: {
   color?: string;
   size?: number;
@@ -220,37 +227,35 @@ function UnknownSongIcon({
   fill?: string;
 }) {
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-    >
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
         fillRule="evenodd"
         clipRule="evenodd"
-        d="M19 12C19 15.866 15.866 19 12 19C8.13401 19 5 15.866 5 12C5 8.13401 8.13401 5 12 5C13.8565 5 15.637 5.7375 16.9497 7.05025C18.2625 8.36301 19 10.1435 19 12Z"
-        fill={fill}
-        stroke={color}
-        strokeWidth={bold ? 2 : 0.6}
+        d="
+          M19 12
+          C19 15.866 15.866 19 12 19
+          C8.13401 19 5 15.866 5 12
+          C5 8.13401 8.13401 5 12 5
+          C13.8565 5 15.637 5.7375 16.9497 7.05025
+          C18.2625 8.36301 19 10.1435 19 12Z
+
+          M13 12
+          C13 12.5523 12.5523 13 12 13
+          C11.4477 13 11 12.5523 11 12
+          C11 11.4477 11.4477 11 12 11
+          C12.5523 11 13 11.4477 13 12Z
+        "
+        fill={fill} 
+        stroke={color} 
+        strokeWidth={bold ? 2 : 0.5}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M13 12C13 12.5523 12.5523 13 12 13C11.4477 13 11 12.5523 11 12C11 11.4477 11.4477 11 12 11C12.5523 11 13 11.4477 13 12Z"
-        
-        stroke={color}
-        strokeWidth={bold ? 2 : 0.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+
       <Path
         d="M8 12C8 9.79086 9.79086 8 12 8"
-        // fill={"transparent"}
         stroke={color}
-        strokeWidth={bold ? 2 : 0.6}
+        strokeWidth={bold ? 2 : 0.4}
         strokeLinecap="round"
       />
     </Svg>
@@ -348,28 +353,50 @@ function TrashIcon({ color = ICON_PLAYLIST_COLOR, size = 24 }: { color?: string;
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* <Line
-        x1={10.5}
-        y1={10}
-        x2={11}
-        y2={16}
+    </Svg>
+  );
+}
+
+
+function BookmarkIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 64 64">
+      <Path
+        d="M19 12C17.9 12 17 12.9 17 14V52C17 52.8 17.5 53.5 18.2 53.8C18.9 54.1 19.7 53.9 20.2 53.4L32 42.9L43.8 53.4C44.3 53.9 45.1 54.1 45.8 53.8C46.5 53.5 47 52.8 47 52V14C47 12.9 46.1 12 45 12H19Z"
+        fill="none"
         stroke={color}
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Line
-        x1={13.5}
-        y1={10}
-        x2={13}
-        y2={16}
-        stroke={color}
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      /> */}
     </Svg>
   );
 }
 
-export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon };
+// function PlaylistPlayIcon({
+//   color = ICON_PLAYLIST_COLOR,
+//   size = 24,
+// }: {
+//   color?: string;
+//   size?: number;
+// }) {
+//   return (
+//     <Svg width={size} height={size} viewBox="0 0 60 60" fill="none">
+//       <Path
+//         d="M30,0C13.458,0,0,13.458,0,30s13.458,30,30,30s30-13.458,30-30S46.542,0,30,0z M45.563,30.826l-22,15
+//         C23.394,45.941,23.197,46,23,46c-0.16,0-0.321-0.038-0.467-0.116C22.205,45.711,22,45.371,22,45V15
+//         c0-0.371,0.205-0.711,0.533-0.884c0.328-0.174,0.724-0.15,1.031,0.058l22,15C45.836,29.36,46,29.669,46,30
+//         S45.836,30.64,45.563,30.826z"
+//         fill={color}
+//       />
+//     </Svg>
+//   );
+// }
+
+export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon };

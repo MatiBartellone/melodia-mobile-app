@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, Image, FlatList, ActivityIndicator } from "react-native";
+import { View, TouchableOpacity, StyleSheet, Image, FlatList, ActivityIndicator, ScrollView } from "react-native";
+import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
@@ -106,31 +107,43 @@ export default function MyContent() {
   }
 
   return (
-    <FlatList
-      contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
-      data={filtered}
-      keyExtractor={(c) => c.id}
-      renderItem={renderCollection}
-      ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-      ListHeaderComponent={() => (
-        <View>
-          <AppText weight="bold" style={{ fontSize: 22, color: '#fff', marginBottom: 12 }}>Mi contenido</AppText>
-          <View style={styles.filterRow}>
-            {STATES.map(st => (
-              <TouchableOpacity key={st.key} style={[styles.filterBtn, filter === st.key && styles.filterBtnActive]} onPress={() => setFilter(st.key)}>
-                <AppText style={{ color: filter === st.key ? '#fff' : '#ccc' }}>{st.label}</AppText>
-              </TouchableOpacity>
-            ))}
+    <View style={styles.container}>
+      <HeaderAlt title="Mi contenido" transparent />
+      <FlatList
+        style={styles.scroll}
+        contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
+        data={filtered}
+        keyExtractor={(c) => c.id}
+        renderItem={renderCollection}
+        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+        ListHeaderComponent={() => (
+          <View>
+            <View style={styles.filterRow}>
+              {STATES.map(st => (
+                <TouchableOpacity key={st.key} style={[styles.filterBtn, filter === st.key && styles.filterBtnActive]} onPress={() => setFilter(st.key)}>
+                  <AppText style={{ color: filter === st.key ? '#fff' : '#ccc' }}>{st.label}</AppText>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {loading && <ActivityIndicator color={COLORS.primary} style={{ marginTop: 12 }} />}
+            {!loading && filtered.length === 0 && <AppText style={{ color: '#aaa', marginTop: 24 }}>No hay contenido disponible.</AppText>}
           </View>
-          {loading && <ActivityIndicator color={COLORS.primary} style={{ marginTop: 12 }} />}
-          {!loading && filtered.length === 0 && <AppText style={{ color: '#aaa', marginTop: 24 }}>No hay contenido disponible.</AppText>}
-        </View>
-      )}
-    />
+        )}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: { 
+    flex: 1, 
+    backgroundColor: COLORS.background 
+  },
+  scroll: { 
+    flexGrow: 1, 
+    backgroundColor: COLORS.background, 
+    paddingTop: 8 
+  },
   filterRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   filterBtn: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.02)' },
   filterBtnActive: { backgroundColor: COLORS.primary ?? '#1DB954' },

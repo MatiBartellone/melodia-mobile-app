@@ -1,0 +1,434 @@
+import React, { useState } from "react";
+import { View, StyleSheet, TouchableOpacity, Image, Modal } from "react-native";
+import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { COLORS } from "@/constants/colors";
+import AppText from "@/components/AppText";
+import SimpleToast from "@/components/toasts/SimpleToast";
+import LikeButton from "@/components/buttons/LikeButton";
+import QueueBottomSheet from "./QueueBottomSheet";
+import { usePlayerManager } from "@/hooks/usePlayerManager";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { usePlaylists } from "@/context/playlist-context";
+
+interface FullScreenPlayerProps {
+  visible: boolean;
+  onClose: () => void;
+  songTitle: string;
+  artistName: string;
+  coverUrl: string | null;
+  isPlaying: boolean;
+  position: number;
+  duration: number;
+  barWidth: number;
+  onTogglePlay: () => void;
+  onSeekStart: (x: number, width: number) => void;
+  onSeekMove: (x: number, width: number) => void;
+  onSeekEnd: (x: number, width: number) => void;
+  onBarLayout: (width: number) => void;
+  onSkipBack: () => void;
+  onSkipForward: () => void;
+  formatTime: (ms: number) => string;
+}
+
+export default function FullScreenPlayer({
+  visible,
+  onClose,
+  songTitle,
+  artistName,
+  coverUrl,
+  isPlaying,
+  position,
+  duration,
+  barWidth,
+  onTogglePlay,
+  onSeekStart,
+  onSeekMove,
+  onSeekEnd,
+  onBarLayout,
+  onSkipBack,
+  onSkipForward,
+  formatTime,
+}: FullScreenPlayerProps) {
+  const [toastVisible, setToastVisible] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+  const insets = useSafeAreaInsets();
+  const newPlayer = usePlayerManager();
+  const [isLiked, setIsLiked] = React.useState(false);
+  const [queueOpen, setQueueOpen] = React.useState(false);
+
+  const progress = duration > 0 ? position / duration : 0;
+  const state = newPlayer.getState();
+  const { likedSongPressed } = usePlaylists();
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <LinearGradient
+        colors={["#0B0B0B", "#1a0b2e", "#6024C0"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={[styles.container]}
+      >
+        <SimpleToast visible={toastVisible} message={toastMessage} />
+
+        {/* Header con controles */}
+        <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
+          <TouchableOpacity onPress={onClose} style={styles.headerButton}>
+            <Feather name="chevron-down" size={28} color="#fff" />
+          </TouchableOpacity>
+          <View style={styles.headerCenter}>
+            <AppText style={styles.headerTitle}>
+              REPRODUCIENDO DESDE BIBLIOTECA
+            </AppText>
+          </View>
+          <TouchableOpacity style={styles.headerButton}>
+            <Feather name="more-horizontal" size={24} color="#fff" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Contenido principal */}
+        <View style={styles.content}>
+          {/* Cover de la canción */}
+          <View style={styles.coverContainer}>
+            <Image
+              source={
+                coverUrl
+                  ? { uri: coverUrl }
+                  : require("@/assets/images/melodia-logo-white.png")
+              }
+              style={styles.cover}
+            />
+          </View>
+
+          {/* Información de la canción */}
+          <View style={styles.songInfo}>
+            <View style={styles.songTextContainer}>
+              <AppText style={styles.songTitle} numberOfLines={2}>
+                {songTitle}
+              </AppText>
+              <AppText style={styles.artistName} numberOfLines={1}>
+                {artistName}
+              </AppText>
+            </View>
+            <LikeButton
+              songId={state?.currentSongId ?? ""}
+              size={24}
+              color={COLORS.textPrimary}
+              onPress={() => {
+                likedSongPressed(state?.currentSongId ?? "");
+              }}
+            />
+          </View>
+
+          {/* Contenedor de barra de progreso y controles */}
+          <View style={styles.playerControlsContainer}>
+            {/* Barra de progreso */}
+            <View style={styles.progressSection}>
+              <View
+                style={styles.progressBarContainer}
+                onLayout={(e) => onBarLayout(e.nativeEvent.layout.width)}
+                onStartShouldSetResponder={() => true}
+                onResponderGrant={(evt) =>
+                  onSeekStart(evt.nativeEvent.locationX, barWidth)
+                }
+                onResponderMove={(evt) =>
+                  onSeekMove(evt.nativeEvent.locationX, barWidth)
+                }
+                onResponderRelease={(evt) =>
+                  onSeekEnd(evt.nativeEvent.locationX, barWidth)
+                }
+              >
+                <View style={styles.progressBarBackground}>
+                  <View
+                    style={[
+                      styles.progressBarFill,
+                      {
+                        width: `${Math.max(0, Math.min(100, progress * 100))}%`,
+                      },
+                    ]}
+                  />
+                  {/* Thumb/punto indicador */}
+                  <View
+                    style={[
+                      styles.progressThumb,
+                      {
+                        left: `${Math.max(0, Math.min(100, progress * 100))}%`,
+                      },
+                    ]}
+                  />
+                </View>
+              </View>
+
+              {/* Tiempos */}
+              <View style={styles.timeContainer}>
+                <AppText style={styles.timeText}>
+                  {formatTime(position)}
+                </AppText>
+                <AppText style={styles.timeText}>
+                  {formatTime(duration)}
+                </AppText>
+              </View>
+            </View>
+
+            {/* Controles de reproducción principales */}
+            <View style={styles.controls}>
+              <TouchableOpacity
+                onPress={async () => {
+                  console.log("FullScreenPlayer: prev button pressed");
+                  try {
+                    await newPlayer.prev();
+                    console.log(
+                      "FullScreenPlayer: prev completed successfully"
+                    );
+                  } catch (e) {
+                    console.warn("FullScreenPlayer: prev failed:", e);
+                  }
+                }}
+                style={styles.controlButton}
+              >
+                <Feather name="skip-back" size={32} color="#fff" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={onTogglePlay}
+                style={styles.playButton}
+              >
+                <Feather
+                  name={isPlaying ? "pause" : "play"}
+                  size={32}
+                  color="#000"
+                  style={isPlaying ? {} : { marginLeft: 3 }} // Ajuste visual para el ícono play
+                />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={async () => {
+                  console.log("FullScreenPlayer: next button pressed");
+                  try {
+                    await newPlayer.next();
+                    console.log(
+                      "FullScreenPlayer: next completed successfully"
+                    );
+                  } catch (e) {
+                    console.warn("FullScreenPlayer: next failed:", e);
+                  }
+                }}
+                style={styles.controlButton}
+              >
+                <Feather name="skip-forward" size={32} color="#fff" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
+        {/* Queue button */}
+        <TouchableOpacity
+          style={styles.queueButton}
+          onPress={() => setQueueOpen(true)}
+        >
+          <View style={styles.queueIconContainer}>
+            <View style={styles.queueOvalHollow} />
+            <View style={styles.queueBars}>
+              <View style={styles.queueBar} />
+              <View style={[styles.queueBar, { marginTop: 3 }]} />
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        <QueueBottomSheet
+          visible={queueOpen}
+          onClose={() => setQueueOpen(false)}
+        >
+          {/* Placeholder: later we will render queue items */}
+        </QueueBottomSheet>
+      </LinearGradient>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+  },
+  headerButton: {
+    padding: 8,
+  },
+  headerCenter: {
+    flex: 1,
+    alignItems: "center",
+  },
+  headerTitle: {
+    fontSize: 11,
+    color: "#b3b3b3",
+    fontWeight: "700",
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+  },
+  content: {
+    flex: 1,
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 20,
+  },
+  coverContainer: {
+    marginTop: 20,
+  },
+  cover: {
+    width: 330,
+    height: 330,
+    borderRadius: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 12,
+  },
+  songInfo: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    width: "100%",
+    marginTop: 32,
+  },
+  playerControlsContainer: {
+    width: "100%",
+    alignItems: "center",
+    marginTop: 40,
+    paddingBottom: 40,
+  },
+  songTextContainer: {
+    flex: 1,
+    alignItems: "flex-start",
+  },
+  songTitle: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#fff",
+    marginBottom: 6,
+  },
+  artistName: {
+    fontSize: 14,
+    color: "#b3b3b3",
+    fontWeight: "600",
+  },
+  likeButton: {
+    padding: 4,
+    marginLeft: 16,
+  },
+  progressSection: {
+    width: "100%",
+    marginVertical: 16,
+  },
+  progressBarContainer: {
+    height: 40,
+    justifyContent: "center",
+    paddingVertical: 16,
+  },
+  progressBarBackground: {
+    height: 4,
+    backgroundColor: "#4f4f4f",
+    borderRadius: 2,
+    position: "relative",
+    overflow: "visible",
+  },
+  progressBarFill: {
+    height: "100%",
+    borderRadius: 2,
+    backgroundColor: "#fff",
+  },
+  progressThumb: {
+    position: "absolute",
+    top: -6,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#fff",
+    transform: [{ translateX: -8 }],
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  timeContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 8,
+  },
+  timeText: {
+    fontSize: 11,
+    color: "#b3b3b3",
+    fontWeight: "400",
+  },
+  controls: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    maxWidth: 200,
+    marginTop: -8,
+    marginBottom: 32,
+  },
+  controlButton: {
+    padding: 8,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  playButton: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+    marginHorizontal: 20,
+  },
+  queueButton: {
+    position: "absolute",
+    right: 20,
+    bottom: 40,
+    padding: 12,
+  },
+  queueIconContainer: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  queueOvalHollow: {
+    position: "absolute",
+    top: 6,
+    width: 14,
+    height: 6,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    borderColor: "#b3b3b3",
+    backgroundColor: "transparent",
+  },
+  queueBars: {
+    position: "absolute",
+    bottom: 4,
+    width: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  queueBar: {
+    width: 12,
+    height: 1.5,
+    backgroundColor: "#b3b3b3",
+    borderRadius: 1,
+  },
+});

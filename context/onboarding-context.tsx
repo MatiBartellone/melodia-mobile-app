@@ -77,7 +77,6 @@ export function OnboardingProvider({
         }
         throw new Error(`${response.status}|${errorMessage}`);
       }
-
       const result = await response.json();
       return result;
     } catch (error) {
@@ -85,8 +84,11 @@ export function OnboardingProvider({
     }
   };
 
+  
   return (
-    <OnboardingContext.Provider value={{ data, setData, registerProfile, resetData }}>
+    <OnboardingContext.Provider
+      value={{ data, setData, registerProfile, resetData }}
+    >
       {children}
     </OnboardingContext.Provider>
   );

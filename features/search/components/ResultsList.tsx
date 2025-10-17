@@ -1,36 +1,188 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Image, StyleSheet, Animated, Dimensions } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { COLORS } from '@/constants/colors';
+import { Swipeable } from 'react-native-gesture-handler';
+import { Feather } from '@expo/vector-icons';
 import type { SearchItem } from '../types';
 
-export default function ResultsList({ items, onPress }: { items: SearchItem[]; onPress?: (i: SearchItem) => void }) {
+type ResultsListProps = {
+  items: SearchItem[];
+  onPress?: (i: SearchItem) => void;
+  renderRight?: (i: SearchItem) => React.ReactNode;
+  onAdd?: (i: SearchItem) => void;
+};
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+export default function ResultsList({ items, onPress, renderRight, onAdd }: ResultsListProps) {
+  // Toast state
+  const [showToast, setShowToast] = React.useState(false);
+  const toastOpacity = React.useRef(new Animated.Value(0)).current;
+  const toastTranslateY = React.useRef(new Animated.Value(50)).current;
+
+  // Show toast animation
+  const showToastMessage = () => {
+    setShowToast(true);
+    
+    Animated.parallel([
+      Animated.timing(toastOpacity, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(toastTranslateY, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    // Hide after 2.5 seconds
+    setTimeout(() => {
+      Animated.parallel([
+        Animated.timing(toastOpacity, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(toastTranslateY, {
+          toValue: 50,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        setShowToast(false);
+      });
+    }, 2500);
+  };
 
   const getImageBorderRadius = (type: string) => {
     if (type === 'profile' || type === 'artist') return 50;
     return 5;
   };
 
-  return (
-    <View>
-      {items.length === 0 && <Text style={{ color: '#888', textAlign: 'center', marginTop: 20 }}>No se encontraron resultados</Text>}
-      {items.map((item) => {
-        const borderRadius = getImageBorderRadius(item.type ?? '');
-        return (
-          <TouchableOpacity key={item.id} style={s.row} onPress={() => onPress?.(item)}>
-            {item.image ? (
-              <Image 
-                source={{ uri: item.image }} 
-                style={[s.img, { borderRadius }]} 
-              />
-            ) : (
-              <View style={[s.placeholder, { borderRadius }]} />
-            )}
-            <View style={{ marginLeft: 10, flex: 1 }}>
-              <Text style={s.title}>{item.title ?? '—'}</Text>
-              <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+  // RowItem is a small component so we can use hooks (ref) per row
+  function RowItem({ item }: { item: SearchItem }) {
+    const swipeRef = React.useRef<Swipeable | null>(null);
+    const borderRadius = getImageBorderRadius(item.type ?? '');
+    const canAdd = (item?.type === 'song');
+
+    // If the item cannot be added to queue, render a plain row without swipe
+    if (!canAdd) {
+      return (
+        <TouchableOpacity style={s.row} onPress={() => onPress?.(item)}>
+          {item.image ? (
+            <Image
+              source={{ uri: item.image }}
+              style={[s.img, { borderRadius }]}
+            />
+          ) : (
+            <View style={[s.placeholder, { borderRadius }]} />
+          )}
+          <View style={{ marginLeft: 10, flex: 1 }}>
+            <Text style={s.title}>{item.title ?? '—'}</Text>
+            <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+          </View>
+          {renderRight ? <View style={s.rightContainer}>{renderRight(item)}</View> : null}
+        </TouchableOpacity>
+      );
+    }
+
+    return (
+      <Swipeable
+        ref={swipeRef}
+        overshootLeft={false} // Prevent overshooting
+        overshootRight={false} // Prevent overshooting on the right too
+        leftThreshold={80} // Trigger action at 80px
+        rightThreshold={0} // No right swipe
+        friction={2} // Make it harder to swipe (limits distance)
+        useNativeAnimations={true}
+        onSwipeableLeftOpen={() => {
+          // when user swipes right far enough, treat as "add to queue" and close
+          try {
+            onAdd?.(item);
+            // Show toast message
+            showToastMessage();
+            // subtle haptic feedback
+            Haptics.selectionAsync();
+          } catch (e) {
+            console.warn('onAdd error', e);
+          }
+          // close immediately (Swipeable.close handles animation)
+          swipeRef.current?.close();
+        }}
+        renderLeftActions={(progressAnimatedValue, dragAnimatedValue) => {
+          const translateX = dragAnimatedValue.interpolate({
+            inputRange: [0, 80, 80], // Clamp at 80px
+            outputRange: [-80, 0, 0],
+            extrapolate: 'clamp',
+          });
+
+          const scale = progressAnimatedValue.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0.8, 1],
+            extrapolate: 'clamp',
+          });
+
+          return (
+            <View style={s.leftActionContainer}>
+              <Animated.View 
+                style={[
+                  s.leftAction,
+                  {
+                    transform: [{ translateX }, { scale }],
+                  }
+                ]}
+              >
+                <Feather name="plus" size={18} color="#000" />
+              </Animated.View>
             </View>
-          </TouchableOpacity>
-        );
-      })}
+          );
+        }}
+      >
+        <TouchableOpacity style={s.row} onPress={() => onPress?.(item)}>
+          {item.image ? (
+            <Image
+              source={{ uri: item.image }}
+              style={[s.img, { borderRadius }]}
+            />
+          ) : (
+            <View style={[s.placeholder, { borderRadius }]} />
+          )}
+          <View style={{ marginLeft: 10, flex: 1 }}>
+            <Text style={s.title}>{item.title ?? '—'}</Text>
+            <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+          </View>
+        </TouchableOpacity>
+      </Swipeable>
+    );
+  }
+
+  return (
+    <View style={{ position: 'relative' }}>
+      {items.length === 0 && <Text style={{ color: '#888', textAlign: 'center', marginTop: 20 }}>No se encontraron resultados</Text>}
+      {items.map((item) => (
+        <RowItem key={item.id} item={item} />
+      ))}
+      
+      {/* Toast Message */}
+      {showToast && (
+        <Animated.View 
+          style={[
+            s.toast,
+            {
+              opacity: toastOpacity,
+              transform: [{ translateY: toastTranslateY }],
+            }
+          ]}
+        >
+          <Feather name="check" size={16} color="#000" style={{ marginRight: 8 }} />
+          <Text style={s.toastText}>
+            Se agregó a la cola de reproducción
+          </Text>
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -41,4 +193,43 @@ const s = StyleSheet.create({
   placeholder: { width: 50, height: 50, backgroundColor: '#222' },
   title: { color: '#fff', fontSize: 16, marginTop: -1 },
   sub: { color: '#bbb', fontSize: 13, marginBottom: -1 },
+  rightContainer: { marginLeft: 12, justifyContent: 'center', alignItems: 'center' },
+  leftActionContainer: {
+    width: 80, // Fixed width instead of flex: 1
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  leftAction: { 
+    backgroundColor: COLORS.secondary,
+    justifyContent: 'center', 
+    alignItems: 'center',
+    width: 80,
+    height: '100%',
+    borderRadius: 8,
+    marginVertical: 4,
+  },
+  toast: {
+    position: 'absolute',
+    bottom: 20,
+    left: 16,
+    right: 16,
+    backgroundColor: COLORS.secondary,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    zIndex: 1000,
+    elevation: 5, // Android shadow
+    shadowColor: '#000', // iOS shadow
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+  },
+  toastText: {
+    color: '#000',
+    fontSize: 14,
+    fontWeight: '500',
+    flex: 1,
+  },
 });

@@ -11,7 +11,7 @@ import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
-import Toast from "@/components/Toast";
+import Toast from "@/components/toasts/Toast";
 import SlidePanel from "@/components/SlidePanel";
 import InputContainer from "@/components/InputContainer";
 import { useRouter } from "expo-router";
@@ -68,7 +68,7 @@ export default function LibraryScreen() {
     <View style={styles.container}>
       <Header
         username={user.username}
-        photo={user.photo}
+        photo={user.profilePhoto}
         firstRightCorner={
           <TouchableOpacity
             onPress={() => setSlidePanelVisible(true)}

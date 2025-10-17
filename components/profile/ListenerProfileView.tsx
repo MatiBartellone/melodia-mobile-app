@@ -1,8 +1,10 @@
 import React from "react";
 import { View, TouchableOpacity, Image, Animated, StyleSheet } from "react-native";
+import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import AppText from "@/components/AppText";
+import FollowButton from "@/components/buttons/FollowButton";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 
@@ -10,7 +12,7 @@ interface ListenerProfileViewProps {
   user: ReturnType<typeof useUser>['user'];
   insets: any;
   onBack: () => void;
-  onEdit: () => void;
+  onAction: () => void;
   onMoreOptions: () => void;
   isOwnProfile: boolean;
 }
@@ -21,13 +23,17 @@ export default function ListenerProfileView({
   user,
   insets,
   onBack,
-  onEdit,
+  onAction,
   onMoreOptions,
   isOwnProfile
 }: ListenerProfileViewProps) {
-  const followingCount = 0;
-  const followersCount = 0;
+  const router = useRouter();
+  const followingCount = user.followingCount;
+  const followersCount = user.followersCount;
   const firstLetter = user.username ? user.username[0].toUpperCase() : "?";
+
+  const goToFollowers = () => router.push(`/(tabs-alt)/followers-list?userId=${user.id}&type=followers`);
+  const goToFollowed = () => router.push(`/(tabs-alt)/followers-list?userId=${user.id}&type=followed`);
 
   return (
     <>
@@ -44,9 +50,9 @@ export default function ListenerProfileView({
 
         <View style={styles.profileContent}>
           <View style={styles.profileImageContainer}>
-            {user.photo ? (
+            {user.profilePhoto ? (
               <Image
-                source={{ uri: user.photo }}
+                source={{ uri: user.profilePhoto }}
                 style={styles.profileImage}
               />
             ) : (
@@ -61,28 +67,32 @@ export default function ListenerProfileView({
               {user.username || "Usuario"}
             </AppText>
             <View style={styles.followInfoContainer}>
-              <AppText weight="medium" style={styles.followNumber}>
-                {followingCount}
-              </AppText>
-              <AppText style={styles.followText}> Seguidos ･ </AppText>
-              <AppText weight="medium" style={styles.followNumber}>
-                {followersCount}
-              </AppText>
-              <AppText style={styles.followText}> Seguidores</AppText>
+              <TouchableOpacity onPress={goToFollowed} style={styles.followInfoContainer}>
+                <AppText weight="medium" style={styles.followNumber}>
+                  {followingCount}
+                </AppText>
+                <AppText style={styles.followText}> Seguidos ･ </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={goToFollowers} style={styles.followInfoContainer}>
+                <AppText weight="medium" style={styles.followNumber}>
+                  {followersCount}
+                </AppText>
+                <AppText style={styles.followText}> Seguidores</AppText>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
 
         <View style={styles.buttonContainer}>
-          <TouchableOpacity onPress={onEdit} style={styles.editBtn}>
-            <AppText weight="medium" style={styles.editBtnText}>
-              {isOwnProfile ? "Editar" : "Seguir"}
-            </AppText>
-          </TouchableOpacity>
+          <FollowButton
+            isOwnProfile={isOwnProfile}
+            isFollowing={user.isFollowing}
+            onPress={onAction}
+          />
 
           <TouchableOpacity onPress={onMoreOptions} style={styles.moreBtn}>
             <Feather
-              name="more-horizontal"
+              name="more-vertical"
               size={20}
               color={COLORS.textPrimary}
             />
@@ -197,19 +207,6 @@ const styles = StyleSheet.create({
   buttonContainer: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  editBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: COLORS.textSecondary,
-    borderRadius: 20,
-    backgroundColor: "transparent",
-    marginRight: 12,
-  },
-  editBtnText: {
-    color: COLORS.textPrimary,
-    fontSize: 14,
   },
   moreBtn: {
     width: 32,

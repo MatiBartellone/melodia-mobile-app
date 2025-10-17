@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, ScrollView } from "react-native";
+import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import catalogService from "@/services/catalogService";
@@ -35,7 +36,7 @@ export default function EditCollection() {
   const [titleEdit, setTitleEdit] = useState("");
   const [descriptionEdit, setDescriptionEdit] = useState("");
   const [artistsEdit, setArtistsEdit] = useState("");
-  const [artistsEditList, setArtistsEditList] = useState<{ id: string; name: string }[]>([]);
+  const [artistsEditList, setArtistsEditList] = useState<{ id: string; username: string }[]>([]);
   // artist search handled by ArtistSearch component
   const [regionsEdit, setRegionsEdit] = useState<string[]>([]);
   const [genresEdit, setGenresEdit] = useState<string[]>([]);
@@ -77,10 +78,10 @@ export default function EditCollection() {
   // preload artists as list; ensure main artist (current user) is first
   const namesRaw = (found.artists_names || found.artists || []);
   const names = Array.isArray(namesRaw) ? namesRaw.map(String) : [];
-  const collaborators = names.filter((n: string) => n !== user.fullName).map((n: string, i: number) => ({ id: `name-${i}-${n}`, name: n }));
-  const initialArtists = [{ id: user.id, name: user.fullName }, ...collaborators];
+  const collaborators = names.filter((n: string) => n !== user.username).map((n: string, i: number) => ({ id: `name-${i}-${n}`, username: n }));
+  const initialArtists = [{ id: user.id, username: user.username }, ...collaborators];
   setArtistsEditList(initialArtists);
-  setArtistsEdit(initialArtists.map(a => a.name).join(', '));
+  setArtistsEdit(initialArtists.map(a => a.username).join(', '));
         setRegionsEdit(found.regions || []);
         setGenresEdit(found.genres || []);
       }
@@ -146,8 +147,9 @@ export default function EditCollection() {
   const isScheduled = !!(collection && (collection.state === 'Programado' || (collection.state && collection.state.toLowerCase().includes('program'))));
 
   return (
-    <>
-    <ScrollView contentContainerStyle={styles.container}>
+    <View style={styles.container}>
+      <HeaderAlt title={`Editar: ${collection?.name || ''}`} transparent />
+      <ScrollView style={styles.scroll}>
       <AppText weight="bold" style={styles.header}>Editar colección</AppText>
       <View style={{ gap: 12 }}>
         <TouchableOpacity onPress={() => {
@@ -232,10 +234,10 @@ export default function EditCollection() {
               if (titleEdit) payload.title = titleEdit;
               if (descriptionEdit) payload.description = descriptionEdit;
               // prefer the structured artist list if available
-              const artistList = (artistsEditList && artistsEditList.length) ? artistsEditList : (artistsEdit ? artistsEdit.split(',').map(s => ({ id: `name-${s.trim()}`, name: s.trim() })) : []);
+              const artistList = (artistsEditList && artistsEditList.length) ? artistsEditList : (artistsEdit ? artistsEdit.split(',').map(s => ({ id: `name-${s.trim()}`, username: s.trim() })) : []);
               if (artistList && artistList.length) {
                 payload.artists_ids = artistList.map(a => a.id);
-                payload.artists_names = artistList.map(a => a.name);
+                payload.artists_names = artistList.map(a => a.username);
               }
               const regionsArr = (regionsEdit && regionsEdit.length) ? regionsEdit : regions;
               const genresArr = (genresEdit && genresEdit.length) ? genresEdit : genres;
@@ -299,11 +301,11 @@ export default function EditCollection() {
       </OptionsModal>
 
       <OptionsModal visible={showArtistsModal} title="Editar artistas" onClose={() => setShowArtistsModal(false)}>
-        <AppText style={{ color: '#ccc', marginBottom: 8 }}>El primer artista siempre sos vos ({user.fullName})</AppText>
+        <AppText style={{ color: '#ccc', marginBottom: 8 }}>El primer artista siempre sos vos (@{user.username})</AppText>
         <View style={{ backgroundColor: '#0e1410', padding: 10, borderRadius: 10, marginBottom: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Feather name="user" size={16} color="#fff" />
-            <AppText style={{ color: '#fff', marginLeft: 8 }}>{user.fullName} (Principal)</AppText>
+            <AppText style={{ color: '#fff', marginLeft: 8 }}>@{user.username} (Principal)</AppText>
           </View>
         </View>
 
@@ -311,10 +313,10 @@ export default function EditCollection() {
           placeholder="Buscar colaborador"
           onSelect={(a) => {
             if (!a) return;
-            if (!artistsEditList.some(ar => ar.name === a.fullName)) {
-              const newA = { id: a.id, name: a.fullName };
+            if (!artistsEditList.some(ar => ar.username === a.username)) {
+              const newA = { id: a.id, username: a.username };
               setArtistsEditList(prev => [...prev, newA]);
-              setArtistsEdit((prev) => [...prev.split(',').map(s => s.trim()).filter(Boolean), newA.name].join(', '));
+              setArtistsEdit((prev) => [...prev.split(',').map(s => s.trim()).filter(Boolean), newA.username].join(', '));
             }
           }}
         />
@@ -322,7 +324,7 @@ export default function EditCollection() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {artistsEditList.slice(1).map((a, i) => (
             <View key={`artist-${a.id}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#222', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, marginRight: 8, marginTop: 8, borderWidth: 1, borderColor: COLORS.primary || '#1DB954' }}>
-              <AppText style={{ color: '#fff' }}>{a.name}</AppText>
+              <AppText style={{ color: '#fff' }}>@{a.username}</AppText>
               <TouchableOpacity onPress={() => setArtistsEditList(prev => prev.filter(ar => ar.id !== a.id))}>
                 <AppText style={{ color: '#fff', marginLeft: 8 }}>×</AppText>
               </TouchableOpacity>
@@ -409,7 +411,7 @@ export default function EditCollection() {
         buttonText="Aceptar"
         onClose={() => { setSuccessModal(false); router.back(); }}
       />
-    </>
+    </View>
   );
 }
 
@@ -425,7 +427,8 @@ const styles = StyleSheet.create({
   }
   ,
   // Match create screens: subtle background (no solid dark full-screen)
-  container: { padding: 16, flex: 1 },
+  container: { flex: 1, backgroundColor: '#111' },
+  scroll: { flex: 1, paddingHorizontal: 16 },
   header: { fontSize: 20, marginBottom: 12, color: '#fff' },
   rowBtn: { padding: 14, backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 10 },
   rowBtnDisabled: { opacity: 0.5, backgroundColor: 'rgba(255,255,255,0.02)' },

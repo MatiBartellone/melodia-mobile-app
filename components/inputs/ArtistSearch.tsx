@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import { View, TextInput, TouchableOpacity, Text, ActivityIndicator } from "react-native";
-import { searchUsers } from "@/services/usersService";
+import usersService from "@/services/usersService";
 
-type Artist = { id: string; fullName: string };
+type Artist = { id: string; username: string };
 
 export default function ArtistSearch({ value, onSelect, placeholder = "Buscar artista..." }: { value?: Artist | null; onSelect: (a: Artist | null) => void; placeholder?: string; }) {
-  const [query, setQuery] = useState(value?.fullName || "");
+  const [query, setQuery] = useState(value?.username || "");
   const [results, setResults] = useState<Artist[]>([]);
   const [loading, setLoading] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -19,8 +19,8 @@ export default function ArtistSearch({ value, onSelect, placeholder = "Buscar ar
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await searchUsers(query, 1, 10);
-        const mapped = (res || []).map((r: any) => ({ id: r.id, fullName: r.full_name || r.fullName || "" }));
+        const res = await usersService.searchUsers(query, 1, 10);
+        const mapped = (res || []).map((r: any) => ({ id: r.id, username: r.username || "" }));
         setResults(mapped);
       } catch (e) {
         setResults([]);
@@ -53,7 +53,7 @@ export default function ArtistSearch({ value, onSelect, placeholder = "Buscar ar
         ) : (
           results.map((item) => (
             <TouchableOpacity key={item.id} onPress={() => { onSelect(item); setQuery(""); setResults([]); }} style={{ padding: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.02)' }}>
-              <Text style={{ color: '#fff' }}>{item.fullName}</Text>
+              <Text style={{ color: '#fff' }}>@{item.username}</Text>
             </TouchableOpacity>
           ))
         )}

@@ -1,4 +1,8 @@
 import * as SecureStore from "expo-secure-store";
+import fetchWithAuth from "@/utils/fetchWithAuth";
+import { AuthInfo } from "@/types/user";
+
+const AUTH_BASE = process.env.EXPO_PUBLIC_AUTH_SERVICE_URL + "/auth";
 
 const AUTH_SERVICE_URL =
   process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
@@ -42,7 +46,7 @@ export const authService = {
   // Auth operations
   async login(email: string, password: string): Promise<LoginResponse> {
     try {
-      const response = await fetch(`${AUTH_SERVICE_URL}/auth/login`, {
+      const response = await fetch(`${AUTH_BASE}/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -85,10 +89,10 @@ export const authService = {
       throw new Error("No refresh token available");
     }
 
-    console.log("🌐 Making refresh request to:", `${AUTH_SERVICE_URL}/auth/refresh`);
+    console.log("🌐 Making refresh request to:", `${AUTH_BASE}/refresh`);
 
     try {
-      const response = await fetch(`${AUTH_SERVICE_URL}/auth/refresh`, {
+      const response = await fetch(`${AUTH_BASE}/refresh`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -129,7 +133,7 @@ export const authService = {
     try {
       const refreshToken = await this.getRefreshToken();
       if (refreshToken) {
-        await fetch(`${AUTH_SERVICE_URL}/auth/logout`, {
+        await fetch(`${AUTH_BASE}/logout`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ refresh_token: refreshToken }),
@@ -140,5 +144,13 @@ export const authService = {
     } finally {
       await this.clearTokens();
     }
+  },
+
+  async getMe() :Promise<AuthInfo>{
+    const authRes = await fetchWithAuth(
+        `${AUTH_BASE}/me`
+      );
+    const authData = await authRes.json();
+    return authData;
   },
 };

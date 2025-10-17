@@ -4,13 +4,13 @@ import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { usePlaylistDetail } from "./usePlaylistDetail";
 import PlaylistContent from "./PlaylistContent";
-import AddSongSlidePanel from "./AddSongSlidePanel";
-import PlaylistToast from "./PlaylistToast";
+import AddSongSlidePanel from "./customSlidePanel/AddSongSlidePanel";
 import {SongOptionsSlidePanel} from "../playlistSong/SongOptionsSlidePanel";
+import { usePlaylists } from "@/context/playlist-context";
 
-export default function PlaylistDetailScreen() {
-  const state = usePlaylistDetail();
-
+export default function PlaylistDetailScreen({playlistId}: {playlistId: string}) {
+  const state = usePlaylistDetail(playlistId);
+  const {showToast} = usePlaylists();
   if (state.loading)
     return (
       <View style={styles.loadingContainer}>
@@ -21,31 +21,30 @@ export default function PlaylistDetailScreen() {
   if (!state.playlist)
     return <AppText style={styles.loading}>Playlist no encontrada</AppText>;
 
-  if (state.handleSongOptionsPress === undefined)
-    console.log("\n\n\nhandleSongOptionsPress is undefined");
-
   return (
     <View style={styles.container}>
       <PlaylistContent
         playlist={state.playlist}
+        ownerUser={state.ownerUser}
         songs={state.songs}
-        onShare={() => state.showToast("Compartir no implementado", "error")}
+        onShare={() => showToast("Compartir no implementado", "error")}
+        onSave={() => showToast("Guardar no implementado", "error")}
         onTogglePrivacy={state.handleTogglePrivacy}
         onDelete={state.handleDelete}
         onAddSong={state.handleAddSong}
         onSongOptionsPress={state.handleSongOptionsPress}
+        onReproducePlaylist={state.handleReproducePlaylist}
       />
 
-      <PlaylistToast toast={state.toast} opacity={state.toastOpacity} />
       <AddSongSlidePanel {...state} />
       <SongOptionsSlidePanel 
         showOptions={state.showOptions} 
         selectedSong={state.selectedSong} 
+        playlist={state.playlist} 
         handleSongsOptionsClose={state.handleSongsOptionsClose} 
         handleFavoritePress={state.handleFavoritePress} 
         handleTrashPress={state.handleTrashPress} 
         />
-      
     </View>
   );
 }

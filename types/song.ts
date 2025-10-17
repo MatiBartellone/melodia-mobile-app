@@ -21,7 +21,7 @@ export function createUnknownSong(id: string): Song {
         title: `Desconocido ${id}`,
         cover_url: null,
         artists: ["desconocido"],
-        artists_names: ["desconocido"],
+        artists_names: ["Desconocido"],
         collection_id: null,
         collection_name: null,
         track_number: null,
