@@ -8,8 +8,8 @@ import AddSongSlidePanel from "./customSlidePanel/AddSongSlidePanel";
 import {SongOptionsSlidePanel} from "../playlistSong/SongOptionsSlidePanel";
 import { usePlaylists } from "@/context/playlist-context";
 
-export default function PlaylistDetailScreen() {
-  const state = usePlaylistDetail();
+export default function PlaylistDetailScreen({playlistId}: {playlistId: string}) {
+  const state = usePlaylistDetail(playlistId);
   const {showToast} = usePlaylists();
   if (state.loading)
     return (
