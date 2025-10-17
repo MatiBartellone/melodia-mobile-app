@@ -23,6 +23,7 @@ export default function PlaylistContent({
   onAddSong,
   onSongOptionsPress,
   onReproducePlaylist,
+  onEditPlaylistData,
 }: {
   playlist: Playlist;
   ownerUser: PublicUser|null;
@@ -34,6 +35,7 @@ export default function PlaylistContent({
   onAddSong: () => void;
   onSongOptionsPress: (song: Song) => void;
   onReproducePlaylist: () => void;
+  onEditPlaylistData: () => void;
 }) {
   const { user } = useUser();
   const { refresh } = usePlaylists();
@@ -46,7 +48,7 @@ export default function PlaylistContent({
         <PlaylistActions
           playlist={playlist}
           onTogglePrivacy={onTogglePrivacy}
-          onEdit={() => {}}
+          onEdit={onEditPlaylistData}
           onDelete={onDelete}
           onCreate={onAddSong}
         />
