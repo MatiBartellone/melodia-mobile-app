@@ -56,10 +56,10 @@ export default function ArtistProfileView({
   const [isShuffleActive, setIsShuffleActive] = useState(false);
   const [originalSongIds, setOriginalSongIds] = useState<string[]>([]);
   const [popularSongs, setPopularSongs] = useState<Song[]>([]);
-  const [queueSongIds, setQueueSongIds] = useState<string[]>([]);
   const [isArtistQueueActive, setIsArtistQueueActive] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
+  const [appendedShuffleIds, setAppendedShuffleIds] = useState<string[]>([]);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const player = usePlayerManager();
@@ -136,47 +136,66 @@ export default function ArtistProfileView({
     }
   };
 
+  const shuffleArray = <T,>(arr: T[]) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
   const handleShufflePress = async () => {
     if (!player.isReady || !popularSongs.length) return;
-
     const prevShuffle = isShuffleActive;
-    setIsShuffleActive(!isShuffleActive); // Cambio optimista
+    setIsShuffleActive(!prevShuffle); // Cambio optimista visual
 
     try {
-      const state = player.getState?.();
-      const currentSongId = state?.currentSongId;
-      let newQueue: string[] = [];
-
       if (!prevShuffle) {
-        // Activando shuffle
-        const rest = originalSongIds.filter((id) => id !== currentSongId);
-        const shuffled = rest
-          .map((id) => ({ id, sort: Math.random() }))
-          .sort((a, b) => a.sort - b.sort)
-          .map(({ id }) => id);
+        const artistSongIds = popularSongs.map((s) => s.id);
+        const shuffled = shuffleArray(artistSongIds);
 
-        if (currentSongId) {
-          newQueue = [currentSongId, ...shuffled];
-          await player.loadQueue(newQueue, 0);
-          if (state.isPlaying) {
-            await player.play();
+        // Añadir c/id al final de la queue.
+        const appended: string[] = [];
+        for (const id of shuffled) {
+          try {
+            await player.addToQueue(id);
+            appended.push(id);
+          } catch (e) {
+            console.warn("Failed to add to queue", id, e);
           }
         }
+
+        setAppendedShuffleIds(appended);
       } else {
-        // Desactivando shuffle
-        if (currentSongId) {
-          const idx = originalSongIds.indexOf(currentSongId);
-          if (idx !== -1) {
-            await player.loadQueue(originalSongIds, idx);
-            if (state.isPlaying) {
-              await player.play();
-            }
+        // Desactivar shuffle: Borro la cola
+        const curState = player.getState?.();
+        const queue = curState?.queueItems ?? [];
+        const tailStart = (curState?.currentIndex ?? 0) + 1;
+
+        // 1) Remover todos los items que estén después del currentIndex
+        const indicesToRemove: number[] = [];
+        for (let i = queue.length - 1; i >= tailStart; i--) {
+          indicesToRemove.push(i);
+        }
+
+        for (const idx of indicesToRemove) {
+          try {
+            await player.removeFromQueue(idx);
+          } catch (e) {
+            console.warn("Failed to remove from queue at", idx, e);
           }
         }
+
+        setAppendedShuffleIds([]);
       }
+
+      // callback externo
       onShuffle && onShuffle();
     } catch (err) {
-      setIsShuffleActive(prevShuffle); // Revertir si hay error
+      console.warn("Shuffle operation failed", err);
+      // Revertir estado visual
+      setIsShuffleActive(prevShuffle);
       setToastMessage("No se pudo cambiar el modo aleatorio");
       setToastVisible(true);
     }
