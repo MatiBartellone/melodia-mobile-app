@@ -50,7 +50,11 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         handleFavoritePress={state.handleFavoritePress} 
         handleTrashPress={state.handleTrashPress} 
         />
-      <EditPlaylistDataSlidePanel visible={state.showEditPlaylistData} setSlidePanelVisible={state.setShowEditPlaylistData} />
+      <EditPlaylistDataSlidePanel 
+        visible={state.showEditPlaylistData} 
+        setSlidePanelVisible={state.setShowEditPlaylistData} 
+        playlist={state.playlist}
+        />
     </View>
   );
 }

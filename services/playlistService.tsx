@@ -179,4 +179,34 @@ export const playlistService = {
       throw error;
     }
   },
+
+  async uploadPhoto(playlistId: string, photoLocalUri: string): Promise<string> {
+      const filename = photoLocalUri.split("/").pop()!;
+      const match = /\.(\w+)$/.exec(filename);
+      const type = match ? `image/${match[1]}` : `image`;
+
+      const formData = new FormData();
+      // @ts-ignore
+      formData.append("photo_file_bytes", {
+        uri: photoLocalUri,
+        name: filename,
+        type,
+      });
+
+      const response = await fetchWithAuth(
+        `${PLAYLISTS_BASE}/playlist/photo_frontpage/${playlistId}`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Error subiendo la foto: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      return data.photo_frontpage;
+  },
+
 };
