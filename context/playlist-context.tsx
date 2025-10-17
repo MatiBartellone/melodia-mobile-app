@@ -61,7 +61,6 @@ export const PlaylistsProvider = ({
       const likedSongsIds = await playlistService.getPlaylistSongsIds(likedPlaylistId);
       setLikedSongsPlaylistId(likedPlaylistId);
       setLikedSongs(new Set(likedSongsIds));
-
     } catch (error) {
       console.error("error al actualizar la lista de canciones favoritas: ",error);
     }
@@ -153,14 +152,17 @@ export const PlaylistsProvider = ({
   const addLikedSong = async (songId: string) => {
     if (!likedSongsPlaylistId) return;
     await playlistService.addSongToPlaylist(likedSongsPlaylistId, songId);
-    if (likedSongs.has(songId)) 
-    setLikedSongs((prev) => new Set([...prev, songId]));
+    if (!likedSongs.has(songId)) {
+      setLikedSongs((prev) => new Set([...prev, songId]));
+    }
   };
 
   const removeLikedSong = (songId: string) => {
     if (!likedSongsPlaylistId) return;
     playlistService.removeSongFromPlaylist(likedSongsPlaylistId, songId);
-    setLikedSongs((prev) => new Set([...prev].filter((id) => id !== songId)));
+    if (likedSongs.has(songId)) {
+      setLikedSongs((prev) => new Set([...prev].filter((id) => id !== songId)));
+    }
   };
 
   const isLikedSong = (songId: string) => likedSongs.has(songId);
@@ -194,17 +196,17 @@ export const PlaylistsProvider = ({
     setToast({ visible: true, message, type });
     Animated.timing(toastOpacity, {
       toValue: 1,
-      duration: 200,
+      duration: 140,
       useNativeDriver: true,
     }).start();
 
     setTimeout(() => {
       Animated.timing(toastOpacity, {
         toValue: 0,
-        duration: 200,
+        duration: 140,
         useNativeDriver: true,
       }).start(() => setToast({ visible: false, message: "", type: "error" }));
-    }, 3000);
+    }, 2500);
   };
 
 

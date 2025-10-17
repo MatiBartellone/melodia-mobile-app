@@ -11,10 +11,9 @@ import { Song } from "@/types/song";
 import { PublicUser } from "@/types/user";
 import  usersService  from "@/services/usersService";
 
-export function usePlaylistDetail() {
-  const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
+export function usePlaylistDetail(playlistId: string) {
   const router = useRouter();
-  const { removePlaylist, updatePlaylist, likedSongsPlaylistId, likedSongs } = usePlaylists();
+  const { removePlaylist, updatePlaylist, likedSongsPlaylistId, addLikedSong, removeLikedSong } = usePlaylists();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,7 +90,6 @@ export function usePlaylistDetail() {
   const handleSongsOptionsClose = () => {
     setShowOptions(false);
     setSelectedSong(null);
-
   };
 
   
@@ -109,7 +107,11 @@ export function usePlaylistDetail() {
   const handleTrashPress = async () => {
     if (!selectedSong || !playlist) return;
     try {
-      await playlistService.removeSongFromPlaylist(playlist.id, selectedSong.id);
+      if (playlist.id === likedSongsPlaylistId){
+        removeLikedSong(selectedSong.id);
+      }else{
+        await playlistService.removeSongFromPlaylist(playlist.id, selectedSong.id);
+      }
       updateCurrentPlaylistFromDeletion(playlist,selectedSong.id);
       handleSongsOptionsClose();
       showToast(`Canción "${selectedSong?.title}" eliminada de "${playlist?.name}"`, "success");
@@ -121,19 +123,33 @@ export function usePlaylistDetail() {
 
   const handleResultPress = async (item: SearchItem) => {
     if (item.type !== "song" || !playlist) return;
+    console.log("se quiso agregar un canción a una playlist cuando el LikedSongsPlaylistID es",likedSongsPlaylistId);
+    console.log("siendo la plalist en la que estamos la que tiene el id",playlist.id);
     try {
-      const addedSongId = await playlistService.addSongToPlaylist(
-        playlist.id,
-        item.id
-      );
+      let addedSongId;
+      if (playlist.id === likedSongsPlaylistId){
+        console.log("como eran iguales se despacha a addLikedSong")
+        await addLikedSong(item.id);
+        addedSongId = item.id;
+        console.log("se agregó correctamente la cancion a favoritos del contexto ");
+
+      }else{
+        addedSongId = (await playlistService.addSongToPlaylist(
+          playlist.id,
+          item.id
+        )).song_id;
+      }
+
       const addedSong = await catalogService.getSongsByIds([
-        addedSongId.song_id,
-      ]);
+          addedSongId,
+        ]);
       updateCurrentPlaylistFromAddition(playlist,addedSong[0]);
       showToast(`Canción "${item.title}" agregada`, "success");
+        
     } catch (error: any) {
       showToast(error.message || "Error al agregar canción", "error");
     }
+    console.log("sale de handleResultPress");
   };
 
   const handleReproducePlaylist = () => {
@@ -146,7 +162,9 @@ export function usePlaylistDetail() {
     const updatedPlaylist = { ...playlist, cant_songs: playlist.cant_songs + 1 };
     setPlaylist(updatedPlaylist);
     updatePlaylist(updatedPlaylist);
-    setSongs((prev) => [...prev, addedSong]);
+    if (!songs.some(song => song.id === addedSong.id)){
+      setSongs((prev) => [...prev, addedSong]);
+    }
   };
 
   const updateCurrentPlaylistFromDeletion=(playlist: Playlist,songId:string)=>{
@@ -166,7 +184,6 @@ export function usePlaylistDetail() {
       console.log("quitaste corazón desde dentro de la playlist de tus me gusta ")
       updateCurrentPlaylistFromDeletion(playlist,selectedSong.id);
     }
-    handleSongsOptionsClose();
   }
   
   const visitorLike = () => {
