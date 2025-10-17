@@ -1,9 +1,6 @@
-import { useState } from "react";
 import { View, TouchableOpacity, Image, StyleSheet } from "react-native";
-import * as ImagePicker from "expo-image-picker";
 import { EditIcon } from "@/utils/icons";
 import { COLORS } from "@/constants/colors";
-import  useEditPlaylist from "./useEditPlaylist";
 import { Playlist } from "@/types/playlist";
 
 export default function EditPhoto({playlist, handleUploadPhotoFrontpage, photoUriChanged}: 

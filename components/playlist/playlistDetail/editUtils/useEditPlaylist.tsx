@@ -29,8 +29,7 @@ export default function useEditPlaylist() {
         await playlistService.uploadPhoto(playlist.id, photoUriChanged);
       }
       if (nameChanged!==null) {
-        console.log("aun no implementado la edición de nombre de la playlist a ", nameChanged);
-        // await playlistService.changeName(playlist.id, nameChanged);
+        await playlistService.editPlaylistName(playlist.id, nameChanged);
       }
     } catch (error) {
       showToast(`Error al subir la foto de la playlist ${playlist.name}. No se pudieron guardar los cambios`, "error");

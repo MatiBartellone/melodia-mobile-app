@@ -29,7 +29,10 @@ export default function EditPlaylistDataSlidePanel({
     return (
         <SlidePanel
           visible={visible}
-          onClose={() => setSlidePanelVisible(false)}
+          onClose={() => {
+            setSlidePanelVisible(false); 
+            handleCancelChanges();
+          }}
           direction="bottom"
         >
           <EditPlaylistHeader
