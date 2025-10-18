@@ -10,18 +10,30 @@ import { AntDesign } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import * as Google from "expo-auth-session/providers/google";
 import Constants from "expo-constants";
+import * as AuthSession from "expo-auth-session";
+import fetchWithAuth from "@/utils/fetchWithAuth";
+import { authService } from "@/services/authService";
 
 export default function RegisterScreen() {
+
+  // TODO: refact flow
   const router = useRouter();
-
   WebBrowser.maybeCompleteAuthSession();
-
   const ANDROID_CLIENT_ID = (Constants?.expoConfig as any)?.extra?.GOOGLE_ANDROID_CLIENT_ID || "REPLACE_WITH_ANDROID_CLIENT_ID";
+  const discovery = AuthSession.useAutoDiscovery("https://accounts.google.com");
+  let redirectUri = AuthSession.makeRedirectUri({ scheme: "com.melodia.is2.app" });
+  console.log('Google auth discovery:', discovery);
+  console.log('Google auth redirectUri:', redirectUri);
 
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    androidClientId: ANDROID_CLIENT_ID,
-    scopes: ['openid', "profile", "email"],
-  } as any);
+  const [request, response, promptAsync] = AuthSession.useAuthRequest(
+    {
+      clientId: ANDROID_CLIENT_ID,
+      scopes: ["openid", "profile", "email"],
+      redirectUri,
+    },
+    discovery
+  );
+  
 
   useEffect(() => {
     console.log('Google auth response:', response);
@@ -29,15 +41,7 @@ export default function RegisterScreen() {
       const { authentication } = response;
       const idToken = (authentication as any)?.idToken;
       const accessToken = (authentication as any)?.accessToken;
-
       console.log("Google auth success, idToken:", idToken, "accessToken:", accessToken);
-
-      // Example: POST idToken to your backend
-      // fetch(`${Constants?.expoConfig?.extra?.AUTH_SERVICE_URL}/auth/google`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ idToken }),
-      // }).then(...)
     } else if (response?.type === "error") {
       console.error("Google auth error:", response);
     }
@@ -60,8 +64,20 @@ export default function RegisterScreen() {
               }
 
               try {
-                const result = await (promptAsync as any)({ useProxy: false });
-                console.log('promptAsync result', result);
+                const result = await promptAsync();
+                  console.log('promptAsync result', result);
+
+                if (result.type === "success") {
+                  const urlParams = new URLSearchParams(result.url.split('?')[1]);
+                  const code = urlParams.get('code');
+                  console.log('\n\nGoogle auth, code:', code);
+                  console.log('\nGoogle auth, codeVerifier:', request.codeVerifier);
+                  const authData = await authService.googleLogin(code || '', request.codeVerifier || '');
+                  console.log('\n\n\nGoogle auth success, authData:', authData);
+
+
+
+                }
               } catch (error) {
                 console.error('Error during Google auth:', error);
               }

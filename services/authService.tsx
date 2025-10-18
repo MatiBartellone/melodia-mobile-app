@@ -153,4 +153,14 @@ export const authService = {
     const authData = await authRes.json();
     return authData;
   },
+
+  async googleLogin(code: string, codeVerifier: string) {
+    const authRes = await fetchWithAuth(`https://auth-g6pphtgtva-uc.a.run.app/google/callback`, {//TODO: change to use the router
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ authorization_code: code,code_verifier: codeVerifier }),
+    });
+    const authData = await authRes.json();
+    return authData;
+  },
 };
