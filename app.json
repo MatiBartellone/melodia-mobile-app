@@ -4,8 +4,8 @@
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/melodia-logo-white.png",
-    "scheme": "Melodia",
+    "icon": "./assets/images/melodia-icon.png",
+    "scheme": "melodia",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "plugins": [
@@ -20,7 +20,8 @@
       ],
       "expo-secure-store",
       "expo-font",
-      "expo-router"
+      "expo-router",
+      "expo-web-browser"
     ],
     "ios": {
       "supportsTablet": true

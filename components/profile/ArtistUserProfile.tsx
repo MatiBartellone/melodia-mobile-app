@@ -13,6 +13,7 @@ import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import ArtistProfileView from "./ArtistProfileView";
 import ArtistNavBar from "./ArtistNavBar";
+import { User } from "@/types/user";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 const BANNER_HEIGHT = SCREEN_HEIGHT * 0.30;
@@ -21,7 +22,7 @@ interface ArtistUserProfileProps {
   insets: any;
   onBack: () => void;
   onAction: () => void;
-  user: any;
+  user: User;
   isOwnProfile: boolean;
 }
 
