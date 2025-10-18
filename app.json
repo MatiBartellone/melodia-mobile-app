@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/melodia-icon.png",
-    "scheme": "melodia",
+    "scheme": "com.melodia.is2.app",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "plugins": [
