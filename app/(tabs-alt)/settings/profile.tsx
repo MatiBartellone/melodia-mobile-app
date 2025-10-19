@@ -108,7 +108,7 @@ export default function AccountScreen() {
     if (from === "settings") {
       return "/(tabs-alt)/settings";
     } else {
-      return "/(tabs-alt)/me";
+      return "/(tabs-alt)/user/me";
     }
   };
 

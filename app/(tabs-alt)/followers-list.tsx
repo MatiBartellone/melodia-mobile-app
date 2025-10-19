@@ -84,14 +84,14 @@ export default function FollowersListScreen() {
   };
 
   const handleResultPress = async (item: any) => {
-    router.push(`/(tabs-alt)/${item.id}`);
+    router.push(`/(tabs-alt)/user/${item.id}`);
   };
 
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.push(`/(tabs-alt)/${userId}`)} style={styles.backBtn}>
+        <TouchableOpacity onPress={() => router.push(`/(tabs-alt)/user/${userId}`)} style={styles.backBtn}>
           <Feather name="arrow-left" size={24} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{title}</Text>
