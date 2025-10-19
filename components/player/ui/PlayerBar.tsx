@@ -310,7 +310,6 @@ const styles = StyleSheet.create({
     elevation: 20,
   },
   playerBarWrapper: {
-    paddingHorizontal: 16, // Márgenes laterales
   },
   playerBarContainer: {
     borderRadius: 12,
@@ -330,7 +329,6 @@ const styles = StyleSheet.create({
   },
   progressBarContainer: {
     paddingHorizontal: 16,
-    paddingBottom: 8,
   },
   progressBarBackground: {
     height: 3,
