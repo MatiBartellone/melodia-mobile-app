@@ -28,7 +28,7 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         playlist={state.playlist}
         ownerUser={state.ownerUser}
         songs={state.songs}
-        onShare={() => showToast("Compartir no implementado", "error")}
+        onShare={() => state.handleSharePlaylist()}
         onSave={() => showToast("Guardar no implementado", "error")}
         onTogglePrivacy={state.handleTogglePrivacy}
         onDelete={state.handleDelete}
@@ -37,8 +37,9 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         onReproducePlaylist={state.handleReproducePlaylist}
         onEditPlaylistData={() => {
           state.setShowEditPlaylistData(true);
-          console.log("Edit playlist data");
-        }} // en principio solo debe de desplegar el coso
+        }}
+        shouldIEditPlaylist={state.shouldIEditPlaylist}
+        isPublicPlaylist={state.isPublicPlaylist}
       />
 
       <AddSongSlidePanel {...state} />
