@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/melodia-icon.png",
-    "scheme": "melodia",
+    "scheme": "com.melodia.is2.app",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "plugins": [
@@ -32,8 +32,18 @@
         "backgroundColor": "#121212"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.anonymous.mobile"
+      "package": "com.melodia.is2.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": {
+            "scheme": "com.melodia.is2.app"
+          },
+          "category":["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
+
     "experiments": {
       "typedRoutes": true
     },
