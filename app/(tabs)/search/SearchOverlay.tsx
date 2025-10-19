@@ -20,7 +20,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
       case 'profile':
       case 'artist':
         console.debug(`Clicked on ${item.type} with ID ${item.id}`);
-        router.push(`/(tabs-alt)/${item.id}`);
+        router.push(`/(tabs-alt)/user/${item.id}`);
         break;
       case 'song':
         console.debug(`Playing song: ${item.title}`);
@@ -37,6 +37,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
         break;
       case 'playlist':
         console.debug(`Opening playlist: ${item.title}`);
+        router.push(`/(tabs-alt)/playlist/${item.id}`);
         break;
       default:
         console.debug('Unhandled search item type', item.type);
