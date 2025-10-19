@@ -20,6 +20,11 @@ import ArtistInfoSection from "./artist-sections/ArtistInfoSection";
 import { ArtistMusicSection } from "./artist-sections/ArtistMusicSection";
 import FollowButton from "../buttons/FollowButton";
 import SimpleToast from "../toasts/SimpleToast";
+import {
+  handlePlayPauseForQueue,
+  handleToggleShuffle,
+  updateQueueToOriginalOrder,
+} from "@/utils/playback-helpers";
 
 interface ArtistProfileViewProps {
   user: ReturnType<typeof useUser>["user"];
@@ -87,22 +92,23 @@ export default function ArtistProfileView({
     const unsubscribe = player.addStateChangeListener((state) => {
       setIsPlaying(state.isPlaying);
 
-      // Verifica si la queue actual es la del artista A
       const artistSongIds = popularSongs.map((s) => s.id);
-      const isSameQueue =
-        state.queueItems.length === artistSongIds.length &&
-        state.queueItems.every((id, idx) => id === artistSongIds[idx]);
-      setIsArtistQueueActive(isSameQueue);
+      const isSongFromArtist =
+        state.currentSongId && artistSongIds.includes(state.currentSongId);
+
+      setIsArtistQueueActive(!!(!!state.currentSongId && isSongFromArtist));
     });
-    // Estado inicial
     const initialState = player.getState?.();
     if (initialState) {
       setIsPlaying(initialState.isPlaying);
       const artistSongIds = popularSongs.map((s) => s.id);
-      const isSameQueue =
-        initialState.queueItems.length === artistSongIds.length &&
-        initialState.queueItems.every((id, idx) => id === artistSongIds[idx]);
-      setIsArtistQueueActive(isSameQueue);
+      const isSongFromArtist =
+        initialState.currentSongId &&
+        artistSongIds.includes(initialState.currentSongId);
+
+      setIsArtistQueueActive(
+        !!(!!initialState.currentSongId && isSongFromArtist)
+      );
     }
     return unsubscribe;
   }, [player, popularSongs]);
@@ -136,99 +142,32 @@ export default function ArtistProfileView({
     }
   };
 
-  const shuffleArray = <T,>(arr: T[]) => {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
+  const handlePlayPausePress = async () => {
+    const songIds = popularSongs.map((s) => s.id);
+
+    await handlePlayPauseForQueue(player, songIds, isShuffleActive);
   };
 
   const handleShufflePress = async () => {
-    if (!player.isReady || !popularSongs.length) return;
     const prevShuffle = isShuffleActive;
-    setIsShuffleActive(!prevShuffle); // Cambio optimista visual
+    const newShuffleState = handleToggleShuffle(prevShuffle, onShuffle);
+    setIsShuffleActive(newShuffleState);
 
-    try {
-      if (!prevShuffle) {
-        const artistSongIds = popularSongs.map((s) => s.id);
-        const shuffled = shuffleArray(artistSongIds);
-
-        // Añadir c/id al final de la queue.
-        const appended: string[] = [];
-        for (const id of shuffled) {
-          try {
-            await player.addToQueue(id);
-            appended.push(id);
-          } catch (e) {
-            console.warn("Failed to add to queue", id, e);
-          }
+    if (prevShuffle && player.getState?.()?.currentSongId) {
+      try {
+        const success = await updateQueueToOriginalOrder(
+          player,
+          originalSongIds
+        );
+        if (!success) {
+          throw new Error("Re-order failed");
         }
-
-        setAppendedShuffleIds(appended);
-      } else {
-        // Desactivar shuffle: Borro la cola
-        const curState = player.getState?.();
-        const queue = curState?.queueItems ?? [];
-        const tailStart = (curState?.currentIndex ?? 0) + 1;
-
-        // 1) Remover todos los items que estén después del currentIndex
-        const indicesToRemove: number[] = [];
-        for (let i = queue.length - 1; i >= tailStart; i--) {
-          indicesToRemove.push(i);
-        }
-
-        for (const idx of indicesToRemove) {
-          try {
-            await player.removeFromQueue(idx);
-          } catch (e) {
-            console.warn("Failed to remove from queue at", idx, e);
-          }
-        }
-
-        setAppendedShuffleIds([]);
+      } catch (err) {
+        console.warn("Re-order operation failed", err);
+        setIsShuffleActive(prevShuffle);
+        setToastMessage("No se pudo re-ordenar la cola");
+        setToastVisible(true);
       }
-
-      // callback externo
-      onShuffle && onShuffle();
-    } catch (err) {
-      console.warn("Shuffle operation failed", err);
-      // Revertir estado visual
-      setIsShuffleActive(prevShuffle);
-      setToastMessage("No se pudo cambiar el modo aleatorio");
-      setToastVisible(true);
-    }
-  };
-
-  const handlePlayPausePress = async () => {
-    const songIds = popularSongs.map((s) => s.id);
-    if (!songIds.length) return;
-    try {
-      if (player.isReady) {
-        const state = player.getState?.();
-        const isArtistQueue =
-          state?.queueItems &&
-          state.queueItems.length === songIds.length &&
-          state.queueItems.every((id, idx) => id === songIds[idx]);
-
-        if (!isArtistQueue) {
-          // Siempre cargar la lista del artista y reproducir
-          await player.loadQueue(songIds, 0);
-          await player.play();
-        } else {
-          // Si ya es la queue del artista, alternar play/pause
-          if (state.isPlaying) {
-            await player.pause();
-          } else {
-            await player.play();
-          }
-        }
-      } else {
-        console.warn("ArtistProfileView: PlayerManager not ready");
-      }
-    } catch (err) {
-      console.warn("Play/pause failed", err);
     }
   };
 
