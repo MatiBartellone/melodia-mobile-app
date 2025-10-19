@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   StyleSheet,
@@ -15,6 +15,11 @@ import AppText from "@/components/AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { Song } from "@/types/song";
+import {
+  handlePlayPauseForQueue,
+  handleToggleShuffle,
+  updateQueueToOriginalOrder,
+} from "@/utils/playback-helpers";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -22,7 +27,8 @@ export default function ArtistLikedSongsScreen() {
   const insets = useSafeAreaInsets();
   const player = usePlayerManager();
   const [isShuffleActive, setIsShuffleActive] = useState(false);
-  const [appendedShuffleIds, setAppendedShuffleIds] = useState<string[]>([]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isCurrentQueueActive, setIsCurrentQueueActive] = useState(false);
   const router = useRouter();
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -32,6 +38,29 @@ export default function ArtistLikedSongsScreen() {
   const artistId = typeof artist_id === "string" ? artist_id : "";
 
   const isOwnProfile = artist?.id === artistId;
+
+  useEffect(() => {
+    if (!player.addStateChangeListener) return;
+    const songIds = songs.map((s: Song) => s.id);
+    const unsubscribe = player.addStateChangeListener((state) => {
+      setIsPlaying(state.isPlaying);
+      const isSongFromList =
+        state.currentSongId && songIds.includes(state.currentSongId);
+
+      setIsCurrentQueueActive(!!state.currentSongId && isSongFromList);
+    });
+
+    const initialState = player.getState?.();
+    if (initialState) {
+      setIsPlaying(initialState.isPlaying);
+      const isSongFromList =
+        initialState.currentSongId &&
+        songIds.includes(initialState.currentSongId);
+      setIsCurrentQueueActive(!!initialState.currentSongId && isSongFromList);
+    }
+
+    return unsubscribe;
+  }, [player, songs]);
 
   if (!artist) {
     return (
@@ -58,96 +87,31 @@ export default function ArtistLikedSongsScreen() {
     }
   };
 
-  const shuffleArray = <T,>(arr: T[]) => {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
+  const handlePlayPausePress = async () => {
+    const songIds = songs.map((s: Song) => s.id);
+
+    await handlePlayPauseForQueue(player, songIds, isShuffleActive);
   };
 
   const handleShufflePress = async () => {
-    if (!player.isReady || !songs.length) return;
     const prevShuffle = isShuffleActive;
-    setIsShuffleActive(!prevShuffle); // Cambio optimista visual
+    const newShuffleState = handleToggleShuffle(prevShuffle);
+    setIsShuffleActive(newShuffleState);
 
-    try {
-      if (!prevShuffle) {
-        const artistSongIds = songs.map((s: Song) => s.id);
-        const shuffled = shuffleArray(artistSongIds);
-
-        // Añadir c/id al final de la queue.
-        const appended: string[] = [];
-        for (const id of shuffled) {
-          try {
-            await player.addToQueue(id as string);
-            appended.push(id as string);
-          } catch (e) {
-            console.warn("Failed to add to queue", id, e);
-          }
-        }
-
-        setAppendedShuffleIds(appended);
-      } else {
-        // Desactivar shuffle: Borro la cola
-        const curState = player.getState?.();
-        const queue = curState?.queueItems ?? [];
-        const tailStart = (curState?.currentIndex ?? 0) + 1;
-
-        // 1) Remover todos los items que estén después del currentIndex
-        const indicesToRemove: number[] = [];
-        for (let i = queue.length - 1; i >= tailStart; i--) {
-          indicesToRemove.push(i);
-        }
-
-        for (const idx of indicesToRemove) {
-          try {
-            await player.removeFromQueue(idx);
-          } catch (e) {
-            console.warn("Failed to remove from queue at", idx, e);
-          }
-        }
-
-        setAppendedShuffleIds([]);
-      }
-    } catch (err) {
-      console.warn("Shuffle operation failed", err);
-      // Revertir estado visual
-      setIsShuffleActive(prevShuffle);
-      setToastMessage("No se pudo cambiar el modo aleatorio");
-      setToastVisible(true);
-    }
-  };
-
-  const handlePlayPausePress = async () => {
     const songIds = songs.map((s: Song) => s.id);
-    if (!songIds.length) return;
-    try {
-      if (player.isReady) {
-        const state = player.getState?.();
-        const isArtistQueue =
-          state?.queueItems &&
-          state.queueItems.length === songIds.length &&
-          state.queueItems.every((id, idx) => id === songIds[idx]);
 
-        if (!isArtistQueue) {
-          // Siempre cargar la lista del artista y reproducir
-          await player.loadQueue(songIds, 0);
-          await player.play();
-        } else {
-          // Si ya es la queue del artista, alternar play/pause
-          if (state.isPlaying) {
-            await player.pause();
-          } else {
-            await player.play();
-          }
+    if (prevShuffle && player.getState?.()?.currentSongId) {
+      try {
+        const success = await updateQueueToOriginalOrder(player, songIds);
+        if (!success) {
+          throw new Error("Re-order failed");
         }
-      } else {
-        console.warn("ArtistProfileView: PlayerManager not ready");
+      } catch (err) {
+        console.warn("Re-order operation failed", err);
+        setIsShuffleActive(prevShuffle);
+        setToastMessage("No se pudo re-ordenar la cola");
+        setToastVisible(true);
       }
-    } catch (err) {
-      console.warn("Play/pause failed", err);
     }
   };
 
@@ -194,7 +158,10 @@ export default function ArtistLikedSongsScreen() {
               </TouchableOpacity>
               {isShuffleActive && <View style={styles.shuffleDot} />}
             </View>
-            <TouchableOpacity style={styles.playBtn} onPress={handlePlayPausePress}>
+            <TouchableOpacity
+              style={styles.playBtn}
+              onPress={handlePlayPausePress}
+            >
               <Ionicons name="play" size={24} color="#fff" />
             </TouchableOpacity>
           </View>
