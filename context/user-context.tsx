@@ -58,11 +58,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       }
       // Obtener email desde AUTH
       const authData: AuthInfo = await authService.getMe();
-      console.log(" la data de auth de mi perfil",authData);
 
       // Obtener datos de usuario desde USERS
       const usersData : User = await usersService.getMyProfile();
-      console.log(" la data de users de mi perfil",usersData);
 
       const userData: User = {
         id: usersData.id || "",
