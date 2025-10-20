@@ -58,19 +58,27 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     setLoading(true);
 
     try {
-      // 1. Discografía
-      const albums = (await catalogService.getAlbumsByArtist(user.id)) || [];
+      // Lanzar todos los requests en paralelo
+      const [albums, likedSongs, pickData] = await Promise.all([
+        (async () => {
+          const result = await catalogService.getAlbumsByArtist(user.id);
+          return result || [];
+        })(),
+        (async () => {
+          const result = await playlistService.getLikedSongsByArtist(user.id);
+          return result;
+        })(),
+        (async () => {
+          const result = await catalogService.getArtistPick(user.id);
+          return result;
+        })(),
+      ]);
+
       const publishedAlbums = albums.filter(
         (album: Collection) => album.state?.toLowerCase() === "publicado"
       );
       setDiscography(publishedAlbums);
-
-      // 2. Canciones "Me gusta"
-      const likedSongs = await playlistService.getLikedSongsByArtist(user.id);
       setLikedSongsByArtist(likedSongs);
-
-      // 3. Artist Pick
-      const pickData = await catalogService.getArtistPick(user.id);
 
       if (pickData?.collection_id) {
         try {
