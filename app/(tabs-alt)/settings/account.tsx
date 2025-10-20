@@ -22,6 +22,7 @@ import { isValidEmail, isValidName } from "@/utils/validation";
 import { useFocusEffect } from "expo-router";
 import PhoneInput from "@/components/config-fields/UserConfigPhoneField";
 import { authService } from "@/services/authService";
+import { REGIONS } from "@/constants/regions";
 
 function calculateAge(birthdate: string): number {
   const birth = new Date(birthdate);
@@ -74,8 +75,9 @@ export default function AccountScreen() {
     birthdate: user.birthdate,
     gender: user.gender,
     email: user.email,
-    phoneNumber: user.phone,
+    phoneNumber: user.phoneNumber,
     address: user.address,
+    region: user.region,
   });
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [verifying, setVerifying] = useState(false);
@@ -102,8 +104,9 @@ export default function AccountScreen() {
             birthdate: user.birthdate,
             gender: user.gender,
             email: user.email,
-            phoneNumber: user.phone,
+            phoneNumber: user.phoneNumber,
             address: user.address,
+            region: user.region,
           });
         } catch (error) {
           // console.error("Error refreshing user data:", error);
@@ -116,8 +119,9 @@ export default function AccountScreen() {
       user.birthdate,
       user.gender,
       user.email,
-      user.phone,
+      user.phoneNumber,
       user.address,
+      user.region,
     ])
   );
 
@@ -136,8 +140,9 @@ export default function AccountScreen() {
       fullName: form.fullName,
       birthdate: form.birthdate,
       gender: form.gender,
-      phoneNumber: form.phone,
+      phoneNumber: form.phoneNumber,
       address: form.address,
+      // region: form.region, CUANDO ESTE EN EL BACK LA REGION SACO ESTO
     };
 
     const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
@@ -209,8 +214,9 @@ export default function AccountScreen() {
       birthdate: user.birthdate,
       gender: user.gender,
       email: user.email,
-      phoneNumber: user.phone,
+      phoneNumber: user.phoneNumber,
       address: user.address,
+      region: user.region,
     });
     showToast("Cambios descartados", "neutral");
   };
@@ -356,6 +362,26 @@ export default function AccountScreen() {
               setForm({ ...form, address: nuevoValor });
             }}
           />
+          <UserConfigDropdown
+            label="Región"
+            value={form.region || "AR"}
+            options={REGIONS.map(r => ({ label: r.name, value: r.code }))}
+            onChange={(nuevoValor) => {
+              setForm({ ...form, region: nuevoValor });
+            }}
+            disabled={true}
+            style={{ opacity: 0.5 }}
+          />
+          <AppText
+            style={{
+              color: COLORS.textSecondary,
+              fontSize: 12,
+              marginTop: -20,
+              marginBottom: 20,
+            }}
+          >
+            Solo el equipo de Melodía puede modificar tu región.
+          </AppText>
 
           <View style={styles.buttonsContainer}>
             <NextBtn
@@ -419,6 +445,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
     alignItems: "center",
+    paddingBottom: 60,
   },
   content: {
     width: "90%",
