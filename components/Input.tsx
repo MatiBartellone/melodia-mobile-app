@@ -9,7 +9,7 @@ type Props = {
   onChangeText: (text: string) => void;
   placeholder?: string;
   keyboardType?: "email-address" | "default";
-  validationType?: "email" | "password" | "name" | "username";
+  validationType?: "email" | "password" | "name" | "username" | "none";
   isUsernameAvailable?: boolean;
   usernameError?: string;
   helperText?: string | React.ReactNode;
@@ -36,6 +36,8 @@ export default function Input({
   else if (validationType === "password") valid = isValidPassword(value);
   else if (validationType === "name") valid = isValidName(value);
   else if (validationType === "username") valid = isValidUsername(value) && isUsernameAvailable !== false;
+  else if (validationType === "none") valid = true;
+
 
   // Helper o error
   let helper = helperText;
@@ -72,7 +74,7 @@ export default function Input({
           secureTextEntry={validationType === "password" && !showPassword}
         />
         {/* Check */}
-        {validationType != "password" && valid && (
+        {validationType != "password" && validationType != "none" && valid && (
           <Feather name="check" size={22} color="#fff" style={styles.checkIcon} />
         )}
         {/* Ojo solo para password */}

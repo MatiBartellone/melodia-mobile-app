@@ -56,7 +56,7 @@ export default function UserProfileScreen() {
     fetchUserProfile();
   }, [user_id, currentUser]);
 
-  const handleBack = () => router.push("/(tabs)/search?overlay=1");
+  const handleBack = () => router.push("/(tabs)");
   const handleEdit = () => router.push("/(tabs-alt)/settings/profile?from=profile");
   const handleFollow = async () => {
     setProfileUser(prev => (prev ? { ...prev, followersCount: prev.followersCount + (prev.isFollowing ? -1 : 1), isFollowing: !prev.isFollowing } : null));

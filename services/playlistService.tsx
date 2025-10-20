@@ -179,4 +179,52 @@ export const playlistService = {
       throw error;
     }
   },
+
+  async uploadPhoto(playlistId: string, photoLocalUri: string): Promise<string> {
+      const filename = photoLocalUri.split("/").pop()!;
+      const match = /\.(\w+)$/.exec(filename);
+      const type = match ? `image/${match[1]}` : `image`;
+
+      const formData = new FormData();
+      // @ts-ignore
+      formData.append("photo_file_bytes", {
+        uri: photoLocalUri,
+        name: filename,
+        type,
+      });
+
+      const response = await fetchWithAuth(
+        `${PLAYLISTS_BASE}/playlist/photo_frontpage/${playlistId}`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+
+      if (!response.ok) {
+        await formatError(response,"Error al subir la foto");
+      }
+
+      const data = await response.json();
+      return data.photo_frontpage;
+  },
+
+  async editPlaylistName(playlistId: string, name: string): Promise<Playlist> {
+    const response = await fetchWithAuth(
+      `${PLAYLISTS_BASE}/playlist/${playlistId}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      }
+    );
+
+    if (!response.ok) {
+      await formatError(response,"Error al editar la playlist");
+    }
+
+    const data:Playlist = await response.json();
+    return data;
+  },
+
 };

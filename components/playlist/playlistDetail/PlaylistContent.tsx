@@ -23,6 +23,9 @@ export default function PlaylistContent({
   onAddSong,
   onSongOptionsPress,
   onReproducePlaylist,
+  onEditPlaylistData,
+  shouldIEditPlaylist,
+  isPublicPlaylist,
 }: {
   playlist: Playlist;
   ownerUser: PublicUser|null;
@@ -34,6 +37,9 @@ export default function PlaylistContent({
   onAddSong: () => void;
   onSongOptionsPress: (song: Song) => void;
   onReproducePlaylist: () => void;
+  onEditPlaylistData: () => void;
+  shouldIEditPlaylist: () => boolean,
+  isPublicPlaylist: () => boolean,
 }) {
   const { user } = useUser();
   const { refresh } = usePlaylists();
@@ -46,13 +52,20 @@ export default function PlaylistContent({
         <PlaylistActions
           playlist={playlist}
           onTogglePrivacy={onTogglePrivacy}
-          onEdit={() => {}}
+          onEdit={onEditPlaylistData}
           onDelete={onDelete}
           onCreate={onAddSong}
         />
       )}
       
-      <ReproductionBar ownerUser={ownerUser} onShare={onShare} onSave={onSave} onReproducePlaylist={onReproducePlaylist}/>
+      <ReproductionBar 
+        ownerUser={ownerUser}
+        onShare={onShare} 
+        onSave={onSave} 
+        onReproducePlaylist={onReproducePlaylist} 
+        shouldIEditPlaylist={shouldIEditPlaylist} 
+        isPublicPlaylist={isPublicPlaylist}
+      />
       <SongList songs={songs} cantSongs={playlist.cant_songs} onAddSong={onAddSong} onSongOptionsPress={onSongOptionsPress}/>
     </ScrollView>
   );

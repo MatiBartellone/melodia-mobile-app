@@ -8,7 +8,21 @@ import { PublicUser } from "@/types/user";
 import { useUser } from "@/context/user-context";
 
 
-export default function ReproductionBar({ ownerUser, onShare, onSave, onReproducePlaylist }: { ownerUser: PublicUser | null, onShare: () => void, onSave: () => void ,onReproducePlaylist: () => void}) {
+export default function ReproductionBar(
+  { ownerUser,
+    onShare,
+    onSave,
+    onReproducePlaylist,
+    shouldIEditPlaylist,
+    isPublicPlaylist
+  }: 
+  { ownerUser: PublicUser | null,
+    onShare: () => void,
+    onSave: () => void,
+    onReproducePlaylist: () => void,
+    shouldIEditPlaylist: () => boolean,
+    isPublicPlaylist: () => boolean,
+  }) {
   const { user } = useUser();
   const firstLetter = ownerUser?.username ? ownerUser.username[0].toUpperCase() : "?";
   return (
@@ -27,14 +41,16 @@ export default function ReproductionBar({ ownerUser, onShare, onSave, onReproduc
         <AppText style={styles.username}>{ownerUser?.username}</AppText>
 
         <View style={styles.actionIcons}>
-          {ownerUser?.id !== user?.id && (
-            <TouchableOpacity onPress={onSave}>
+          {!shouldIEditPlaylist() && (
+            <TouchableOpacity onPress={async () => await onSave()}>
               <BookmarkIcon size={30} color={COLORS.neutral} />
             </TouchableOpacity>
           )}
-          <TouchableOpacity onPress={onShare}>
-            <ShareIcon size={24} color={COLORS.neutral} />
-          </TouchableOpacity>
+          {isPublicPlaylist() && (
+            <TouchableOpacity onPress={onShare}>
+              <ShareIcon size={24} color={COLORS.neutral} />
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 

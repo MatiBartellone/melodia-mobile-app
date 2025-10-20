@@ -7,6 +7,7 @@ import PlaylistContent from "./PlaylistContent";
 import AddSongSlidePanel from "./customSlidePanel/AddSongSlidePanel";
 import {SongOptionsSlidePanel} from "../playlistSong/SongOptionsSlidePanel";
 import { usePlaylists } from "@/context/playlist-context";
+import EditPlaylistDataSlidePanel from "./customSlidePanel/EditPlaylistDataSlidePanel";
 
 export default function PlaylistDetailScreen({playlistId}: {playlistId: string}) {
   const state = usePlaylistDetail(playlistId);
@@ -27,13 +28,18 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         playlist={state.playlist}
         ownerUser={state.ownerUser}
         songs={state.songs}
-        onShare={() => showToast("Compartir no implementado", "error")}
+        onShare={() => state.handleSharePlaylist()}
         onSave={() => showToast("Guardar no implementado", "error")}
         onTogglePrivacy={state.handleTogglePrivacy}
         onDelete={state.handleDelete}
         onAddSong={state.handleAddSong}
         onSongOptionsPress={state.handleSongOptionsPress}
         onReproducePlaylist={state.handleReproducePlaylist}
+        onEditPlaylistData={() => {
+          state.setShowEditPlaylistData(true);
+        }}
+        shouldIEditPlaylist={state.shouldIEditPlaylist}
+        isPublicPlaylist={state.isPublicPlaylist}
       />
 
       <AddSongSlidePanel {...state} />
@@ -44,6 +50,11 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         handleSongsOptionsClose={state.handleSongsOptionsClose} 
         handleFavoritePress={state.handleFavoritePress} 
         handleTrashPress={state.handleTrashPress} 
+        />
+      <EditPlaylistDataSlidePanel 
+        visible={state.showEditPlaylistData} 
+        setSlidePanelVisible={state.setShowEditPlaylistData} 
+        playlist={state.playlist}
         />
     </View>
   );

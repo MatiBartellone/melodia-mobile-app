@@ -20,6 +20,11 @@ import ArtistInfoSection from "./artist-sections/ArtistInfoSection";
 import { ArtistMusicSection } from "./artist-sections/ArtistMusicSection";
 import FollowButton from "../buttons/FollowButton";
 import SimpleToast from "../toasts/SimpleToast";
+import {
+  handlePlayPauseForQueue,
+  handleToggleShuffle,
+  updateQueueToOriginalOrder,
+} from "@/utils/playback-helpers";
 
 interface ArtistProfileViewProps {
   user: ReturnType<typeof useUser>["user"];
@@ -56,10 +61,10 @@ export default function ArtistProfileView({
   const [isShuffleActive, setIsShuffleActive] = useState(false);
   const [originalSongIds, setOriginalSongIds] = useState<string[]>([]);
   const [popularSongs, setPopularSongs] = useState<Song[]>([]);
-  const [queueSongIds, setQueueSongIds] = useState<string[]>([]);
   const [isArtistQueueActive, setIsArtistQueueActive] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
+  const [appendedShuffleIds, setAppendedShuffleIds] = useState<string[]>([]);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const player = usePlayerManager();
@@ -87,22 +92,23 @@ export default function ArtistProfileView({
     const unsubscribe = player.addStateChangeListener((state) => {
       setIsPlaying(state.isPlaying);
 
-      // Verifica si la queue actual es la del artista A
       const artistSongIds = popularSongs.map((s) => s.id);
-      const isSameQueue =
-        state.queueItems.length === artistSongIds.length &&
-        state.queueItems.every((id, idx) => id === artistSongIds[idx]);
-      setIsArtistQueueActive(isSameQueue);
+      const isSongFromArtist =
+        state.currentSongId && artistSongIds.includes(state.currentSongId);
+
+      setIsArtistQueueActive(!!(!!state.currentSongId && isSongFromArtist));
     });
-    // Estado inicial
     const initialState = player.getState?.();
     if (initialState) {
       setIsPlaying(initialState.isPlaying);
       const artistSongIds = popularSongs.map((s) => s.id);
-      const isSameQueue =
-        initialState.queueItems.length === artistSongIds.length &&
-        initialState.queueItems.every((id, idx) => id === artistSongIds[idx]);
-      setIsArtistQueueActive(isSameQueue);
+      const isSongFromArtist =
+        initialState.currentSongId &&
+        artistSongIds.includes(initialState.currentSongId);
+
+      setIsArtistQueueActive(
+        !!(!!initialState.currentSongId && isSongFromArtist)
+      );
     }
     return unsubscribe;
   }, [player, popularSongs]);
@@ -136,80 +142,32 @@ export default function ArtistProfileView({
     }
   };
 
-  const handleShufflePress = async () => {
-    if (!player.isReady || !popularSongs.length) return;
-
-    const prevShuffle = isShuffleActive;
-    setIsShuffleActive(!isShuffleActive); // Cambio optimista
-
-    try {
-      const state = player.getState?.();
-      const currentSongId = state?.currentSongId;
-      let newQueue: string[] = [];
-
-      if (!prevShuffle) {
-        // Activando shuffle
-        const rest = originalSongIds.filter((id) => id !== currentSongId);
-        const shuffled = rest
-          .map((id) => ({ id, sort: Math.random() }))
-          .sort((a, b) => a.sort - b.sort)
-          .map(({ id }) => id);
-
-        if (currentSongId) {
-          newQueue = [currentSongId, ...shuffled];
-          await player.loadQueue(newQueue, 0);
-          if (state.isPlaying) {
-            await player.play();
-          }
-        }
-      } else {
-        // Desactivando shuffle
-        if (currentSongId) {
-          const idx = originalSongIds.indexOf(currentSongId);
-          if (idx !== -1) {
-            await player.loadQueue(originalSongIds, idx);
-            if (state.isPlaying) {
-              await player.play();
-            }
-          }
-        }
-      }
-      onShuffle && onShuffle();
-    } catch (err) {
-      setIsShuffleActive(prevShuffle); // Revertir si hay error
-      setToastMessage("No se pudo cambiar el modo aleatorio");
-      setToastVisible(true);
-    }
-  };
-
   const handlePlayPausePress = async () => {
     const songIds = popularSongs.map((s) => s.id);
-    if (!songIds.length) return;
-    try {
-      if (player.isReady) {
-        const state = player.getState?.();
-        const isArtistQueue =
-          state?.queueItems &&
-          state.queueItems.length === songIds.length &&
-          state.queueItems.every((id, idx) => id === songIds[idx]);
 
-        if (!isArtistQueue) {
-          // Siempre cargar la lista del artista y reproducir
-          await player.loadQueue(songIds, 0);
-          await player.play();
-        } else {
-          // Si ya es la queue del artista, alternar play/pause
-          if (state.isPlaying) {
-            await player.pause();
-          } else {
-            await player.play();
-          }
+    await handlePlayPauseForQueue(player, songIds, isShuffleActive);
+  };
+
+  const handleShufflePress = async () => {
+    const prevShuffle = isShuffleActive;
+    const newShuffleState = handleToggleShuffle(prevShuffle, onShuffle);
+    setIsShuffleActive(newShuffleState);
+
+    if (prevShuffle && player.getState?.()?.currentSongId) {
+      try {
+        const success = await updateQueueToOriginalOrder(
+          player,
+          originalSongIds
+        );
+        if (!success) {
+          throw new Error("Re-order failed");
         }
-      } else {
-        console.warn("ArtistProfileView: PlayerManager not ready");
+      } catch (err) {
+        console.warn("Re-order operation failed", err);
+        setIsShuffleActive(prevShuffle);
+        setToastMessage("No se pudo re-ordenar la cola");
+        setToastVisible(true);
       }
-    } catch (err) {
-      console.warn("Play/pause failed", err);
     }
   };
 

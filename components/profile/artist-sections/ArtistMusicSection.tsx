@@ -217,7 +217,16 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   const renderLikedSongsSection = () => (
     <TouchableOpacity
       style={styles.likedSongsContainer}
-      onPress={() => router.push(`/artist/${user.id}/liked-songs`)}
+      onPress={() =>
+        router.push({
+          pathname: "/artist/[artist_id]/liked-songs",
+          params: {
+            artist_id: user.id,
+            user: JSON.stringify(user),
+            likedSongs: JSON.stringify(likedSongsByArtist),
+          },
+        })
+      }
     >
       <View style={styles.likedSongsContent}>
         <View style={styles.likedSongsAvatarContainer}>

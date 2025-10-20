@@ -32,8 +32,18 @@
         "backgroundColor": "#121212"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.melodia.is2.app"
+      "package": "com.melodia.is2.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": {
+            "scheme": "com.melodia.is2.app"
+          },
+          "category":["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
+
     "experiments": {
       "typedRoutes": true
     },

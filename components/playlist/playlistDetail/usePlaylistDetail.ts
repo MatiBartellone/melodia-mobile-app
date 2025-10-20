@@ -1,6 +1,6 @@
-import { useEffect, useState, useRef } from "react";
-import { Animated, Alert } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { Alert } from "react-native";
+import { useRouter } from "expo-router";
 import { playlistService } from "@/services/playlistService";
 import { catalogService } from "@/services/catalogService";
 import { usePlaylists } from "@/context/playlist-context";
@@ -10,6 +10,9 @@ import { SearchItem } from "@/features/search";
 import { Song } from "@/types/song";
 import { PublicUser } from "@/types/user";
 import usersService from "@/services/usersService";
+import * as Clipboard from "expo-clipboard";
+import { useUser } from "@/context/user-context";
+
 
 export function usePlaylistDetail(playlistId: string) {
   const router = useRouter();
@@ -20,12 +23,14 @@ export function usePlaylistDetail(playlistId: string) {
   const [loading, setLoading] = useState(true);
   const [slidePanelVisible, setSlidePanelVisible] = useState(false);
   const [showSearchView, setShowSearchView] = useState(false);
+  const [showEditPlaylistData, setShowEditPlaylistData] = useState(false);
   const { query, setQuery, results, loadingSearch, errorSearch } =
     useSlideSearch(300);
   const [showOptions, setShowOptions] = useState(false);
   const [selectedSong, setSelectedSong] = useState<Song | null>(null);
   const [ownerUser, setOwnerUser] = useState<PublicUser | null>(null);
   const { likedSongPressed, showToast } = usePlaylists();
+  const { user } = useUser();
 
   useEffect(() => {
     if (!playlistId) {
@@ -161,6 +166,26 @@ export function usePlaylistDetail(playlistId: string) {
     showToast(`Reproducir "${playlist.name}" aún no implementado`, "error");
   };
 
+  const handleSharePlaylist = async () => {
+    if (!playlist) return;
+    // const link = "https://playlist-842114925426.us-central1.run.app/playlist/share/" + playlist.id;
+    const link = "melodia.is2.app://playlist/" + playlist.id;
+    console.log("link para compartir la playlist actual: " + link);
+    await Clipboard.setStringAsync(link);
+    showToast("Enlace copiado al portapapeles", "success");
+  };
+
+  const shouldIEditPlaylist = () => {
+    if (!playlist || !user) return false;
+    return playlist.owner_id === user.id;
+  };
+
+  const isPublicPlaylist = () => {
+    if (!playlist) return false;
+    return playlist.public;
+  };
+
+
   //======= AUXILIARS =======
   const updateCurrentPlaylistFromAddition = (
     playlist: Playlist,
@@ -193,9 +218,6 @@ export function usePlaylistDetail(playlistId: string) {
   const visitorDislike = () => {
     if (!selectedSong || !playlist) return;
     if (playlist.id === likedSongsPlaylistId) {
-      console.log(
-        "quitaste corazón desde dentro de la playlist de tus me gusta "
-      );
       updateCurrentPlaylistFromDeletion(playlist, selectedSong.id);
     }
   };
@@ -203,12 +225,12 @@ export function usePlaylistDetail(playlistId: string) {
   const visitorLike = () => {
     if (!selectedSong || !playlist) return;
     if (playlist.id === likedSongsPlaylistId) {
-      console.log(
-        "agregaste corazón desde dentro de la playlist de tus me gusta "
-      );
       updateCurrentPlaylistFromAddition(playlist, selectedSong);
     }
   };
+
+
+
 
   const resetState = () => {
     setPlaylist(null);
@@ -226,15 +248,14 @@ export function usePlaylistDetail(playlistId: string) {
     songs,
     loading,
     visible: slidePanelVisible,
-
     showSearchView,
-    query,
-
+    query,  
     results,
     loadingSearch,
     errorSearch,
     showOptions,
     selectedSong,
+    showEditPlaylistData,
     ownerUser,
     setShowSearchView,
     setSlidePanelVisible,
@@ -249,6 +270,10 @@ export function usePlaylistDetail(playlistId: string) {
     handleTrashPress,
     handleSongOptionsPress,
     handleReproducePlaylist,
+    handleSharePlaylist,
+    setShowEditPlaylistData,
     resetState,
+    shouldIEditPlaylist,
+    isPublicPlaylist,
   };
 }
