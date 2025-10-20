@@ -12,7 +12,7 @@ export type User = {
   bio: string;
   followingCount: number;
   followersCount: number;
-  region?: string;
+  country: string;
   isFollowing?: boolean;
   photos?: string[];
   links?: string[];
@@ -30,4 +30,4 @@ export type PublicUser = {
     photo_profile?: string;
 };
 
-export type AuthInfo =Pick<User, "email" | "role" | "region">;
+export type AuthInfo =Pick<User, "email" | "role" | "country">;

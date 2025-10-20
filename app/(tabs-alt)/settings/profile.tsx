@@ -844,7 +844,6 @@ const styles = StyleSheet.create({
   },
   content: {
     width: "90%",
-    marginBottom: 60,
   },
   profileContainer: {
     alignSelf: "center",

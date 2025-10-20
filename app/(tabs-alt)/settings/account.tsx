@@ -77,7 +77,7 @@ export default function AccountScreen() {
     email: user.email,
     phoneNumber: user.phoneNumber,
     address: user.address,
-    region: user.region,
+    country: user.country,
   });
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [verifying, setVerifying] = useState(false);
@@ -106,7 +106,7 @@ export default function AccountScreen() {
             email: user.email,
             phoneNumber: user.phoneNumber,
             address: user.address,
-            region: user.region,
+            country: user.country,
           });
         } catch (error) {
           // console.error("Error refreshing user data:", error);
@@ -121,7 +121,7 @@ export default function AccountScreen() {
       user.email,
       user.phoneNumber,
       user.address,
-      user.region,
+      user.country,
     ])
   );
 
@@ -142,7 +142,6 @@ export default function AccountScreen() {
       gender: form.gender,
       phoneNumber: form.phoneNumber,
       address: form.address,
-      // region: form.region, CUANDO ESTE EN EL BACK LA REGION SACO ESTO
     };
 
     const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
@@ -216,7 +215,7 @@ export default function AccountScreen() {
       email: user.email,
       phoneNumber: user.phoneNumber,
       address: user.address,
-      region: user.region,
+      country: user.country,
     });
     showToast("Cambios descartados", "neutral");
   };
@@ -364,10 +363,10 @@ export default function AccountScreen() {
           />
           <UserConfigDropdown
             label="Región"
-            value={form.region || "AR"}
+            value={form.country}
             options={REGIONS.map(r => ({ label: r.name, value: r.code }))}
             onChange={(nuevoValor) => {
-              setForm({ ...form, region: nuevoValor });
+              setForm({ ...form, country: nuevoValor });
             }}
             disabled={true}
             style={{ opacity: 0.5 }}
@@ -445,7 +444,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
     alignItems: "center",
-    paddingBottom: 60,
   },
   content: {
     width: "90%",
