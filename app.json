@@ -51,7 +51,14 @@
       "router": {},
       "eas": {
         "projectId": "36ae1375-e97c-496e-bf14-9756d382a057"
-      }
+      },
+      "GOOGLE_ANDROID_CLIENT_ID": "586560493283-4887fqqs8dsia8fpeq27fi4mli56blkp.apps.googleusercontent.com",
+      "API_BASE_URL": "http://localhost:8001",
+      "AUTH_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "USERS_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "CATALOG_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "PLAYLIST_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "VERIFY_EMAIL": true
     }
   }
 }
