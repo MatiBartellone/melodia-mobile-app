@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   StyleSheet,
@@ -20,13 +20,6 @@ import { router } from "expo-router";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { usePlaylists } from "@/context/playlist-context";
 import LikeButton from "@/components/buttons/LikeButton";
-
-interface Song2 {
-  id: string;
-  title: string;
-  artist: string;
-  plays: number;
-}
 
 export interface ArtistMusicSectionProps {
   user: any;
@@ -53,37 +46,60 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   );
   const [discography, setDiscography] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Player manager para reproducir canciones
+  const [artistPick, setArtistPick] = useState<Collection | null>(null);
+  const [artistPickMsg, setArtistPickMsg] = useState<string | null>(null);
   const player = usePlayerManager();
 
   useEffect(() => {
     setPopularSongs(popularSongsProp || []);
   }, [popularSongsProp]);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        // Solo cargar discografía y likedSongs, no canciones populares
-        const albums = (await catalogService.getAlbumsByArtist(user.id)) || [];
-        const publishedAlbums = albums.filter(
-          (album: Collection) => album.state?.toLowerCase() === "publicado"
-        );
-        setDiscography(publishedAlbums);
+  const fetchAllData = useCallback(async () => {
+    setLoading(true);
 
-        // Obtener canciones "Me gusta" del artista para mostrar el contador
-        const likedSongs = await playlistService.getLikedSongsByArtist(user.id);
-        setLikedSongsByArtist(likedSongs);
-      } catch (error) {
-        console.error("Error fetching artist data:", error);
-      } finally {
-        setLoading(false);
+    try {
+      // 1. Discografía
+      const albums = (await catalogService.getAlbumsByArtist(user.id)) || [];
+      const publishedAlbums = albums.filter(
+        (album: Collection) => album.state?.toLowerCase() === "publicado"
+      );
+      setDiscography(publishedAlbums);
+
+      // 2. Canciones "Me gusta"
+      const likedSongs = await playlistService.getLikedSongsByArtist(user.id);
+      setLikedSongsByArtist(likedSongs);
+
+      // 3. Artist Pick
+      const pickData = await catalogService.getArtistPick(user.id);
+
+      if (pickData?.collection_id) {
+        try {
+          const collection = await catalogService.getCollectionById(
+            pickData.collection_id
+          );
+          setArtistPick(collection);
+          setArtistPickMsg(pickData.message ?? null);
+        } catch (err) {
+          setArtistPick(null);
+          setArtistPickMsg(null);
+        }
+      } else {
+        setArtistPick(null);
+        setArtistPickMsg(null);
       }
-    };
-
-    fetchData();
+    } catch (error) {
+      setDiscography([]);
+      setLikedSongsByArtist([]);
+      setArtistPick(null);
+      setArtistPickMsg(null);
+    } finally {
+      setLoading(false);
+    }
   }, [user.id]);
+
+  useEffect(() => {
+    fetchAllData();
+  }, [fetchAllData]);
 
   const openOptionsModal = (song: Song) => {
     setSelectedSong(song);
@@ -103,7 +119,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         await addLikedSong(song.id);
       }
 
-      // ⭐Forzar la actualización del estado global.
+      // Forzar la actualización del estado global.
       await refreshLikedSongs();
 
       const likedSongs = await playlistService.getLikedSongsByArtist(user.id);
@@ -116,8 +132,6 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   if (loading) {
     return <ActivityIndicator size="large" color={COLORS.secondary} />;
   }
-
-  const artistPick: Song2 | null = null;
 
   const appearsOn: Collection[] = [
     {
@@ -202,6 +216,12 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       </TouchableOpacity>
     </TouchableOpacity>
   );
+
+  const artistPickSection = () => {
+    setArtistPick(null);
+    setArtistPickMsg(null);
+    router.push(`/artist/${user.id}/artist-pick`);
+  };
 
   const togglePopularSongs = () => {
     setIsPopularExpanded(!isPopularExpanded);
@@ -341,21 +361,6 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
 
   const hasMorePopularSongs = popularSongs.length > 5;
 
-  // Reproducir todas las canciones populares
-  const handlePlayPopularSongs = async () => {
-    try {
-      if (player.isReady) {
-        const songIds = popularSongs.map((s) => s.id);
-        await player.loadQueue(songIds, 0);
-        await player.play();
-      } else {
-        console.warn("ArtistMusicSection: PlayerManager not ready");
-      }
-    } catch (err) {
-      console.warn("Play playlist failed", err);
-    }
-  };
-
   return (
     <View style={styles.container}>
       {/* Popular */}
@@ -394,17 +399,90 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       {/* Artist Pick */}
       {artistPick && (
         <View style={styles.section}>
-          <View style={styles.artistPickContainer}>
-            <View style={styles.sectionHeader}>
-              <AppText weight="bold" style={styles.sectionTitle}>
-                Selección del artista
-              </AppText>
-            </View>
-            {renderSongItem(artistPick, 0, false)}
-            <AppText weight="bookItalic" style={styles.artistPickDescription}>
-              Selección especial del artista para sus fans
+          <View style={styles.sectionHeader}>
+            <AppText weight="bold" style={styles.artistPickTitle}>
+              Selección del artista
             </AppText>
+            {isOwnProfile && (
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <TouchableOpacity
+                  style={styles.artistPickUpdateButton}
+                  onPress={() => artistPickSection()}
+                >
+                  <Feather name="edit" size={18} color="#fff" />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.artistPickDeleteButton}
+                  onPress={async () => {
+                    try {
+                      await catalogService.deleteArtistPick(user.id);
+                      setArtistPick(null);
+                      setArtistPickMsg(null);
+                    } catch (err) {
+                      console.error("Error deleting artist pick:", err);
+                    }
+                  }}
+                >
+                  <Feather name="x" size={18} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
+
+          <TouchableOpacity onPress={() => {}}>
+            <View style={styles.artistPickRow}>
+              {/* Cover de la colección */}
+              <View style={styles.artistPickCover}>
+                {artistPick.cover_url ? (
+                  <Image
+                    source={{ uri: artistPick.cover_url }}
+                    style={styles.coverImage}
+                  />
+                ) : (
+                  <View style={styles.placeholderCover} />
+                )}
+              </View>
+              {/* Icono del artista y mensaje */}
+              <View style={styles.artistPickInfo}>
+                {artistPickMsg && (
+                  <View style={styles.artistPickMessageRow}>
+                    <View style={styles.artistPickMessageBox}>
+                      <View style={styles.artistPickAvatarInline}>
+                        {user.profilePhoto ? (
+                          <Image
+                            source={{ uri: user.profilePhoto }}
+                            style={styles.artistPickAvatarImage}
+                          />
+                        ) : (
+                          <View style={styles.artistPickAvatarPlaceholder} />
+                        )}
+                      </View>
+                      <AppText style={styles.artistPickMessage}>
+                        {artistPickMsg}
+                      </AppText>
+                    </View>
+                  </View>
+                )}
+                {/* Nombre de la colección */}
+                <AppText
+                  weight="medium"
+                  style={styles.artistPickCollectionTitle}
+                >
+                  {artistPick.title}
+                </AppText>
+                {/* Tipo y año */}
+                <View style={styles.artistPickDetailsRow}>
+                  <AppText style={styles.artistPickType}>
+                    {artistPick.type.charAt(0).toUpperCase() +
+                      artistPick.type.slice(1)}
+                  </AppText>
+                  <AppText style={styles.artistPickYear}>
+                    · {new Date(artistPick.created_at).getFullYear()}
+                  </AppText>
+                </View>
+              </View>
+            </View>
+          </TouchableOpacity>
         </View>
       )}
 
@@ -414,6 +492,16 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           <AppText weight="bold" style={styles.sectionTitle}>
             Discografía
           </AppText>
+          {isOwnProfile && discography.length > 0 && !artistPick && (
+            <TouchableOpacity
+              style={styles.chooseFeaturedButton}
+              onPress={() => artistPickSection()}
+            >
+              <AppText style={styles.chooseFeaturedButtonText}>
+                Elegir destacado
+              </AppText>
+            </TouchableOpacity>
+          )}
         </View>
 
         {discography.length === 0 && (
@@ -738,6 +826,21 @@ const styles = StyleSheet.create({
   },
 
   // Album items - Discografía
+  chooseFeaturedButton: {
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#fff",
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    marginLeft: 8,
+    alignSelf: "center",
+  },
+  chooseFeaturedButtonText: {
+    color: "#fff",
+    fontSize: 13,
+    letterSpacing: 0.2,
+  },
   albumItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -948,5 +1051,124 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#fff",
     fontWeight: "600",
+  },
+  artistPickButton: {
+    marginTop: 12,
+    alignSelf: "center",
+    backgroundColor: COLORS.secondary,
+    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 24,
+  },
+  artistPickButtonText: {
+    color: "#fff",
+    fontSize: 16,
+  },
+  artistPickTitle: {
+    fontSize: 22,
+    color: COLORS.textPrimary,
+    marginBottom: 16,
+  },
+  artistPickRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+  artistPickCover: {
+    width: 80,
+    height: 80,
+    marginRight: 14,
+  },
+  artistPickInfo: {
+    flex: 1,
+    justifyContent: "flex-start",
+  },
+  artistPickMessageRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  artistPickAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    overflow: "hidden",
+    marginRight: 8,
+    backgroundColor: COLORS.surface,
+  },
+  artistPickAvatarImage: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
+  },
+
+  artistPickAvatarPlaceholder: {
+    width: "100%",
+    height: "100%",
+    backgroundColor: COLORS.textSecondary,
+  },
+  artistPickMessageBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    minHeight: 28,
+    height: 28,
+    paddingRight: 8,
+    // El alto y radio igual al avatar
+    // No padding vertical para que no haya espacio extra
+    shadowColor: "#000",
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  artistPickAvatarInline: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: COLORS.surface,
+    marginRight: 8,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  artistPickMessage: {
+    fontSize: 14,
+    color: COLORS.background,
+    flexShrink: 1,
+    alignSelf: "center",
+  },
+  artistPickCollectionTitle: {
+    fontSize: 18,
+    color: COLORS.textPrimary,
+    marginBottom: 2,
+  },
+  artistPickDetailsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  artistPickType: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    marginRight: 3,
+  },
+  artistPickYear: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+  },
+  artistPickUpdateButton: {
+    marginBottom: 16,
+    paddingHorizontal: 16,
+  },
+  artistPickUpdateButtonText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "bold",
+  },
+  artistPickDeleteButton: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 4,
+    alignSelf: "center",
+    marginBottom: 14,
   },
 });
