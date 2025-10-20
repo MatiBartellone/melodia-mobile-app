@@ -130,7 +130,7 @@ export default function ArtistSummaryCard({
               {isTruncated && (
                 <>
                   <AppText> ...</AppText>
-                  <AppText weight="bold" onPress={onSeeMorePress}>
+                  <AppText weight="bold" onPress={onSeeMorePress} style={{color: COLORS.textPrimary}}>
                     ver más
                   </AppText>
                 </>
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
   },
   bioText: {
     fontSize: 14,
-    color: COLORS.textPrimary,
+    color: COLORS.textSecondary,
     lineHeight: 20,
   },
   seeMoreText: {
