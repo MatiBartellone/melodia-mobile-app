@@ -25,6 +25,7 @@ import {
   handleToggleShuffle,
   updateQueueToOriginalOrder,
 } from "@/utils/playback-helpers";
+import metricsService from "@/services/metricsService";
 
 interface ArtistProfileViewProps {
   user: ReturnType<typeof useUser>["user"];
@@ -56,7 +57,6 @@ export default function ArtistProfileView({
   navBarOriginalOpacity,
   isOwnProfile,
 }: ArtistProfileViewProps) {
-  const monthlyListeners = 0;
   const bannerHeight = BANNER_HEIGHT + insets.top;
   const [isShuffleActive, setIsShuffleActive] = useState(false);
   const [originalSongIds, setOriginalSongIds] = useState<string[]>([]);
@@ -64,7 +64,7 @@ export default function ArtistProfileView({
   const [isArtistQueueActive, setIsArtistQueueActive] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
-  const [appendedShuffleIds, setAppendedShuffleIds] = useState<string[]>([]);
+  const [monthlyListeners, setMonthlyListeners] = useState<number>(0);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const player = usePlayerManager();
@@ -85,6 +85,17 @@ export default function ArtistProfileView({
       }
     };
     fetchSongs();
+    const fetchMonthlyListeners = async () => {
+      try {
+        if (!user.id) return;
+        const data = await metricsService.getMonthlyListeners(String(user.id));
+        console.log("Monthly listeners data:", data);
+        setMonthlyListeners(data.monthly_listeners);
+      } catch (err) {
+        setMonthlyListeners(0);
+      }
+    };
+    fetchMonthlyListeners();
   }, [user.id]);
 
   useEffect(() => {
@@ -136,7 +147,15 @@ export default function ArtistProfileView({
           />
         );
       case "informacion":
-        return <ArtistInfoSection user={user} />;
+        return (
+          <ArtistInfoSection
+            isOwnProfile={isOwnProfile}
+            user={{
+              ...user,
+              monthly_listeners: monthlyListeners,
+            }}
+          />
+        );
       default:
         return null;
     }
@@ -215,9 +234,11 @@ export default function ArtistProfileView({
 
       {/* Información del artista */}
       <View style={styles.artistInfoContainer}>
-        <AppText style={styles.monthlyListeners}>
-          {monthlyListeners.toLocaleString()} oyentes mensuales
-        </AppText>
+        {monthlyListeners > 0 && (
+          <AppText style={styles.monthlyListeners}>
+            {monthlyListeners.toLocaleString()} oyentes mensuales
+          </AppText>
+        )}
 
         <View style={styles.artistButtonContainer}>
           <View style={styles.leftButtons}>

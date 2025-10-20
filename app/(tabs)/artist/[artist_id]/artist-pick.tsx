@@ -95,7 +95,6 @@ export default function ChooseArtistPickScreen() {
       closeModal();
       setTimeout(() => {
         setToast({ visible: false, message: "", type: "success" });
-        router.push("/(tabs-alt)/me");
       }, 1200);
     } catch (err: any) {
       setToast({
@@ -126,7 +125,7 @@ export default function ChooseArtistPickScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>
-      <HeaderAlt title="Selección del artista" backTo="(tabs-alt)/me" />
+      <HeaderAlt title="Selección del artista" backTo="(tabs-alt)/user/me" />
       <Toast
         visible={toast.visible}
         message={toast.message}

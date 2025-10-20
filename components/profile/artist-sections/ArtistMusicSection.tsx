@@ -452,25 +452,41 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
               </View>
               {/* Icono del artista y mensaje */}
               <View style={styles.artistPickInfo}>
-                {artistPickMsg && (
-                  <View style={styles.artistPickMessageRow}>
-                    <View style={styles.artistPickMessageBox}>
-                      <View style={styles.artistPickAvatarInline}>
-                        {user.profilePhoto ? (
-                          <Image
-                            source={{ uri: user.profilePhoto }}
-                            style={styles.artistPickAvatarImage}
-                          />
-                        ) : (
-                          <View style={styles.artistPickAvatarPlaceholder} />
-                        )}
-                      </View>
-                      <AppText style={styles.artistPickMessage}>
-                        {artistPickMsg}
-                      </AppText>
+                <View style={styles.artistPickMessageRow}>
+                  <View
+                    style={[
+                      styles.artistPickMessageBox,
+                      {
+                        backgroundColor: artistPickMsg ? "#fff" : "transparent",
+                      },
+                    ]}
+                  >
+                    <View style={styles.artistPickAvatarInline}>
+                      {user.profilePhoto ? (
+                        <Image
+                          source={{ uri: user.profilePhoto }}
+                          style={styles.artistPickAvatarImage}
+                        />
+                      ) : (
+                        <View style={styles.artistPickAvatarPlaceholder} />
+                      )}
                     </View>
+                    <AppText
+                      style={[
+                        styles.artistPickMessage,
+                        {
+                          color: artistPickMsg
+                            ? COLORS.background
+                            : COLORS.textPrimary,
+                        },
+                      ]}
+                    >
+                      {artistPickMsg
+                        ? artistPickMsg
+                        : `Publicado por ${user.username}`}
+                    </AppText>
                   </View>
-                )}
+                </View>
                 {/* Nombre de la colección */}
                 <AppText
                   weight="medium"
