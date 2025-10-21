@@ -21,6 +21,23 @@ type GoogleAuthResponse = {
   tokens: AuthTokens;
 } | null;
 
+const processAuthCode = async (code: string, codeVerifier: string | undefined, clientId: string) => {
+  if (!codeVerifier) {
+    throw new Error("Missing PKCE code verifier");
+  }
+
+  const tokens = await exchangeCodeForToken(code, codeVerifier, clientId);
+  const userInfo = await fetchUserInfo(tokens.access_token);
+  
+  return {
+    userInfo,
+    tokens: {
+      accessToken: tokens.access_token,
+      refreshToken: tokens.refresh_token,
+    }
+  };
+};
+
 export const useGoogleAuth = () => {
   const ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || "";
   const [googleLoading, setIsLoading] = useState(false);
@@ -57,21 +74,7 @@ export const useGoogleAuth = () => {
 
     setIsLoading(true);
     try {
-      const { codeVerifier } = request || {};
-      if (!codeVerifier) {
-        throw new Error("Missing PKCE code verifier");
-      }
-
-      const tokens = await exchangeCodeForToken(code, codeVerifier, ANDROID_CLIENT_ID);
-      const userInfo = await fetchUserInfo(tokens.access_token);
-      
-      return {
-        userInfo,
-        tokens: {
-          accessToken: tokens.access_token,
-          refreshToken: tokens.refresh_token,
-        }
-      };
+      return await processAuthCode(code, request?.codeVerifier, ANDROID_CLIENT_ID);
     } catch (error) {
       console.error("Error in Google auth:", error);
       Alert.alert("Error", "Failed to authenticate with Google. Please try again.");
@@ -79,7 +82,7 @@ export const useGoogleAuth = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [request]);
+  }, [request?.codeVerifier]);
 
   const signInWithGoogle = useCallback(async () => {
     try {
@@ -90,7 +93,7 @@ export const useGoogleAuth = () => {
       Alert.alert("Error", "Failed to start Google authentication. Please try again.");
       return null;
     }
-  }, [handleGoogleResponse, promptAsync, request]);
+  }, [handleGoogleResponse, promptAsync]);
 
   return {
     googleLoading,
