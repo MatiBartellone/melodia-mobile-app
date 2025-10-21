@@ -1,6 +1,7 @@
-import * as React from 'react';
+import { useCallback, useRef, useState } from 'react';
 import * as AuthSession from 'expo-auth-session';
 import { Alert } from 'react-native';
+import { exchangeCodeForToken, fetchUserInfo } from '../services/googleAuthService';
 
 type GoogleUserInfo = {
   email: string;
@@ -10,12 +11,22 @@ type GoogleUserInfo = {
   locale?: string;
 };
 
+type AuthTokens = {
+  accessToken: string;
+  refreshToken?: string;
+};
+
+type GoogleAuthResponse = {
+  userInfo: GoogleUserInfo;
+  tokens: AuthTokens;
+} | null;
+
 export const useGoogleAuth = () => {
   const ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || "";
-  const [isLoading, setIsLoading] = React.useState(false);
-  const handledCodeRef = React.useRef<string | null>(null);
+  const [googleLoading, setIsLoading] = useState(false);
+  const handledCodeRef = useRef<string | null>(null);
 
-  const [request, response, promptAsync] = AuthSession.useAuthRequest(
+  const [request, _, promptAsync] = AuthSession.useAuthRequest(
     {
       clientId: ANDROID_CLIENT_ID,
       scopes: ["openid", "profile", "email"],
@@ -24,59 +35,7 @@ export const useGoogleAuth = () => {
     { authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth' }
   );
 
-  const exchangeCodeForToken = async (code: string, codeVerifier: string) => {
-    const tokenEndpoint = 'https://oauth2.googleapis.com/token';
-    
-    const response = await fetch(tokenEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams({
-        code,
-        client_id: ANDROID_CLIENT_ID,
-        redirect_uri: AuthSession.makeRedirectUri({ scheme: "com.melodia.is2.app" }),
-        grant_type: 'authorization_code',
-        code_verifier: codeVerifier,
-      }).toString(),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to exchange code for tokens');
-    }
-
-    return response.json();
-  };
-
-  const fetchUserInfo = async (accessToken: string): Promise<GoogleUserInfo> => {
-    try {
-      const response = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
-        headers: { 
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json'
-        },
-      });
-      
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.error_description || `Error getting user info: ${response.statusText}`);
-      }
-      
-      const userInfo = await response.json();
-      
-      if (!userInfo.email || !userInfo.given_name) {
-        throw new Error('Google response is missing required user information');
-      }
-      
-      return userInfo as GoogleUserInfo;
-    } catch (error) {
-      console.error('Error in fetchUserInfo:', error);
-      throw new Error('Could not get user information. Please try again.');
-    }
-  };
-
-  const handleGoogleResponse = React.useCallback(async (response: AuthSession.AuthSessionResult) => {
+  const handleGoogleResponse = useCallback(async (response: AuthSession.AuthSessionResult): Promise<GoogleAuthResponse> => {
     if (response.type !== "success") {
       if (response.type === "error") {
         console.error("Google auth error:", response.error);
@@ -96,18 +55,16 @@ export const useGoogleAuth = () => {
     }
     handledCodeRef.current = code;
 
+    setIsLoading(true);
     try {
-      setIsLoading(true);
-      const codeVerifier = request?.codeVerifier;
+      const { codeVerifier } = request || {};
       if (!codeVerifier) {
         throw new Error("Missing PKCE code verifier");
       }
 
-      const tokens = await exchangeCodeForToken(code, codeVerifier);
-      console.debug("Successfully exchanged Google code for tokens:", tokens);
+      const tokens = await exchangeCodeForToken(code, codeVerifier, ANDROID_CLIENT_ID);
       const userInfo = await fetchUserInfo(tokens.access_token);
-      console.debug("Successfully fetched user info: ", userInfo);
-
+      
       return {
         userInfo,
         tokens: {
@@ -116,34 +73,27 @@ export const useGoogleAuth = () => {
         }
       };
     } catch (error) {
-      console.error("Google authentication error:", error);
-      Alert.alert("Error", "Could not complete sign in. Please try again.");
+      console.error("Error in Google auth:", error);
+      Alert.alert("Error", "Failed to authenticate with Google. Please try again.");
       return null;
     } finally {
       setIsLoading(false);
     }
   }, [request]);
 
-  const signInWithGoogle = React.useCallback(async () => {
-    if (!request) {
-      Alert.alert("Not Ready", "Google authentication is not ready yet. Please try again.");
-      return null;
-    }
-
+  const signInWithGoogle = useCallback(async () => {
     try {
-      console.debug("Sending request to Google...");
       const result = await promptAsync();
-      console.debug("Google response:", result);
-      return await handleGoogleResponse(result);
+      return handleGoogleResponse(result);
     } catch (error) {
-      console.error("Google sign-in error:", error);
-      Alert.alert("Error", "Failed to start Google sign-in. Please try again.");
+      console.error("Error in Google auth prompt:", error);
+      Alert.alert("Error", "Failed to start Google authentication. Please try again.");
       return null;
     }
   }, [handleGoogleResponse, promptAsync, request]);
 
   return {
-    googleLoading: isLoading,
+    googleLoading,
     signInWithGoogle,
   };
 };
