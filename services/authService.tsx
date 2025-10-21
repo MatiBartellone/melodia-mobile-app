@@ -4,9 +4,6 @@ import { AuthInfo } from "@/types/user";
 
 const AUTH_BASE = process.env.EXPO_PUBLIC_AUTH_SERVICE_URL + "/auth";
 
-const AUTH_SERVICE_URL =
-  process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
-
 interface LoginRequest {
   email: string;
   password: string;
@@ -154,11 +151,12 @@ export const authService = {
     return authData;
   },
 
-  async googleLogin(code: string, codeVerifier: string) {
-    const authRes = await fetchWithAuth(`https://auth-g6pphtgtva-uc.a.run.app/google/callback`, {//TODO: change to use the router
+  async googleExchange(code: string, codeVerifier: string) {
+    const url = `${AUTH_BASE}/google/callback`;
+    const authRes = await fetchWithAuth(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ authorization_code: code,code_verifier: codeVerifier }),
+      body: JSON.stringify({ authorization_code: code, code_verifier: codeVerifier }),
     });
     const authData = await authRes.json();
     return authData;
