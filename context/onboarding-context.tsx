@@ -12,6 +12,12 @@ type OnboardingData = {
   birthdate: string;
   gender: string;
   role: "listener" | "artist";
+  provider?: "google" | "local";
+  googleData?: {
+    profilePicture?: string;
+    accessToken?: string;
+    refreshToken?: string;
+  }
 };
 
 type OnboardingContextType = {

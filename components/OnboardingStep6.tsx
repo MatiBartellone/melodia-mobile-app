@@ -40,7 +40,7 @@ export default function OnboardingStep6Base({
   const { data, setData, registerProfile, resetData } = useOnboarding();
   const { signIn } = useAuth();
 
-  const [fullName, setFullName] = useState("");
+  const [fullName, setFullName] = useState(data.full_name || "");
   const [username, setUsername] = useState("");
   const [option1, setOption1] = useState(false);
   const [option2, setOption2] = useState(false);
