@@ -40,7 +40,74 @@ export const authService = {
     return !!token;
   },
 
-  // Auth operations
+  async register(email: string, password: string, country: string, role: string) {
+    try {
+      const res = await fetch(`${AUTH_BASE}/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({ email, password, country, role }),
+      });
+
+      if (!res.ok) {
+        let errorMessage = "Error en el registro";
+        try {
+          const errorData = await res.json();
+          errorMessage = errorData.detail || errorData.message || errorMessage;
+        } catch (e) {
+          errorMessage = `Error ${res.status}: ${res.statusText}`;
+        }
+
+        throw new Error(`${res.status}|${errorMessage}`);
+      }
+
+      const data = await res.json();
+      await this.setTokens(data.access_token, data.refresh_token);
+      return data;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("Failed to fetch")) {
+        throw error;
+      }
+      throw error;
+    }
+  },
+
+  async googleRegister(email: string, country: string, role: string, accessToken: string, refreshToken: string) {
+    try {
+      const res = await fetch(`${AUTH_BASE}/google/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({ email, country, role, access_token: accessToken, refresh_token: refreshToken }),
+      });
+
+      if (!res.ok) {
+        let errorMessage = "Error en el registro con Google";
+        try {
+          const errorData = await res.json();
+          errorMessage = errorData.detail || errorData.message || errorMessage;
+        } catch (e) {
+          errorMessage = `Error ${res.status}: ${res.statusText}`;
+        }
+
+        throw new Error(`${res.status}|${errorMessage}`);
+      }
+
+      const data = await res.json();
+      await this.setTokens(data.access_token, data.refresh_token);
+      return data;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("Failed to fetch")) {
+        throw error;
+      }
+      throw error;
+    }
+  },
+
   async login(email: string, password: string): Promise<LoginResponse> {
     try {
       const response = await fetch(`${AUTH_BASE}/login`, {

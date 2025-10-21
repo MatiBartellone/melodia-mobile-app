@@ -8,16 +8,13 @@ import InputContainer from "@/components/InputContainer";
 import { COLORS } from "@/constants/colors";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAuth } from "@/context/auth-context";
-import * as SecureStore from "expo-secure-store";
 import {
   isValidUsernameArtist,
   isValidUsernameListener,
   isValidName
 } from "@/utils/validation";
 import { useUser } from "@/context/user-context";
-
-const API_AUTH_URL =
-  process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+import { authService } from "@/services/authService";
 
 type Props = {
   role: "listener" | "artist";
@@ -58,35 +55,37 @@ export default function OnboardingStep6Base({
 
   const isFormValid = isFullNameValid && isUsernameValid;
 
+  const handleLocalRegister = async () => {
+    try {
+      const response = await authService.register(data.email, data.password, "AR", role);
+      setData({ role });
+      return response;
+    } catch (error) {
+      if (error instanceof Error) {
+        setError(error.message);
+      }
+    }
+  };
+
+  const handleGoogleRegister = async () => {
+    try {
+      const { accessToken, refreshToken } = data.googleData!;
+      const response = await authService.googleRegister(data.email, "AR", role, accessToken, refreshToken);
+      setData({ role });
+      return response;
+    } catch (error) {
+      if (error instanceof Error) {
+        setError(error.message);
+      }
+    }
+  };
+
   const handleAuthRegister = async () => {
     setError(null);
-    try {
-      const response = await fetch(`${API_AUTH_URL}/auth/register`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          accept: "application/json",
-        },
-        body: JSON.stringify({
-          email: data.email,
-          password: data.password,
-          country: "AR",
-          role,
-        }),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        setError(errorData.detail || "Error al registrar usuario");
-        return;
-      }
-
-      const { access_token, refresh_token } = await response.json();
-      await SecureStore.setItemAsync("access_token", access_token);
-      await SecureStore.setItemAsync("refresh_token", refresh_token);
-      setData({ role });
-    } catch (e) {
-      setError("Error de red o inesperado");
+    if (data.provider === "local") {
+      return handleLocalRegister();
+    } else {
+      return handleGoogleRegister();
     }
   };
 
