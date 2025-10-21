@@ -15,8 +15,8 @@ type OnboardingData = {
   provider?: "google" | "local";
   googleData?: {
     profilePicture?: string;
-    accessToken?: string;
-    refreshToken?: string;
+    accessToken: string;
+    refreshToken: string;
   }
 };
 
@@ -59,6 +59,7 @@ export function OnboardingProvider({
       const payload = {
         username: source.username,
         fullName: source.full_name,
+        profilePhoto: source.googleData?.profilePicture || null,
         birthdate: source.birthdate,
         gender: source.gender,
       };
