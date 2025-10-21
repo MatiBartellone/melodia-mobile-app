@@ -21,11 +21,20 @@ import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { usePlaylists } from "@/context/playlist-context";
 import LikeButton from "@/components/buttons/LikeButton";
 
+function formatDuration(ms: number) {
+  if (!ms || isNaN(ms)) return "0:00";
+  const totalSeconds = Math.floor(ms / 1000);
+  const min = Math.floor(totalSeconds / 60);
+  const sec = (totalSeconds % 60).toString().padStart(2, "0");
+  return `${min}:${sec}`;
+}
+
 export interface ArtistMusicSectionProps {
   user: any;
   isOwnProfile?: boolean;
   onSeeMorePress?: () => void;
   popularSongs?: Song[];
+  playCountMap?: Record<string, number>;
 }
 
 export function ArtistMusicSection(props: ArtistMusicSectionProps) {
@@ -207,6 +216,22 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         <AppText weight="medium" style={styles.songTitle}>
           {song.title}
         </AppText>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          {props.playCountMap && props.playCountMap[song.id] !== undefined && (
+            <AppText style={styles.songPlays}>
+              {props.playCountMap[song.id].toLocaleString()} reproducciones
+            </AppText>
+          )}
+          {/* Separador punto si hay ambos */}
+          {props.playCountMap &&
+            props.playCountMap[song.id] !== undefined &&
+            song.duration_ms && <AppText style={styles.songPlays}> · </AppText>}
+          {song.duration_ms && (
+            <AppText style={styles.songPlays}>
+              {formatDuration(song.duration_ms)}
+            </AppText>
+          )}
+        </View>
       </View>
       {isLikedSong(song.id) && (
         <Octicons
