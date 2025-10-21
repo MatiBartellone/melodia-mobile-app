@@ -150,15 +150,4 @@ export const authService = {
     const authData = await authRes.json();
     return authData;
   },
-
-  async googleExchange(code: string, codeVerifier: string) {
-    const url = `${AUTH_BASE}/google/callback`;
-    const authRes = await fetchWithAuth(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ authorization_code: code, code_verifier: codeVerifier }),
-    });
-    const authData = await authRes.json();
-    return authData;
-  },
 };

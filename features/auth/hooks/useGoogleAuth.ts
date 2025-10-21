@@ -11,7 +11,7 @@ type GoogleUserInfo = {
 };
 
 export const useGoogleAuth = () => {
-  const ANDROID_CLIENT_ID = process.env.GOOGLE_ANDROID_CLIENT_ID || "";
+  const ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || "";
   const [isLoading, setIsLoading] = React.useState(false);
   const handledCodeRef = React.useRef<string | null>(null);
 
@@ -104,14 +104,15 @@ export const useGoogleAuth = () => {
       }
 
       const tokens = await exchangeCodeForToken(code, codeVerifier);
+      console.debug("Successfully exchanged Google code for tokens:", tokens);
       const userInfo = await fetchUserInfo(tokens.access_token);
-      
+      console.debug("Successfully fetched user info: ", userInfo);
+
       return {
         userInfo,
         tokens: {
           accessToken: tokens.access_token,
           refreshToken: tokens.refresh_token,
-          idToken: tokens.id_token,
         }
       };
     } catch (error) {
@@ -130,7 +131,9 @@ export const useGoogleAuth = () => {
     }
 
     try {
+      console.debug("Sending request to Google...");
       const result = await promptAsync();
+      console.debug("Google response:", result);
       return await handleGoogleResponse(result);
     } catch (error) {
       console.error("Google sign-in error:", error);
