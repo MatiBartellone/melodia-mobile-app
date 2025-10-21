@@ -70,6 +70,7 @@ export default function OnboardingStep6Base({
         body: JSON.stringify({
           email: data.email,
           password: data.password,
+          country: "AR",
           role,
         }),
       });

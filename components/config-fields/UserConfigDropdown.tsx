@@ -24,6 +24,8 @@ type Props = {
   value: string;
   options: Option[];
   onChange: (newValue: string) => void;
+  disabled?: boolean;
+  style?: any;
 };
 
 export default function UserConfigDropdown({
@@ -31,6 +33,8 @@ export default function UserConfigDropdown({
   value,
   options,
   onChange,
+  disabled = false,
+  style,
 }: Props) {
   const [dropdownVisible, setDropdownVisible] = useState(false);
   const selected = options.find((opt) => opt.value === value);
@@ -47,9 +51,16 @@ export default function UserConfigDropdown({
           {label}
         </AppText>
         <TouchableOpacity
-          style={styles.editableBox}
-          onPress={() => setDropdownVisible((v) => !v)}
-          activeOpacity={0.8}
+          style={[
+            styles.editableBox,
+            disabled && { opacity: 0.5, backgroundColor: "#222" },
+            style,
+          ]}
+          onPress={() => {
+            if (!disabled) setDropdownVisible((v) => !v);
+          }}
+          activeOpacity={disabled ? 1 : 0.8}
+          disabled={disabled}
         >
           <AppText style={styles.value}>
             {selected ? selected.label : ""}

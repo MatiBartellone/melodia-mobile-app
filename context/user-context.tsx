@@ -28,6 +28,7 @@ const defaultUser: User = {
   bio: "",
   photos: undefined,
   links: undefined,
+  country: "",
   followingCount: 0,
   followersCount: 0,
   isFollowing: false,
@@ -57,11 +58,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       }
       // Obtener email desde AUTH
       const authData: AuthInfo = await authService.getMe();
-      console.log(" la data de auth de mi perfil",authData);
 
       // Obtener datos de usuario desde USERS
       const usersData : User = await usersService.getMyProfile();
-      console.log(" la data de users de mi perfil",usersData);
 
       const userData: User = {
         id: usersData.id || "",
@@ -69,6 +68,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         username: usersData.username || "",
         email: authData.email || "",
         role: authData.role || "",
+        country: authData.country || "",
         birthdate: usersData.birthdate || "",
         gender: usersData.gender || "",
         phoneNumber: usersData.phoneNumber || "",
