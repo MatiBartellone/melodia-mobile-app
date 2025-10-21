@@ -17,7 +17,7 @@ export default function OnboardingStep5() {
     if (email && googleData) {
       setData({ full_name: fullname || "", email, provider: "google", googleData: JSON.parse(googleData as string) });
     }
-  }, [fullname, email, googleData, setData]);
+  }, [fullname, email, googleData]);
 
   return (
     <OnboardingLayout step={4}>
