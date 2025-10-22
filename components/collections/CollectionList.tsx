@@ -16,10 +16,6 @@ interface Section {
 interface CollectionListProps {
   sections: Section[];
   onPressCollection?: (collection: Collection) => void;
-  /**
-   * scheduledReleases: mapa por sección (ej: { albums: Collection[], singles: Collection[] })
-   * si existe y tiene elementos, CollectionList mostrará ScheduledReleasesBlock justo debajo del título.
-   */
   scheduledReleases?: Record<string, Collection[]>;
   onPresavePress?: (collection: Collection) => void;
 }

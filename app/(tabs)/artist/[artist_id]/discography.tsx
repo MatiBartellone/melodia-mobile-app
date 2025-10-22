@@ -11,7 +11,7 @@ import AppText from "@/components/AppText";
 import HeaderAlt from "@/components/tabs/HeaderAlt";
 import { Collection } from "@/types/collection";
 import { COLORS } from "@/constants/colors";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import CollectionList from "@/components/collections/CollectionList";
 import { classifyDiscography } from "@/utils/discography";
 import { Feather } from "@expo/vector-icons";
@@ -57,8 +57,6 @@ export default function DiscographyScreen() {
       isMounted = false;
     };
   }, [artist_id]);
-
-  console.log("== Discografía programada: ", proxDiscography);
 
   const classified = useMemo(
     () => classifyDiscography(publishedDiscography, artist_id),
@@ -182,7 +180,12 @@ export default function DiscographyScreen() {
           {activeTab === null ? (
             <CollectionList
               sections={sections}
-              onPressCollection={(c) => {}}
+              onPressCollection={(collection) =>
+                router.push({
+                  pathname: "/(tabs)/collection/[collection_id]",
+                  params: { collection_id: collection.id },
+                })
+              }
               scheduledReleases={scheduledMap}
               onPresavePress={handlePresavePress}
             />
@@ -195,7 +198,12 @@ export default function DiscographyScreen() {
                   items: getActiveCollections(),
                 },
               ]}
-              onPressCollection={(c) => {}}
+              onPressCollection={(collection) =>
+                router.push({
+                  pathname: "/(tabs)/collection/[collection_id]",
+                  params: { collection_id: collection.id },
+                })
+              }
               scheduledReleases={
                 selectedSection?.key
                   ? {

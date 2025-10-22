@@ -68,7 +68,10 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       // Lanzar todos los requests en paralelo
       const [collectionsResult, likedSongs, pickData] = await Promise.all([
         (async () => {
-          const result = await catalogService.getCollectionsByArtist(user.id, "Publicado");
+          const result = await catalogService.getCollectionsByArtist(
+            user.id,
+            "Publicado"
+          );
           return result || [];
         })(),
         (async () => {
@@ -302,7 +305,16 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   );
 
   const renderAlbumItem = (album: Collection, index: number) => (
-    <TouchableOpacity key={album.id} style={styles.albumItem}>
+    <TouchableOpacity
+      key={album.id}
+      style={styles.albumItem}
+      onPress={() =>
+        router.push({
+          pathname: "/(tabs)/collection/[collection_id]",
+          params: { collection_id: album.id },
+        })
+      }
+    >
       <View style={styles.albumCover}>
         {album.cover_url ? (
           <Image source={{ uri: album.cover_url }} style={styles.coverImage} />
@@ -451,7 +463,14 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
             )}
           </View>
 
-          <TouchableOpacity onPress={() => {}}>
+          <TouchableOpacity
+            onPress={() =>
+              router.push({
+                pathname: "/(tabs)/collection/[collection_id]",
+                params: { collection_id: artistPick.id },
+              })
+            }
+          >
             <View style={styles.artistPickRow}>
               {/* Cover de la colección */}
               <View style={styles.artistPickCover}>
