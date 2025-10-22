@@ -12,6 +12,12 @@ type OnboardingData = {
   birthdate: string;
   gender: string;
   role: "listener" | "artist";
+  provider?: "google" | "local";
+  googleData?: {
+    profilePicture?: string;
+    accessToken: string;
+    refreshToken: string;
+  }
 };
 
 type OnboardingContextType = {
@@ -53,6 +59,7 @@ export function OnboardingProvider({
       const payload = {
         username: source.username,
         fullName: source.full_name,
+        profilePhoto: source.googleData?.profilePicture || null,
         birthdate: source.birthdate,
         gender: source.gender,
       };
