@@ -20,12 +20,13 @@ import Toast from "@/components/toasts/Toast";
 import { useUser } from "@/context/user-context";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import EmailVerificationModal from "@/components/modals/EmailVerificationModal";
-import { isValidEmail, isValidName } from "@/utils/validation";
+import { isValidEmail, isValidName, isValidPassword } from "@/utils/validation";
 import { useFocusEffect } from "expo-router";
 import PhoneInput from "@/components/config-fields/UserConfigPhoneField";
 import { authService } from "@/services/authService";
 import { REGIONS } from "@/constants/regions";
 import { AntDesign } from "@expo/vector-icons";
+import { useGoogleAuth } from "@/features/auth/hooks/useGoogleAuth";
 
 const { width } = Dimensions.get("window");
 
@@ -42,39 +43,10 @@ function calculateAge(birthdate: string): number {
   return age;
 }
 
-function validateForm(form: any): string[] {
-  const errors: string[] = [];
-
-  if (!form.fullName || !form.fullName.trim()) {
-    errors.push("El nombre completo es obligatorio");
-  } else if (!isValidName(form.fullName)) {
-    errors.push("El nombre completo solo puede contener letras y espacios");
-  }
-
-  if (!form.email || !form.email.trim()) {
-    errors.push("El email es obligatorio");
-  } else if (!isValidEmail(form.email)) {
-    errors.push("El formato del email no es válido");
-  }
-
-  if (!form.birthdate) {
-    errors.push("La fecha de nacimiento es obligatoria");
-  } else {
-    const age = calculateAge(form.birthdate);
-    if (age < 16) {
-      errors.push("Debes tener al menos 16 años");
-    }
-  }
-
-  if (!form.gender) {
-    errors.push("El género es obligatorio");
-  }
-
-  return errors;
-}
-
 export default function AccountScreen() {
   const { user, refreshUser } = useUser();
+  console.warn("Provider:", user.emailProvider);
+  const { signInWithGoogle } = useGoogleAuth();
   const [form, setForm] = useState({
     fullName: user.fullName,
     birthdate: user.birthdate,
@@ -83,10 +55,12 @@ export default function AccountScreen() {
     phoneNumber: user.phoneNumber,
     address: user.address,
     country: user.country,
+    password: "",
   });
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [canEditEmail, setCanEditEmail] = useState(false);
+  const [emailChanged, setEmailChanged] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [googleLinked, setGoogleLinked] = useState(false);
 
@@ -113,6 +87,7 @@ export default function AccountScreen() {
             phoneNumber: user.phoneNumber,
             address: user.address,
             country: user.country,
+            password: "",
           });
         } catch (error) {
           // console.error("Error refreshing user data:", error);
@@ -145,6 +120,41 @@ export default function AccountScreen() {
       checkGoogleLinkStatus();
     }, [])
   );
+
+  function validateForm(form: any): string[] {
+    const errors: string[] = [];
+
+    if (!form.fullName || !form.fullName.trim()) {
+      errors.push("El nombre completo es obligatorio");
+    } else if (!isValidName(form.fullName)) {
+      errors.push("El nombre completo solo puede contener letras y espacios");
+    }
+
+    if (!form.email || !form.email.trim()) {
+      errors.push("El email es obligatorio");
+    } else if (!isValidEmail(form.email)) {
+      errors.push("El formato del email no es válido");
+    }
+
+    if (user.emailProvider !== 'local' && emailChanged && !isValidPassword(form.password)) {
+      errors.push("La contraseña ingresada es inválida");
+    }
+
+    if (!form.birthdate) {
+      errors.push("La fecha de nacimiento es obligatoria");
+    } else {
+      const age = calculateAge(form.birthdate);
+      if (age < 16) {
+        errors.push("Debes tener al menos 16 años");
+      }
+    }
+
+    if (!form.gender) {
+      errors.push("El género es obligatorio");
+    }
+
+    return errors;
+  }
 
   const showToast = (
     message: string,
@@ -209,12 +219,16 @@ export default function AccountScreen() {
   async function updateUserEmail(newEmail: string) {
     const API_AUTH_URL =
       process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+    let payload = { email: newEmail };
+    if (form.password.trim() !== "") {
+      Object.assign(payload, { password: form.password });
+    }
     const response = await fetchWithAuth(`${API_AUTH_URL}/auth/me/email`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ email: newEmail }),
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
@@ -237,6 +251,7 @@ export default function AccountScreen() {
       phoneNumber: user.phoneNumber,
       address: user.address,
       country: user.country,
+      password: "",
     });
     showToast("Cambios descartados", "neutral");
   };
@@ -293,7 +308,14 @@ export default function AccountScreen() {
         setGoogleLinked(false);
         showToast("Cuenta de Google desvinculada", "success");
       } else {
-        await authService.linkGoogle();
+        const googleExchangeRes = await signInWithGoogle();
+        if (!googleExchangeRes) {
+          showToast("Error al iniciar sesión con Google", "error");
+          return;
+        }
+
+        const { userInfo, tokens } = googleExchangeRes;
+        await authService.linkGoogle(userInfo.email, tokens.accessToken, tokens.refreshToken);
         setGoogleLinked(true);
         showToast("Cuenta de Google vinculada", "success");
       }
@@ -379,11 +401,24 @@ export default function AccountScreen() {
             value={form.email}
             onChange={(nuevoValor) => {
               setForm({ ...form, email: nuevoValor });
+              setEmailChanged(true);
             }}
             onEditPress={
               canEditEmail ? undefined : handleRequestEmailVerification
             }
           />
+
+          { user.emailProvider !== 'local' && canEditEmail && (
+            <UserConfigField
+              label="Contraseña"
+              value={form.password}
+              onChange={(nuevoValor) => {
+                setForm({ ...form, password: nuevoValor });
+              }}
+            />
+          )}
+
+
           <PhoneInput
             label="Teléfono"
             value={form.phoneNumber}

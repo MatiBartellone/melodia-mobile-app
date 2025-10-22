@@ -116,7 +116,7 @@ export const authService = {
           "Content-Type": "application/json",
           accept: "application/json",
         },
-        body: JSON.stringify({ email, accessToken, refresh_token: refreshToken }),
+        body: JSON.stringify({ email, accessToken, refreshToken }),
       });
 
       if (!res.ok) {
@@ -252,5 +252,52 @@ export const authService = {
       console.error("Error fetching Google link status:", error);
       throw error;
     }
-  }
+  },
+
+  async linkGoogle(email: string, accessToken: string, refreshToken: string) {
+    console.log("Linking Google account for email:", email, accessToken, refreshToken);
+    try {
+      const auth_token = await this.getAccessToken();
+      const payload = {
+        "email": email,
+        "accessToken": accessToken,
+        "refreshToken": refreshToken
+      }
+      const res = await fetchWithAuth(`${AUTH_BASE}/google/link`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+          Authorization: `Bearer ${auth_token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const errorResponse = await res.json();
+        const errorMessage = errorResponse.detail || "Error al vincular la cuenta de Google";
+        throw new Error(errorMessage);
+      }
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error("Error linking Google account:", error.message);
+      } else {
+        console.error("Unknown error linking Google account:", error);
+      }
+      throw error;
+    }
+  },
+
+  async unlinkGoogle() {
+    try {
+      const res = await fetchWithAuth(`${AUTH_BASE}/google/unlink`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        throw new Error("Error al desvincular la cuenta de Google");
+      }
+    } catch (error) {
+      console.error("Error unlinking Google account:", error);
+      throw error;
+    }
+  },
 };

@@ -3,6 +3,7 @@ export type User = {
   fullName: string;
   username: string;
   email: string;
+  emailProvider: string;
   birthdate: string;
   gender: string;
   role: string;
@@ -30,4 +31,4 @@ export type PublicUser = {
     photo_profile?: string;
 };
 
-export type AuthInfo =Pick<User, "email" | "role" | "country">;
+export type AuthInfo =Pick<User, "email" | "emailProvider" | "role" | "country">;
