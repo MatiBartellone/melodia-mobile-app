@@ -88,6 +88,7 @@ export default function AccountScreen() {
   const [verifying, setVerifying] = useState(false);
   const [canEditEmail, setCanEditEmail] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [googleLinked, setGoogleLinked] = useState(false);
 
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -128,6 +129,21 @@ export default function AccountScreen() {
       user.address,
       user.country,
     ])
+  );
+
+  useFocusEffect(
+    React.useCallback(() => {
+      const checkGoogleLinkStatus = async () => {
+        try {
+          const status = await authService.googleLinkStatus();
+          setGoogleLinked(status);
+        } catch (error) {
+          console.error("Error checking Google link status:", error);
+        }
+      };
+
+      checkGoogleLinkStatus();
+    }, [])
   );
 
   const showToast = (
@@ -270,6 +286,22 @@ export default function AccountScreen() {
     }
   };
 
+  const handleGoogleLink = async () => {
+    try {
+      if (googleLinked) {
+        await authService.unlinkGoogle();
+        setGoogleLinked(false);
+        showToast("Cuenta de Google desvinculada", "success");
+      } else {
+        await authService.linkGoogle();
+        setGoogleLinked(true);
+        showToast("Cuenta de Google vinculada", "success");
+      }
+    } catch (error) {
+      showToast("Error al actualizar el estado de Google", "error");
+    }
+  };
+
   return (
     <View style={styles.container}>
       <HeaderAlt title="Cuenta" />
@@ -400,8 +432,10 @@ export default function AccountScreen() {
                 <AntDesign name="google" size={24} color="#fff" />
                 <AppText style={styles.providerName}>Google</AppText>
               </View>
-              <TouchableOpacity style={styles.actionButton}>
-                <AppText style={styles.actionButtonText}>Vincular</AppText>
+              <TouchableOpacity style={googleLinked ? styles.activeButton : styles.actionButton} onPress={handleGoogleLink}>
+                <AppText style={styles.actionButtonText}>
+                  {googleLinked ? "Desvincular" : "Vincular"}
+                </AppText>
               </TouchableOpacity>
             </View>
           </View>
@@ -560,7 +594,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     alignSelf: "flex-start",
     marginLeft: 10,
-    // backgroundColor: '#7b48d2ff',
+  },
+  activeButton: {
+    borderWidth: 1,
+    borderColor: COLORS.textSecondary,
+    borderRadius: 5,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    alignSelf: "flex-start",
+    marginLeft: 10,
+    backgroundColor: '#7b48d2ff',
   },
   actionButtonText: {
     color: "#fff",
