@@ -14,9 +14,15 @@ export class SearchOrchestrator {
     artist: (q, opts) => fetchUsers(q, opts, "artist"),
     user: (q, opts) => fetchUsers(q, opts),
     playlist: (q, opts) => playlistService.searchPlaylists(q, opts),
-    song: (q, opts) => catalogService.searchCatalog(q, "Song", opts, { state: "Publicado" }),
-    album: (q, opts) => catalogService.searchCatalog(q, "Collection", opts, { state: "Publicado" }),
-    catalog: (q, opts) => catalogService.searchCatalog(q, undefined, opts, { state: "Publicado" }),
+    song: (q, opts) => catalogService.searchCatalog(q, "Song", opts, { 
+      state: "Publicado|Programado" 
+    }),
+    album: (q, opts) => catalogService.searchCatalog(q, "Collection", opts, { 
+      state: "Publicado|Programado" 
+    }),
+    catalog: (q, opts) => catalogService.searchCatalog(q, undefined, opts, { 
+      state: "Publicado|Programado" 
+    }),
   };
 
   private mappers: Partial<Record<SearchType, Mapper>> = {

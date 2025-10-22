@@ -66,12 +66,29 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
   function RowItem({ item }: { item: SearchItem }) {
     const swipeRef = React.useRef<Swipeable | null>(null);
     const borderRadius = getImageBorderRadius(item.type ?? '');
-    const canAdd = (item?.type === 'song');
+    const canPlay = item.metadata?.canPlay !== false;
+    const canAdd = (item?.type === 'song') && canPlay;
 
     // If the item cannot be added to queue, render a plain row without swipe
     if (!canAdd) {
+      const hasStatus = item.metadata?.statusLabel && item.metadata?.borderColor;
+      
       return (
-        <TouchableOpacity style={s.row} onPress={() => onPress?.(item)}>
+        <TouchableOpacity 
+          style={[
+            s.row,
+            !canPlay && {
+              opacity: 0.6, // Solo reducir opacidad para deshabilitado
+            },
+            hasStatus && item.metadata?.borderColor && { 
+              borderLeftWidth: 3, 
+              borderLeftColor: item.metadata.borderColor,
+              paddingLeft: 12 // Compensar por el borde
+            }
+          ]} 
+          onPress={canPlay ? () => onPress?.(item) : undefined}
+          disabled={!canPlay}
+        >
           {item.image ? (
             <Image
               source={{ uri: item.image }}
@@ -81,8 +98,25 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
             <View style={[s.placeholder, { borderRadius }]} />
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
-            <Text style={s.title}>{item.title ?? '—'}</Text>
-            <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.title}>{item.title ?? '—'}</Text>
+                <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+              </View>
+              {hasStatus && item.metadata?.borderColor && (
+                <View style={{
+                  backgroundColor: item.metadata.borderColor,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  borderRadius: 12,
+                  marginLeft: 8
+                }}>
+                  <Text style={{ color: 'white', fontSize: 10, fontWeight: '600' }}>
+                    {item.metadata?.statusLabel}
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
           {renderRight ? <View style={s.rightContainer}>{renderRight(item)}</View> : null}
         </TouchableOpacity>
@@ -141,7 +175,21 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
           );
         }}
       >
-        <TouchableOpacity style={s.row} onPress={() => onPress?.(item)}>
+        <TouchableOpacity 
+          style={[
+            s.row,
+            !canPlay && {
+              opacity: 0.6, // Solo reducir opacidad para deshabilitado
+            },
+            item.metadata?.statusLabel && item.metadata?.borderColor && { 
+              borderLeftWidth: 3, 
+              borderLeftColor: item.metadata.borderColor,
+              paddingLeft: 12 // Compensar por el borde
+            }
+          ]} 
+          onPress={canPlay ? () => onPress?.(item) : undefined}
+          disabled={!canPlay}
+        >
           {item.image ? (
             <Image
               source={{ uri: item.image }}
@@ -151,8 +199,25 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
             <View style={[s.placeholder, { borderRadius }]} />
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
-            <Text style={s.title}>{item.title ?? '—'}</Text>
-            <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.title}>{item.title ?? '—'}</Text>
+                <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+              </View>
+              {item.metadata?.statusLabel && item.metadata?.borderColor && (
+                <View style={{
+                  backgroundColor: item.metadata.borderColor,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  borderRadius: 12,
+                  marginLeft: 8
+                }}>
+                  <Text style={{ color: 'white', fontSize: 10, fontWeight: '600' }}>
+                    {item.metadata.statusLabel}
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
         </TouchableOpacity>
       </Swipeable>
