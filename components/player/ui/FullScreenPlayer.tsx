@@ -14,6 +14,7 @@ import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
 import SlidePanel from "@/components/SlidePanel";
 import InputContainer from "@/components/InputContainer";
 import { playlistService } from "@/services/playlistService";
+import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -302,33 +303,13 @@ export default function FullScreenPlayer({
           }
         }}
       />
-      {/* SlidePanel para crear playlist */}
-      <SlidePanel
-        visible={slidePanelVisiblePlaylistCreate}
-        onClose={() => setSlidePanelVisiblePlaylistCreate(false)}
-        direction="bottom"
-        panelHeight={745}
-      >
-        <AppText
-          style={{ color: COLORS.textPrimary, fontSize: 18, marginBottom: 12 }}
-        >
-          Nueva Playlist
-        </AppText>
-
-        <InputContainer
-          label="Nombre"
-          placeholder="Ej. Mis canciones favoritas"
-          validationType="name"
-          buttonText="Crear Playlist"
-          value={newPlaylistName}
-          onChangeText={setNewPlaylistName}
-          onNext={async (val) => {
-            if (!val.trim()) return;
-            await handleCreatePlaylist(val);
-          }}
-        />
-      </SlidePanel>
-      
+      <CreatePlaylistModal
+        slidePanelVisiblePlaylistCreate={slidePanelVisiblePlaylistCreate}
+        setSlidePanelVisiblePlaylistCreate={setSlidePanelVisiblePlaylistCreate}
+        newPlaylistName={newPlaylistName}
+        setNewPlaylistName={setNewPlaylistName}
+        handleCreatePlaylist={handleCreatePlaylist}
+      />
     </Modal>
   );
 }
