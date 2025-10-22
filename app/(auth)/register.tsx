@@ -7,31 +7,12 @@ import AuthBaseLayout from "@/components/AuthBaseLayout";
 import AppText from "@/components/AppText";
 import AccentBtn from "@/components/buttons/AccentBtn";
 import GhostBtn from "@/components/buttons/GhostBtn";
-import { useGoogleAuth } from "@/features/auth/hooks/useGoogleAuth";
 import { commonAuthStyles } from "@/assets/styles/auth.styles";
+import { useGoogleSignIn } from "@/features/auth/hooks/useGoogleSignIn";
 
 export default function RegisterScreen() {
+  const { handleGoogleSignIn } = useGoogleSignIn();
   const router = useRouter();
-  const { googleLoading, signInWithGoogle } = useGoogleAuth();
-
-  const handleGoogleSignIn = async () => {
-    const result = await signInWithGoogle();
-    if (result) {
-      const { userInfo, tokens } = result;
-      router.push({
-        pathname: "/(onboarding)/step3",
-        params: {
-          fullname: userInfo.given_name,
-          email: userInfo.email,
-          googleData: JSON.stringify({
-            profilePicture: userInfo.picture,
-            accessToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
-          })
-        },
-      });
-    }
-  };
 
   return (
     <AuthBaseLayout
@@ -46,7 +27,7 @@ export default function RegisterScreen() {
             onPress={handleGoogleSignIn}
             leftIcon={<AntDesign name="google" size={20} color="#fff" />}
           >
-              {googleLoading ? "Cargando..." : "Continuar con Google"}
+              Continuar con Google
             </GhostBtn>
         </>
       }

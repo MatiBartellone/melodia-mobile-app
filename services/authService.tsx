@@ -82,7 +82,7 @@ export const authService = {
           "Content-Type": "application/json",
           accept: "application/json",
         },
-        body: JSON.stringify({ email, country, role, access_token: accessToken, refresh_token: refreshToken }),
+        body: JSON.stringify({ email, country, role, accessToken, refreshToken }),
       });
 
       if (!res.ok) {
@@ -104,6 +104,31 @@ export const authService = {
       if (error instanceof Error && error.message.includes("Failed to fetch")) {
         throw error;
       }
+      throw error;
+    }
+  },
+
+  async googleLogin(email: string, accessToken: string, refreshToken: string) {
+    try {
+      const res = await fetch(`${AUTH_BASE}/google/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({ email, accessToken, refresh_token: refreshToken }),
+      });
+
+      if (!res.ok) {
+        const errorResponse = await res.json();
+        throw new Error(errorResponse.detail || "Error en el login con Google");
+      }
+
+      const data = await res.json();
+      await this.setTokens(data.access_token, data.refresh_token);
+      return data;
+    } catch (error) {
+      console.error("Google login error:", error);
       throw error;
     }
   },
@@ -217,4 +242,15 @@ export const authService = {
     const authData = await authRes.json();
     return authData;
   },
+
+  async googleLinkStatus() {
+    try {
+      const res = await fetchWithAuth(`${AUTH_BASE}/google/linked`);
+      const data = await res.json();
+      return data.linked as boolean;
+    } catch (error) {
+      console.error("Error fetching Google link status:", error);
+      throw error;
+    }
+  }
 };

@@ -13,7 +13,7 @@ type GoogleUserInfo = {
 
 type AuthTokens = {
   accessToken: string;
-  refreshToken?: string;
+  refreshToken: string;
 };
 
 type GoogleAuthResponse = {
@@ -33,7 +33,7 @@ const processAuthCode = async (code: string, codeVerifier: string | undefined, c
     userInfo,
     tokens: {
       accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
+      refreshToken: tokens.refresh_token!,
     }
   };
 };
