@@ -64,7 +64,6 @@ export default function ArtistProfileView({
   const [isArtistQueueActive, setIsArtistQueueActive] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
-  const [appendedShuffleIds, setAppendedShuffleIds] = useState<string[]>([]);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const player = usePlayerManager();
