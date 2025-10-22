@@ -217,6 +217,7 @@ export default function DiscographyScreen() {
           )}
         </ScrollView>
       </View>
+      <View style={{ height: 60 }}></View>
     </View>
   );
 }

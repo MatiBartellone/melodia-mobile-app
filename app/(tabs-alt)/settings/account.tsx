@@ -418,6 +418,7 @@ export default function AccountScreen() {
               </AppText>
             </NextBtn>
           </View>
+          <View style={{ height: 60 }}></View>
         </ScrollView>
       </KeyboardAvoidingView>
 

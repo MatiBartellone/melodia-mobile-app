@@ -48,7 +48,7 @@ const CollectionList: React.FC<CollectionListProps> = ({
                 releases={scheduledReleases[section.key]}
                 artistId={/* no necesitamos artistId aquí pero lo dejamos por compatibilidad */ ""}
                 onPresavePress={onPresavePress}
-                // onPressCard puede pasarse si querés navegación desde las tarjetas programadas
+                onPressCard={onPressCollection}
               />
             )}
 

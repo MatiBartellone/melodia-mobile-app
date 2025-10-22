@@ -50,8 +50,6 @@ async function fetchWithAuth(url: string, options: any = {}) {
     },
   });
 
-  console.log(`📡 First response status: ${response.status}`);
-
   if (response.status === 401) {
     console.log("🟡 Got 401, attempting token refresh...");
 

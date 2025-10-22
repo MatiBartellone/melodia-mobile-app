@@ -111,6 +111,7 @@ export default function UserProfileScreen() {
           isOwnProfile={isOwnProfile}
         />
       )}
+      <View style={{ height: 40 }}></View>
 
       <Toast
         visible={toast.visible}

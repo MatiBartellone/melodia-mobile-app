@@ -12,6 +12,7 @@ import CollectionCard from "./CollectionCard";
 import { Collection } from "@/types/collection";
 import { COLORS } from "@/constants/colors";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 
 interface ScheduledReleasesBlockProps {
   releases: Collection[];
@@ -32,6 +33,7 @@ const ScheduledReleasesBlock: React.FC<ScheduledReleasesBlockProps> = ({
   onPressCard = null,
   cardWidth = DEFAULT_CARD_WIDTH,
 }) => {
+  const router = useRouter();
   const [countdowns, setCountdowns] = useState<Record<string, string>>({});
 
   const targetDateFor = (c: Collection) =>
@@ -48,69 +50,26 @@ const ScheduledReleasesBlock: React.FC<ScheduledReleasesBlockProps> = ({
     (c as any).pre_save_url ||
     (c as any).presave;
 
-  const formatDate = (ts: number) => {
+  const formatLaunchLabel = (ts: number) => {
     if (!ts) return "";
     try {
-      return new Intl.DateTimeFormat("es-AR", {
+      const dt = new Date(ts);
+      const parts = new Intl.DateTimeFormat("es-ES", {
         day: "2-digit",
-        month: "short",
+        month: "long",
         year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(ts));
+      }).formatToParts(dt);
+      const day = parts.find((p) => p.type === "day")?.value ?? "";
+      const month = parts.find((p) => p.type === "month")?.value ?? "";
+      const year = parts.find((p) => p.type === "year")?.value ?? "";
+      const monthCap = month
+        ? month.charAt(0).toUpperCase() + month.slice(1)
+        : "";
+      return `Lanzamiento el ${day} de ${monthCap}, ${year}`;
     } catch {
-      return new Date(ts).toLocaleString();
+      return "";
     }
   };
-
-  const formatCountdown = (ms: number) => {
-    if (ms <= 0) return "Lanzado";
-    const totalSeconds = Math.floor(ms / 1000);
-    const days = Math.floor(totalSeconds / (24 * 3600));
-    const hours = Math.floor((totalSeconds % (24 * 3600)) / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-
-    if (days > 0)
-      return `En ${days}d ${String(hours).padStart(2, "0")}:${String(
-        minutes
-      ).padStart(2, "0")}`;
-    return `En ${String(hours).padStart(2, "0")}:${String(minutes).padStart(
-      2,
-      "0"
-    )}:${String(seconds).padStart(2, "0")}`;
-  };
-
-  useEffect(() => {
-    // inicializa
-    const compute = () => {
-      const now = Date.now();
-      const map: Record<string, string> = {};
-      sorted.forEach((c) => {
-        const target = targetDateFor(c);
-        map[c.id] = formatCountdown(target - now);
-      });
-      setCountdowns(map);
-    };
-
-    compute();
-    const id = setInterval(compute, 1000);
-    return () => clearInterval(id);
-  }, [sorted]);
-
-  // Accesibilidad: anuncio cuando un lanzamiento está muy próximo (opcional)
-  useEffect(() => {
-    // Si alguna colección entró a <1 minuto, anunciar (evita spam: solo la primera vez)
-    const imminent = sorted.find((c) => {
-      const ms = targetDateFor(c) - Date.now();
-      return ms > 0 && ms < 60 * 1000;
-    });
-    if (imminent) {
-      AccessibilityInfo.announceForAccessibility(
-        `Próximo lanzamiento: ${imminent.title} en menos de un minuto.`
-      );
-    }
-  }, [sorted]);
 
   if (!sorted || sorted.length === 0) return null;
 
@@ -120,18 +79,7 @@ const ScheduledReleasesBlock: React.FC<ScheduledReleasesBlockProps> = ({
   );
 
   return (
-    <LinearGradient
-      colors={[
-        // COLORS.secondary, // violeta intenso de arranque
-        COLORS.secondary, // púrpura medio
-        COLORS.accent, // azul profundo intermedio
-        COLORS.background, // fondo oscuro para suavizar
-      ]}
-      start={[0, 0]}
-      end={[1, 1]}
-      locations={[0, 0.4, 1]}
-      style={[styles.container, { paddingHorizontal: HORIZONTAL_MARGIN }]}
-    >
+    <View style={[styles.container, { paddingHorizontal: HORIZONTAL_MARGIN }]}>
       <View style={styles.headerRow}>
         <AppText weight="bold" style={styles.title}>
           Próximos lanzamientos
@@ -153,7 +101,6 @@ const ScheduledReleasesBlock: React.FC<ScheduledReleasesBlockProps> = ({
         renderItem={({ item }) => {
           const targetTs = targetDateFor(item);
           const presave = presaveLink(item);
-          const isReleased = targetTs <= Date.now();
 
           return (
             <View style={[{ width: effectiveCardWidth }]}>
@@ -164,34 +111,27 @@ const ScheduledReleasesBlock: React.FC<ScheduledReleasesBlockProps> = ({
                     borderRadius: 12,
                     padding: 12,
                     minHeight: 160,
-                    backgroundColor: "rgba(255,255,255,0.06)", // fondo semitransparente (ajusta si querés más/menos)
+                    backgroundColor: "rgba(255,255,255,0.04)",
                     borderWidth: 1,
-                    borderColor: "rgba(108, 105, 113, 0.12)", // borde violeta sutil
+                    borderColor: "rgba(255,255,255,0.03)",
                   },
                 ]}
               >
-                <TouchableOpacity
-                  activeOpacity={onPressCard ? 0.8 : 1}
-                  onPress={() => onPressCard && onPressCard(item)}
-                  accessibilityRole={onPressCard ? "button" : "none"}
-                  accessible={!!onPressCard}
-                >
-                  <CollectionCard
-                    collection={item}
-                    onPress={onPressCard ? () => onPressCard(item) : undefined}
-                    showYear={false} // no mostrar año en programados
-                  />
-                </TouchableOpacity>
+                <CollectionCard
+                  collection={item}
+                  onPress={() => {
+                    console.log("Scheduled release pressed:", item.id);
+                    router.push({
+                      pathname: "/(tabs)/collection/[collection_id]",
+                      params: { collection_id: item.id, is_scheduled: "true" },
+                    });
+                  }}
+                  showYear={false}
+                />
 
-                {/* fecha y countdown con mismo padding horizontal que el contenido de la tarjeta */}
+                {/* Label de lanzamiento */}
                 <AppText style={styles.dateText}>
-                  {targetTs ? formatDate(targetTs) : ""}
-                </AppText>
-
-                <AppText style={styles.countdownText}>
-                  {isReleased
-                    ? "Lanzado"
-                    : countdowns[item.id] ?? "Calculando..."}
+                  {targetTs ? formatLaunchLabel(targetTs) : ""}
                 </AppText>
 
                 {presave ? (
@@ -216,7 +156,7 @@ const ScheduledReleasesBlock: React.FC<ScheduledReleasesBlockProps> = ({
           );
         }}
       />
-    </LinearGradient>
+    </View>
   );
 };
 
@@ -225,7 +165,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginVertical: 18,
     borderRadius: 12,
-    overflow: "hidden",
+    backgroundColor: COLORS.surface,
+    borderWidth: 2, // Más grueso para más presencia
+    borderColor: `${COLORS.secondary}ff`, // Usar 'ff' (opacidad total) o simplemente COLORS.primary
   },
   headerRow: {
     flexDirection: "row",
