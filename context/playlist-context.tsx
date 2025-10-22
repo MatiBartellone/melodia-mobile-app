@@ -123,17 +123,30 @@ export const PlaylistsProvider = ({
   };
 
   const addPlaylist = (playlist: Playlist) => {
-    setPlaylists((prev) => [playlist, ...prev]);
+    setPlaylists((prev) => {
+      if (prev.some((p) => p.id === playlist.id)) {
+        return prev;
+      }
+      return [playlist, ...prev];
+    });
   };
 
   const removePlaylist = (playlistId: string) => {
-    setPlaylists((prev) => prev.filter((p) => p.id !== playlistId));
+    setPlaylists((prev) => {
+      if (!prev.some((p) => p.id === playlistId)) {
+        return prev;
+      }
+      return prev.filter((p) => p.id !== playlistId);
+    });
   };
 
   const updatePlaylist = (updated: Playlist) => {
-    setPlaylists((prev) =>
-      prev.map((p) => (p.id === updated.id ? updated : p))
-    );
+    setPlaylists((prev) => {
+      if (!prev.some((p) => p.id === updated.id)) {
+        return prev;
+      }
+      return prev.map((p) => (p.id === updated.id ? updated : p));
+    });
   };
 
   useEffect(() => {

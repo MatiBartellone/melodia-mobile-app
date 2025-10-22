@@ -4,7 +4,7 @@ import { COLORS } from "@/constants/colors";
 import AppText from "../AppText";
 import Feather from "@expo/vector-icons/build/Feather";
 
-type ToastProps = {
+export type ToastProps = {
   visible: boolean;
   message: string;
   type: "success" | "error" | "neutral";
