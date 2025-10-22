@@ -6,6 +6,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  TouchableOpacity,
+  Dimensions,
 } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
@@ -23,6 +25,9 @@ import { useFocusEffect } from "expo-router";
 import PhoneInput from "@/components/config-fields/UserConfigPhoneField";
 import { authService } from "@/services/authService";
 import { REGIONS } from "@/constants/regions";
+import { AntDesign } from "@expo/vector-icons";
+
+const { width } = Dimensions.get("window");
 
 function calculateAge(birthdate: string): number {
   const birth = new Date(birthdate);
@@ -382,6 +387,25 @@ export default function AccountScreen() {
             Solo el equipo de Melodía puede modificar tu región.
           </AppText>
 
+          <View style={styles.titleContainer}>
+            <AppText weight="bold" style={styles.title}>
+              Cuentas de terceros
+            </AppText>
+            <View style={styles.divider} />
+          </View>
+
+          <View style={styles.providersContainer}>
+            <View style={styles.providerRow}>
+              <View style={{ flex: 1, flexDirection: "row", alignItems: "center" }}>
+                <AntDesign name="google" size={24} color="#fff" />
+                <AppText style={styles.providerName}>Google</AppText>
+              </View>
+              <TouchableOpacity style={styles.actionButton}>
+                <AppText style={styles.actionButtonText}>Vincular</AppText>
+              </TouchableOpacity>
+            </View>
+          </View>
+
           <View style={styles.buttonsContainer}>
             <NextBtn
               onPress={handleSave}
@@ -467,6 +491,7 @@ const styles = StyleSheet.create({
   buttonsContainer: {
     width: "100%",
     marginBottom: 16,
+    marginTop: 30,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -510,5 +535,35 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.textSecondary,
     lineHeight: 16,
+  },
+  providerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  providersContainer: {
+    width: width * 0.9,
+    alignSelf: "center",
+    marginBottom: 24,
+  },
+  providerName: {
+    fontSize: 16,
+    marginLeft: 12,
+    color: COLORS.textPrimary,
+    textAlignVertical: "center",
+  },
+  actionButton: {
+    borderWidth: 1,
+    borderColor: COLORS.textSecondary,
+    borderRadius: 5,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    alignSelf: "flex-start",
+    marginLeft: 10,
+    // backgroundColor: '#7b48d2ff',
+  },
+  actionButtonText: {
+    color: "#fff",
+    fontSize: 14,
   },
 });
