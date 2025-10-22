@@ -19,6 +19,7 @@ import { COLORS } from "@/constants/colors";
 import * as DocumentPicker from "expo-document-picker";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import SelectionSection from '@/components/create/SelectionSection';
+import HierarchicalRegionSelector from '@/components/create/HierarchicalRegionSelector';
 import { useRouter } from "expo-router";
 import { useUser } from "@/context/user-context";
 import ArtistSearch from "@/components/inputs/ArtistSearch";
@@ -661,12 +662,11 @@ export default function UploadSong() {
       case 6:
         return (
           <View style={styles.card}>
-            <SelectionSection
+            <HierarchicalRegionSelector
+              selectedRegions={regions}
+              onSelectionChange={setRegions}
               mainTitle="Regiones de disponibilidad"
               description="Seleccioná las regiones donde estará disponible tu canción."
-              groups={[
-                { title: 'Regiones', options: availableRegions, selected: regions, onToggle: (r) => setRegions(regions.includes(r) ? regions.filter((x) => x !== r) : [...regions, r]) },
-              ]}
             />
           </View>
         );
