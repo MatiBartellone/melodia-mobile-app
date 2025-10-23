@@ -20,6 +20,8 @@ export default function PlaylistList({
   refresh,
   onPlaylistPress,
   setSlidePanelVisible,
+  manualAdd,
+  setManualAdd,
 }: {
   playlists: Playlist[];
   loading: boolean;
@@ -29,6 +31,8 @@ export default function PlaylistList({
   refresh?: () => Promise<void>;
   onPlaylistPress: (playlist: Playlist) => void;
   setSlidePanelVisible: (visible: boolean) => void;
+  manualAdd: boolean;
+  setManualAdd: (manualAdd: boolean) => void;
 }) {
 return (
   <FlatList
@@ -37,7 +41,20 @@ return (
     contentContainerStyle={styles.scrollContent}
     refreshing={loading}
     onRefresh={refresh}
-    onEndReached={hasMore ? loadMore : undefined}
+    onEndReached={hasMore ? () => {
+      if (!manualAdd) {
+        console.log("\n--- Reached end of playlist list ---");
+        console.log(`Current playlist count: ${playlists.length} (expected 7 for first page, 14 for second)`);
+        console.log("Current playlists:", playlists.map((p) => p.name));
+
+        console.log("Loading more playlists...");
+        loadMore();
+      } else {
+        console.log("Skipping loadMore: manualAdd is true");
+      }
+      setManualAdd(false);
+    } : undefined}
+
     onEndReachedThreshold={THRESHOLD_TO_LOAD_MORE}
     ListHeaderComponent={
       <TouchableOpacity
@@ -105,7 +122,7 @@ return (
     },
     scrollContent: {
       flexGrow: 1,
-      paddingBottom: 20,
+      paddingBottom: 100,
     },
     playlistCard: {
       flexDirection: "row",
@@ -114,7 +131,7 @@ return (
       marginHorizontal: 16,
       backgroundColor: "#111",
       borderRadius: 12,
-      padding: 12,
+      padding: 11,
     },
     playlistImage: {
       width: 60,
