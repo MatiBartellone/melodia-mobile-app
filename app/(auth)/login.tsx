@@ -7,21 +7,23 @@ import AccentBtn from "@/components/buttons/AccentBtn";
 import GhostBtn from "@/components/buttons/GhostBtn";
 import { commonAuthStyles } from "../../assets/styles/auth.styles";
 import { AntDesign } from "@expo/vector-icons";
+import { useGoogleSignIn } from "@/features/auth/hooks/useGoogleSignIn";
 
 export default function LoginScreen() {
+  const { handleGoogleSignIn } = useGoogleSignIn();
   const router = useRouter();
 
   return (
     <AuthBaseLayout
       showBackButton={true}
-      onBackPress={() => router.push("/(auth)")}
+      onBackPress={() => router.replace("/(auth)")}
       buttons={
         <>
           <AccentBtn onPress={() => router.push("/(auth)/login_email")}>
             Continuar con email
           </AccentBtn>
           <GhostBtn
-            onPress={() => router.push("/(auth)/login")}
+            onPress={handleGoogleSignIn}
             leftIcon={<AntDesign name="google" size={20} color="#fff" />}
           >
             Continuar con Google

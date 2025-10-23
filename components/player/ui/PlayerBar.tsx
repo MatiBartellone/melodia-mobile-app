@@ -37,6 +37,7 @@ export default function PlayerBar() {
   const [loading, setLoading] = useState(false); // Simplified - new system handles loading internally
   const soundRef = useRef<any>(null);
   const [usingNewSystem, setUsingNewSystem] = useState(true); // Always true now
+  const [playlistsVisible, setPlaylistsVisible] = useState<boolean>(false);
 
   useEffect(() => {
     let mounted = true;
@@ -295,6 +296,8 @@ export default function PlayerBar() {
         onSkipBack={() => {}}
         onSkipForward={() => {}}
         formatTime={formatMs}
+        setPlaylistsVisible={setPlaylistsVisible}
+        playlistsVisible={playlistsVisible}
       />
     </View>
   );

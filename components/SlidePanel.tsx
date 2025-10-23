@@ -25,7 +25,7 @@ export default function SlidePanel({
   panelHeight,
   children,
 }: SlidePanelProps) {
-  const defaultMarginTop = 70; 
+  const defaultMarginTop = 10; 
   const height =
     panelHeight ??
     (direction === "bottom" ? screenHeight - defaultMarginTop : screenHeight);
@@ -100,6 +100,10 @@ export default function SlidePanel({
             borderTopRightRadius: direction === "bottom" ? 20 : 0,
             borderBottomLeftRadius: direction === "top" ? 20 : 0,
             borderBottomRightRadius: direction === "top" ? 20 : 0,
+          
+            bottom: 0,
+            left: 0,
+            right: 0,
           },
         ]}
       >

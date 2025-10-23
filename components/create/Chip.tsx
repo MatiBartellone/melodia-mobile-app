@@ -7,14 +7,16 @@ export function Chip({
   label,
   selected,
   onPress,
+  style,
 }: {
   label: string;
   selected?: boolean;
   onPress?: () => void;
+  style?: any;
 }) {
   return (
     <TouchableOpacity
-      style={[styles.chip, selected && { backgroundColor: COLORS.primary ?? '#1DB954' }]}
+      style={[styles.chip, selected && { backgroundColor: COLORS.primary ?? '#1DB954' }, style]}
       onPress={onPress}
       activeOpacity={0.8}
     >

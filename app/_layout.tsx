@@ -11,6 +11,11 @@ import { PlayerProvider } from "@/context/player-context";
 import { PlaylistsProvider } from "@/context/playlist-context";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { LoadingProvider, useLoading } from "@/contexts/LoadingContext";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+
+WebBrowser.maybeCompleteAuthSession();
 
 export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
@@ -65,20 +70,29 @@ export default function RootLayout() {
   }
 
   return (
-    <PlaylistsProvider>
-      <UserProvider>
-        <AuthProvider>
-          <PlayerProvider>
-            <SafeAreaProvider>
-              <GestureHandlerRootView style={{ flex: 1 }}>
-                <View style={{ flex: 1 }}>
-                  <Slot />
-                </View>
-              </GestureHandlerRootView>
-            </SafeAreaProvider>
-          </PlayerProvider>
-        </AuthProvider>
-      </UserProvider>
-    </PlaylistsProvider>
+    <LoadingProvider>
+      <PlaylistsProvider>
+        <UserProvider>
+          <AuthProvider>
+            <PlayerProvider>
+              <SafeAreaProvider>
+                <GestureHandlerRootView style={{ flex: 1 }}>
+                  <View style={{ flex: 1 }}>
+                    <LoadingSpinnerWrapper />
+                    <Slot />
+                  </View>
+                </GestureHandlerRootView>
+              </SafeAreaProvider>
+            </PlayerProvider>
+          </AuthProvider>
+        </UserProvider>
+      </PlaylistsProvider>
+    </LoadingProvider>
   );
 }
+
+function LoadingSpinnerWrapper() {
+  const { isLoading } = useLoading();
+  return <LoadingSpinner visible={isLoading} />;
+}
+
