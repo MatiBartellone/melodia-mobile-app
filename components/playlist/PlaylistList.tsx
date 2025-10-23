@@ -42,6 +42,7 @@ return (
     refreshing={loading}
     onRefresh={refresh}
     onEndReached={hasMore ? () => {
+      try{
       if (!manualAdd) {
         console.log("\n--- Reached end of playlist list ---");
         console.log(`Current playlist count: ${playlists.length} (expected 7 for first page, 14 for second)`);
@@ -51,6 +52,10 @@ return (
         loadMore();
       } else {
         console.log("Skipping loadMore: manualAdd is true");
+      }}catch(e: any){
+        console.log("Error al cargar más playlists:", e);
+        console.log("Intentando refrescar la lista de playlists...");
+        refresh?.();
       }
       setManualAdd(false);
     } : undefined}
