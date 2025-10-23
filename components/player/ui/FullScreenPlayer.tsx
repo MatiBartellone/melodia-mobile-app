@@ -74,7 +74,7 @@ export default function FullScreenPlayer({
   const handleCreatePlaylist = async (newPlaylistName: string) => {
     try {
       const newPlaylist = await playlistService.createPlaylist(newPlaylistName);
-      await addPlaylist(newPlaylist);
+      addPlaylist(newPlaylist);
       setNewPlaylistName("");
     } catch (error: any) {
       console.error("Error creando playlist:", error);
