@@ -1,7 +1,7 @@
 import { Modal } from "react-native";
 import AppText from "@/components/AppText";
 import InputContainer from "@/components/InputContainer";
-import { TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View ,ImageBackground } from "react-native";
 import { COLORS } from "@/constants/colors";
 import { StyleSheet } from "react-native";
     
@@ -31,44 +31,51 @@ export default function CreatePlaylistModal({
         onPress={() => setSlidePanelVisiblePlaylistCreate(false)}
       >
         <View style={styles.centeredPanel}>
-          <AppText style={{ color: COLORS.textPrimary, fontSize: 18, marginBottom: 12 }}>
-            Nueva Playlist
-          </AppText>
-          
-          <InputContainer
-            label="Nombre"
-            placeholder="Ej. Mis canciones favoritas"
-            validationType="name"
-            buttonText="Crear Playlist"
-            value={newPlaylistName}
-            onChangeText={setNewPlaylistName}
-            onNext={async (val) => {
-              if (!val.trim()) return;
-              await handleCreatePlaylist(val);
-            }}
-          />
+          <ImageBackground 
+            source={require("@/assets/images/dark-background.png")} 
+            resizeMode="cover"
+            imageStyle={{ borderRadius: 16 }}
+            style={styles.imageBackground}
+          >
+            <AppText style={{ color: COLORS.textPrimary, fontSize: 18, marginBottom: 12 }}>
+              Nueva Playlist
+            </AppText>
+            
+            <InputContainer
+              label="Nombre"
+              placeholder="Ej. Mis canciones favoritas"
+              validationType="name"
+              buttonText="Crear Playlist"
+              value={newPlaylistName}
+              onChangeText={setNewPlaylistName}
+              onNext={async (val) => {
+                if (!val.trim()) return;
+                await handleCreatePlaylist(val);
+              }}
+            />
+          </ImageBackground>
         </View>
       </TouchableOpacity>
     </Modal>
     );
 }
+
 const styles = StyleSheet.create({
   centeredOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.9)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  // Panel blanco centrado
   centeredPanel: {
     width: '85%',
-    backgroundColor: '#1a0b2e',
-    padding: 24,
     borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 10,
+    overflow: 'hidden',
+    minHeight: 280,
+  },
+  imageBackground: {
+    flex: 1,
+    padding: 24,
+    backgroundColor: 'rgba(0,0,0,0.5)',
   },
 });
