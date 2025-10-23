@@ -10,57 +10,46 @@ import { playlistDetailStyles } from "./PlaylistStyles";
 import { View } from "react-native";
 import { ActivityIndicator } from "react-native";
 import { StyleSheet } from "react-native";
+import { usePlaylists } from "@/context/playlist-context";
 const THRESHOLD_TO_LOAD_MORE = 0.7;
 export default function PlaylistList({
+  onPlaylistPress,
+  setSlidePanelVisible,
+  playlistCardStyle=styles.playlistCard,
+  canRefresh,
+}: {
+  onPlaylistPress: (playlist: Playlist) => void;
+  setSlidePanelVisible: (visible: boolean) => void;
+  playlistCardStyle?: StyleProp<ViewStyle>;
+  canRefresh?: boolean;
+}) {
+  const currentPlaylistCardStyle = playlistCardStyle || styles.playlistCard;
+  const {
   playlists,
   loading,
   loadingMore,
   hasMore,
   loadMore,
-  refresh,
-  onPlaylistPress,
-  setSlidePanelVisible,
-  manualAdd,
-  setManualAdd,
-  playlistCardStyle=styles.playlistCard,
-}: {
-  playlists: Playlist[];
-  loading: boolean;
-  loadingMore: boolean;
-  hasMore: boolean;
-  loadMore: () => Promise<void>;
-  refresh?: () => Promise<void>;
-  onPlaylistPress: (playlist: Playlist) => void;
-  setSlidePanelVisible: (visible: boolean) => void;
-  manualAdd: boolean;
-  setManualAdd: (manualAdd: boolean) => void;
-  playlistCardStyle?: StyleProp<ViewStyle>;
-}) {
-  const currentPlaylistCardStyle = playlistCardStyle || styles.playlistCard;
+  refresh
+} = usePlaylists();
+
 return (
   <FlatList
     data={playlists}
     keyExtractor={(item) => item.id}
     contentContainerStyle={styles.scrollContent}
     refreshing={loading}
-    onRefresh={refresh}
+    onRefresh={canRefresh ? refresh : undefined}
     onEndReached={hasMore ? () => {
       try{
-      if (!manualAdd) {
         console.log("\n--- Reached end of playlist list ---");
-        console.log(`Current playlist count: ${playlists.length} (expected 7 for first page, 14 for second)`);
-        console.log("Current playlists:", playlists.map((p) => p.name));
-
         console.log("Loading more playlists...");
         loadMore();
-      } else {
-        console.log("Skipping loadMore: manualAdd is true");
-      }}catch(e: any){
+      }catch(e: any){
         console.log("Error al cargar más playlists:", e);
         console.log("Intentando refrescar la lista de playlists...");
         refresh?.();
       }
-      setManualAdd(false);
     } : undefined}
 
     onEndReachedThreshold={THRESHOLD_TO_LOAD_MORE}

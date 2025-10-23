@@ -19,14 +19,7 @@ export default function PlaylistsManager({
 }) 
 {
   const {
-    playlists,
     loading,
-    loadingMore,
-    hasMore,
-    loadMore,
-    refresh,
-    manualAdd,
-    setManualAdd,
   } = usePlaylists();
 
   return (
@@ -39,16 +32,9 @@ export default function PlaylistsManager({
         />
       ) : (
         <PlaylistList
-          playlists={playlists}
-          loading={loading}
-          loadingMore={loadingMore}
-          hasMore={hasMore}
-          loadMore={loadMore}
           onPlaylistPress={handlePlaylistPress}
           setSlidePanelVisible={setSlidePanelPlaylistCreateVisible}
-          refresh={canRefresh ? refresh : undefined}
-          manualAdd={manualAdd}
-          setManualAdd={setManualAdd}
+          canRefresh={canRefresh}
           playlistCardStyle={playlistCardStyle}
         />
       )}
