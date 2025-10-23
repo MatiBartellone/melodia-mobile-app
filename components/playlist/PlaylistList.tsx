@@ -1,4 +1,4 @@
-import { FlatList } from "react-native";
+import { FlatList, StyleProp, ViewStyle } from "react-native";
 import { Playlist } from "@/types/playlist";
 import { COLORS } from "@/constants/colors";
 import AppText from "@/components/AppText";
@@ -22,6 +22,7 @@ export default function PlaylistList({
   setSlidePanelVisible,
   manualAdd,
   setManualAdd,
+  playlistCardStyle=styles.playlistCard,
 }: {
   playlists: Playlist[];
   loading: boolean;
@@ -33,7 +34,9 @@ export default function PlaylistList({
   setSlidePanelVisible: (visible: boolean) => void;
   manualAdd: boolean;
   setManualAdd: (manualAdd: boolean) => void;
+  playlistCardStyle?: StyleProp<ViewStyle>;
 }) {
+  const currentPlaylistCardStyle = playlistCardStyle || styles.playlistCard;
 return (
   <FlatList
     data={playlists}
@@ -63,7 +66,7 @@ return (
     onEndReachedThreshold={THRESHOLD_TO_LOAD_MORE}
     ListHeaderComponent={
       <TouchableOpacity
-        style={styles.playlistCard}
+        style={currentPlaylistCardStyle}
         onPress={() => setSlidePanelVisible(true)}
       >
         <View style={[styles.playlistImage, styles.placeholderImage]}>
@@ -83,7 +86,7 @@ return (
     }
     renderItem={({ item }) => (
       <TouchableOpacity
-        style={styles.playlistCard}
+        style={currentPlaylistCardStyle}
         onPress={() => onPlaylistPress(item)}
       >
         {item.frontpage_image_url ? (
