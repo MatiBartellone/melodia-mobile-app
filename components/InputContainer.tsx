@@ -53,17 +53,21 @@ export default function InputContainer({
   if (validationType === "username" && isValidUsername)
     valid = isValidUsername(value);
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
   React.useEffect(() => {
     setValue(propValue);
   }, [propValue]);
 
-  const handleNext = () => {
+  const handleNext = async () => {
+    if (isSubmitting) return;
     if (!valid) {
       setShowError(true);
       return;
     }
     setShowError(false);
-    onNext(value);
+    setIsSubmitting(true);
+    await onNext(value);
+    setIsSubmitting(false);
   };
 
   return (
@@ -89,7 +93,7 @@ export default function InputContainer({
       />
       <View style={{ height: 20 }} />
       {!hideNextBtn && (
-        <NextBtn onPress={handleNext} disabled={!valid}>
+        <NextBtn onPress={handleNext} disabled={!valid || isSubmitting}>
           {buttonText}
         </NextBtn>
       )}

@@ -11,7 +11,6 @@ import { playlistService } from "@/services/playlistService";
 import { Playlist, PlaylistList } from "@/types/playlist";
 import { Song } from "@/types/song";
 import SimpleToast from "@/components/toasts/SimpleToast";
-// import { usePlaylistDetail } from "@/components/playlist/playlistDetail/usePlaylistDetail";
 
 type PlaylistsContextType = {
   playlists: Playlist[];
@@ -20,7 +19,6 @@ type PlaylistsContextType = {
   loading: boolean;
   loadingMore: boolean;
   hasMore: boolean;
-
   fetchPlaylists: (reset?: boolean) => Promise<void>;
   loadMore: () => Promise<void>;
   addPlaylist: (playlist: Playlist) => void;
@@ -31,6 +29,8 @@ type PlaylistsContextType = {
   removeLikedSong: (songId: string) => void;
   isLikedSong: (songId: string) => boolean;
   refreshLikedSongs: () => Promise<void>;
+  manualAdd: boolean;
+  setManualAdd: (manualAdd: boolean) => void;
   reset: () => void;
   likedSongPressed: (songId: string, Song?: Song | undefined, visitorDislike?: () => void, visitorLike?: () => void) => void;
   showToast: (message: string, type: "error" | "success") => void;
@@ -53,6 +53,7 @@ export const PlaylistsProvider = ({
   const [toast, setToast] = useState({ visible: false, message: "", type: "success" });
   const toastOpacity = useRef(new Animated.Value(0)).current;
 
+  const [manualAdd, setManualAdd] = useState(false);
   const PAGE_SIZE = 10;
 
   const fetchLikedSongsPlaylistInfo = async () => {
@@ -68,6 +69,7 @@ export const PlaylistsProvider = ({
 
   const fetchPlaylists = useCallback(
     async (reset = false) => {
+      if (loadingMore || loading) return;
       try {
         if (reset) {
           setLoading(true);
@@ -78,22 +80,26 @@ export const PlaylistsProvider = ({
         } else {
           setLoading(true);
         }
-
-        const data :PlaylistList= await playlistService.searchPlaylists(
+        const playlistsPage :Playlist[]= (await playlistService.searchPlaylists(
           "",
           undefined,
           reset ? 1 : page,
           PAGE_SIZE,
           true
-        );  
+        )).playlists;  
 
         if (reset) {
-          setPlaylists(data.playlists);
+          console.log("Fetching playlists - Reset requested, loading first page");
+          console.log("Initial playlist data received:", playlistsPage);
+          setPlaylists(playlistsPage);
         } else {
-          setPlaylists((prev) => [...prev, ...data.playlists]);
+          console.log("Appending new page of playlists to existing list");
+          setPlaylists((prev) => [...prev, ...playlistsPage]);
         }
 
-        if (data.playlists.length < PAGE_SIZE) {
+        if (playlistsPage.length < PAGE_SIZE) {
+          console.log(`Received ${playlistsPage.length} playlists
+             (less than page size of ${PAGE_SIZE}), assuming no more pages available`);
           setHasMore(false);
         } else {
           setHasMore(true);
@@ -113,38 +119,80 @@ export const PlaylistsProvider = ({
   );
 
   const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore) return;
+    if (loadingMore || !hasMore ) return;
+    console.log(`Loading more playlists - Current page: ${page}`);
+    console.log("Current playlists before loading more:", playlists.map((p) => p.name));
+    console.log("Fetching next page of playlists...");
     await fetchPlaylists(false);
+    console.log("New playlists after loading more:", playlists.map((p) => p.name));
   }, [fetchPlaylists, loadingMore, hasMore]);
 
-  const refresh = async () => {
-    await fetchPlaylists(true);
-    await fetchLikedSongsPlaylistInfo();
+  const cleanDuplicatedPlaylists = () => {
+    setPlaylists(prev => {
+      const seen = new Set<string>();
+      return prev.filter((p) => {
+        if (seen.has(p.id)) {
+          console.log("playlist " + p.id + " duplicada, no se agregará");
+          return false;
+        }
+        seen.add(p.id);
+        return true;
+      });
+    });
   };
 
+  const refresh = useCallback(async () => {
+    if (loading || loadingMore) return;
+
+    console.log("\n--- Refreshing playlists ---");
+    console.log("Current playlists before refresh:", playlists.map((p) => p.name));
+
+    cleanDuplicatedPlaylists();
+    console.log("Playlists after deduplication (in case of error at refreshing and loading more):", playlists.map((p) => p.name));
+    console.log(`Total playlists after cleanup: ${playlists.length}`);
+
+    await fetchPlaylists(true);
+    console.log("Playlists after refresh:", playlists.map((p) => p.name));
+
+    await fetchLikedSongsPlaylistInfo();
+  }, [fetchPlaylists, loading, loadingMore, cleanDuplicatedPlaylists]);
+
+
+
   const addPlaylist = (playlist: Playlist) => {
+    setManualAdd(true);
+    console.log(`Adding playlist to state - ID: ${playlist.id}, Name: ${playlist.name}`);
     setPlaylists((prev) => {
       if (prev.some((p) => p.id === playlist.id)) {
+        console.warn(`Playlist already exists in state - ID: ${playlist.id}`);
         return prev;
       }
+      console.log(`Successfully added playlist - ID: ${playlist.id}, Name: ${playlist.name}`);
       return [playlist, ...prev];
     });
   };
 
   const removePlaylist = (playlistId: string) => {
+    console.log(`Attempting to remove playlist - ID: ${playlistId}`);
     setPlaylists((prev) => {
-      if (!prev.some((p) => p.id === playlistId)) {
+      const playlistToRemove = prev.find(p => p.id === playlistId);
+      if (!playlistToRemove) {
+        console.warn(`Playlist not found - ID: ${playlistId}`);
         return prev;
       }
+      console.log(`Successfully removed playlist - ID: ${playlistId}, Name: ${playlistToRemove.name}`);
       return prev.filter((p) => p.id !== playlistId);
     });
   };
 
   const updatePlaylist = (updated: Playlist) => {
+    console.log(`Updating playlist in state - ID: ${updated.id}, Name: ${updated.name}`);
     setPlaylists((prev) => {
       if (!prev.some((p) => p.id === updated.id)) {
+        console.warn(`Playlist not found - ID: ${updated.id}`);
         return prev;
       }
+      console.log(`Successfully updated playlist - ID: ${updated.id}, Name: ${updated.name}`);
       return prev.map((p) => (p.id === updated.id ? updated : p));
     });
   };
@@ -159,6 +207,7 @@ export const PlaylistsProvider = ({
   }, []);
 
   const refreshLikedSongs = async () => {
+    console.log("Refreshing liked songs")
     await fetchLikedSongsPlaylistInfo();
   };
 
@@ -191,7 +240,6 @@ export const PlaylistsProvider = ({
     try {
       if (isLikedSong(songId)) {
         removeLikedSong(songId);
-
         showToast(`Canción ${name} eliminada de Tus me gusta`, "success");
         visitorDislike?.();
       } else {
@@ -232,6 +280,7 @@ export const PlaylistsProvider = ({
     setHasMore(true);
     setLoading(false);
     setLoadingMore(false);
+    setManualAdd(false);
   };
 
   return (
@@ -243,6 +292,7 @@ export const PlaylistsProvider = ({
         hasMore,
         likedSongsPlaylistId,
         likedSongs,
+        manualAdd,
         fetchPlaylists,
         loadMore,
         addPlaylist,
@@ -256,6 +306,7 @@ export const PlaylistsProvider = ({
         reset,
         likedSongPressed,
         showToast,
+        setManualAdd,
       }}
     >
       {children}

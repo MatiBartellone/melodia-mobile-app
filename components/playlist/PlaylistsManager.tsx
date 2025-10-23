@@ -23,9 +23,9 @@ export default function PlaylistsManager({
     hasMore,
     loadMore,
     refresh,
+    manualAdd,
+    setManualAdd,
   } = usePlaylists();
-  
-
 
   return (
     <View>
@@ -45,10 +45,10 @@ export default function PlaylistsManager({
           onPlaylistPress={handlePlaylistPress}
           setSlidePanelVisible={setSlidePanelPlaylistCreateVisible}
           refresh={canRefresh ? refresh : undefined}
+          manualAdd={manualAdd}
+          setManualAdd={setManualAdd}
         />
       )}
-
-
     </View>
   );
 }

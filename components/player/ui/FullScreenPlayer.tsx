@@ -11,9 +11,8 @@ import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePlaylists } from "@/context/playlist-context";
 import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
-import SlidePanel from "@/components/SlidePanel";
-import InputContainer from "@/components/InputContainer";
 import { playlistService } from "@/services/playlistService";
+import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -64,7 +63,7 @@ export default function FullScreenPlayer({
   const newPlayer = usePlayerManager();
   const [isLiked, setIsLiked] = React.useState(false);
   const [queueOpen, setQueueOpen] = React.useState(false);
-  const { addPlaylist ,refresh} = usePlaylists();
+  const { addPlaylist , updatePlaylist} = usePlaylists();
 
   const progress = duration > 0 ? position / duration : 0;
   const state = newPlayer.getState();
@@ -75,7 +74,7 @@ export default function FullScreenPlayer({
   const handleCreatePlaylist = async (newPlaylistName: string) => {
     try {
       const newPlaylist = await playlistService.createPlaylist(newPlaylistName);
-      addPlaylist(newPlaylist);
+      await addPlaylist(newPlaylist);
       setNewPlaylistName("");
     } catch (error: any) {
       console.error("Error creando playlist:", error);
@@ -285,13 +284,12 @@ export default function FullScreenPlayer({
         onPlaylistPress={async (playlist) => {
           try{
             await playlistService.addSongToPlaylist(playlist.id, state?.currentSongId ?? "");
+            const updatedPlaylist = {...playlist, cant_songs: playlist.cant_songs+1};
             setToastMessage("Canción agregada a playlist");
             setToastVisible(true);
             setTimeout(() => {
               setToastVisible(false);
-              setPlaylistsVisible(false);
-              setSlidePanelVisiblePlaylistCreate(false);
-              refresh();
+              updatePlaylist(updatedPlaylist);
             }, 1500);
           }catch(e: any){
             setToastMessage(e.message || "Error al agregar canción a playlist");
@@ -302,33 +300,13 @@ export default function FullScreenPlayer({
           }
         }}
       />
-      {/* SlidePanel para crear playlist */}
-      <SlidePanel
-        visible={slidePanelVisiblePlaylistCreate}
-        onClose={() => setSlidePanelVisiblePlaylistCreate(false)}
-        direction="bottom"
-        panelHeight={745}
-      >
-        <AppText
-          style={{ color: COLORS.textPrimary, fontSize: 18, marginBottom: 12 }}
-        >
-          Nueva Playlist
-        </AppText>
-
-        <InputContainer
-          label="Nombre"
-          placeholder="Ej. Mis canciones favoritas"
-          validationType="name"
-          buttonText="Crear Playlist"
-          value={newPlaylistName}
-          onChangeText={setNewPlaylistName}
-          onNext={async (val) => {
-            if (!val.trim()) return;
-            await handleCreatePlaylist(val);
-          }}
-        />
-      </SlidePanel>
-      
+      <CreatePlaylistModal
+        slidePanelVisiblePlaylistCreate={slidePanelVisiblePlaylistCreate}
+        setSlidePanelVisiblePlaylistCreate={setSlidePanelVisiblePlaylistCreate}
+        newPlaylistName={newPlaylistName}
+        setNewPlaylistName={setNewPlaylistName}
+        handleCreatePlaylist={handleCreatePlaylist}
+      />
     </Modal>
   );
 }
