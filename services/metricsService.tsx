@@ -1,6 +1,7 @@
 
 
 import fetchWithAuth from "@/utils/fetchWithAuth";
+import { UserActivityResponse } from "@/types/activity";
 
 const METRICS_BASE = process.env.EXPO_PUBLIC_METRICS_SERVICE_URL + "/metrics";
 
@@ -28,6 +29,10 @@ export const metricsService = {
     if (!res.ok) throw new Error("Error fetching artist ranking");
     return await res.json(); // ArtistRankingResponse
   },
-};
 
-export default metricsService;
+  async getUserActivity(userId: string): Promise<UserActivityResponse> {
+    const res = await fetchWithAuth(`${METRICS_BASE}/user-activity/${userId}`);
+    if (!res.ok) throw new Error("Error fetching user activity");
+    return await res.json();
+  }
+};

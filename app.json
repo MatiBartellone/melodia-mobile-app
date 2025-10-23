@@ -58,6 +58,8 @@
       "USERS_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
       "CATALOG_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
       "PLAYLIST_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "PLAYBACK_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "METRICS_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
       "VERIFY_EMAIL": true
     }
   }

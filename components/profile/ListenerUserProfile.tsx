@@ -103,22 +103,6 @@ export default function ListenerUserProfile({
           onMoreOptions={handleMoreOptions}
           isOwnProfile={isOwnProfile}
         />
-
-        {/* Contenido scrolleable para oyentes */}
-        <View style={styles.content}>
-          {user.bio && (
-            <>
-              <AppText weight="bold" style={styles.subtTitle}>
-                Biografía
-              </AppText>
-              <AppText style={styles.bioText}>{user.bio}</AppText>
-            </>
-          )}
-          <AppText weight="bold" style={styles.subtTitle}>
-            Playlists
-          </AppText>
-          {/* Aquí puedes agregar las playlists del usuario */}
-        </View>
       </ScrollView>
     </View>
   );
