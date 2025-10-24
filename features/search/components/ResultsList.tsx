@@ -95,7 +95,9 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
               style={[s.img, { borderRadius }]}
             />
           ) : (
-            <View style={[s.placeholder, { borderRadius }]} />
+            <View style={[s.placeholder, { borderRadius }]}> 
+              <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
+            </View>
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -196,7 +198,9 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
               style={[s.img, { borderRadius }]}
             />
           ) : (
-            <View style={[s.placeholder, { borderRadius }]} />
+            <View style={[s.placeholder, { borderRadius }]}> 
+              <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
+            </View>
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -255,7 +259,8 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   img: { width: 50, height: 50 },
-  placeholder: { width: 50, height: 50, backgroundColor: '#222' },
+  placeholder: { width: 50, height: 50, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center' },
+  placeholderLetter: { color: '#fff', fontSize: 24, fontWeight: '400' },
   title: { color: '#fff', fontSize: 16, marginTop: -1 },
   sub: { color: '#bbb', fontSize: 13, marginBottom: -1 },
   rightContainer: { marginLeft: 12, justifyContent: 'center', alignItems: 'center' },
