@@ -300,4 +300,36 @@ export const authService = {
       throw error;
     }
   },
+
+  async AddPassword(email: string, password: string) {
+    try {
+      const auth_token = await this.getAccessToken();
+      const payload = {
+        "email": email,
+        "password": password
+      }
+      const res = await fetchWithAuth(`${AUTH_BASE}/add-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+          Authorization: `Bearer ${auth_token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      
+      if (!res.ok) {
+        const errorResponse = await res.json();
+        const errorMessage = errorResponse.detail || "Error al agregar la contraseña";
+        throw new Error(errorMessage);
+      }
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error("Error adding password:", error.message);
+      } else {
+        console.error("Unknown error adding password:", error);
+      }
+      throw error;
+    }
+  },
 };
