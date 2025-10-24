@@ -88,22 +88,24 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               {topResult ? (
                 <TopResultCard item={topResult} onPress={handleResultPress} />
               ) : null}
-              <ResultsList
-                items={rest}
-                onPress={handleResultPress}
-                onAdd={async (item) => {
-                  try {
-                    if (newPlayer.isReady) {
-                      await newPlayer.addToQueue(item.id);
-                      console.log('Enqueued', item.id);
-                    } else {
-                      console.warn('SearchOverlay: PlayerManager not ready for enqueue');
+              {!topResult || (topResult && rest.length > 0) ? (
+                <ResultsList
+                  items={rest}
+                  onPress={handleResultPress}
+                  onAdd={async (item) => {
+                    try {
+                      if (newPlayer.isReady) {
+                        await newPlayer.addToQueue(item.id);
+                        console.log('Enqueued', item.id);
+                      } else {
+                        console.warn('SearchOverlay: PlayerManager not ready for enqueue');
+                      }
+                    } catch (e) {
+                      console.warn('enqueue failed', e);
                     }
-                  } catch (e) {
-                    console.warn('enqueue failed', e);
-                  }
-                }}
-              />
+                  }}
+                />
+              ) : null}
               {hasMore ? (
                 <TouchableOpacity
                   onPress={() => { loadMore(); }}

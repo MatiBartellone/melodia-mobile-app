@@ -96,7 +96,11 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
             />
           ) : (
             <View style={[s.placeholder, { borderRadius }]}> 
-              <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
+              {item.type === 'playlist' ? (
+                <Feather name="music" size={20} color="#fff" />
+              ) : (
+                <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
+              )}
             </View>
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
@@ -199,7 +203,11 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
             />
           ) : (
             <View style={[s.placeholder, { borderRadius }]}> 
-              <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
+              {item.type === 'playlist' ? (
+                <Feather name="music" size={20} color="#fff" />
+              ) : (
+                <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
+              )}
             </View>
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
