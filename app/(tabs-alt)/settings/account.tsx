@@ -63,7 +63,6 @@ export default function AccountScreen() {
   const [emailChanged, setEmailChanged] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [googleLinked, setGoogleLinked] = useState(false);
-  const [validPassword, setValidPassword] = useState("");
   const [showAddPasswordModal, setShowAddPasswordModal] = useState(false);
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -74,6 +73,9 @@ export default function AccountScreen() {
     message: "",
     type: "success",
   });
+
+  const setPassword = (pwd: string) =>
+  setForm(prev => ({ ...prev, password: pwd }));
 
   useFocusEffect(
     React.useCallback(() => {
@@ -138,11 +140,11 @@ export default function AccountScreen() {
     }
 
     if (user.emailProvider !== 'local' && emailChanged) {
-      if (validPassword.trim() === "") {
+      if (form.password.trim() === "") {
         setShowAddPasswordModal(true);
         errors.push("Debes agregar una contraseña");
-      } else if (!isValidPassword(validPassword)) {
-        errors.push(`La contraseña "${validPassword}" es inválida.`);
+      } else if (!isValidPassword(form.password)) {
+        errors.push(`La contraseña "${form.password}" es inválida.`);
       }
     }
 
@@ -197,6 +199,14 @@ export default function AccountScreen() {
     return await response.json();
   }
 
+  async function updatePassword(password: string, email: string) {
+    try {
+      await authService.AddPassword(email, password);
+    } catch (error: any) {
+      showToast(error.message || "Error al actualizar la contraseña", "error");
+    }
+  }
+
   const handleSave = async () => {
     try {
       const validationErrors = validateForm(form);
@@ -212,6 +222,9 @@ export default function AccountScreen() {
       }
 
       await updateUserProfile(form);
+      if (form.password.trim() !== "") {
+        await updatePassword(form.password, form.email);
+      }
 
       await refreshUser();
       showToast("Perfil actualizado exitosamente", "success");
@@ -419,17 +432,6 @@ export default function AccountScreen() {
             }
           />
 
-          { user.emailProvider !== 'local' && canEditEmail && (
-            <UserConfigField
-              label="Contraseña"
-              value={form.password}
-              onChange={(nuevoValor) => {
-                setForm({ ...form, password: nuevoValor });
-              }}
-            />
-          )}
-
-
           <PhoneInput
             label="Teléfono"
             value={form.phoneNumber}
@@ -548,8 +550,8 @@ export default function AccountScreen() {
         visible={showAddPasswordModal}
         onClose={() => setShowAddPasswordModal(false)}
         title="Antes de guardar los cambios..."
-        description={`Para poder vincular el email ${user.email}, debes agregar una contraseña.`}
-        setValidatedPassword={setValidPassword}
+        description={`Para poder vincular el email ${form.email}, debes agregar una contraseña.`}
+        setValidatedPassword={setPassword}
       />
 
       <Toast
