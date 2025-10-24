@@ -1,5 +1,5 @@
 import Svg, {Rect, Path, Polyline, Line, Defs, ClipPath,Image as SvgImage,G} from "react-native-svg";
-import {ImageSourcePropType} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 // SVGs de los iconos de Spotify
 function HomeIcon({ color }: { color: string }) {
@@ -78,19 +78,20 @@ const ICON_PLAYLIST_COLOR ="#B3B3B3"
 
 function MusicalNoteIcon({ color = ICON_PLAYLIST_COLOR, size = 20 }: { color?: string; size?: number }) {
   return (
-    <Svg
-      width={size}
-      height={size * (166.5 / 112.3)}
-      viewBox="0 0 112.3 166.5"
-      fill="none"
-    >
-      <Path
-        d="M88.7,40.6c-24.5-16.3-28-40.4-28-40.6V0h-6.9l0.6,124.2c-5.7-5.4-14-9-23.4-9c-17.1,0-31,11.5-31,25.8
-        c0,14.3,13.9,25.2,31,25.2c17,0,30.8-10.2,31-26.2H61v1c0,0,0,0,0,0c0,0,0,0,0-0.1l-0.3-116.1c4,6.3,11.1,13.7,23.9,23.3
-        c25.3,18.9,7,38.6,7,38.6C108.4,79.2,112.3,56.4,88.7,40.6z"
-        fill={color}
-      />
-    </Svg>
+    <Ionicons name="musical-notes" size={size} color={color} />
+    // <Svg
+    //   width={size}
+    //   height={size * (166.5 / 112.3)}
+    //   viewBox="0 0 112.3 166.5"
+    //   fill="none"
+    // >
+    //   <Path
+    //     d="M88.7,40.6c-24.5-16.3-28-40.4-28-40.6V0h-6.9l0.6,124.2c-5.7-5.4-14-9-23.4-9c-17.1,0-31,11.5-31,25.8
+    //     c0,14.3,13.9,25.2,31,25.2c17,0,30.8-10.2,31-26.2H61v1c0,0,0,0,0,0c0,0,0,0,0-0.1l-0.3-116.1c4,6.3,11.1,13.7,23.9,23.3
+    //     c25.3,18.9,7,38.6,7,38.6C108.4,79.2,112.3,56.4,88.7,40.6z"
+    //     fill={color}
+    //   />
+    // </Svg>
 
   );
 }
