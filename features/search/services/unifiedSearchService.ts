@@ -100,8 +100,13 @@ export async function unifiedSearch(
 
     const data: ApiSearchResponse = await response.json();
 
+    const queryIsShort = query.trim().length < 3;
+    const topResultHasLowRelevance = (data.top_result?.title?.length || 0) - query.trim().length > 3;
+    
     return {
-      topResult: data.top_result ? mapApiItemToSearchItem(data.top_result) : undefined,
+      topResult: (data.top_result && !(queryIsShort && topResultHasLowRelevance)) 
+        ? mapApiItemToSearchItem(data.top_result) 
+        : undefined,
       results: data.results.map(mapApiItemToSearchItem),
       more: !!data.more,
       page: data.page,

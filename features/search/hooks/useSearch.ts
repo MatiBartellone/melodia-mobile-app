@@ -23,6 +23,7 @@ export function useSearch(debounceMs = 1000) {
     
     if (!searchQuery.trim()) {
       setResults([]);
+      setHasMore(false);
       setTopResult(undefined);
       setLoading(false);
       setError(null);
@@ -126,6 +127,7 @@ export function useSearch(debounceMs = 1000) {
     activeType, 
     setActiveType, 
     loading, 
+    setLoading,
     loadingMore,
     hasMore,
     error, 
