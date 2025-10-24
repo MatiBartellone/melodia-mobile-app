@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
@@ -7,7 +7,9 @@ import { useUser } from "@/context/user-context";
 import Toast from "@/components/toasts/Toast";
 import WelcomeModal from "@/components/modals/WelcomeModal";
 import { usePlaylists } from "@/context/playlist-context";
+import { HistoryIcon } from "@/utils/icons";
 
+import { router } from "expo-router";
 export default function HomeScreen() {
   const { refreshLikedSongs} = usePlaylists();
   const { user, isNewUser, setIsNewUser } = useUser();
@@ -35,8 +37,16 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <Header username={user.username} photo={user.profilePhoto} />
-      
+      <Header 
+        username={user.username} 
+        photo={user.profilePhoto}
+        secondRightCorner={
+          <TouchableOpacity 
+            onPress={() => router.push("/(tabs)/history")}>
+            <HistoryIcon size={24} />
+          </TouchableOpacity>
+        }
+      />
       <ScrollView 
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -86,5 +96,8 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginBottom: 24,
     marginTop: 32,
+  },
+  historyButton: {
+    padding: 8,
   },
 });

@@ -175,7 +175,7 @@ async getPlaybackHistory(
   });
 
   const queryString = params.toString();
-  const url = `${PLAYBACK_BASE}/playback/history`;
+  const url = `${PLAYBACK_BASE}/history`;
   const finalUrl = queryString ? `${url}?${queryString}` : url;
   
   const response = await fetchWithAuth(finalUrl);
@@ -185,6 +185,37 @@ async getPlaybackHistory(
   }
 
   return response.json();
+},
+
+async postSongIntoHistory(
+  songId: string,
+  listenedForMs: number,
+  listenedFromId: string,
+  listenedFromName: string
+): Promise<void> {
+
+  const payload = {
+    song_id: songId,
+    listened_for_ms: listenedForMs,
+    listened_from_id: listenedFromId,
+    listened_from_name: listenedFromName
+  };
+
+  const res = await fetchWithAuth(`${PLAYBACK_BASE}/history/song`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Playback postSongIntoHistory failed: ${res.status}|${await res.text()}`);
+  return;
+},
+
+async deletePlaybackHistory(): Promise<void> {
+  const res = await fetchWithAuth(`${PLAYBACK_BASE}/history`, {
+    method: "DELETE",
+  });
+  if (!res.ok) throw new Error(`Playback deletePlaybackHistory failed: ${res.status}|${await res.text()}`);
+  return;
 }
 
 };
