@@ -26,6 +26,7 @@ export default function PlaylistContent({
   onEditPlaylistData,
   shouldIEditPlaylist,
   isPublicPlaylist,
+  isPlaying,
 }: {
   playlist: Playlist;
   ownerUser: PublicUser|null;
@@ -40,6 +41,7 @@ export default function PlaylistContent({
   onEditPlaylistData: () => void;
   shouldIEditPlaylist: () => boolean,
   isPublicPlaylist: () => boolean,
+  isPlaying: boolean,
 }) {
   const { user } = useUser();
   const { refresh } = usePlaylists();
@@ -65,6 +67,7 @@ export default function PlaylistContent({
         onReproducePlaylist={onReproducePlaylist} 
         shouldIEditPlaylist={shouldIEditPlaylist} 
         isPublicPlaylist={isPublicPlaylist}
+        isPlaying={isPlaying}
       />
       <SongList songs={songs} cantSongs={playlist.cant_songs} onAddSong={onAddSong} onSongOptionsPress={onSongOptionsPress}/>
     </ScrollView>
