@@ -16,6 +16,7 @@ interface CollectionCardProps {
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   showYear?: boolean;
+  isLatest?: boolean;
 }
 
 const CollectionCard: React.FC<CollectionCardProps> = ({
@@ -23,6 +24,7 @@ const CollectionCard: React.FC<CollectionCardProps> = ({
   onPress,
   style,
   showYear = true,
+  isLatest = false,
 }) => {
   // safe year (evita NaN)
   const publishedTs = Date.parse(collection.published_at ?? "") || 0;
@@ -40,6 +42,11 @@ const CollectionCard: React.FC<CollectionCardProps> = ({
     >
       <Image source={{ uri: collection.cover_url }} style={styles.cover} />
       <View style={styles.info}>
+        {isLatest ? (
+        <AppText weight="medium" style={styles.latestBadge}>
+          Último lanzamiento
+        </AppText>
+      ) : null}
         <AppText weight="bold" style={styles.title} numberOfLines={1}>
           {collection.title}
         </AppText>
@@ -77,6 +84,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.textSecondary,
     marginTop: 6,
+  },
+  latestBadge: {
+    textAlign: "center",
+    alignSelf: "flex-start",
+    color: "#fff",
+    fontSize: 12,
+    backgroundColor: "rgba(128, 71, 227, 0.2)",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    marginBottom: 4,
   },
 });
 

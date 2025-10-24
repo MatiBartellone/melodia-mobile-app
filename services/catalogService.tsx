@@ -468,10 +468,21 @@ export const catalogService = {
   async searchCatalog(
     query: string,
     type?: string,
-    opts?: { signal?: AbortSignal }
+    opts?: { signal?: AbortSignal },
+    filters?: { state?: string; [key: string]: any }
   ) {
     let url = `${CATALOG_SERVICE_URL}/catalog?q=${encodeURIComponent(query)}`;
     if (type) url += `&type=${encodeURIComponent(type)}`;
+
+    // Add additional filters
+    if (filters) {
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          url += `&${key}=${encodeURIComponent(String(value))}`;
+        }
+      });
+    }
+
     const res = await fetchWithAuth(url, { signal: opts?.signal });
     if (!res.ok) {
       console.error("Error searching catalog", await res.text());

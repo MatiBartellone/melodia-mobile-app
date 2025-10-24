@@ -21,8 +21,10 @@ const TrackItem: React.FC<Props> = ({
   onPress,
   onMore,
 }) => {
+  const isAnticipated = Boolean((song as any).anticipated);
   const isDisabled =
-    (collectionState === "programado" && !(song as any).is_early_release) || collectionState === "bloqueado-admin";
+    (collectionState === "programado" && !isAnticipated) ||
+    collectionState === "bloqueado-admin";
   const duration = (song as any).duration_ms
     ? formatDuration((song as any).duration_ms)
     : "";
@@ -97,11 +99,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   right: {
-     flexDirection: "row",
-     alignItems: "center",
-     justifyContent: "flex-end",
-     minWidth: 90,
-   },
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    minWidth: 90,
+  },
   duration: { color: COLORS.textSecondary, marginRight: 8, fontSize: 13 },
   playBtn: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 6 },
   playText: { color: COLORS.primary },

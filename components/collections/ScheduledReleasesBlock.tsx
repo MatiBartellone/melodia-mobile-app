@@ -84,9 +84,6 @@ const ScheduledReleasesBlock: React.FC<ScheduledReleasesBlockProps> = ({
         <AppText weight="bold" style={styles.title}>
           Próximos lanzamientos
         </AppText>
-        <AppText style={styles.subtitle}>
-          {sorted.length} {sorted.length === 1 ? "lanzamiento" : "lanzamientos"}
-        </AppText>
       </View>
 
       <FlatList

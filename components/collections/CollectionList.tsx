@@ -18,6 +18,7 @@ interface CollectionListProps {
   onPressCollection?: (collection: Collection) => void;
   scheduledReleases?: Record<string, Collection[]>;
   onPresavePress?: (collection: Collection) => void;
+  latestId?: string;
 }
 
 const sectionTitleStyle = {
@@ -32,6 +33,7 @@ const CollectionList: React.FC<CollectionListProps> = ({
   onPressCollection,
   scheduledReleases = {},
   onPresavePress,
+  latestId,
 }) => {
   return (
     <View>
@@ -58,6 +60,7 @@ const CollectionList: React.FC<CollectionListProps> = ({
                 key={collection.id}
                 collection={collection}
                 onPress={() => onPressCollection?.(collection)}
+                isLatest={collection.id === latestId}
               />
             ))}
           </View>

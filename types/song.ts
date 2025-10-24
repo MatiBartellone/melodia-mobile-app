@@ -13,6 +13,7 @@ export interface Song {
     state: string | null;
     created_at: string | null;
     updated_at: string | null;
+    anticipated?: boolean;
 }
 
 export function createUnknownSong(id: string): Song {

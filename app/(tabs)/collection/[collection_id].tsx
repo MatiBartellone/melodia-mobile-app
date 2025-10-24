@@ -29,9 +29,7 @@ export default function CollectionScreen() {
   const isScheduledString = (params.is_scheduled ?? "false")
     .toString()
     .toLowerCase();
-  console.log("isScheduledString:", isScheduledString);
   const isScheduled = isScheduledString === "true";
-  console.log("isScheduled:", isScheduled);
   const insets = useSafeAreaInsets();
   const [collection, setCollection] = useState<Collection | null>(null);
   const [songs, setSongs] = useState<Song[]>([]);
@@ -40,6 +38,7 @@ export default function CollectionScreen() {
   const [error, setError] = useState<string | null>(null);
   const [isShuffleActive, setIsShuffleActive] = useState(false);
   const [isInLibrary, setIsInLibrary] = useState(false);
+  const [isPresaved, setIsPresaved] = useState(false);
 
   const [toastMessage, setToastMessage] = useState("");
   const [showToast, setShowToast] = useState(false);
@@ -173,25 +172,61 @@ export default function CollectionScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Right: shuffle + play (mantener) */}
-          <View style={styles.headerButtons}>
-            <TouchableOpacity
-              onPress={handleShuffleToggle}
-              style={styles.shuffleBtn}
-            >
-              <Feather
-                name="shuffle"
-                size={18}
-                color={
-                  isShuffleActive ? COLORS.secondary : COLORS.textSecondary
+          {/* Right: si es lanzamiento programado mostrar pre-guardar, si no mantener shuffle+play */}
+          {isScheduled ? (
+            <View style={styles.headerButtons}>
+              <TouchableOpacity
+                onPress={() => {
+                  // toggle pre-save state (placeholder: aquí llamar a servicio)
+                  if (!isPresaved) {
+                    setIsPresaved(true);
+                    setShowToast(true);
+                    setToastMessage("Pre-guardado para lanzamiento");
+                  } else {
+                    setIsPresaved(false);
+                    setShowToast(true);
+                    setToastMessage("Pre-guardado removido");
+                  }
+                }}
+                style={
+                  isPresaved
+                    ? styles.presaveBtnOutline
+                    : styles.presaveBtnFilled
                 }
-              />
-            </TouchableOpacity>
+                accessibilityRole="button"
+              >
+                <AppText
+                  weight="medium"
+                  style={
+                    isPresaved
+                      ? styles.presaveBtnTextOutline
+                      : styles.presaveBtnTextFilled
+                  }
+                >
+                  {isPresaved ? "Eliminar ×" : "Preguardar +"}
+                </AppText>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.headerButtons}>
+              <TouchableOpacity
+                onPress={handleShuffleToggle}
+                style={styles.shuffleBtn}
+              >
+                <Feather
+                  name="shuffle"
+                  size={18}
+                  color={
+                    isShuffleActive ? COLORS.secondary : COLORS.textSecondary
+                  }
+                />
+              </TouchableOpacity>
 
-            <TouchableOpacity onPress={handlePlayAll} style={styles.playBtn}>
-              <Feather name="play" size={18} color="#fff" />
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity onPress={handlePlayAll} style={styles.playBtn}>
+                <Feather name="play" size={18} color="#fff" />
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
       </View>
     );
@@ -199,6 +234,7 @@ export default function CollectionScreen() {
     collection,
     isScheduled,
     isInLibrary,
+    isPresaved,
     isShuffleActive,
     collection_id,
     router,
@@ -275,7 +311,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 0,
+    marginTop: 10,
     marginBottom: 8,
     paddingHorizontal: 16,
   },
@@ -318,6 +354,34 @@ const styles = StyleSheet.create({
   addBtnActive: {
     backgroundColor: COLORS.secondary,
     borderColor: COLORS.secondary,
+  },
+  presaveBtnFilled: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: COLORS.secondary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 8,
+  },
+  presaveBtnTextFilled: {
+    color: "#fff",
+    fontSize: 14,
+  },
+  presaveBtnOutline: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: "#6361614b",
+    borderWidth: 1,
+    borderColor: COLORS.secondary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 8,
+  },
+  presaveBtnTextOutline: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
   },
   moreBtn: {
     width: 36,

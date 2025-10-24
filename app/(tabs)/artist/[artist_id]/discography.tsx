@@ -37,6 +37,8 @@ export default function DiscographyScreen() {
       })()
     : [];
 
+  const latestDiscography: string = publishedDiscography[0].id;
+
   const [proxDiscography, setProxDiscography] = useState<Collection[]>([]);
 
   React.useEffect(() => {
@@ -188,6 +190,7 @@ export default function DiscographyScreen() {
               }
               scheduledReleases={scheduledMap}
               onPresavePress={handlePresavePress}
+              latestId={latestDiscography}
             />
           ) : (
             <CollectionList
@@ -213,6 +216,7 @@ export default function DiscographyScreen() {
                   : {}
               }
               onPresavePress={handlePresavePress}
+              latestId={latestDiscography}
             />
           )}
         </ScrollView>
