@@ -16,6 +16,7 @@ import CollectionList from "@/components/collections/CollectionList";
 import { classifyDiscography } from "@/utils/discography";
 import { Feather } from "@expo/vector-icons";
 import catalogService from "@/services/catalogService";
+import metricsService from "@/services/metricsService";
 
 const DISC_TABS = [
   { key: "albums", label: "Álbumes" },
@@ -40,10 +41,13 @@ export default function DiscographyScreen() {
   const latestDiscography: string = publishedDiscography[0].id;
 
   const [proxDiscography, setProxDiscography] = useState<Collection[]>([]);
+  const [popularDiscography, setPopularDiscography] = useState<Collection[]>(
+    []
+  );
 
   React.useEffect(() => {
     let isMounted = true;
-    const fetchPublishedDiscography = async () => {
+    const fetchProxDiscography = async () => {
       try {
         const collections = await catalogService.getCollectionsByArtist(
           artist_id,
@@ -54,11 +58,41 @@ export default function DiscographyScreen() {
         setProxDiscography([]);
       }
     };
-    fetchPublishedDiscography();
+    fetchProxDiscography();
     return () => {
       isMounted = false;
     };
   }, [artist_id]);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    const fetchPopularDiscography = async () => {
+      try {
+        // 1. Obtener los IDs ordenados
+        const ids = await metricsService.getTopCollectionsByArtist(
+          publishedDiscography.map((c) => c.id)
+        );
+        // ids debe ser un array de strings (ids de colecciones)
+        if (!ids || !Array.isArray(ids) || ids.length === 0) {
+          setPopularDiscography([]);
+          return;
+        }
+        // 2. Obtener los datos completos de cada colección
+        const collections = await Promise.all(
+          ids.map((id: string) => catalogService.getCollectionById(id))
+        );
+        // 3. Guardar en el estado
+        if (isMounted) setPopularDiscography(collections.filter(Boolean));
+      } catch (e) {
+        if (isMounted) setPopularDiscography([]);
+        console.warn("Error fetching popular discography", e);
+      }
+    };
+    if (publishedDiscography.length > 0) fetchPopularDiscography();
+    return () => {
+      isMounted = false;
+    };
+  }, [publishedDiscography]);
 
   const classified = useMemo(
     () => classifyDiscography(publishedDiscography, artist_id),
@@ -75,7 +109,7 @@ export default function DiscographyScreen() {
     {
       key: "popular",
       title: "Lanzamientos Populares",
-      items: publishedDiscography,
+      items: popularDiscography,
     },
   ];
 
@@ -209,7 +243,7 @@ export default function DiscographyScreen() {
                   pathname: "/(tabs)/collection/[collection_id]",
                   params: {
                     collection_id: collection.id,
-                    from: `/(tabs)/artist/${artist_id}/discography`
+                    from: `/(tabs)/artist/${artist_id}/discography`,
                   },
                 })
               }
