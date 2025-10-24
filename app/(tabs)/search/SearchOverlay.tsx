@@ -12,7 +12,7 @@ import { COLORS } from '@/constants/colors';
 import { router } from 'expo-router';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { query, setQuery, activeType, setActiveType, loading, loadingMore, hasMore, loadMore, error, results, topResult } = useSearch();
+  const { query, setQuery, activeType, setActiveType, loading, setLoading, loadingMore, hasMore, loadMore, error, results, topResult } = useSearch();
   const insets = useSafeAreaInsets();
   const hasTrack = useHasTrack();
   const PLAYER_BAR_HEIGHT = 64;
@@ -60,7 +60,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
         <StatusBar style="light" translucent backgroundColor="#353535" />
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
-            <SearchBar value={query} onChangeText={setQuery} autoFocus />
+            <SearchBar value={query} onChangeText={(text) => { setQuery(text); setLoading(true); }} autoFocus />
           </View>
           <TouchableOpacity onPress={() => { setQuery(''); onClose(); }} style={{ marginHorizontal: 10, justifyContent: 'center' }}>
             <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>Cancelar</Text>
@@ -85,10 +85,11 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
               showsVerticalScrollIndicator={false}
             >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
+              {loading ? <Text style={styles.loadingText}>Cargando...</Text> : null}
               {topResult ? (
                 <TopResultCard item={topResult} onPress={handleResultPress} />
               ) : null}
-              {!topResult || (topResult && rest.length > 0) ? (
+              {!loading && (!topResult || (topResult && rest.length > 0)) ? (
                 <ResultsList
                   items={rest}
                   onPress={handleResultPress}
@@ -136,4 +137,5 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 0.3, borderBottomColor: '#222', backgroundColor: '#1F1F1F' },
   headerRow: { paddingHorizontal: 12, paddingTop: 10, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 0.3, borderBottomColor: '#222', backgroundColor: '#1F1F1F' },
   content: { flex: 1 },
+  loadingText: { color: COLORS.textSecondary, marginTop: 10, textAlign: 'center', fontSize: 14 },
 });
