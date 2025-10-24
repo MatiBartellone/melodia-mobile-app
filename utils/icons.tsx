@@ -380,6 +380,48 @@ function BookmarkIcon({
   );
 }
 
+function HistoryIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+      d="M12,6a1,1,0,0,0-1,1v5a1,1,0,0,0,.293.707l3,3a1,1,0,0,0,1.414-1.414L13,11.586V7A1,1,0,0,0,12,6Z
+      M23.812,10.132A12,12,0,0,0,3.578,3.415V1a1,1,0,0,0-2,0V5a2,2,0,0,0,2,2h4a1,1,0,0,0,0-2H4.827a9.99,9.99,0,1,1-2.835,7.878A.982.982,0,0,0,1,12a1.007,1.007,0,0,0-1,1.1,12,12,0,1,0,23.808-2.969Z"
+      fill={color}
+      stroke={color}
+      strokeWidth={0.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function DeleteHistoryIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M 18 6 L 17.1991 18.0129 C 17.129 19.065 17.0939 19.5911 16.8667 19.99 C 16.6666 20.3412 16.3648 20.6235 16.0011 20.7998 C 15.588 21 15.0607 21 14.0062 21 H 9.99377 C 8.93927 21 8.41202 21 7.99889 20.7998 C 7.63517 20.6235 7.33339 20.3412 7.13332 19.99 C 6.90607 19.5911 6.871 19.065 6.80086 18.0129 L 6 6 M 4 6 H 20 M 16 6 L 15.7294 5.18807 C 15.4671 4.40125 15.3359 4.00784 15.0927 3.71698 C 14.8779 3.46013 14.6021 3.26132 14.2905 3.13878 C 13.9376 3 13.523 3 12.6936 3 H 11.3064 C 10.477 3 10.0624 3 9.70951 3.13878 C 9.39792 3.26132 9.12208 3.46013 8.90729 3.71698 C 8.66405 4.00784 8.53292 4.40125 8.27064 5.18807 L 8 6"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 // function PlaylistPlayIcon({
 //   color = ICON_PLAYLIST_COLOR,
 //   size = 24,
@@ -400,4 +442,4 @@ function BookmarkIcon({
 //   );
 // }
 
-export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon };
+export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon, HistoryIcon, DeleteHistoryIcon};

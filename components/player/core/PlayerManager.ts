@@ -1,6 +1,7 @@
 import { AudioManager, StatusCallback } from '../audio/AudioManager';
 import { BackendSyncManager } from '../sync/BackendSyncManager';
 import catalogService from '../../../services/catalogService';
+import playbackService from '@/services/playbackService';
 
 export interface PlayerMetadata {
   title: string | null;
@@ -169,6 +170,12 @@ export class PlayerManager {
     }
 
     try {
+      console.log('Current songId:', this.state.currentSongId, 'Current positionMs:', this.state.positionMs);
+      if (this.state.currentSongId && this.state.positionMs > 0) {
+        console.log('Posting in history on loadQueue');
+        await playbackService.postSongIntoHistory(this.state.currentSongId!, this.state.positionMs, 'id_from', 'name_from');
+      }
+
       // Update backend
       const response = await this.backendSyncManager.loadQueue(songIds, index);
       
@@ -251,6 +258,10 @@ export class PlayerManager {
     }
 
     try {
+      if (this.state.currentSongId && this.state.positionMs > 0 && positionMs == 0) {
+        console.debug('Posting in history on setCurrent');
+        await playbackService.postSongIntoHistory(this.state.currentSongId!, this.state.positionMs, 'id_from', 'name_from');
+      }
       const response = await this.backendSyncManager.setCurrent(index, positionMs);
       
       // Update local state
@@ -278,6 +289,11 @@ export class PlayerManager {
     try {
       const response = await this.backendSyncManager.next();
       
+      if (this.state.currentSongId && this.state.positionMs > 0) {
+        console.debug('Posting in history on next');
+        await playbackService.postSongIntoHistory(this.state.currentSongId!, this.state.positionMs, 'id_from', 'name_from');
+      }
+
       // Re-sync full state after navigation
       await this.syncFromBackend();
       
@@ -301,6 +317,10 @@ export class PlayerManager {
     try {
       const response = await this.backendSyncManager.prev();
       
+      if (this.state.currentSongId && this.state.positionMs > 0) {
+        console.debug('Posting in history on prev');
+        await playbackService.postSongIntoHistory(this.state.currentSongId!, this.state.positionMs, 'id_from', 'name_from');
+      }
       // Re-sync full state after navigation
       await this.syncFromBackend();
       
