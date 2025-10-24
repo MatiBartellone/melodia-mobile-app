@@ -69,7 +69,7 @@ export async function unifiedSearch(
   const {
     type = 'all',
     page = 1,
-    pageSize = 5,
+    pageSize = 10,
     signal,
   } = options;
 

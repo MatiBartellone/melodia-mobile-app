@@ -39,7 +39,7 @@ export function useSearch(debounceMs = 1000) {
       const { topResult: top, results: searchResults, more } = await unifiedSearch(searchQuery, {
         type,
         page: 1,
-        pageSize: 5,
+        pageSize: 10,
         signal: controller.signal
       });
 
@@ -96,7 +96,7 @@ export function useSearch(debounceMs = 1000) {
       const { results: moreResults, more } = await unifiedSearch(query, {
         type: activeType,
         page: nextPage,
-        pageSize: 20,
+        pageSize: 10,
         signal: controller.signal,
       });
 
