@@ -12,6 +12,12 @@ import { PublicUser } from "@/types/user";
 import usersService from "@/services/usersService";
 import * as Clipboard from "expo-clipboard";
 import { useUser } from "@/context/user-context";
+import { usePlayerManager } from "@/hooks/usePlayerManager";
+import {
+  handlePlayPauseForQueue,
+  handleToggleShuffle,
+  updateQueueToOriginalOrder,
+} from "@/utils/playback-helpers";
 
 
 export function usePlaylistDetail(playlistId: string) {
@@ -31,6 +37,9 @@ export function usePlaylistDetail(playlistId: string) {
   const [ownerUser, setOwnerUser] = useState<PublicUser | null>(null);
   const { likedSongPressed, showToast } = usePlaylists();
   const { user } = useUser();
+  const player = usePlayerManager();
+  const [isShuffleActive, setIsShuffleActive] = useState(false);
+  const [isPlaying,setIsPlaying] = useState(false);
 
   useEffect(() => {
     if (!playlistId) {
@@ -141,7 +150,7 @@ export function usePlaylistDetail(playlistId: string) {
     try {
       let addedSongId;
       if (playlist.id === likedSongsPlaylistId){
-        await addLikedSong(item.id);
+        addLikedSong(item.id);
         addedSongId = item.id;
       }else{
         addedSongId = (await playlistService.addSongToPlaylist(
@@ -155,15 +164,17 @@ export function usePlaylistDetail(playlistId: string) {
         ]);
       updateCurrentPlaylistFromAddition(playlist,addedSong[0]);
       showToast(`Canción "${item.title}" agregada`, "success");
+      // if 
         
     } catch (error: any) {
       showToast(error.message || "Error al agregar canción", "error");
     }
   };
 
-  const handleReproducePlaylist = () => {
+  const handleReproducePlaylist = async () => {
     if (!playlist) return;
-    showToast(`Reproducir "${playlist.name}" aún no implementado`, "error");
+    // showToast(`Reproducir "${playlist.name}" aún no implementado`, "error");
+    await handlePlayPause();
   };
 
   const handleSharePlaylist = async () => {
@@ -185,6 +196,27 @@ export function usePlaylistDetail(playlistId: string) {
     return playlist.public;
   };
 
+  const handlePlayPause = async () => {
+    await handlePlayPauseForQueue(player, songs.map(song => song.id), isShuffleActive);
+  };
+
+  const handleShuffle = async () => {
+    const newShuffleState = handleToggleShuffle(isShuffleActive);
+    setIsShuffleActive(newShuffleState);
+
+    // Si se desactiva el shuffle, reordenamos la cola original
+    if (!newShuffleState) {
+      await updateQueueToOriginalOrder(player, songs.map(song => song.id));
+    }
+  };
+
+  useEffect(() => {
+    if (!player) return;
+    const unsubscribe = player.addStateChangeListener?.((state) => {
+      setIsPlaying(state.isPlaying);
+    });
+    return unsubscribe;
+  }, [player]);
 
   //======= AUXILIARS =======
   const updateCurrentPlaylistFromAddition = (
@@ -241,6 +273,8 @@ export function usePlaylistDetail(playlistId: string) {
     setShowOptions(false);
     setSelectedSong(null);
     setOwnerUser(null);
+    setIsPlaying(false);
+    setIsShuffleActive(false);
   };
 
   return {
@@ -275,5 +309,11 @@ export function usePlaylistDetail(playlistId: string) {
     resetState,
     shouldIEditPlaylist,
     isPublicPlaylist,
+    isPlaying,
+    setIsPlaying,
+    isShuffleActive,
+    setIsShuffleActive,
+    handlePlayPause,
+    handleShuffle,
   };
 }

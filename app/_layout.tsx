@@ -1,6 +1,6 @@
 import { Slot } from "expo-router";
 import { View } from "react-native";
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../context/auth-context";
 import * as Font from "expo-font";
@@ -20,35 +20,37 @@ WebBrowser.maybeCompleteAuthSession();
 export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
   const router = useRouter();
-  
-useEffect(() => {
-  const handleDeepLink = ({ url }: { url: string }) => {
-    console.log("\n\n\n\n\n\nDeep link recibido:", url);
-    const { path, queryParams } = Linking.parse(url);
-    console.log("Parsed ->", path, queryParams);
 
-    if (path) {
-      const [maybeTabs, target, id] = path.split("/");
-      if (target === "playlist" && id) {
-        router.replace(("/(tabs-alt)/playlist/" + id) as `/(tabs-alt)/playlist/${string}`);
-      } else if (target === "search") {
-        router.replace("/(tabs)/search");
+  useEffect(() => {
+    const handleDeepLink = ({ url }: { url: string }) => {
+      console.log("\n\n\n\n\n\nDeep link recibido:", url);
+      const { path, queryParams } = Linking.parse(url);
+      console.log("Parsed ->", path, queryParams);
+
+      if (path) {
+        const [maybeTabs, target, id] = path.split("/");
+        if (target === "playlist" && id) {
+          router.replace(
+            ("/(tabs-alt)/playlist/" + id) as `/(tabs-alt)/playlist/${string}`
+          );
+        } else if (target === "search") {
+          router.replace("/(tabs)/search");
+        }
       }
-    }
-  };
+    };
 
-  const subscription = Linking.addEventListener("url", handleDeepLink);
+    const subscription = Linking.addEventListener("url", handleDeepLink);
 
-  // si la app se abrió desde cero con un deep link
-  Linking.getInitialURL().then((url) => {
-    if (url) {
-      console.log("Deep link recibido al abrir la app:", url);
-      handleDeepLink({ url });
-    }
-  });
+    // si la app se abrió desde cero con un deep link
+    Linking.getInitialURL().then((url) => {
+      if (url) {
+        console.log("Deep link recibido al abrir la app:", url);
+        handleDeepLink({ url });
+      }
+    });
 
-  return () => subscription.remove();
-}, [router]);
+    return () => subscription.remove();
+  }, [router]);
 
   useEffect(() => {
     Font.loadAsync({
