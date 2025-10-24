@@ -47,14 +47,14 @@ export default function SettingsScreen() {
         router.push("/(tabs-alt)/settings/account");
       },
     },
-    {
-      icon: Lock,
-      title: "Privacidad",
-      description: "Actualizar contraseña · Autenticación",
-      onPress: () => {
-        router.push("/(tabs-alt)/settings/privacy");
-      },
-    },
+    // {
+    //   icon: Lock,
+    //   title: "Privacidad",
+    //   description: "Actualizar contraseña · Autenticación",
+    //   onPress: () => {
+    //     router.push("/(tabs-alt)/settings/privacy");
+    //   },
+    // },
   ];
 
   return (

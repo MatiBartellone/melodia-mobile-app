@@ -138,14 +138,14 @@ export default function DiscographyScreen() {
 
   const selectedSection = DISC_TABS.find((t) => t.key === activeTab);
 
-  const classifiedProx = useMemo(
-    () => classifyDiscography(proxDiscography, artist_id),
-    [proxDiscography, artist_id]
-  );
-
   const scheduledMap: Record<string, Collection[]> = {
-    albums: classifiedProx.albums,
-    singles: classifiedProx.singlesAndEPs,
+    albums: proxDiscography.filter(
+      (c) => (c.type?.toLowerCase?.() ?? "") === "album"
+    ),
+    singles: proxDiscography.filter((c) => {
+      const t = c.type?.toLowerCase?.() ?? "";
+      return t === "single" || t === "ep";
+    }),
   };
 
   const handlePresavePress = (c: Collection) => {
