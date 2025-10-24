@@ -41,12 +41,12 @@ const handleSessionExpired = async () => {
 };
 
 async function fetchWithAuth(url: string, options: any = {}) {
-  let accessToken = await authService.getAccessToken();
+  let bearerToken = await authService.getAccessToken();
   let response = await fetch(url, {
     ...options,
     headers: {
       ...(options.headers || {}),
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: `Bearer ${bearerToken}`,
     },
   });
 

@@ -22,6 +22,7 @@ import ScrollingText from "@/components/create/ScrollingText";
 import ConfirmModal from "@/components/create/ConfirmModal";
 import SummaryRow from "@/components/create/SummaryRow";
 import SelectionSection from '@/components/create/SelectionSection';
+import HierarchicalRegionSelector from '@/components/create/HierarchicalRegionSelector';
 import catalogService from "@/services/catalogService";
 
 
@@ -346,12 +347,11 @@ export default function CreateCollection() {
       case 4:
         return (
           <View style={styles.card}>
-            <SelectionSection
+            <HierarchicalRegionSelector
+              selectedRegions={regions}
+              onSelectionChange={setRegions}
               mainTitle="Regiones de disponibilidad"
               description="Seleccioná las regiones donde estará disponible tu colección."
-              groups={[
-                { title: 'Regiones', options: availableRegions, selected: regions, onToggle: (r: string) => setRegions(regions.includes(r) ? regions.filter((x) => x !== r) : [...regions, r]) },
-              ]}
             />
           </View>
         );

@@ -10,6 +10,9 @@ import QueueBottomSheet from "./QueueBottomSheet";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePlaylists } from "@/context/playlist-context";
+import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
+import { playlistService } from "@/services/playlistService";
+import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -29,6 +32,8 @@ interface FullScreenPlayerProps {
   onSkipBack: () => void;
   onSkipForward: () => void;
   formatTime: (ms: number) => string;
+  setPlaylistsVisible: (visible: boolean) => void;
+  playlistsVisible: boolean;
 }
 
 export default function FullScreenPlayer({
@@ -49,6 +54,8 @@ export default function FullScreenPlayer({
   onSkipBack,
   onSkipForward,
   formatTime,
+  setPlaylistsVisible,
+  playlistsVisible,
 }: FullScreenPlayerProps) {
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -56,10 +63,32 @@ export default function FullScreenPlayer({
   const newPlayer = usePlayerManager();
   const [isLiked, setIsLiked] = React.useState(false);
   const [queueOpen, setQueueOpen] = React.useState(false);
+  const { addPlaylist , updatePlaylist} = usePlaylists();
 
   const progress = duration > 0 ? position / duration : 0;
   const state = newPlayer.getState();
   const { likedSongPressed } = usePlaylists();
+  const [slidePanelVisiblePlaylistCreate,setSlidePanelVisiblePlaylistCreate] = useState(false);
+  const [newPlaylistName, setNewPlaylistName] = useState("");
+
+  const handleCreatePlaylist = async (newPlaylistName: string) => {
+    try {
+      const newPlaylist = await playlistService.createPlaylist(newPlaylistName);
+      await addPlaylist(newPlaylist);
+      setNewPlaylistName("");
+    } catch (error: any) {
+      console.error("Error creando playlist:", error);
+      setToastMessage(error.message || "Error al crear playlist");
+      setToastVisible(true);
+      setTimeout(() => {
+        setToastVisible(false);
+      }, 1500);
+    }
+    finally {
+      setSlidePanelVisiblePlaylistCreate(false);
+    }
+  };
+  
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -69,7 +98,7 @@ export default function FullScreenPlayer({
         end={{ x: 0, y: 1 }}
         style={[styles.container]}
       >
-        <SimpleToast visible={toastVisible} message={toastMessage} />
+        <SimpleToast visible={toastVisible} message={toastMessage} bottom={insets.bottom + 16} />
 
         {/* Header con controles */}
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
@@ -81,7 +110,10 @@ export default function FullScreenPlayer({
               REPRODUCIENDO DESDE BIBLIOTECA
             </AppText>
           </View>
-          <TouchableOpacity style={styles.headerButton}>
+          <TouchableOpacity style={styles.headerButton} onPress={() => {
+            setPlaylistsVisible(true);
+            setSlidePanelVisiblePlaylistCreate(false);
+          }}>
             <Feather name="more-horizontal" size={24} color="#fff" />
           </TouchableOpacity>
         </View>
@@ -242,6 +274,39 @@ export default function FullScreenPlayer({
           {/* Placeholder: later we will render queue items */}
         </QueueBottomSheet>
       </LinearGradient>
+      <PlaylistsSlidePanel 
+        playlistsVisible={playlistsVisible} 
+        onPlaylistsClose={() => {
+          setPlaylistsVisible(false);
+          setSlidePanelVisiblePlaylistCreate(false);
+        }}
+        setSlidePanelPlaylistCreateVisible={setSlidePanelVisiblePlaylistCreate}
+        onPlaylistPress={async (playlist) => {
+          try{
+            await playlistService.addSongToPlaylist(playlist.id, state?.currentSongId ?? "");
+            const updatedPlaylist = {...playlist, cant_songs: playlist.cant_songs+1};
+            setToastMessage("Canción agregada a playlist");
+            setToastVisible(true);
+            setTimeout(() => {
+              setToastVisible(false);
+              updatePlaylist(updatedPlaylist);
+            }, 1500);
+          }catch(e: any){
+            setToastMessage(e.message || "Error al agregar canción a playlist");
+            setToastVisible(true);
+            setTimeout(() => {
+              setToastVisible(false);
+            }, 1500);
+          }
+        }}
+      />
+      <CreatePlaylistModal
+        slidePanelVisiblePlaylistCreate={slidePanelVisiblePlaylistCreate}
+        setSlidePanelVisiblePlaylistCreate={setSlidePanelVisiblePlaylistCreate}
+        newPlaylistName={newPlaylistName}
+        setNewPlaylistName={setNewPlaylistName}
+        handleCreatePlaylist={handleCreatePlaylist}
+      />
     </Modal>
   );
 }

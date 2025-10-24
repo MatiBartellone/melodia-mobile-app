@@ -15,6 +15,7 @@ import ConfirmModal from '@/components/create/ConfirmModal';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useUser } from "@/context/user-context";
 import ArtistSearch from "@/components/inputs/ArtistSearch";
+import HierarchicalRegionSelector from "@/components/create/HierarchicalRegionSelector";
 
 export default function EditCollection() {
   const params = useLocalSearchParams();
@@ -289,15 +290,14 @@ export default function EditCollection() {
       </OptionsModal>
 
       <OptionsModal visible={showRegionsModal} title="Editar regiones" onClose={() => setShowRegionsModal(false)}>
-        {optionsLoading ? (
-          <AppText style={{ color: '#888' }}>Cargando opciones...</AppText>
-        ) : (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {availableRegions.map((r) => (
-              <Chip key={r} label={String(r)} selected={regionsEdit.includes(r)} onPress={() => setRegionsEdit(prev => prev.includes(r) ? prev.filter(x => x !== r) : [...prev, r])} />
-            ))}
-          </View>
-        )}
+        <View style={{ height: 400 }}>
+          <HierarchicalRegionSelector
+            selectedRegions={regionsEdit}
+            onSelectionChange={setRegionsEdit}
+            mainTitle=""
+            description="Seleccioná las regiones donde estará disponible la colección."
+          />
+        </View>
       </OptionsModal>
 
       <OptionsModal visible={showArtistsModal} title="Editar artistas" onClose={() => setShowArtistsModal(false)}>
