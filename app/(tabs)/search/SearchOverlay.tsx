@@ -3,7 +3,7 @@ import { View, Modal, StyleSheet, TouchableOpacity, Text, ScrollView } from 'rea
 import { usePlayerManager } from '@/hooks/usePlayerManager';
 import PlayerBar from '@/components/player/ui/PlayerBar';
 import { useHasTrack } from '@/hooks/useHasTrack';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { useSearch, ResultsList, TopResultCard, SearchBar } from '@/features/search';
@@ -12,7 +12,11 @@ import { COLORS } from '@/constants/colors';
 import { router } from 'expo-router';
 
 export default function SearchOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { query, setQuery, activeType, setActiveType, loading, error, results, topResult } = useSearch();
+  const { query, setQuery, activeType, setActiveType, loading, loadingMore, hasMore, loadMore, error, results, topResult } = useSearch();
+  const insets = useSafeAreaInsets();
+  const hasTrack = useHasTrack();
+  const PLAYER_BAR_HEIGHT = 64;
+  const scrollBottomPadding = insets.bottom + (hasTrack ? PLAYER_BAR_HEIGHT + 16 : 16);
   const newPlayer = usePlayerManager();
 
   const handleResultPress = async (item: any) => {
@@ -77,7 +81,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
           ) : (
             <ScrollView 
               style={{ flex: 1 }} 
-              contentContainerStyle={{ padding: 16 }}
+              contentContainerStyle={{ padding: 16, paddingBottom: scrollBottomPadding }}
               showsVerticalScrollIndicator={false}
             >
               {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
@@ -100,11 +104,25 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
                   }
                 }}
               />
+              {hasMore ? (
+                <TouchableOpacity
+                  onPress={() => { loadMore(); }}
+                  style={{ paddingVertical: 18, alignItems: 'flex-start' }}
+                >
+                  {loadingMore ? (
+                    <Text style={{ color: '#C9A3FF' }}>Cargando...</Text>
+                  ) : (
+                    <Text style={{ color: '#C9A3FF', fontSize: 14 }}>
+                      {`Ver más resultados para "${query}"`}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              ) : null}
             </ScrollView>
           )}
         </View>
         {/* Ensure player controls are visible while the modal is open (only if a track exists) */}
-        {useHasTrack() ? <PlayerBar /> : null}
+        {hasTrack ? <PlayerBar /> : null}
       </SafeAreaView>
       </GestureHandlerRootView>
     </Modal>

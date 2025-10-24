@@ -65,11 +65,11 @@ interface UnifiedSearchOptions {
 export async function unifiedSearch(
   query: string,
   options: UnifiedSearchOptions = {}
-): Promise<{ topResult?: SearchItem; results: SearchItem[] }> {
+): Promise<{ topResult?: SearchItem; results: SearchItem[]; more?: boolean; page?: number }> {
   const {
     type = 'all',
     page = 1,
-    pageSize = 20,
+    pageSize = 5,
     signal,
   } = options;
 
@@ -99,10 +99,12 @@ export async function unifiedSearch(
     }
 
     const data: ApiSearchResponse = await response.json();
-    
+
     return {
       topResult: data.top_result ? mapApiItemToSearchItem(data.top_result) : undefined,
       results: data.results.map(mapApiItemToSearchItem),
+      more: !!data.more,
+      page: data.page,
     };
   } catch (error) {
     console.error('Unified search error:', error);

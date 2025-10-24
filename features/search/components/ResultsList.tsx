@@ -66,7 +66,7 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
   function RowItem({ item }: { item: SearchItem }) {
     const swipeRef = React.useRef<Swipeable | null>(null);
     const borderRadius = getImageBorderRadius(item.type ?? '');
-    const canPlay = item.metadata?.canPlay !== false;
+    const canPlay = item.type !== 'song' || (item.type === 'song' && item.metadata?.canPlay);
     const canAdd = (item?.type === 'song') && canPlay;
 
     // If the item cannot be added to queue, render a plain row without swipe

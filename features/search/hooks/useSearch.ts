@@ -9,6 +9,9 @@ export function useSearch(debounceMs = 1000) {
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<SearchItem[]>([]);
   const [topResult, setTopResult] = useState<SearchItem | undefined>(undefined);
+  const [page, setPage] = useState<number>(1);
+  const [hasMore, setHasMore] = useState<boolean>(false);
+  const [loadingMore, setLoadingMore] = useState<boolean>(false);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -33,16 +36,18 @@ export function useSearch(debounceMs = 1000) {
     abortControllerRef.current = controller;
     
     try {
-      const { topResult: top, results: searchResults } = await unifiedSearch(searchQuery, {
+      const { topResult: top, results: searchResults, more } = await unifiedSearch(searchQuery, {
         type,
         page: 1,
-        pageSize: 20,
+        pageSize: 5,
         signal: controller.signal
       });
-      
+
       if (!controller.signal.aborted) {
         setTopResult(top);
         setResults(searchResults);
+        setPage(1);
+        setHasMore(!!more);
       }
     } catch (err: any) {
       if (err.name !== 'AbortError') {
@@ -79,6 +84,35 @@ export function useSearch(debounceMs = 1000) {
     };
   }, [query, activeType, debounceMs, search]);
 
+  const loadMore = useCallback(async () => {
+    if (!query.trim()) return;
+    if (!hasMore) return;
+    if (loadingMore) return;
+
+    setLoadingMore(true);
+    const controller = new AbortController();
+    try {
+      const nextPage = page + 1;
+      const { results: moreResults, more } = await unifiedSearch(query, {
+        type: activeType,
+        page: nextPage,
+        pageSize: 20,
+        signal: controller.signal,
+      });
+
+      setResults((prev) => [...prev, ...(moreResults || [])]);
+      setPage(nextPage);
+      setHasMore(!!more);
+    } catch (err: any) {
+      if (err.name !== 'AbortError') {
+        console.error('Load more search error:', err);
+        setError(err.message || 'Error cargando más resultados');
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [query, activeType, hasMore, loadingMore, page]);
+
   const cancelOngoing = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -92,9 +126,13 @@ export function useSearch(debounceMs = 1000) {
     activeType, 
     setActiveType, 
     loading, 
+    loadingMore,
+    hasMore,
     error, 
     results, 
     topResult, 
+    page,
+    loadMore,
     cancelOngoing 
   };
 }
