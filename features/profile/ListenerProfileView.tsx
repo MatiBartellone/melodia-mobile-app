@@ -3,6 +3,7 @@ import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useUser } from '@/context/user-context';
 import { metricsService } from '@/services/metricsService';
+import { playlistService } from '@/services/playlistService';
 import { RecentUserEvent } from '@/types/activity';
 import { ProfileHeader, BioSection, SavedSongsSection, PublicPlaylistsSection } from '.';
 import { COLORS } from '@/constants/colors';
@@ -28,6 +29,9 @@ export default function ListenerProfileView({
   const [recentActivity, setRecentActivity] = useState<RecentUserEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [playlists, setPlaylists] = useState<any[]>([]);
+  const [playlistsLoading, setPlaylistsLoading] = useState<boolean>(true);
+  const [playlistsError, setPlaylistsError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchRecentActivity = async () => {
@@ -52,6 +56,28 @@ export default function ListenerProfileView({
 
     fetchRecentActivity();
   }, [user?.id]);
+
+  useEffect(() => {
+    const fetchPlaylists = async () => {
+      try {
+        setPlaylistsLoading(true);
+        setPlaylistsError(null);
+        // Use empty query to list playlists; mine=true when viewing own profile
+        const res = await playlistService.searchPlaylists('', undefined, 1, 100, isOwnProfile);
+        const playlists = res.playlists.filter(playlist => playlist.owner_id === user?.id);
+        console.log('Playlists for profile:', playlists);
+        setPlaylists(playlists || []);
+      } catch (err) {
+        console.error('Error fetching playlists for profile:', err);
+        setPlaylistsError('No se pudieron cargar las playlists');
+        setPlaylists([]);
+      } finally {
+        setPlaylistsLoading(false);
+      }
+    };
+
+    fetchPlaylists();
+  }, [user?.id, isOwnProfile]);
 
   const goToFollowers = () => 
     router.push(`/(tabs-alt)/followers-list?userId=${user.id}&type=followers`);
@@ -87,9 +113,12 @@ export default function ListenerProfileView({
         />
         
         <PublicPlaylistsSection 
-          isLoading={loading}
-          playlists={[]} // TODO: Playlists reales
-          onViewAll={() => {}} // TODO: Implementar ver todas las playlists
+          isLoading={playlistsLoading}
+          playlists={playlists}
+          onViewAll={() => {
+            // navigate to a full playlists view; keep no-op if route not available yet
+            // router.push(`/(tabs)/user/${user?.id}/playlists`);
+          }}
         />
       </ScrollView>
     </View>

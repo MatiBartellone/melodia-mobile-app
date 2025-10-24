@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Image, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import AppText from '@/components/AppText';
 import { COLORS } from '@/constants/colors';
+import { MusicalNoteIcon } from '@/utils/icons';
 
 interface PublicPlaylistsSectionProps {
   playlists?: any[]; // TODO: Define proper type
@@ -18,7 +19,7 @@ export const PublicPlaylistsSection = ({
   const renderSkeleton = () => (
     <View style={styles.playlistCard}>
       <View style={[styles.playlistImage, { backgroundColor: 'rgba(255, 255, 255, 0.05)' }]}>
-        <Feather name="music" size={32} color="rgba(255, 255, 255, 0.3)" />
+        <MusicalNoteIcon size={56} color="rgba(255, 255, 255, 0.3)" />
       </View>
       <View style={styles.playlistInfo}>
         <View style={[styles.skeletonLine, { width: '80%', height: 14, marginBottom: 4, backgroundColor: 'rgba(255, 255, 255, 0.15)' }]} />
@@ -27,18 +28,40 @@ export const PublicPlaylistsSection = ({
     </View>
   );
 
+  const renderPlaylist = ({ item }: { item: any }) => (
+    <View style={styles.playlistCard}>
+        {/* Aquí iría la imagen de la playlist */}
+        {item.frontpage_image_url ? (
+          <Image
+            source={{ uri: item.frontpage_image_url }}
+            style={styles.playlistImage}
+          />
+        ) : (
+          <View style={[styles.playlistImage, { backgroundColor: 'rgba(255, 255, 255, 0.1)' }]}>
+            <MusicalNoteIcon size={56} color="rgba(255, 255, 255, 0.5)" />
+          </View>
+        )}
+      <View style={styles.playlistInfo}>
+        <AppText style={{ color: COLORS.textPrimary, fontSize: 14, fontWeight: 'bold' }}>{item.name}</AppText>
+        <AppText style={{ color: COLORS.textSecondary, fontSize: 12 }}>{item.cant_songs} canciones</AppText>
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.sectionContainer}>
       <View style={styles.sectionHeader}>
         <AppText style={styles.sectionTitle}>Playlists Públicas</AppText>
-        <TouchableOpacity onPress={onViewAll}>
-          <AppText style={styles.seeAllText}>Ver todo</AppText>
-        </TouchableOpacity>
+        { playlists.length > 0 && onViewAll && (
+          <TouchableOpacity onPress={onViewAll}>
+            <AppText style={styles.seeAllText}>Ver todo</AppText>
+          </TouchableOpacity>
+        )}
       </View>
       <FlatList
-        // data={isLoading ? [1, 2, 3, 4, 5] : playlists}
-        data={playlists.length > 0 ? playlists : [1, 2, 3, 4, 5]}
-        renderItem={renderSkeleton}
+        data={isLoading ? [1, 2, 3, 4, 5] : playlists}
+        // data={playlists.length > 0 ? playlists : [1, 2, 3, 4, 5]}
+        renderItem={isLoading ? renderSkeleton : renderPlaylist}
         keyExtractor={(item, index) => `playlist-${index}`}
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -46,6 +69,13 @@ export const PublicPlaylistsSection = ({
         snapToInterval={160}
         decelerationRate="fast"
       />
+      { playlists.length === 0 && !isLoading && (
+        <View style={{ paddingHorizontal: 16 }}>
+          <AppText style={{ color: COLORS.textSecondary, fontSize: 14 }}>
+            Este usuario no ha hecho públicas sus playlists.
+          </AppText>
+        </View>
+      ) }
     </View>
   );
 };

@@ -3,6 +3,7 @@ import { View, FlatList, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import AppText from '@/components/AppText';
 import { COLORS } from '@/constants/colors';
+import { MusicalNoteIcon } from '@/utils/icons';
 
 interface SavedSongsSectionProps {
   songs?: any[]; // TODO: Define proper type
@@ -16,7 +17,7 @@ export const SavedSongsSection = ({
   const renderSkeleton = () => (
     <View style={styles.songCard}>
       <View style={[styles.songImage, { backgroundColor: 'rgba(255, 255, 255, 0.05)' }]}>
-        <Feather name="music" size={24} color="rgba(255, 255, 255, 0.3)" />
+        <MusicalNoteIcon size={24} color="rgba(255, 255, 255, 0.3)" />
       </View>
       <View style={[styles.songInfo, { flex: 1 }]}>
         <View style={[styles.skeletonLine, { width: '80%', height: 16, marginBottom: 6, backgroundColor: 'rgba(255, 255, 255, 0.15)' }]} />
