@@ -11,7 +11,7 @@ import { playlistService } from "@/services/playlistService";
 import { Playlist, PlaylistList } from "@/types/playlist";
 import { Song } from "@/types/song";
 import SimpleToast from "@/components/toasts/SimpleToast";
-// import { usePlaylistDetail } from "@/components/playlist/playlistDetail/usePlaylistDetail";
+import { usePaginatedPlaylists } from "@/components/playlist/usePaginatedPlaylist";
 
 type PlaylistsContextType = {
   playlists: Playlist[];
@@ -20,7 +20,6 @@ type PlaylistsContextType = {
   loading: boolean;
   loadingMore: boolean;
   hasMore: boolean;
-
   fetchPlaylists: (reset?: boolean) => Promise<void>;
   loadMore: () => Promise<void>;
   addPlaylist: (playlist: Playlist) => void;
@@ -43,17 +42,11 @@ export const PlaylistsProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
-  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const paginatedPlaylists = usePaginatedPlaylists();
   const [likedSongsPlaylistId, setLikedSongsPlaylistId] = useState<string | null >(null);
   const [likedSongs, setLikedSongs] = useState<Set<String>>(new Set());
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const [loading, setLoading] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [toast, setToast] = useState({ visible: false, message: "", type: "success" });
   const toastOpacity = useRef(new Animated.Value(0)).current;
-
-  const PAGE_SIZE = 10;
 
   const fetchLikedSongsPlaylistInfo = async () => {
     try {
@@ -66,99 +59,9 @@ export const PlaylistsProvider = ({
     }
   };
 
-  const fetchPlaylists = useCallback(
-    async (reset = false) => {
-      try {
-        if (reset) {
-          setLoading(true);
-          setHasMore(true);
-          setPage(1);
-        } else if (page > 1) {
-          setLoadingMore(true);
-        } else {
-          setLoading(true);
-        }
-
-        const data :PlaylistList= await playlistService.searchPlaylists(
-          "",
-          undefined,
-          reset ? 1 : page,
-          PAGE_SIZE,
-          true
-        );  
-
-        if (reset) {
-          setPlaylists(data.playlists);
-        } else {
-          setPlaylists((prev) => [...prev, ...data.playlists]);
-        }
-
-        if (data.playlists.length < PAGE_SIZE) {
-          setHasMore(false);
-        } else {
-          setHasMore(true);
-        }
-
-        if (reset) setPage(1);
-        else setPage((prev) => prev + 1);
-      } catch (error) {
-        console.log("Error fetching playlists:", error);
-        setHasMore(false);
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    },
-    [page]
-  );
-
-  const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore) return;
-    await fetchPlaylists(false);
-  }, [fetchPlaylists, loadingMore, hasMore]);
-
-  const refresh = async () => {
-    await fetchPlaylists(true);
-    await fetchLikedSongsPlaylistInfo();
-  };
-
-  const addPlaylist = (playlist: Playlist) => {
-    setPlaylists((prev) => {
-      if (prev.some((p) => p.id === playlist.id)) {
-        return prev;
-      }
-      return [playlist, ...prev];
-    });
-  };
-
-  const removePlaylist = (playlistId: string) => {
-    setPlaylists((prev) => {
-      if (!prev.some((p) => p.id === playlistId)) {
-        return prev;
-      }
-      return prev.filter((p) => p.id !== playlistId);
-    });
-  };
-
-  const updatePlaylist = (updated: Playlist) => {
-    setPlaylists((prev) => {
-      if (!prev.some((p) => p.id === updated.id)) {
-        return prev;
-      }
-      return prev.map((p) => (p.id === updated.id ? updated : p));
-    });
-  };
-
-  useEffect(() => {
-    const initializeData = async () => {
-      await fetchPlaylists(true);
-      await fetchLikedSongsPlaylistInfo();
-    };
-
-    initializeData();
-  }, []);
 
   const refreshLikedSongs = async () => {
+    console.log("Refreshing liked songs")
     await fetchLikedSongsPlaylistInfo();
   };
 
@@ -191,7 +94,6 @@ export const PlaylistsProvider = ({
     try {
       if (isLikedSong(songId)) {
         removeLikedSong(songId);
-
         showToast(`Canción ${name} eliminada de Tus me gusta`, "success");
         visitorDislike?.();
       } else {
@@ -199,7 +101,7 @@ export const PlaylistsProvider = ({
         showToast(`Canción ${name} agregada a Tus me gusta`, "success");
         visitorLike?.();
       }
-      fetchPlaylists(true);
+      paginatedPlaylists.fetchPlaylists(true);
     } catch (error) {
       showToast(`Error al agregar la canción ${name} a Tus me gusta`, "error");
     }
@@ -222,33 +124,27 @@ export const PlaylistsProvider = ({
     }, 2500);
   };
 
-
-
   const reset = () => {
-    setPlaylists([]);
     setLikedSongsPlaylistId(null);
     setLikedSongs(new Set());
-    setPage(1);
-    setHasMore(true);
-    setLoading(false);
-    setLoadingMore(false);
+    paginatedPlaylists.reset();
   };
 
   return (
     <PlaylistsContext.Provider
       value={{
-        playlists,
-        loading,
-        loadingMore,
-        hasMore,
         likedSongsPlaylistId,
         likedSongs,
-        fetchPlaylists,
-        loadMore,
-        addPlaylist,
-        removePlaylist,
-        updatePlaylist,
-        refresh,
+        playlists:paginatedPlaylists.playlists,
+        fetchPlaylists:paginatedPlaylists.fetchPlaylists,
+        loadMore:paginatedPlaylists.loadMore,
+        addPlaylist:paginatedPlaylists.addPlaylist,
+        removePlaylist:paginatedPlaylists.removePlaylist,
+        updatePlaylist:paginatedPlaylists.updatePlaylist,
+        refresh:paginatedPlaylists.refresh,
+        loading:paginatedPlaylists.loading,
+        loadingMore:paginatedPlaylists.loadingMore,
+        hasMore:paginatedPlaylists.hasMore,
         addLikedSong,
         removeLikedSong,
         isLikedSong,

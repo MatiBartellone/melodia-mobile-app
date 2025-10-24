@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { StyleProp, View, ViewStyle } from "react-native";
 import { ActivityIndicator } from "react-native";
 import { COLORS } from "@/constants/colors";
 import PlaylistList from "./PlaylistList";
@@ -10,22 +10,17 @@ export default function PlaylistsManager({
   handlePlaylistPress,
   setSlidePanelPlaylistCreateVisible,
   canRefresh=false,
+  playlistCardStyle,
 }: {
   handlePlaylistPress: (playlist: Playlist) => void;
   setSlidePanelPlaylistCreateVisible: (visible: boolean) => void;
   canRefresh?: boolean;
+  playlistCardStyle?: StyleProp<ViewStyle>;
 }) 
 {
   const {
-    playlists,
     loading,
-    loadingMore,
-    hasMore,
-    loadMore,
-    refresh,
   } = usePlaylists();
-  
-
 
   return (
     <View>
@@ -37,18 +32,12 @@ export default function PlaylistsManager({
         />
       ) : (
         <PlaylistList
-          playlists={playlists}
-          loading={loading}
-          loadingMore={loadingMore}
-          hasMore={hasMore}
-          loadMore={loadMore}
           onPlaylistPress={handlePlaylistPress}
           setSlidePanelVisible={setSlidePanelPlaylistCreateVisible}
-          refresh={canRefresh ? refresh : undefined}
+          canRefresh={canRefresh}
+          playlistCardStyle={playlistCardStyle}
         />
       )}
-
-
     </View>
   );
 }

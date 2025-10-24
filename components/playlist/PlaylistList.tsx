@@ -1,4 +1,4 @@
-import { FlatList } from "react-native";
+import { FlatList, StyleProp, ViewStyle } from "react-native";
 import { Playlist } from "@/types/playlist";
 import { COLORS } from "@/constants/colors";
 import AppText from "@/components/AppText";
@@ -10,38 +10,52 @@ import { playlistDetailStyles } from "./PlaylistStyles";
 import { View } from "react-native";
 import { ActivityIndicator } from "react-native";
 import { StyleSheet } from "react-native";
+import { usePlaylists } from "@/context/playlist-context";
 const THRESHOLD_TO_LOAD_MORE = 0.7;
 export default function PlaylistList({
+  onPlaylistPress,
+  setSlidePanelVisible,
+  playlistCardStyle=styles.playlistCard,
+  canRefresh,
+}: {
+  onPlaylistPress: (playlist: Playlist) => void;
+  setSlidePanelVisible: (visible: boolean) => void;
+  playlistCardStyle?: StyleProp<ViewStyle>;
+  canRefresh?: boolean;
+}) {
+  const currentPlaylistCardStyle = playlistCardStyle || styles.playlistCard;
+  const {
   playlists,
   loading,
   loadingMore,
   hasMore,
   loadMore,
-  refresh,
-  onPlaylistPress,
-  setSlidePanelVisible,
-}: {
-  playlists: Playlist[];
-  loading: boolean;
-  loadingMore: boolean;
-  hasMore: boolean;
-  loadMore: () => Promise<void>;
-  refresh?: () => Promise<void>;
-  onPlaylistPress: (playlist: Playlist) => void;
-  setSlidePanelVisible: (visible: boolean) => void;
-}) {
+  refresh
+} = usePlaylists();
+
 return (
   <FlatList
     data={playlists}
     keyExtractor={(item) => item.id}
     contentContainerStyle={styles.scrollContent}
     refreshing={loading}
-    onRefresh={refresh}
-    onEndReached={hasMore ? loadMore : undefined}
+    onRefresh={canRefresh ? refresh : undefined}
+    onEndReached={hasMore ? () => {
+      try{
+        console.log("\n--- Reached end of playlist list ---");
+        console.log("Loading more playlists...");
+        loadMore();
+      }catch(e: any){
+        console.log("Error al cargar más playlists:", e);
+        console.log("Intentando refrescar la lista de playlists...");
+        refresh?.();
+      }
+    } : undefined}
+
     onEndReachedThreshold={THRESHOLD_TO_LOAD_MORE}
     ListHeaderComponent={
       <TouchableOpacity
-        style={styles.playlistCard}
+        style={currentPlaylistCardStyle}
         onPress={() => setSlidePanelVisible(true)}
       >
         <View style={[styles.playlistImage, styles.placeholderImage]}>
@@ -61,7 +75,7 @@ return (
     }
     renderItem={({ item }) => (
       <TouchableOpacity
-        style={styles.playlistCard}
+        style={currentPlaylistCardStyle}
         onPress={() => onPlaylistPress(item)}
       >
         {item.frontpage_image_url ? (
@@ -105,7 +119,7 @@ return (
     },
     scrollContent: {
       flexGrow: 1,
-      paddingBottom: 20,
+      paddingBottom: 100,
     },
     playlistCard: {
       flexDirection: "row",
@@ -114,7 +128,7 @@ return (
       marginHorizontal: 16,
       backgroundColor: "#111",
       borderRadius: 12,
-      padding: 12,
+      padding: 11,
     },
     playlistImage: {
       width: 60,
