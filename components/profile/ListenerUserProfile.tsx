@@ -12,7 +12,7 @@ import { Feather } from "@expo/vector-icons";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
-import ListenerProfileView from "./ListenerProfileView";
+import ListenerProfileView from "@/features/profile/ListenerProfileView";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 const PROFILE_SIZE = 120;
@@ -103,22 +103,6 @@ export default function ListenerUserProfile({
           onMoreOptions={handleMoreOptions}
           isOwnProfile={isOwnProfile}
         />
-
-        {/* Contenido scrolleable para oyentes */}
-        <View style={styles.content}>
-          {user.bio && (
-            <>
-              <AppText weight="bold" style={styles.subtTitle}>
-                Biografía
-              </AppText>
-              <AppText style={styles.bioText}>{user.bio}</AppText>
-            </>
-          )}
-          <AppText weight="bold" style={styles.subtTitle}>
-            Playlists
-          </AppText>
-          {/* Aquí puedes agregar las playlists del usuario */}
-        </View>
       </ScrollView>
     </View>
   );

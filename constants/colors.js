@@ -13,6 +13,7 @@ const purpleTheme = {
     neutral: "#9A9A9A",
     background: "#0B0B0B",
     surface: "#1d1c1eff",
+    cardBackground: "#1e1e1e",
     placeholderBackground: "#0004",
 }
 
@@ -31,6 +32,7 @@ const galaxyTheme = {
     neutral: "#9A9A9A",
     background: "#0B0B0B",
     surface: "#1d1c1eff",
+    cardBackground: "#1e1e1e",
     placeholderBackground: "#0004",
 }
 

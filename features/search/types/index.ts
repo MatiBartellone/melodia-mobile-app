@@ -1,4 +1,4 @@
-export type SearchType = 'all' | 'song' | 'album' | 'artist' | 'playlist' | 'profile' | 'genre' | 'catalog' | 'user';
+export type SearchType = 'all' | 'song' | 'album' | 'artist' | 'playlist' | 'listener' | 'genre' | 'catalog' | 'user';
 
 export type SearchItem = {
   id: string;

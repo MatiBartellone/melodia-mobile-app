@@ -1,4 +1,5 @@
 import fetchWithAuth from "@/utils/fetchWithAuth";
+import { UserActivityResponse } from "@/types/activity";
 
 const METRICS_BASE = process.env.EXPO_PUBLIC_METRICS_SERVICE_URL + "/metrics"; // habría que cambiar esto
 
@@ -79,6 +80,11 @@ export const metricsService = {
     if (!res.ok) throw new Error("Error fetching retention");
     return await res.json(); // RetentionResponse
   },
-};
 
+  async getUserActivity(userId: string, type: string): Promise<UserActivityResponse> {
+    const res = await fetchWithAuth(`${METRICS_BASE}/user-activity/${userId}?event_type=${type}`);
+    if (!res.ok) throw new Error("Error fetching user activity");
+    return await res.json();
+  }
+};
 export default metricsService;

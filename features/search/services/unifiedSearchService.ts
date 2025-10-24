@@ -30,7 +30,7 @@ const typeMapping: Record<SearchType, string> = {
   album: 'album',
   artist: 'artist',
   playlist: 'playlist',
-  profile: 'listener',
+  listener: 'listener',
   user: 'listener',
   genre: 'genre_mood',
   catalog: 'all'

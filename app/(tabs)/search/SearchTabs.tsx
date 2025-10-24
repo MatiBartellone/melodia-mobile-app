@@ -8,7 +8,7 @@ const TABS: { key: SearchType; label: string }[] = [
   { key: 'album', label: 'Álbumes' },
   { key: 'artist', label: 'Artistas' },
   { key: 'playlist', label: 'Playlists' },
-  { key: 'profile', label: 'Perfiles' },
+  { key: 'listener', label: 'Perfiles' },
   { key: 'genre', label: 'Géneros & Moods' },
 ];
 

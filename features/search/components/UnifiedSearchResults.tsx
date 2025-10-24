@@ -12,7 +12,7 @@ const TYPE_ICONS: Record<SearchType, string> = {
   album: 'album',
   artist: 'user',
   playlist: 'list',
-  profile: 'user',
+  listener: 'user',
   user: 'user',
   genre: 'tag',
   catalog: 'search',
