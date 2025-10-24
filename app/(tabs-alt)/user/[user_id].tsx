@@ -111,6 +111,7 @@ export default function UserProfileScreen() {
           isOwnProfile={isOwnProfile}
         />
       )}
+      
 
       <Toast
         visible={toast.visible}

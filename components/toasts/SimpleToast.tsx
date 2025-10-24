@@ -21,6 +21,7 @@ export default function SimpleToast({ visible, message,bottom=15 }: SimpleToastP
 const styles = StyleSheet.create({
   toast: {
     position: "absolute",
+    width: "95%",
     paddingVertical: 10,
     paddingHorizontal: 20,
     backgroundColor: "#fff",

@@ -545,10 +545,14 @@ export const catalogService = {
     return true;
   },
 
-  async getAlbumsByArtist(artistId: string): Promise<Collection[]> {
+  async getCollectionsByArtist(
+    artistId: string,
+    state?: string
+  ): Promise<Collection[]> {
     try {
       const collections = await catalogService.listCollectionsByArtist(
-        artistId
+        artistId,
+        state
       );
 
       return collections.items;
@@ -587,9 +591,7 @@ export const catalogService = {
     };
   },
 
-  async getArtistPick(
-    artistId: string
-  ): Promise<ArtistPick | null> {
+  async getArtistPick(artistId: string): Promise<ArtistPick | null> {
     const headers = await this.authHeaders();
     const response = await fetch(
       `${CATALOG_SERVICE_URL}/artist-picks/${artistId}`,

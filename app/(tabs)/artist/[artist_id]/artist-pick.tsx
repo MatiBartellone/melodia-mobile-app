@@ -55,7 +55,7 @@ export default function ChooseArtistPickScreen() {
     fetchPick();
     const fetchCollections = async () => {
       const id = Array.isArray(artist_id) ? artist_id[0] : artist_id;
-      const albums = await catalogService.getAlbumsByArtist(id);
+      const albums = await catalogService.getCollectionsByArtist(id, "Publicado");
       setCollections(albums || []);
       setLoading(false);
     };
@@ -87,6 +87,10 @@ export default function ChooseArtistPickScreen() {
     try {
       const id = Array.isArray(artist_id) ? artist_id[0] : artist_id;
       await catalogService.setArtistPick(id, selectedCollection.id, message);
+      setCurrentPick({
+        collection_id: selectedCollection.id,
+        message: message,
+      });
       setToast({
         visible: true,
         message: "¡Selección del artista actualizada!",
