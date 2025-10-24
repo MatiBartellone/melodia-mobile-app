@@ -471,7 +471,7 @@ export const catalogService = {
     opts?: { signal?: AbortSignal },
     filters?: { state?: string; [key: string]: any }
   ) {
-  let url = `${CATALOG_SERVICE_URL}/catalog-items?q=${encodeURIComponent(query)}`;
+  let url = `${CATALOG_SERVICE_URL}/items?q=${encodeURIComponent(query)}`;
     if (type) url += `&type=${encodeURIComponent(type)}`;
     
     // Add additional filters
