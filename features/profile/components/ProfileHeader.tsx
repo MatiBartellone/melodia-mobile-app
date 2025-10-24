@@ -69,19 +69,13 @@ export const ProfileHeader = ({
             {user.username || "Usuario"}
           </AppText>
           <View style={styles.followInfoContainer}>
-            <TouchableOpacity 
-              onPress={onPressFollowing} 
-              style={styles.followInfoContainer}
-            >
+            <TouchableOpacity onPress={onPressFollowing} style={styles.followInfoContainer}>
               <AppText weight="medium" style={styles.followNumber}>
                 {followingCount}
               </AppText>
               <AppText style={styles.followText}> Seguidos • </AppText>
             </TouchableOpacity>
-            <TouchableOpacity 
-              onPress={onPressFollowers} 
-              style={styles.followInfoContainer}
-            >
+            <TouchableOpacity onPress={onPressFollowers} style={styles.followInfoContainer}>
               <AppText weight="medium" style={styles.followNumber}>
                 {followersCount}
               </AppText>
@@ -150,17 +144,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   username: {
-    fontSize: 22,
+    fontSize: 24,
     color: COLORS.textPrimary,
-    marginBottom: 8,
+    marginBottom: 4,
   },
   followInfoContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
   },
   followNumber: {
     color: COLORS.textPrimary,
-    fontSize: 16,
+    fontSize: 14,
   },
   followText: {
     color: COLORS.textSecondary,
@@ -169,16 +164,11 @@ const styles = StyleSheet.create({
   buttonContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 16,
   },
   moreBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    width: 32,
+    height: 32,
     justifyContent: 'center',
     alignItems: 'center',
-    marginLeft: 12,
   },
 });

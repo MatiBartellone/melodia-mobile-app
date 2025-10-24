@@ -31,7 +31,7 @@ export const SavedSongsSection = ({
         <AppText style={styles.sectionTitle}>Canciones guardadas recientemente</AppText>
       </View>
       <FlatList
-        data={isLoading ? [1, 2, 3, 4, 5] : songs}
+        data={songs.length > 0 ? songs : [1, 2, 3, 4, 5]}
         renderItem={renderSkeleton}
         keyExtractor={(item, index) => `song-${index}`}
         horizontal
@@ -52,33 +52,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
+    paddingHorizontal: 16,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#fff',
-  },
-  seeAllText: {
-    color: COLORS.primary,
-    fontSize: 14,
+    color: COLORS.textPrimary,
   },
   horizontalList: {
-    paddingRight: 16,
+    paddingHorizontal: 16,
+    paddingRight: 8,
   },
   songCard: {
-    width: 180,
+    width: 200,
     height: 80,
+    marginRight: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
     borderRadius: 12,
-    marginRight: 12,
     padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
   },
   songImage: {
-    width: 56,
-    height: 56,
+    width: 48,
+    height: 48,
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',

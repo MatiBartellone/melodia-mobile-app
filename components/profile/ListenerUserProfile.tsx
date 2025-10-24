@@ -12,7 +12,7 @@ import { Feather } from "@expo/vector-icons";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
-import ListenerProfileView from "./ListenerProfileView";
+import ListenerProfileView from "@/features/profile/ListenerProfileView";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 const PROFILE_SIZE = 120;

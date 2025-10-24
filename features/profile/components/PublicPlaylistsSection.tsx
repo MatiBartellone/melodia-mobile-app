@@ -36,7 +36,8 @@ export const PublicPlaylistsSection = ({
         </TouchableOpacity>
       </View>
       <FlatList
-        data={isLoading ? [1, 2, 3, 4, 5] : playlists}
+        // data={isLoading ? [1, 2, 3, 4, 5] : playlists}
+        data={playlists.length > 0 ? playlists : [1, 2, 3, 4, 5]}
         renderItem={renderSkeleton}
         keyExtractor={(item, index) => `playlist-${index}`}
         horizontal
@@ -58,19 +59,25 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 12,
-    paddingHorizontal: 8,
+    paddingHorizontal: 16,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#fff',
+    color: COLORS.textPrimary,
   },
   seeAllText: {
-    color: COLORS.primary,
+    color: '#FFFFFF',
     fontSize: 14,
+    fontWeight: 'bold',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.5)',
+    borderRadius: 100,
+    paddingVertical: 4,
+    paddingHorizontal: 16,
   },
   horizontalList: {
-    paddingRight: 16,
+    paddingHorizontal: 16,
   },
   playlistCard: {
     width: 140,

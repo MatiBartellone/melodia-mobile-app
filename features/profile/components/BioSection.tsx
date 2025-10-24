@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import AppText from '@/components/AppText';
+import { COLORS } from '@/constants/colors';
 
 interface BioSectionProps {
   bio?: string;
@@ -29,20 +30,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 6,
+    paddingHorizontal: 16,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#fff',
+    color: COLORS.textPrimary,
   },
   bioContainer: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)', 
-    borderRadius: 12,
-    padding: 16,
+    paddingHorizontal: 16,
   },
   bioText: {
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: COLORS.textSecondary,
     fontSize: 14,
     lineHeight: 20,
   },

@@ -4,7 +4,8 @@ import { useRouter } from 'expo-router';
 import { useUser } from '@/context/user-context';
 import { metricsService } from '@/services/metricsService';
 import { RecentUserEvent } from '@/types/activity';
-import { ProfileHeader, BioSection, SavedSongsSection, PublicPlaylistsSection } from './';
+import { ProfileHeader, BioSection, SavedSongsSection, PublicPlaylistsSection } from '.';
+import { COLORS } from '@/constants/colors';
 
 interface ListenerProfileViewProps {
   user: ReturnType<typeof useUser>['user'];
@@ -102,9 +103,11 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flex: 1,
+    backgroundColor: COLORS.background,
+    paddingBottom: 20,
   },
   scrollContent: {
-    padding: 16,
+    padding: 8,
     paddingTop: 0,
   },
 });
