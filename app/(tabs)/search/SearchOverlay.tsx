@@ -89,23 +89,11 @@ export default function SearchOverlay({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-          <StatusBar style="light" translucent backgroundColor="#353535" />
-          <View style={styles.headerRow}>
-            <View style={{ flex: 1 }}>
-              <SearchBar value={query} onChangeText={setQuery} autoFocus />
-            </View>
-            <TouchableOpacity
-              onPress={() => {
-                setQuery("");
-                onClose();
-              }}
-              style={{ marginHorizontal: 10, justifyContent: "center" }}
-            >
-              <Text style={{ fontSize: 13, color: COLORS.textSecondary }}>
-                Cancelar
-              </Text>
-            </TouchableOpacity>
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}> 
+        <StatusBar style="light" translucent backgroundColor="#353535" />
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1 }}>
+            <SearchBar value={query} onChangeText={(text) => { setQuery(text); setLoading(true); }} autoFocus />
           </View>
 
           {query?.trim() ? (
@@ -114,29 +102,23 @@ export default function SearchOverlay({
             </View>
           ) : null}
 
-          <View style={styles.content}>
-            {!query ? (
-              <View style={{ padding: 16 }}>
-                <Text
-                  style={{
-                    color: COLORS.textPrimary,
-                    fontWeight: "700",
-                    fontSize: 18,
-                  }}
-                >
-                  Búsquedas recientes
-                </Text>
-              </View>
-            ) : (
-              <ScrollView
-                style={{ flex: 1 }}
-                contentContainerStyle={{ padding: 16 }}
-                showsVerticalScrollIndicator={false}
-              >
-                {error ? <Text style={{ color: "red" }}>{error}</Text> : null}
-                {topResult ? (
-                  <TopResultCard item={topResult} onPress={handleResultPress} />
-                ) : null}
+        <View style={styles.content}>
+          {!query ? (
+            <View style={{ padding: 16 }}>
+              <Text style={{ color: COLORS.textPrimary, fontWeight: '700', fontSize: 18 }}>Búsquedas recientes</Text>
+            </View>
+          ) : (
+            <ScrollView 
+              style={{ flex: 1 }} 
+              contentContainerStyle={{ padding: 16, paddingBottom: scrollBottomPadding }}
+              showsVerticalScrollIndicator={false}
+            >
+              {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
+              {loading ? <Text style={styles.loadingText}>Cargando...</Text> : null}
+              {topResult ? (
+                <TopResultCard item={topResult} onPress={handleResultPress} />
+              ) : null}
+              {!loading && (!topResult || (topResult && rest.length > 0)) ? (
                 <ResultsList
                   items={rest}
                   onPress={handleResultPress}
@@ -144,23 +126,36 @@ export default function SearchOverlay({
                     try {
                       if (newPlayer.isReady) {
                         await newPlayer.addToQueue(item.id);
-                        console.log("Enqueued", item.id);
+                        console.log('Enqueued', item.id);
                       } else {
-                        console.warn(
-                          "SearchOverlay: PlayerManager not ready for enqueue"
-                        );
+                        console.warn('SearchOverlay: PlayerManager not ready for enqueue');
                       }
                     } catch (e) {
-                      console.warn("enqueue failed", e);
+                      console.warn('enqueue failed', e);
                     }
                   }}
                 />
-              </ScrollView>
-            )}
-          </View>
-          {/* Ensure player controls are visible while the modal is open (only if a track exists) */}
-          {useHasTrack() ? <PlayerBar /> : null}
-        </SafeAreaView>
+              ) : null}
+              {hasMore ? (
+                <TouchableOpacity
+                  onPress={() => { loadMore(); }}
+                  style={{ paddingVertical: 18, alignItems: 'flex-start' }}
+                >
+                  {loadingMore ? (
+                    <Text style={{ color: '#C9A3FF' }}>Cargando...</Text>
+                  ) : (
+                    <Text style={{ color: '#C9A3FF', fontSize: 14 }}>
+                      {`Ver más resultados para "${query}"`}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              ) : null}
+            </ScrollView>
+          )}
+        </View>
+        {/* Ensure player controls are visible while the modal is open (only if a track exists) */}
+        {hasTrack ? <PlayerBar /> : null}
+      </SafeAreaView>
       </GestureHandlerRootView>
     </Modal>
   );
@@ -185,4 +180,5 @@ const styles = StyleSheet.create({
     backgroundColor: "#1F1F1F",
   },
   content: { flex: 1 },
+  loadingText: { color: COLORS.textSecondary, marginTop: 10, textAlign: 'center', fontSize: 14 },
 });

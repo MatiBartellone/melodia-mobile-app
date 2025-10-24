@@ -33,7 +33,7 @@ export default function PlaylistsSlidePanel(
     setSlidePanelPlaylistCreateVisible(false);
     }}
     direction="bottom"
-    panelHeight={800}
+    panelHeight={700}
     >
       <AppText style={{ color: COLORS.textPrimary, fontSize: 20, marginBottom: 17 , fontWeight: "bold", textAlign: "center"}}>
         Agregar a una Playlist

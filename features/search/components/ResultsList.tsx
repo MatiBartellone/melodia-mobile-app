@@ -5,6 +5,7 @@ import { COLORS } from '@/constants/colors';
 import { Swipeable } from 'react-native-gesture-handler';
 import { Feather } from '@expo/vector-icons';
 import type { SearchItem } from '../types';
+import { MusicalNoteIcon } from '@/utils/icons';
 
 type ResultsListProps = {
   items: SearchItem[];
@@ -66,7 +67,7 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
   function RowItem({ item }: { item: SearchItem }) {
     const swipeRef = React.useRef<Swipeable | null>(null);
     const borderRadius = getImageBorderRadius(item.type ?? '');
-    const canPlay = item.metadata?.canPlay !== false;
+    const canPlay = item.type !== 'song' || (item.type === 'song' && item.metadata?.canPlay);
     const canAdd = (item?.type === 'song') && canPlay;
 
     // If the item cannot be added to queue, render a plain row without swipe
@@ -95,7 +96,13 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
               style={[s.img, { borderRadius }]}
             />
           ) : (
-            <View style={[s.placeholder, { borderRadius }]} />
+            <View style={[s.placeholder, { borderRadius }]}> 
+              {item.type === 'playlist' ? (
+                <MusicalNoteIcon size={28} color="#fff" />
+              ) : (
+                <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
+              )}
+            </View>
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -165,7 +172,7 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
                 style={[
                   s.leftAction,
                   {
-                    transform: [{ translateX }, { scale }],
+                    transform: [{ translateX }],
                   }
                 ]}
               >
@@ -196,7 +203,13 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
               style={[s.img, { borderRadius }]}
             />
           ) : (
-            <View style={[s.placeholder, { borderRadius }]} />
+            <View style={[s.placeholder, { borderRadius }]}> 
+              {item.type === 'playlist' ? (
+                <Feather name="music" size={20} color="#fff" />
+              ) : (
+                <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
+              )}
+            </View>
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -255,7 +268,8 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   img: { width: 50, height: 50 },
-  placeholder: { width: 50, height: 50, backgroundColor: '#222' },
+  placeholder: { width: 50, height: 50, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center' },
+  placeholderLetter: { color: '#fff', fontSize: 24, fontWeight: '400' },
   title: { color: '#fff', fontSize: 16, marginTop: -1 },
   sub: { color: '#bbb', fontSize: 13, marginBottom: -1 },
   rightContainer: { marginLeft: 12, justifyContent: 'center', alignItems: 'center' },
