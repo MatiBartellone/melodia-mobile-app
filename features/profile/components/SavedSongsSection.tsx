@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, FlatList, StyleSheet } from 'react-native';
+import { View, Image, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import AppText from '@/components/AppText';
 import { COLORS } from '@/constants/colors';
@@ -26,14 +26,33 @@ export const SavedSongsSection = ({
     </View>
   );
 
+  const renderSong = ({ item }: { item: any }) => (
+    <View style={styles.songCard}>
+      {item.cover_url ? (
+        <Image
+          source={{ uri: item.cover_url }}
+          style={styles.songImage}
+        />
+      ) : (
+        <View style={styles.songImage}>
+          <MusicalNoteIcon size={24} color="rgba(255, 255, 255, 0.3)" />
+        </View>
+      )}
+      <View style={styles.songInfo}>
+        <AppText style={styles.songTitle}>{item.title}</AppText>
+        <AppText style={styles.songArtist}>{item.artists_names[0]}</AppText>
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.sectionContainer}>
       <View style={styles.sectionHeader}>
         <AppText style={styles.sectionTitle}>Canciones guardadas recientemente</AppText>
       </View>
       <FlatList
-        data={songs.length > 0 ? songs : [1, 2, 3, 4, 5]}
-        renderItem={renderSkeleton}
+        data={isLoading ? [1, 2, 3, 4, 5] : songs}
+        renderItem={isLoading ? renderSkeleton : renderSong}
         keyExtractor={(item, index) => `song-${index}`}
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -41,6 +60,13 @@ export const SavedSongsSection = ({
         snapToInterval={200}
         decelerationRate="fast"
       />
+      { songs.length === 0 && !isLoading && (
+        <View style={{ paddingHorizontal: 16 }}>
+          <AppText style={{ color: COLORS.textSecondary, fontSize: 14 }}>
+            No hay canciones guardadas recientemente.
+          </AppText>
+        </View>
+      ) } 
     </View>
   );
 };
@@ -66,7 +92,7 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   songCard: {
-    width: 200,
+    width: 250,
     height: 80,
     marginRight: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
@@ -88,5 +114,15 @@ const styles = StyleSheet.create({
   },
   skeletonLine: {
     borderRadius: 4,
+  },
+  songTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+    marginBottom: 4,
+  },
+  songArtist: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
   },
 });

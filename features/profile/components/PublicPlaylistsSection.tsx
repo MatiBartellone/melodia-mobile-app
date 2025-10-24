@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import AppText from '@/components/AppText';
 import { COLORS } from '@/constants/colors';
 import { MusicalNoteIcon } from '@/utils/icons';
+import { useRouter } from 'expo-router';
 
 interface PublicPlaylistsSectionProps {
   playlists?: any[]; // TODO: Define proper type
@@ -16,6 +17,15 @@ export const PublicPlaylistsSection = ({
   isLoading = true,
   onViewAll 
 }: PublicPlaylistsSectionProps) => {
+  const router = useRouter();
+  
+  const handlePlaylistPress = (playlist: any) => {
+    router.push({
+      pathname: "/(tabs)/library/[playlistId]",
+      params: { playlistId: playlist.id },
+    });
+  };
+
   const renderSkeleton = () => (
     <View style={styles.playlistCard}>
       <View style={[styles.playlistImage, { backgroundColor: 'rgba(255, 255, 255, 0.05)' }]}>
@@ -29,29 +39,31 @@ export const PublicPlaylistsSection = ({
   );
 
   const renderPlaylist = ({ item }: { item: any }) => (
-    <View style={styles.playlistCard}>
-        {/* Aquí iría la imagen de la playlist */}
-        {item.frontpage_image_url ? (
-          <Image
-            source={{ uri: item.frontpage_image_url }}
-            style={styles.playlistImage}
-          />
-        ) : (
-          <View style={[styles.playlistImage, { backgroundColor: 'rgba(255, 255, 255, 0.1)' }]}>
-            <MusicalNoteIcon size={56} color="rgba(255, 255, 255, 0.5)" />
-          </View>
-        )}
-      <View style={styles.playlistInfo}>
-        <AppText style={{ color: COLORS.textPrimary, fontSize: 14, fontWeight: 'bold' }}>{item.name}</AppText>
-        <AppText style={{ color: COLORS.textSecondary, fontSize: 12 }}>{item.cant_songs} canciones</AppText>
+    <TouchableOpacity onPress={() => handlePlaylistPress(item)}>
+      <View style={styles.playlistCard}>
+          {/* Aquí iría la imagen de la playlist */}
+          {item.frontpage_image_url ? (
+            <Image
+              source={{ uri: item.frontpage_image_url }}
+              style={styles.playlistImage}
+            />
+          ) : (
+            <View style={[styles.playlistImage, { backgroundColor: 'rgba(255, 255, 255, 0.1)' }]}>
+              <MusicalNoteIcon size={56} color="rgba(255, 255, 255, 0.5)" />
+            </View>
+          )}
+        <View style={styles.playlistInfo}>
+          <AppText style={{ color: COLORS.textPrimary, fontSize: 14, fontWeight: 'bold' }}>{item.name}</AppText>
+          <AppText style={{ color: COLORS.textSecondary, fontSize: 12 }}>{item.cant_songs} canciones</AppText>
+        </View>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 
   return (
     <View style={styles.sectionContainer}>
       <View style={styles.sectionHeader}>
-        <AppText style={styles.sectionTitle}>Playlists Públicas</AppText>
+        <AppText style={styles.sectionTitle}>Playlists públicas</AppText>
         { playlists.length > 0 && onViewAll && (
           <TouchableOpacity onPress={onViewAll}>
             <AppText style={styles.seeAllText}>Ver todo</AppText>

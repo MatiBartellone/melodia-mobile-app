@@ -5,8 +5,11 @@ import { useUser } from '@/context/user-context';
 import { metricsService } from '@/services/metricsService';
 import { playlistService } from '@/services/playlistService';
 import { RecentUserEvent } from '@/types/activity';
-import { ProfileHeader, BioSection, SavedSongsSection, PublicPlaylistsSection } from '.';
+import { ProfileHeader, BioSection, SavedSongsSection, PublicPlaylistsSection, RecentFollowsSection } from '.';
 import { COLORS } from '@/constants/colors';
+import { usersService } from '@/services/usersService';
+import catalogService from '@/services/catalogService';
+import { Song } from '@/types/song';
 
 interface ListenerProfileViewProps {
   user: ReturnType<typeof useUser>['user'];
@@ -30,8 +33,14 @@ export default function ListenerProfileView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [playlists, setPlaylists] = useState<any[]>([]);
+  const [followIds, setFollowIds] = useState<Set<string>>(new Set());
+  const [follows, setFollows] = useState<Map<string, any>>(new Map());
+  const [followsLoading, setFollowsLoading] = useState<boolean>(true);
   const [playlistsLoading, setPlaylistsLoading] = useState<boolean>(true);
   const [playlistsError, setPlaylistsError] = useState<string | null>(null);
+  const [songs, setSongs] = useState<Song[]>([]);
+  const [songsLoading, setSongsLoading] = useState<boolean>(true);
+  const [songIds, setSongIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const fetchRecentActivity = async () => {
@@ -42,8 +51,13 @@ export default function ListenerProfileView({
           setError("ID de usuario no válido");
           return;
         }
-        const data = await metricsService.getUserActivity(userId);
-        setRecentActivity(data.events || []);
+        const followsData = await metricsService.getUserActivity(userId, 'follow_user');
+        const follows = followsData.events.map(event => event.target_id || '');
+        setFollowIds(new Set(follows));
+
+        const songsData = await metricsService.getUserActivity(userId, 'save_song');
+        const songs = songsData.events.map(event => event.target_id || '');
+        setSongIds(new Set(songs));
         setError(null);
       } catch (err) {
         console.error("Error fetching recent activity:", err);
@@ -58,6 +72,46 @@ export default function ListenerProfileView({
   }, [user?.id]);
 
   useEffect(() => {
+    const fetchSongs = async () => {
+      try {
+        setSongsLoading(true);
+        const songsDetails = await catalogService.getSongsByIds(Array.from(songIds));
+        setSongs(songsDetails || []);
+        console.log('Fetched songs for profile:', songsDetails);
+      } catch (err) {
+        console.error("Error fetching saved songs:", err);
+        setError("No se pudieron cargar las canciones guardadas");
+        setRecentActivity([]);
+      } finally {
+        setSongsLoading(false);
+      }
+    }
+
+    fetchSongs();
+  }, [songIds]);
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      setFollows(new Map());
+      try {
+        setFollowsLoading(true);
+        followIds.forEach(async (id) => {
+          const user = await usersService.fetchUserById(id);
+          setFollows(prev => new Map(prev.set(id, user)));
+        });
+      } catch (err) {
+        console.error('Error fetching users for profile:', err);
+        setError('No se pudieron cargar los usuarios');
+        setFollows(new Map());
+      } finally {
+        setFollowsLoading(false);
+      }
+    }
+
+    fetchUsers();
+  }, [followIds]);
+
+  useEffect(() => {
     const fetchPlaylists = async () => {
       try {
         setPlaylistsLoading(true);
@@ -65,7 +119,6 @@ export default function ListenerProfileView({
         // Use empty query to list playlists; mine=true when viewing own profile
         const res = await playlistService.searchPlaylists('', undefined, 1, 100, isOwnProfile);
         const playlists = res.playlists.filter(playlist => playlist.owner_id === user?.id);
-        console.log('Playlists for profile:', playlists);
         setPlaylists(playlists || []);
       } catch (err) {
         console.error('Error fetching playlists for profile:', err);
@@ -109,16 +162,17 @@ export default function ListenerProfileView({
         
         <SavedSongsSection 
           isLoading={loading}
-          songs={recentActivity} // TODO: Canciones reales
+          songs={songs}
         />
         
         <PublicPlaylistsSection 
           isLoading={playlistsLoading}
           playlists={playlists}
-          onViewAll={() => {
-            // navigate to a full playlists view; keep no-op if route not available yet
-            // router.push(`/(tabs)/user/${user?.id}/playlists`);
-          }}
+        />
+
+        <RecentFollowsSection 
+          isLoading={followsLoading}
+          users={follows}
         />
       </ScrollView>
     </View>
@@ -129,6 +183,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#121212',
+    paddingBottom: 64,
   },
   contentContainer: {
     flex: 1,
