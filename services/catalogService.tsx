@@ -10,7 +10,7 @@ import type { Collection } from "@/types/collection";
 // replace 'localhost' with the host machine IP taken from the debuggerHost so
 // network calls reach your local backend.
 let CATALOG_SERVICE_URL =
-  process.env.EXPO_PUBLIC_CATALOG_SERVICE_URL || "http://localhost:8004";
+  process.env.EXPO_PUBLIC_CATALOG_SERVICE_URL + "/catalog" || "http://localhost:8004";
 
 function resolveForEmulator(url: string) {
   // Android emulator (AVD) uses 10.0.2.2 to reach host machine's localhost
@@ -471,7 +471,7 @@ export const catalogService = {
     opts?: { signal?: AbortSignal },
     filters?: { state?: string; [key: string]: any }
   ) {
-    let url = `${CATALOG_SERVICE_URL}/catalog?q=${encodeURIComponent(query)}`;
+  let url = `${CATALOG_SERVICE_URL}/items?q=${encodeURIComponent(query)}`;
     if (type) url += `&type=${encodeURIComponent(type)}`;
     
     // Add additional filters

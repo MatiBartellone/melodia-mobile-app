@@ -4,7 +4,7 @@ import fetchWithAuth from "@/utils/fetchWithAuth";
 import catalogService from "./catalogService";
 
 type Opts = { signal?: AbortSignal };
-const PLAYLISTS_BASE = process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL + "/playlist";
+const PLAYLISTS_BASE = process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL + "/playlists";
 
 
 const formatError = async (response: Response, errorMessage: string) => {

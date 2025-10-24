@@ -21,11 +21,20 @@ import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { usePlaylists } from "@/context/playlist-context";
 import LikeButton from "@/components/buttons/LikeButton";
 
+function formatDuration(ms: number) {
+  if (!ms || isNaN(ms)) return "0:00";
+  const totalSeconds = Math.floor(ms / 1000);
+  const min = Math.floor(totalSeconds / 60);
+  const sec = (totalSeconds % 60).toString().padStart(2, "0");
+  return `${min}:${sec}`;
+}
+
 export interface ArtistMusicSectionProps {
   user: any;
   isOwnProfile?: boolean;
   onSeeMorePress?: () => void;
   popularSongs?: Song[];
+  playCountMap?: Record<string, number>;
 }
 
 export function ArtistMusicSection(props: ArtistMusicSectionProps) {
@@ -205,6 +214,22 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         <AppText weight="medium" style={styles.songTitle}>
           {song.title}
         </AppText>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          {props.playCountMap && props.playCountMap[song.id] !== undefined && (
+            <AppText style={styles.songPlays}>
+              {props.playCountMap[song.id].toLocaleString()} reproducciones
+            </AppText>
+          )}
+          {/* Separador punto si hay ambos */}
+          {props.playCountMap &&
+            props.playCountMap[song.id] !== undefined &&
+            song.duration_ms && <AppText style={styles.songPlays}> · </AppText>}
+          {song.duration_ms && (
+            <AppText style={styles.songPlays}>
+              {formatDuration(song.duration_ms)}
+            </AppText>
+          )}
+        </View>
       </View>
       {isLikedSong(song.id) && (
         <Octicons
@@ -485,25 +510,41 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
               </View>
               {/* Icono del artista y mensaje */}
               <View style={styles.artistPickInfo}>
-                {artistPickMsg && (
-                  <View style={styles.artistPickMessageRow}>
-                    <View style={styles.artistPickMessageBox}>
-                      <View style={styles.artistPickAvatarInline}>
-                        {user.profilePhoto ? (
-                          <Image
-                            source={{ uri: user.profilePhoto }}
-                            style={styles.artistPickAvatarImage}
-                          />
-                        ) : (
-                          <View style={styles.artistPickAvatarPlaceholder} />
-                        )}
-                      </View>
-                      <AppText style={styles.artistPickMessage}>
-                        {artistPickMsg}
-                      </AppText>
+                <View style={styles.artistPickMessageRow}>
+                  <View
+                    style={[
+                      styles.artistPickMessageBox,
+                      {
+                        backgroundColor: artistPickMsg ? "#fff" : "transparent",
+                      },
+                    ]}
+                  >
+                    <View style={styles.artistPickAvatarInline}>
+                      {user.profilePhoto ? (
+                        <Image
+                          source={{ uri: user.profilePhoto }}
+                          style={styles.artistPickAvatarImage}
+                        />
+                      ) : (
+                        <View style={styles.artistPickAvatarPlaceholder} />
+                      )}
                     </View>
+                    <AppText
+                      style={[
+                        styles.artistPickMessage,
+                        {
+                          color: artistPickMsg
+                            ? COLORS.background
+                            : COLORS.textPrimary,
+                        },
+                      ]}
+                    >
+                      {artistPickMsg
+                        ? artistPickMsg
+                        : `Publicado por ${user.username}`}
+                    </AppText>
                   </View>
-                )}
+                </View>
                 {/* Nombre de la colección */}
                 <AppText
                   weight="medium"
