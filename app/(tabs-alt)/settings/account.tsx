@@ -467,7 +467,17 @@ export default function AccountScreen() {
                 <AntDesign name="google" size={24} color="#fff" />
                 <AppText style={styles.providerName}>Google</AppText>
               </View>
-              <TouchableOpacity style={googleLinked ? styles.activeButton : styles.actionButton} onPress={handleGoogleLink}>
+              <TouchableOpacity 
+                style={
+                  googleLinked ? 
+                    ( user.emailProvider !== 'local' 
+                      ? disabledStyles.actionButtonDisabled
+                      : styles.activeButton
+                    ) 
+                  : styles.actionButton} 
+                onPress={handleGoogleLink} 
+                disabled={user.emailProvider !== 'local'}
+              >
                 <AppText style={styles.actionButtonText}>
                   {googleLinked ? "Desvincular" : "Vincular"}
                 </AppText>
@@ -643,5 +653,12 @@ const styles = StyleSheet.create({
   actionButtonText: {
     color: "#fff",
     fontSize: 14,
+  },
+});
+const disabledStyles = StyleSheet.create({
+  actionButtonDisabled: {
+    ...styles.actionButton,
+    backgroundColor: '#7b48d2ff',
+    opacity: 0.5,
   },
 });
