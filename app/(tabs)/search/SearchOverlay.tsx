@@ -21,7 +21,7 @@ export default function SearchOverlay({ visible, onClose }: { visible: boolean; 
 
   const handleResultPress = async (item: any) => {
     switch (item.type) {
-      case 'profile':
+      case 'listener':
       case 'artist':
         console.debug(`Clicked on ${item.type} with ID ${item.id}`);
         router.push(`/(tabs-alt)/user/${item.id}`);

@@ -59,7 +59,7 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
   };
 
   const getImageBorderRadius = (type: string) => {
-    if (type === 'profile' || type === 'artist') return 50;
+    if (type === 'listener' || type === 'artist') return 50;
     return 5;
   };
 

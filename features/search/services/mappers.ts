@@ -11,7 +11,7 @@ function formatDuration(ms?: number) {
 export function mapProfile(u: any): SearchItem {
   return {
     id: u.id,
-    type: 'profile',
+    type: 'listener',
     title: u.username,
     subtitle: 'Perfil',
     image: u.profilePhoto ?? undefined,
