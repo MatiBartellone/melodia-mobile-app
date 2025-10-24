@@ -1,9 +1,7 @@
-
-
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import { UserActivityResponse } from "@/types/activity";
 
-const METRICS_BASE = process.env.EXPO_PUBLIC_METRICS_SERVICE_URL + "/metrics";
+const METRICS_BASE = process.env.EXPO_PUBLIC_METRICS_SERVICE_URL + "/api/v1/metrics"; // habría que cambiar esto
 
 export const metricsService = {
   async getSongPlays(songId: string) {
@@ -28,6 +26,43 @@ export const metricsService = {
     const res = await fetchWithAuth(`${METRICS_BASE}/artist-ranking/${artistId}`);
     if (!res.ok) throw new Error("Error fetching artist ranking");
     return await res.json(); // ArtistRankingResponse
+  },
+
+  async getActiveUsers(intervalType: string, intervalValue: number) {
+    const params = new URLSearchParams({
+      interval_type: intervalType,
+      interval_value: intervalValue.toString(),
+    }).toString();
+    const res = await fetchWithAuth(`${METRICS_BASE}/active-users?${params}`);
+    if (!res.ok) throw new Error("Error fetching active users");
+    return await res.json(); // MetricUsersResponse
+  },
+
+  async getRegisters(intervalType: string, intervalValue: number) {
+    const params = new URLSearchParams({
+      interval_type: intervalType,
+      interval_value: intervalValue.toString(),
+    }).toString();
+    const res = await fetchWithAuth(`${METRICS_BASE}/registers?${params}`);
+    if (!res.ok) throw new Error("Error fetching registers");
+    return await res.json(); // MetricUsersResponse
+  },
+
+  async getRetention(
+    intervalType: string,
+    intervalValue: number,
+    retentionType: string,
+    retentionValue: number
+  ) {
+    const params = new URLSearchParams({
+      interval_type: intervalType,
+      interval_value: intervalValue.toString(),
+      retention_type: retentionType,
+      retention_value: retentionValue.toString(),
+    }).toString();
+    const res = await fetchWithAuth(`${METRICS_BASE}/retention?${params}`);
+    if (!res.ok) throw new Error("Error fetching retention");
+    return await res.json(); // RetentionResponse
   },
 
   async getUserActivity(userId: string): Promise<UserActivityResponse> {

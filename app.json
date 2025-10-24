@@ -13,7 +13,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#121212",
-          "image": "./assets/images/melodia-logo-white.png",
+          "image": "./assets/images/melodia-splash.png",
           "resizeMode": "contain",
           "imageWidth": 300
         }
@@ -28,8 +28,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/melodia-logo-white.png",
-        "backgroundColor": "#121212"
+        "foregroundImage": "./assets/images/melodia-adaptive-icon.png"
       },
       "edgeToEdgeEnabled": true,
       "package": "com.melodia.is2.app",
@@ -58,8 +57,9 @@
       "USERS_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
       "CATALOG_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
       "PLAYLIST_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
-      "PLAYBACK_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "SEARCH_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
       "METRICS_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "PLAYBACK_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
       "VERIFY_EMAIL": true
     }
   }

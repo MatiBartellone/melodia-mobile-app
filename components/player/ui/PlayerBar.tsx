@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { View, Text, Image, StyleSheet, TouchableOpacity, ActivityIndicator, Linking, Pressable } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
 import { usePlayerManager } from '@/hooks/usePlayerManager';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -141,6 +142,7 @@ export default function PlayerBar() {
 
   const openModal = () => {
     console.log('PlayerBar: openModal called');
+    setPlaylistsVisible(false);
     setModalVisible(true);
   };
   const closeModal = () => {
@@ -225,7 +227,7 @@ export default function PlayerBar() {
       {/* PlayerBar con márgenes laterales */}
       <View style={styles.playerBarWrapper}>
         <LinearGradient
-          colors={["#0B0B0B", COLORS.primary, "#0B0B0B"]}
+          colors={['#451396ff', COLORS.primary]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.playerBarContainer}
@@ -247,7 +249,7 @@ export default function PlayerBar() {
               <ActivityIndicator color="#fff" />
             ) : (
               <TouchableOpacity onPress={togglePlay} style={styles.playBtn}>
-                <Feather name={isPlaying ? "pause" : "play"} size={20} color="#fff" />
+                <MaterialCommunityIcons name={isPlaying ? "pause" : "play"} size={32} color="#fff" />
               </TouchableOpacity>
             )}
           </Pressable>
@@ -256,7 +258,7 @@ export default function PlayerBar() {
           <View style={styles.progressBarContainer}>
             <View style={styles.progressBarBackground}>
               <LinearGradient
-                colors={["#0B0B0B", COLORS.secondary, COLORS.tertiary]}
+                colors={["#d5adffff", COLORS.secondary, COLORS.tertiary]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={[styles.progressBar, { width: `${Math.max(0, Math.min(100, progress * 100))}%` }]}
@@ -316,6 +318,7 @@ const styles = StyleSheet.create({
   },
   playerBarContainer: {
     borderRadius: 12,
+    marginHorizontal: 12,
     overflow: "hidden",
     elevation: 8,
     shadowColor: "#000",
@@ -327,11 +330,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
     height: 64,
   },
   progressBarContainer: {
-    paddingHorizontal: 16,
   },
   progressBarBackground: {
     height: 3,
@@ -344,10 +346,10 @@ const styles = StyleSheet.create({
     borderRadius: 1.5,
   },
   cover: {
-    width: 40,
-    height: 40,
+    width: 46,
+    height: 46,
     borderRadius: 4,
-    marginRight: 8,
+    marginRight: 10,
   },
   meta: {
     flex: 1,
@@ -355,15 +357,16 @@ const styles = StyleSheet.create({
   title: {
     color: "#fff",
     fontSize: 14,
+    marginBottom: 2,
     fontWeight: "600",
   },
   artist: {
     color: "#bdbdbd",
-    fontSize: 12,
+    fontSize: 13,
   },
   playBtn: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
   },

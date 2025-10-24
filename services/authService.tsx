@@ -128,7 +128,7 @@ export const authService = {
       await this.setTokens(data.access_token, data.refresh_token);
       return data;
     } catch (error) {
-      console.error("Google login error:", error);
+      console.log("Google login error:", error);
       throw error;
     }
   },

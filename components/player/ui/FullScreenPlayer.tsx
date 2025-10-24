@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Image, Modal } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { Feather, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { COLORS } from "@/constants/colors";
 import AppText from "@/components/AppText";
@@ -74,7 +74,7 @@ export default function FullScreenPlayer({
   const handleCreatePlaylist = async (newPlaylistName: string) => {
     try {
       const newPlaylist = await playlistService.createPlaylist(newPlaylistName);
-      await addPlaylist(newPlaylist);
+      addPlaylist(newPlaylist);
       setNewPlaylistName("");
     } catch (error: any) {
       console.error("Error creando playlist:", error);
@@ -111,8 +111,8 @@ export default function FullScreenPlayer({
             </AppText>
           </View>
           <TouchableOpacity style={styles.headerButton} onPress={() => {
-            setPlaylistsVisible(true);
-            setSlidePanelVisiblePlaylistCreate(false);
+            // setPlaylistsVisible(true);
+            // setSlidePanelVisiblePlaylistCreate(false);
           }}>
             <Feather name="more-horizontal" size={24} color="#fff" />
           </TouchableOpacity>
@@ -142,14 +142,16 @@ export default function FullScreenPlayer({
                 {artistName}
               </AppText>
             </View>
-            <LikeButton
-              songId={state?.currentSongId ?? ""}
-              size={24}
-              color={COLORS.textPrimary}
-              onPress={() => {
-                likedSongPressed(state?.currentSongId ?? "");
-              }}
-            />
+            <View style={styles.likeButton}>
+              <LikeButton
+                songId={state?.currentSongId ?? ""}
+                size={24}
+                color={COLORS.textPrimary}
+                onPress={() => {
+                  likedSongPressed(state?.currentSongId ?? "");
+                }}
+              />
+            </View>
           </View>
 
           {/* Contenedor de barra de progreso y controles */}
@@ -218,19 +220,14 @@ export default function FullScreenPlayer({
                 }}
                 style={styles.controlButton}
               >
-                <Feather name="skip-back" size={32} color="#fff" />
+                <MaterialCommunityIcons name="skip-previous" size={44} color="#fff" />
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={onTogglePlay}
                 style={styles.playButton}
               >
-                <Feather
-                  name={isPlaying ? "pause" : "play"}
-                  size={32}
-                  color="#000"
-                  style={isPlaying ? {} : { marginLeft: 3 }} // Ajuste visual para el ícono play
-                />
+                <MaterialCommunityIcons name={isPlaying ? "pause" : "play"} size={44} color="#6024C0" />
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -247,7 +244,7 @@ export default function FullScreenPlayer({
                 }}
                 style={styles.controlButton}
               >
-                <Feather name="skip-forward" size={32} color="#fff" />
+                <MaterialCommunityIcons name="skip-next" size={44} color="#fff" />
               </TouchableOpacity>
             </View>
           </View>
@@ -265,6 +262,13 @@ export default function FullScreenPlayer({
               <View style={[styles.queueBar, { marginTop: 3 }]} />
             </View>
           </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.playlistButton}
+          onPress={() => {setPlaylistsVisible(true); setSlidePanelVisiblePlaylistCreate(false); }}
+        >
+          <MaterialIcons name="playlist-add" size={24} color="#fff" />
         </TouchableOpacity>
 
         <QueueBottomSheet
@@ -332,8 +336,6 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 11,
     color: "#b3b3b3",
-    fontWeight: "700",
-    letterSpacing: 1.2,
     textTransform: "uppercase",
   },
   content: {
@@ -359,13 +361,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    width: "100%",
-    marginTop: 32,
+    width: "98%",
+    marginTop: 60,
   },
   playerControlsContainer: {
-    width: "100%",
+    width: "98%",
     alignItems: "center",
-    marginTop: 40,
     paddingBottom: 40,
   },
   songTextContainer: {
@@ -386,6 +387,7 @@ const styles = StyleSheet.create({
   likeButton: {
     padding: 4,
     marginLeft: 16,
+    marginTop: 10,
   },
   progressSection: {
     width: "100%",
@@ -410,9 +412,9 @@ const styles = StyleSheet.create({
   },
   progressThumb: {
     position: "absolute",
-    top: -6,
-    width: 16,
-    height: 16,
+    top: -3.5,
+    width: 12,
+    height: 12,
     borderRadius: 8,
     backgroundColor: "#fff",
     transform: [{ translateX: -8 }],
@@ -425,7 +427,6 @@ const styles = StyleSheet.create({
   timeContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 8,
   },
   timeText: {
     fontSize: 11,
@@ -442,8 +443,6 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   controlButton: {
-    padding: 8,
-    flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -459,13 +458,21 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
-    marginHorizontal: 20,
+    marginHorizontal: 30,
   },
   queueButton: {
     position: "absolute",
     right: 20,
-    bottom: 40,
+    bottom: 60,
     padding: 12,
+    transform: 'scale(1.3)'
+  },
+  playlistButton: {
+    position: "absolute",
+    left: 20,
+    bottom: 60,
+    padding: 12,
+    transform: 'scale(1.3)'
   },
   queueIconContainer: {
     width: 24,
@@ -480,7 +487,7 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 7,
     borderWidth: 1.5,
-    borderColor: "#b3b3b3",
+    borderColor: "#fff",
     backgroundColor: "transparent",
   },
   queueBars: {
@@ -493,7 +500,7 @@ const styles = StyleSheet.create({
   queueBar: {
     width: 12,
     height: 1.5,
-    backgroundColor: "#b3b3b3",
+    backgroundColor: "#fff",
     borderRadius: 1,
   },
 });
