@@ -323,7 +323,10 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       onPress={() =>
         router.push({
           pathname: "/(tabs)/collection/[collection_id]",
-          params: { collection_id: album.id },
+          params: {
+            collection_id: album.id,
+            from: `/(tabs-alt)/user/${user.id}`,
+          },
         })
       }
     >
@@ -370,6 +373,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           params: {
             collection_id: album.id,
             is_scheduled: album.is_scheduled ?? false ? "true" : "false",
+            from: `/(tabs-alt)/user/${user.id}`,
           },
         })
       }
@@ -387,8 +391,12 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       <AppText weight="bold" style={styles.appearsOnTitle} numberOfLines={2}>
         {album.title}
       </AppText>
-      <AppText style={{ fontSize: 14 , color: COLORS.textSecondary, marginBottom: 4 }} numberOfLines={2}>
-        {album.type} ·{album.published_at
+      <AppText
+        style={{ fontSize: 14, color: COLORS.textSecondary, marginBottom: 4 }}
+        numberOfLines={2}
+      >
+        {album.type} ·
+        {album.published_at
           ? ` ${new Date(album.published_at).getFullYear()}`
           : ""}
       </AppText>
@@ -492,7 +500,10 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
             onPress={() =>
               router.push({
                 pathname: "/(tabs)/collection/[collection_id]",
-                params: { collection_id: artistPick.id },
+                params: {
+                  collection_id: artistPick.id,
+                  from: `/(tabs-alt)/user/${user.id}`,
+                },
               })
             }
           >
@@ -766,7 +777,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingBottom: 20,
+    paddingBottom: 60,
   },
   section: {
     marginBottom: 32,

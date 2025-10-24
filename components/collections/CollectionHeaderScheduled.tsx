@@ -20,6 +20,7 @@ interface Props {
   collection: any;
   onArtistPress?: (artistId: string) => void;
   onCoverPress?: () => void;
+  onBackPress?: () => void;
 }
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
@@ -29,6 +30,7 @@ const CollectionHeaderScheduled: React.FC<Props> = ({
   collection,
   onArtistPress,
   onCoverPress,
+  onBackPress,
 }) => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -87,7 +89,7 @@ const CollectionHeaderScheduled: React.FC<Props> = ({
         style={styles.coverWrap}
       >
         <TouchableOpacity
-                onPress={() => router.back()}
+                onPress={onBackPress}
                 style={[styles.backBtn, { top: insets.top + 16 }]}
                 activeOpacity={0.8}
               >

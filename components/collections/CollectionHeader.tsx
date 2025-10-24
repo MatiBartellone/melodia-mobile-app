@@ -12,9 +12,10 @@ import { LinearGradient } from "expo-linear-gradient";
 
 interface Props {
   collection: any;
+  onBackPress?: () => void;
 }
 
-const CollectionHeader: React.FC<Props> = ({ collection }) => {
+const CollectionHeader: React.FC<Props> = ({ collection, onBackPress }) => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const coverUri = collection.cover_url || null;
@@ -69,7 +70,7 @@ const CollectionHeader: React.FC<Props> = ({ collection }) => {
       style={[styles.wrap, { paddingTop: insets.top + 20 }]}
     >
       <TouchableOpacity
-        onPress={() => router.back()}
+        onPress={onBackPress}
         style={[styles.backBtn, { top: insets.top + 16 }]}
         activeOpacity={0.8}
       >

@@ -24,6 +24,7 @@ export default function CollectionScreen() {
   const params = useLocalSearchParams() as {
     collection_id?: string;
     is_scheduled?: string;
+    from?: string;
   };
   const collection_id = params.collection_id ?? "";
   const isScheduledString = (params.is_scheduled ?? "false")
@@ -97,6 +98,14 @@ export default function CollectionScreen() {
     };
   }, [collection_id]);
 
+  const handleBack = () => {
+    if (params.from) {
+      router.replace(params.from as any);
+    } else {
+      router.replace("/(tabs)"); // fallback a home/tab principal
+    }
+  };
+
   const handlePlayAll = useCallback(() => {
     console.log(
       "Play all:",
@@ -126,9 +135,10 @@ export default function CollectionScreen() {
                 params: { user_id: id },
               })
             }
+            onBackPress={handleBack}
           />
         ) : (
-          <CollectionHeader collection={collection} />
+          <CollectionHeader collection={collection} onBackPress={handleBack} />
         )}
 
         <View style={styles.tracksHeader}>

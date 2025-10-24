@@ -818,6 +818,7 @@ export default function AccountScreen() {
               </AppText>
             </NextBtn>
           </View>
+          <View style={{ height: 60 }}></View>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -844,7 +845,6 @@ const styles = StyleSheet.create({
   },
   content: {
     width: "90%",
-    marginBottom: 60,
   },
   profileContainer: {
     alignSelf: "center",

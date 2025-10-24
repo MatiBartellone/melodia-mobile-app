@@ -185,7 +185,10 @@ export default function DiscographyScreen() {
               onPressCollection={(collection) =>
                 router.push({
                   pathname: "/(tabs)/collection/[collection_id]",
-                  params: { collection_id: collection.id },
+                  params: {
+                    collection_id: collection.id,
+                    from: `/(tabs)/artist/${artist_id}/discography`,
+                  },
                 })
               }
               scheduledReleases={scheduledMap}
@@ -204,7 +207,10 @@ export default function DiscographyScreen() {
               onPressCollection={(collection) =>
                 router.push({
                   pathname: "/(tabs)/collection/[collection_id]",
-                  params: { collection_id: collection.id },
+                  params: {
+                    collection_id: collection.id,
+                    from: `/(tabs)/artist/${artist_id}/discography`
+                  },
                 })
               }
               scheduledReleases={
