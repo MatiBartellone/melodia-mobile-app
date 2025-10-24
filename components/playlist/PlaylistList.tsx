@@ -85,7 +85,7 @@ return (
           />
         ) : (
           <View style={[styles.playlistImage, styles.placeholderImage]}>
-            <MusicalNoteIcon color={COLORS.textPrimary} />
+            <MusicalNoteIcon size={30} color={COLORS.textPrimary} />
           </View>
         )}
         <View style={styles.playlistInfo}>

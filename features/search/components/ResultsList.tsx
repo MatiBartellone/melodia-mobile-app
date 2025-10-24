@@ -5,6 +5,7 @@ import { COLORS } from '@/constants/colors';
 import { Swipeable } from 'react-native-gesture-handler';
 import { Feather } from '@expo/vector-icons';
 import type { SearchItem } from '../types';
+import { MusicalNoteIcon } from '@/utils/icons';
 
 type ResultsListProps = {
   items: SearchItem[];
@@ -97,7 +98,7 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
           ) : (
             <View style={[s.placeholder, { borderRadius }]}> 
               {item.type === 'playlist' ? (
-                <Feather name="music" size={20} color="#fff" />
+                <MusicalNoteIcon size={28} color="#fff" />
               ) : (
                 <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
               )}
@@ -171,7 +172,7 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
                 style={[
                   s.leftAction,
                   {
-                    transform: [{ translateX }, { scale }],
+                    transform: [{ translateX }],
                   }
                 ]}
               >
