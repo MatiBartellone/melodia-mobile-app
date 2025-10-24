@@ -1,7 +1,7 @@
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import Constants from "expo-constants";
 
-let PLAYBACK_BASE = process.env.EXPO_PUBLIC_PLAYBACK_SERVICE_URL || "http://localhost:8006";
+let PLAYBACK_BASE = process.env.EXPO_PUBLIC_PLAYBACK_SERVICE_URL + "/playback" || "http://localhost:8006";
 
 function resolveForEmulator(url: string) {
   try {
