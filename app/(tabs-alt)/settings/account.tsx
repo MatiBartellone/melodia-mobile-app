@@ -27,7 +27,7 @@ import { authService } from "@/services/authService";
 import { REGIONS } from "@/constants/regions";
 import { AntDesign } from "@expo/vector-icons";
 import { useGoogleAuth } from "@/features/auth/hooks/useGoogleAuth";
-
+import  AddPasswordModal from "@/components/modals/AddPasswordModal";
 const { width } = Dimensions.get("window");
 
 function calculateAge(birthdate: string): number {
@@ -63,7 +63,8 @@ export default function AccountScreen() {
   const [emailChanged, setEmailChanged] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [googleLinked, setGoogleLinked] = useState(false);
-
+  const [validPassword, setValidPassword] = useState("");
+  const [showAddPasswordModal, setShowAddPasswordModal] = useState(false);
   const [toast, setToast] = useState<{
     visible: boolean;
     message: string;
@@ -136,8 +137,13 @@ export default function AccountScreen() {
       errors.push("El formato del email no es válido");
     }
 
-    if (user.emailProvider !== 'local' && emailChanged && !isValidPassword(form.password)) {
-      errors.push("La contraseña ingresada es inválida");
+    if (user.emailProvider !== 'local' && emailChanged) {
+      if (validPassword.trim() === "") {
+        setShowAddPasswordModal(true);
+        errors.push("Debes agregar una contraseña");
+      } else if (!isValidPassword(validPassword)) {
+        errors.push(`La contraseña "${validPassword}" es inválida.`);
+      }
     }
 
     if (!form.birthdate) {
@@ -257,6 +263,11 @@ export default function AccountScreen() {
   };
 
   const handleRequestEmailVerification = async () => {
+    if (user.email === null) {
+      // para otros federados
+      setCanEditEmail(true);
+      return;
+    }
     setShowEmailModal(true);
     try {
       const API_AUTH_URL =
@@ -336,7 +347,7 @@ export default function AccountScreen() {
           style={styles.content}
           contentContainerStyle={{
             alignItems: "flex-start",
-            paddingBottom: 20,
+            paddingBottom: 30,
           }}
           showsVerticalScrollIndicator={false}
         >
@@ -467,7 +478,17 @@ export default function AccountScreen() {
                 <AntDesign name="google" size={24} color="#fff" />
                 <AppText style={styles.providerName}>Google</AppText>
               </View>
-              <TouchableOpacity style={googleLinked ? styles.activeButton : styles.actionButton} onPress={handleGoogleLink}>
+              <TouchableOpacity 
+                style={
+                  googleLinked ? 
+                    ( user.emailProvider !== 'local' 
+                      ? disabledStyles.actionButtonDisabled
+                      : styles.activeButton
+                    ) 
+                  : styles.actionButton} 
+                onPress={handleGoogleLink} 
+                disabled={user.emailProvider !== 'local'}
+              >
                 <AppText style={styles.actionButtonText}>
                   {googleLinked ? "Desvincular" : "Vincular"}
                 </AppText>
@@ -521,6 +542,14 @@ export default function AccountScreen() {
         description={`Para poder hacer cambios en tu cuenta, primero tenés que ingresar el código que te enviamos a ${user.email}.`}
         onVerify={handleVerifyEmailCode}
         isLoading={verifying}
+      />
+      
+      <AddPasswordModal
+        visible={showAddPasswordModal}
+        onClose={() => setShowAddPasswordModal(false)}
+        title="Antes de guardar los cambios..."
+        description={`Para poder vincular el email ${user.email}, debes agregar una contraseña.`}
+        setValidatedPassword={setValidPassword}
       />
 
       <Toast
@@ -643,5 +672,12 @@ const styles = StyleSheet.create({
   actionButtonText: {
     color: "#fff",
     fontSize: 14,
+  },
+});
+const disabledStyles = StyleSheet.create({
+  actionButtonDisabled: {
+    ...styles.actionButton,
+    backgroundColor: '#7b48d2ff',
+    opacity: 0.5,
   },
 });
