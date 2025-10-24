@@ -17,7 +17,7 @@ export default function OnboardingIndex() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_AUTH_URL}/check-email`, {
+      const response = await fetch(`${API_AUTH_URL}/auth/check-email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -39,14 +39,12 @@ export default function OnboardingIndex() {
 
   async function handleEmailSubmit(email: string) {
     const available = await checkEmailAvailable(email);
-    console.log("EXPO_PUBLIC_VERIFY_EMAIL:", process.env.EXPO_PUBLIC_VERIFY_EMAIL);
     if (!available) return;
     if (process.env.EXPO_PUBLIC_VERIFY_EMAIL === "false") {
       setData({ email });
-      router.push("/(onboarding)/step1");
       return;
     }
-
+    router.push("/(onboarding)/step1");
     await requestEmailVerification(email);
   }
 
@@ -55,7 +53,7 @@ export default function OnboardingIndex() {
     setError(null);
     try {
       const response = await fetch(
-        `${API_AUTH_URL}/request-email-verification`,
+        `${API_AUTH_URL}/auth/request-email-verification`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -71,7 +69,6 @@ export default function OnboardingIndex() {
       }
 
       setData({ email });
-      router.push("/(onboarding)/step1");
     } catch (e) {
       setError("Error de red o inesperado");
     } finally {

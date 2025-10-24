@@ -9,9 +9,11 @@ type Props = {
   username?: string;
   photo?: string;
   right?: React.ReactNode;
+  firstRightCorner?: React.ReactNode;
+  secondRightCorner?: React.ReactNode;
 };
 
-export default function Header({ username, photo, right }: Props) {
+export default function Header({ username, photo, right,  firstRightCorner,secondRightCorner}: Props) {
   const firstLetter = username ? username[0].toUpperCase() : "?";
   const insets = useSafeAreaInsets();
   const { open } = useContext(TopBarMenuContext);
@@ -25,7 +27,13 @@ export default function Header({ username, photo, right }: Props) {
           <AppText style={styles.avatarText}>{firstLetter}</AppText>
         )}
       </TouchableOpacity>
+
       <View style={styles.right}>{right}</View>
+
+      <View style={styles.rightCorner}>
+        {firstRightCorner}
+        {secondRightCorner}
+      </View>
     </View>
   );
 }
@@ -62,4 +70,11 @@ const styles = StyleSheet.create({
     height: 37,
     borderRadius: 18.5,
   },
+  rightCorner: {
+    marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: -8,
+    gap:2,
+  }
 });

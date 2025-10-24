@@ -1,0 +1,230 @@
+import { PlaylistList, Playlist, PlaylistSong } from "@/types/playlist";
+import { Song } from "@/types/song";
+import fetchWithAuth from "@/utils/fetchWithAuth";
+import catalogService from "./catalogService";
+
+type Opts = { signal?: AbortSignal };
+const PLAYLISTS_BASE = process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL + "/playlists";
+
+
+const formatError = async (response: Response, errorMessage: string) => {
+    try {
+      const errorData = await response.json();
+      errorMessage =
+        errorData.detail ||
+        errorData.message ||
+        errorData.error ||
+        errorMessage;
+    } catch (parseError) {
+      errorMessage = `Error ${response.status}: ${response.statusText}`;
+    }
+    throw new Error(errorMessage);
+  };
+
+export const playlistService = {
+  async searchPlaylists(query: string,
+    opts?: Opts, 
+    page = 1, 
+    page_size = 10,
+    mine = false)
+      : Promise<PlaylistList> {
+    const url = `${PLAYLISTS_BASE}/playlist/search?playlist_name=${encodeURIComponent(query)}&mine=${mine}&page=${page}&page_size=${page_size}`;
+    const response = await fetchWithAuth(url, { signal: opts?.signal });
+    if (!response.ok) {
+      console.error('Error fetching playlists');
+      throw new Error("Error al obtener playlists");
+    }
+    const data = await response.json();
+    return {playlists:data.playlists || []};
+    },
+
+
+  async getPlaylistById(id: string): Promise<Playlist> {
+      const response = await fetchWithAuth(`${PLAYLISTS_BASE}/playlist/${id}`);
+      if (!response.ok) {
+        throw new Error("Error al obtener playlist");
+      }
+      const data = await response.json();
+      return data;
+  },
+
+
+  async createPlaylist(name: string): Promise<Playlist> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/playlist`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+
+    if (!response.ok) {
+      await formatError(response, "Error al crear playlist");
+    }
+    const data = await response.json();
+    return data;
+  },
+
+  async deletePlaylist(playlistId: string): Promise<boolean> {
+    const response = await fetchWithAuth(
+      `${PLAYLISTS_BASE}/playlist/${playlistId}`,
+      {
+        method: "DELETE",
+      }
+    );
+
+    if (response.status === 204) return true;
+
+    await formatError(response, "Error al eliminar la playlist");
+    return false;
+  },
+
+  async changeVisibility(playlistId: string): Promise<Playlist> {
+    const response = await fetchWithAuth(
+      `${PLAYLISTS_BASE}/playlist/visibility/${playlistId}`,
+      {
+        method: "PATCH",
+      }
+    );
+
+    if (!response.ok) {
+      await formatError(response, "Error al cambiar la visibilidad de la playlist");
+    }
+
+    const data = await response.json();
+    return data;
+  },
+
+  async addSongToPlaylist(
+    playlistId: string,
+    songId: string
+  ): Promise<PlaylistSong> {
+    const response = await fetchWithAuth(
+      `${PLAYLISTS_BASE}/songs/${playlistId}/${songId}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      }
+    );
+
+    if (!response.ok) {
+      await formatError(response,"Error al agregar la canción a la playlist");
+    }
+
+    const data = await response.json();
+    return data;
+  },
+
+  async removeSongFromPlaylist(
+    playlistId: string,
+    songId: string
+  ): Promise<boolean> {
+    const response = await fetchWithAuth(
+      `${PLAYLISTS_BASE}/songs/${playlistId}/${songId}`,
+      {
+        method: "DELETE",
+      }
+    );
+
+    if (!response.ok) {
+      await formatError(response,"Error al eliminar la canción de la playlist");
+    }
+
+    return true;
+  },
+
+  async getPlaylistSongsIds(
+    playlistId: string,
+    page = 1,
+    page_size = 10
+  ): Promise<string[]> {
+    const response_playlist = await fetchWithAuth(
+      `${PLAYLISTS_BASE}/songs/${playlistId}?page=${page}&page_size=${page_size}`
+    );
+    if (!response_playlist.ok) {
+      await formatError(response_playlist,"Error al obtener las canciones de la playlist");
+    }
+    const ids = (await response_playlist.json()).songs_ids;
+    return ids;
+  },
+
+  async getPlaylistSongs(
+    playlistId: string,
+    page = 1,
+    page_size = 10
+  ): Promise<Song[]> {
+    const ids = await this.getPlaylistSongsIds(playlistId, page, page_size);
+    return catalogService.getSongsByIds(ids);
+  },
+
+  async getLikedSongsPlaylistId():Promise<string>{
+    const response = await fetchWithAuth(
+      `${PLAYLISTS_BASE}/playlist/info-liked-songs`
+    );
+    if (!response.ok) {
+      await formatError(response,"Error al obtener información de Tus me gusta");
+    }
+    const data = await response.json();
+    return data.playlist_id;
+  },
+
+  async getLikedSongsByArtist(artistId: string): Promise<Song[]> {
+    try {
+      const likedSongs = await this.getPlaylistSongs(await this.getLikedSongsPlaylistId());
+      const artistSongs = await catalogService.getSongsByArtist(artistId);
+      const likedSongsByArtist = artistSongs.filter((song) =>
+        likedSongs.map((song) => song.id).includes(song.id)
+      );
+      return likedSongsByArtist;
+    } catch (error) {
+      console.error("Error fetching liked songs by artist:", error);
+      throw error;
+    }
+  },
+
+  async uploadPhoto(playlistId: string, photoLocalUri: string): Promise<string> {
+      const filename = photoLocalUri.split("/").pop()!;
+      const match = /\.(\w+)$/.exec(filename);
+      const type = match ? `image/${match[1]}` : `image`;
+
+      const formData = new FormData();
+      // @ts-ignore
+      formData.append("photo_file_bytes", {
+        uri: photoLocalUri,
+        name: filename,
+        type,
+      });
+
+      const response = await fetchWithAuth(
+        `${PLAYLISTS_BASE}/playlist/photo_frontpage/${playlistId}`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+
+      if (!response.ok) {
+        await formatError(response,"Error al subir la foto");
+      }
+
+      const data = await response.json();
+      return data.photo_frontpage;
+  },
+
+  async editPlaylistName(playlistId: string, name: string): Promise<Playlist> {
+    const response = await fetchWithAuth(
+      `${PLAYLISTS_BASE}/playlist/${playlistId}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      }
+    );
+
+    if (!response.ok) {
+      await formatError(response,"Error al editar la playlist");
+    }
+
+    const data:Playlist = await response.json();
+    return data;
+  },
+
+};

@@ -1,13 +1,17 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
-import Toast from "@/components/Toast";
+import Toast from "@/components/toasts/Toast";
 import WelcomeModal from "@/components/modals/WelcomeModal";
+import { usePlaylists } from "@/context/playlist-context";
+import { HistoryIcon } from "@/utils/icons";
 
+import { router } from "expo-router";
 export default function HomeScreen() {
+  const { refreshLikedSongs} = usePlaylists();
   const { user, isNewUser, setIsNewUser } = useUser();
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -23,6 +27,7 @@ export default function HomeScreen() {
         }
     };
     fetchUser();
+    refreshLikedSongs();
   }, [isNewUser]);
 
   const handleCloseWelcomeModal = () => {
@@ -32,8 +37,16 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <Header username={user.username} photo={user.photo} />
-      
+      <Header 
+        username={user.username} 
+        photo={user.profilePhoto}
+        secondRightCorner={
+          <TouchableOpacity 
+            onPress={() => router.push("/(tabs)/history")}>
+            <HistoryIcon size={24} />
+          </TouchableOpacity>
+        }
+      />
       <ScrollView 
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -64,7 +77,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   scrollView: {
     flex: 1,
@@ -83,5 +96,8 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginBottom: 24,
     marginTop: 32,
+  },
+  historyButton: {
+    padding: 8,
   },
 });

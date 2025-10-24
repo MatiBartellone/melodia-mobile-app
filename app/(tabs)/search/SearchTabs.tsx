@@ -1,0 +1,32 @@
+import React from 'react';
+import { ScrollView, TouchableOpacity, Text, View, StyleSheet } from 'react-native';
+import { SearchType } from '@/features/search';
+
+const TABS: { key: SearchType; label: string }[] = [
+  { key: 'all', label: 'Todo' },
+  { key: 'song', label: 'Canciones' },
+  { key: 'album', label: 'Álbumes' },
+  { key: 'artist', label: 'Artistas' },
+  { key: 'playlist', label: 'Playlists' },
+  { key: 'listener', label: 'Perfiles' },
+  { key: 'genre', label: 'Géneros & Moods' },
+];
+
+export default function SearchTabs({ active, onChange }: { active: SearchType; onChange: (t: SearchType) => void }) {
+  return (
+    <View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        {TABS.map((t) => (
+          <TouchableOpacity key={t.key} onPress={() => onChange(t.key)} style={[styles.tab, active === t.key && styles.active]}>
+            <Text style={{ color: '#fff', fontWeight: 'normal' }}>{t.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  tab: { paddingHorizontal: 12, paddingVertical: 6, marginRight: 6, borderRadius: 20, backgroundColor: '#353535' },
+  active: { backgroundColor: '#7b48d2ff' },
+});

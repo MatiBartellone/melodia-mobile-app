@@ -3,7 +3,8 @@ import { useRouter } from "expo-router";
 import { View, TouchableOpacity, StyleSheet, Dimensions } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import InputContainer from "@/components/InputContainer";
-import { useAuth, authService } from "../../context/auth-context";
+import { useAuth } from "../../context/auth-context";
+import { authService } from "../../services/authService"; 
 import AuthScreenLayout from "@/components/AuthScreenLayout";
 import AppText from "@/components/AppText";
 import { commonAuthStyles } from "@/assets/styles/auth.styles";
@@ -30,7 +31,7 @@ export default function LoginIndex() {
         return;
       }
 
-      const response = await authService.login({ email, password });
+      const response = await authService.login(email, password);
 
       await SecureStore.setItemAsync("access_token", response.access_token);
       await SecureStore.setItemAsync("refresh_token", response.refresh_token);

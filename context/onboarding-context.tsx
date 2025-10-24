@@ -12,6 +12,12 @@ type OnboardingData = {
   birthdate: string;
   gender: string;
   role: "listener" | "artist";
+  provider?: "google" | "local";
+  googleData?: {
+    profilePicture?: string;
+    accessToken: string;
+    refreshToken: string;
+  }
 };
 
 type OnboardingContextType = {
@@ -53,6 +59,7 @@ export function OnboardingProvider({
       const payload = {
         username: source.username,
         fullName: source.full_name,
+        profilePhoto: source.googleData?.profilePicture || null,
         birthdate: source.birthdate,
         gender: source.gender,
       };
@@ -77,7 +84,6 @@ export function OnboardingProvider({
         }
         throw new Error(`${response.status}|${errorMessage}`);
       }
-
       const result = await response.json();
       return result;
     } catch (error) {
@@ -85,8 +91,11 @@ export function OnboardingProvider({
     }
   };
 
+  
   return (
-    <OnboardingContext.Provider value={{ data, setData, registerProfile, resetData }}>
+    <OnboardingContext.Provider
+      value={{ data, setData, registerProfile, resetData }}
+    >
       {children}
     </OnboardingContext.Provider>
   );

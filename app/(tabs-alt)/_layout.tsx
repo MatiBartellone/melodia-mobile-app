@@ -2,7 +2,10 @@ import { Tabs } from "expo-router";
 import CustomTabBar from "@/components/tabs/TabBar";
 import { StatusBar } from "expo-status-bar";
 import { View, StyleSheet } from "react-native";
+import PlayerBar from '@/components/player/ui/PlayerBar';
+import { useHasTrack } from '@/hooks/useHasTrack';
 import React from "react";
+import { COLORS } from "@/constants/colors";
 
 export default function TabsLayout() {
   return (
@@ -12,6 +15,7 @@ export default function TabsLayout() {
         screenOptions={{ headerShown: false }}
         tabBar={(props) => <CustomTabBar {...props} />}
       />
+      {useHasTrack() ? <PlayerBar /> : null}
     </View>
   );
 }
@@ -19,14 +23,14 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: COLORS.background,
   },
   overlay: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    backgroundColor: "#0A0A0A99",
+    backgroundColor: "fff",
     zIndex: 10,
   },
 });

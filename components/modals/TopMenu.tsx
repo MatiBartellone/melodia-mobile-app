@@ -108,7 +108,7 @@ export default function TopBarMenu({
             </View>
             <View style={{ marginLeft: 16 }}>
               <AppText weight="bold" style={styles.username}>
-                {username}
+                {username || "Usuario"}
               </AppText>
               <AppText style={styles.fullName}>{fullName}</AppText>
             </View>

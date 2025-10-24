@@ -1,4 +1,5 @@
-import Svg, { Path } from "react-native-svg";
+import Svg, {Rect, Path, Polyline, Line, Defs, ClipPath,Image as SvgImage,G} from "react-native-svg";
+import { Ionicons } from "@expo/vector-icons";
 
 // SVGs de los iconos de Spotify
 function HomeIcon({ color }: { color: string }) {
@@ -50,4 +51,395 @@ function LibraryIcon({ color }: { color: string }) {
   );
 }
 
-export { HomeIcon, SearchIcon, LibraryIcon };
+function CreateIcon({ color }: { color: string }) {
+  return (
+    <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      {/* Línea vertical */}
+      <Path
+        d="M12 5v14"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Línea horizontal */}
+      <Path
+        d="M5 12h14"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+const ICON_PLAYLIST_COLOR ="#B3B3B3"
+
+function MusicalNoteIcon({ color = ICON_PLAYLIST_COLOR, size = 20 }: { color?: string; size?: number }) {
+  return (
+    <Ionicons name="musical-notes" size={size} color={color} />
+    // <Svg
+    //   width={size}
+    //   height={size * (166.5 / 112.3)}
+    //   viewBox="0 0 112.3 166.5"
+    //   fill="none"
+    // >
+    //   <Path
+    //     d="M88.7,40.6c-24.5-16.3-28-40.4-28-40.6V0h-6.9l0.6,124.2c-5.7-5.4-14-9-23.4-9c-17.1,0-31,11.5-31,25.8
+    //     c0,14.3,13.9,25.2,31,25.2c17,0,30.8-10.2,31-26.2H61v1c0,0,0,0,0,0c0,0,0,0,0-0.1l-0.3-116.1c4,6.3,11.1,13.7,23.9,23.3
+    //     c25.3,18.9,7,38.6,7,38.6C108.4,79.2,112.3,56.4,88.7,40.6z"
+    //     fill={color}
+    //   />
+    // </Svg>
+
+  );
+}
+
+function ShareIcon({
+  size = 24,
+  color = "#FFFFFF", // blanco tipo Spotify
+  strokeWidth = 1,
+}: {
+  size?: number;
+  color?: string;
+  strokeWidth?: number;
+}) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {/* Contorno del recuadro */}
+      <Path d="M4 8a3 3 0 0 1 3-3h6M20 12v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8" />
+
+      {/* Flecha de enlace externa */}
+      <Path d="M14 3h7v7" />
+      <Path d="M21 3L10 14" />
+    </Svg>
+  );
+}
+function LockIcon({ color = ICON_PLAYLIST_COLOR, size = 24 }: { color?: string; size?: number }) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <Path d="M5 11h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z" />
+      <Path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      <Path d="M12 15v2" />
+    </Svg>
+  );
+}
+
+function GlobalIcon({ color = ICON_PLAYLIST_COLOR, size = 24 }: { color?: string; size?: number }) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {/* Círculo exterior */}
+      <Path d="M12 22C17.523 22 22 17.523 22 12S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
+      {/* Eje horizontal */}
+      <Path d="M2 12h20" />
+      {/* Meridianos (curvas verticales) */}
+      <Path d="M12 2c2.5 3 4 7 4 10s-1.5 7-4 10c-2.5-3-4-7-4-10s1.5-7 4-10z" />
+    </Svg>
+  );
+}
+
+function DeleteIcon({ color = ICON_PLAYLIST_COLOR, size = 24 }: { color?: string; size?: number }) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {/* Círculo exterior */}
+      <Path d="M12 22C17.523 22 22 17.523 22 12S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
+      {/* Línea horizontal (signo menos) */}
+      <Path d="M8 12h8" />
+    </Svg>
+  );
+}
+
+function EditIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+  bold = true,
+}: {
+  color?: string;
+  size?: number;
+  bold?: boolean;
+}) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 168 168"
+      fill="none"
+    >
+      <Path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M104.416 24.8787C108.367 20.2087 115.466 19.9135 119.792 24.239L130.812 35.2597C134.657 39.105 134.914 45.2559 131.4 49.4079L58.8628 135.134C58.5579 135.495 58.183 135.789 57.7608 136L43.0828 143.339H139.854C141.779 143.339 143.34 144.9 143.34 146.825C143.34 148.75 141.779 150.31 139.854 150.31H28.318C26.7015 150.31 25.2971 149.199 24.9257 147.626C24.5543 146.052 25.3134 144.43 26.7592 143.707L54.0034 130.085L126.079 44.9048C127.25 43.5209 127.165 41.4705 125.883 40.1885L114.863 29.1684C113.421 27.7264 111.054 27.8249 109.737 29.3816L38.3834 113.709L31.6246 133.985C31.0159 135.811 29.042 136.798 27.2158 136.189C25.3896 135.581 24.4026 133.607 25.0114 131.781L31.9824 110.868C32.1226 110.447 32.3418 110.057 32.6282 109.718L104.416 24.8787Z"
+        fill={color}
+        stroke={bold ? color : "none"}
+        strokeWidth={bold ? 6 : 0}   // grosor extra del borde
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+function UnknownSongIcon({
+  color = "#999",
+  size = 24,
+  bold = false,
+  fill = "#0009",
+}: {
+  color?: string;
+  size?: number;
+  bold?: boolean;
+  fill?: string;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="
+          M19 12
+          C19 15.866 15.866 19 12 19
+          C8.13401 19 5 15.866 5 12
+          C5 8.13401 8.13401 5 12 5
+          C13.8565 5 15.637 5.7375 16.9497 7.05025
+          C18.2625 8.36301 19 10.1435 19 12Z
+
+          M13 12
+          C13 12.5523 12.5523 13 12 13
+          C11.4477 13 11 12.5523 11 12
+          C11 11.4477 11.4477 11 12 11
+          C12.5523 11 13 11.4477 13 12Z
+        "
+        fill={fill} 
+        stroke={color} 
+        strokeWidth={bold ? 2 : 0.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      <Path
+        d="M8 12C8 9.79086 9.79086 8 12 8"
+        stroke={color}
+        strokeWidth={bold ? 2 : 0.4}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+function MenuIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+  bold = true,
+}: {
+  color?: string;
+  size?: number;
+  bold?: boolean;
+}) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+    >
+      <Path
+        d="M19 13C19.5523 13 20 12.5523 20 12C20 11.4477 19.5523 11 19 11C18.4477 11 18 11.4477 18 12C18 12.5523 18.4477 13 19 13Z"
+        stroke={color}
+        strokeWidth={bold ? 2 : 1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M12 13C12.5523 13 13 12.5523 13 12C13 11.4477 12.5523 11 12 11C11.4477 11 11 11.4477 11 12C11 12.5523 11.4477 13 12 13Z"
+        stroke={color}
+        strokeWidth={bold ? 2 : 1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M5 13C5.55228 13 6 12.5523 6 12C6 11.4477 5.55228 11 5 11C4.44772 11 4 11.4477 4 12C4 12.5523 4.44772 13 5 13Z"
+        stroke={color}
+        strokeWidth={bold ? 2 : 1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function FavoriteIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 128 128"
+      fill="none"
+    >
+      <Path
+        d="M64 117.3a8.5 8.5 0 0 1-6-2.5L18.2 74.3C7.2 63.3 2 51.2 2 38.4 2 20 16.3 6.7 34.5 6.7c9.5 0 18.4 3.9 25 10.8 6.6-6.9 15.5-10.8 25-10.8 18.2 0 32.5 13.3 32.5 31.7 0 12.8-5.2 24.9-16.2 35.9l-39.8 40.5a8.5 8.5 0 0 1-6 2.5Z"
+        fill={color}
+      />
+    </Svg>
+  );
+}
+
+function TrashIcon({ color = ICON_PLAYLIST_COLOR, size = 24 }: { color?: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect width={30} height={30} fill="none" />
+      <Polyline
+        points="8 8 9 18 15 18 16 8"
+        stroke={color}
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Line
+        x1={7}
+        y1={8}
+        x2={17}
+        y2={8}
+        stroke={color}
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Polyline
+        points="10.5 8 10.5 6 13.5 6 13.5 8"
+        stroke={color}
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+
+function BookmarkIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 64 64">
+      <Path
+        d="M19 12C17.9 12 17 12.9 17 14V52C17 52.8 17.5 53.5 18.2 53.8C18.9 54.1 19.7 53.9 20.2 53.4L32 42.9L43.8 53.4C44.3 53.9 45.1 54.1 45.8 53.8C46.5 53.5 47 52.8 47 52V14C47 12.9 46.1 12 45 12H19Z"
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function HistoryIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+      d="M12,6a1,1,0,0,0-1,1v5a1,1,0,0,0,.293.707l3,3a1,1,0,0,0,1.414-1.414L13,11.586V7A1,1,0,0,0,12,6Z
+      M23.812,10.132A12,12,0,0,0,3.578,3.415V1a1,1,0,0,0-2,0V5a2,2,0,0,0,2,2h4a1,1,0,0,0,0-2H4.827a9.99,9.99,0,1,1-2.835,7.878A.982.982,0,0,0,1,12a1.007,1.007,0,0,0-1,1.1,12,12,0,1,0,23.808-2.969Z"
+      fill={color}
+      stroke={color}
+      strokeWidth={0.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function DeleteHistoryIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M 18 6 L 17.1991 18.0129 C 17.129 19.065 17.0939 19.5911 16.8667 19.99 C 16.6666 20.3412 16.3648 20.6235 16.0011 20.7998 C 15.588 21 15.0607 21 14.0062 21 H 9.99377 C 8.93927 21 8.41202 21 7.99889 20.7998 C 7.63517 20.6235 7.33339 20.3412 7.13332 19.99 C 6.90607 19.5911 6.871 19.065 6.80086 18.0129 L 6 6 M 4 6 H 20 M 16 6 L 15.7294 5.18807 C 15.4671 4.40125 15.3359 4.00784 15.0927 3.71698 C 14.8779 3.46013 14.6021 3.26132 14.2905 3.13878 C 13.9376 3 13.523 3 12.6936 3 H 11.3064 C 10.477 3 10.0624 3 9.70951 3.13878 C 9.39792 3.26132 9.12208 3.46013 8.90729 3.71698 C 8.66405 4.00784 8.53292 4.40125 8.27064 5.18807 L 8 6"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+// function PlaylistPlayIcon({
+//   color = ICON_PLAYLIST_COLOR,
+//   size = 24,
+// }: {
+//   color?: string;
+//   size?: number;
+// }) {
+//   return (
+//     <Svg width={size} height={size} viewBox="0 0 60 60" fill="none">
+//       <Path
+//         d="M30,0C13.458,0,0,13.458,0,30s13.458,30,30,30s30-13.458,30-30S46.542,0,30,0z M45.563,30.826l-22,15
+//         C23.394,45.941,23.197,46,23,46c-0.16,0-0.321-0.038-0.467-0.116C22.205,45.711,22,45.371,22,45V15
+//         c0-0.371,0.205-0.711,0.533-0.884c0.328-0.174,0.724-0.15,1.031,0.058l22,15C45.836,29.36,46,29.669,46,30
+//         S45.836,30.64,45.563,30.826z"
+//         fill={color}
+//       />
+//     </Svg>
+//   );
+// }
+
+export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon, HistoryIcon, DeleteHistoryIcon};

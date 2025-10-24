@@ -1,15 +1,23 @@
-import React, { useState } from "react";
-import { useRouter } from "expo-router";
+import React, { useEffect } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import OnboardingLayout from "../../components/OnboardingScreenLayout";
 import { View, Dimensions, StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
 import GhostBtn from "@/components/buttons/GhostBtn";
 import { useOnboarding } from "../../context/onboarding-context";
-import * as SecureStore from "expo-secure-store";
 
 export default function OnboardingStep5() {
   const router = useRouter();
-  const { setData } = useOnboarding();
+  const { data, setData } = useOnboarding();
+  const { fullname, email, googleData } = useLocalSearchParams<
+    { fullname?: string; email: string; googleData: string }
+  >();
+
+  useEffect(() => {
+    if (email && googleData) {
+      setData({ full_name: fullname || "", email, provider: "google", googleData: JSON.parse(googleData as string) });
+    }
+  }, [fullname, email, googleData]);
 
   return (
     <OnboardingLayout step={4}>

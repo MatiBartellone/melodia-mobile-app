@@ -4,8 +4,8 @@
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/melodia-logo-white.png",
-    "scheme": "Melodia",
+    "icon": "./assets/images/melodia-icon.png",
+    "scheme": "com.melodia.is2.app",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "plugins": [
@@ -13,28 +13,54 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#121212",
-          "image": "./assets/images/melodia-logo-white.png",
+          "image": "./assets/images/melodia-splash.png",
           "resizeMode": "contain",
           "imageWidth": 300
         }
       ],
       "expo-secure-store",
       "expo-font",
-      "expo-router"
+      "expo-router",
+      "expo-web-browser"
     ],
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/melodia-logo-white.png",
-        "backgroundColor": "#121212"
+        "foregroundImage": "./assets/images/melodia-adaptive-icon.png"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.anonymous.mobile"
+      "package": "com.melodia.is2.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": {
+            "scheme": "com.melodia.is2.app"
+          },
+          "category":["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
+
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "36ae1375-e97c-496e-bf14-9756d382a057"
+      },
+      "GOOGLE_ANDROID_CLIENT_ID": "586560493283-4887fqqs8dsia8fpeq27fi4mli56blkp.apps.googleusercontent.com",
+      "API_BASE_URL": "http://localhost:8001",
+      "AUTH_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "USERS_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "CATALOG_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "PLAYLIST_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "SEARCH_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "METRICS_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "PLAYBACK_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "VERIFY_EMAIL": true
     }
   }
 }

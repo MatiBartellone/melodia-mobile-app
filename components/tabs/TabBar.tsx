@@ -3,34 +3,57 @@ import { COLORS } from "@/constants/colors";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "../AppText";
+import { useUser } from "@/context/user-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { HomeIcon, SearchIcon, LibraryIcon } from "@/utils/icons";
+import { HomeIcon, SearchIcon, LibraryIcon, CreateIcon } from "@/utils/icons";
 
 function CustomTabBar({ state }: any) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-
-  const icons: {
+  
+  const iconsBase: {
     icon: any;
     label: string;
-    route: "/(tabs)" | "/(tabs)/search" | "/(tabs)/library";
+    route: string;
   }[] = [
     { icon: HomeIcon, label: "Inicio", route: "/(tabs)" },
     { icon: SearchIcon, label: "Buscar", route: "/(tabs)/search" },
     { icon: LibraryIcon, label: "Biblioteca", route: "/(tabs)/library" },
   ];
 
+  const createIcon = { icon: CreateIcon, label: "Crear", route: "/(tabs)/create" };
+
+  const { user } = useUser();
+  const icons = [...iconsBase];
+  if (user && user.role === "artist") icons.push(createIcon);
+
+  // Obtener la ruta actual
+  const currentRoute = state.routes[state.index]?.name;
+
   return (
     <LinearGradient
-      colors={["#0B0B0B", "rgba(11,11,11,0.5)"]}
+      colors={[COLORS.background, "rgba(11,11,11,0.5)"]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
-      style={[styles.tabBar, { paddingBottom: insets.bottom + 10 }]}
+      style={[styles.tabBar, { paddingBottom: insets.bottom, zIndex: 1 }]}
     >
-      {icons.map((tab, idx) => {
-        const isFocused = state.index === idx;
+      {icons.map((tab, _) => {
+        // Lógica para detectar el tab activo
+        let isFocused = false;
+        
+        if (tab.route === "/(tabs)") {
+          isFocused = currentRoute === "index" || currentRoute === "(tabs)";
+        } else if (tab.route === "/(tabs)/search") {
+          isFocused = currentRoute === "search" || currentRoute?.includes("search");
+        } else if (tab.route === "/(tabs)/library") {
+          isFocused = currentRoute === "library" || currentRoute?.includes("library");
+        } else if (tab.route === "/(tabs)/create") {
+          isFocused = currentRoute === "create" || currentRoute?.includes("create");
+        }
+
         const color = isFocused ? "#fff" : COLORS.textSecondary;
         const Icon = tab.icon;
+        
         return (
           <TouchableOpacity
             key={tab.label}
