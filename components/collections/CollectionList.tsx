@@ -37,35 +37,44 @@ const CollectionList: React.FC<CollectionListProps> = ({
 }) => {
   return (
     <View>
-      {sections.map((section) =>
-        section.items.length > 0 ? (
-          <View key={section.key} style={styles.section}>
-            <AppText weight="bold" style={sectionTitleStyle}>
-              {section.title}
-            </AppText>
+      {sections.map((section) => {
+        const hasItems = section.items.length > 0;
+        const hasScheduled =
+          scheduledReleases[section.key] &&
+          scheduledReleases[section.key].length > 0;
 
-            {/* Si hay scheduled releases para esta sección, se muestran justo debajo del título */}
-            {scheduledReleases[section.key] && scheduledReleases[section.key].length > 0 && (
-              <ScheduledReleasesBlock
-                releases={scheduledReleases[section.key]}
-                artistId={/* no necesitamos artistId aquí pero lo dejamos por compatibilidad */ ""}
-                onPresavePress={onPresavePress}
-                onPressCard={onPressCollection}
-              />
-            )}
+        // Renderiza la sección si hay items publicados o programados
+        if (hasItems || hasScheduled) {
+          return (
+            <View key={section.key} style={styles.section}>
+              <AppText weight="bold" style={sectionTitleStyle}>
+                {section.title}
+              </AppText>
 
-            {/* Items de la sección */}
-            {section.items.map((collection) => (
-              <CollectionCard
-                key={collection.id}
-                collection={collection}
-                onPress={() => onPressCollection?.(collection)}
-                isLatest={collection.id === latestId}
-              />
-            ))}
-          </View>
-        ) : null
-      )}
+              {/* Scheduled releases */}
+              {hasScheduled && (
+                <ScheduledReleasesBlock
+                  releases={scheduledReleases[section.key]}
+                  artistId={""}
+                  onPresavePress={onPresavePress}
+                  onPressCard={onPressCollection}
+                />
+              )}
+
+              {/* Items publicados */}
+              {section.items.map((collection) => (
+                <CollectionCard
+                  key={collection.id}
+                  collection={collection}
+                  onPress={() => onPressCollection?.(collection)}
+                  isLatest={collection.id === latestId}
+                />
+              ))}
+            </View>
+          );
+        }
+        return null;
+      })}
     </View>
   );
 };

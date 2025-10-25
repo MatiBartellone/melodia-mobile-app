@@ -80,7 +80,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         (async () => {
           const result = await catalogService.getCollectionsByArtist(
             user.id,
-            "Publicado"
+            "Publicado|Programado"
           );
           return result || [];
         })(),
@@ -105,7 +105,16 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         }
       }
 
-      setDiscography(sortByPublishedDesc(own));
+      // Separar programadas y publicadas
+      const scheduledSorted = sortByPublishedDesc(
+        own.filter((c) => c.state?.toLowerCase() === "programado")
+      );
+      const publishedSorted = sortByPublishedDesc(
+        own.filter((c) => c.state?.toLowerCase() === "publicado")
+      );
+
+      // Mezclar programadas primero
+      setDiscography([...scheduledSorted, ...publishedSorted]);
       setCollabs(sortByPublishedDesc(collabsList));
       setLikedSongsByArtist(likedSongs);
 
@@ -260,7 +269,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
 
   const getVisiblePopularSongs = () => {
     if (isPopularExpanded) {
-      return popularSongs;
+      return popularSongs.slice(0, 10);
     }
     return popularSongs.slice(0, 5);
   };
@@ -316,48 +325,81 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     </TouchableOpacity>
   );
 
-  const renderAlbumItem = (album: Collection, index: number) => (
-    <TouchableOpacity
-      key={album.id}
-      style={styles.albumItem}
-      onPress={() =>
-        router.push({
-          pathname: "/(tabs)/collection/[collection_id]",
-          params: {
-            collection_id: album.id,
-            from: `/(tabs-alt)/user/${user.id}`,
-          },
-        })
-      }
-    >
-      <View style={styles.albumCover}>
-        {album.cover_url ? (
-          <Image source={{ uri: album.cover_url }} style={styles.coverImage} />
-        ) : (
-          <View style={styles.placeholderCover} />
-        )}
-      </View>
-      <View style={styles.albumInfo}>
-        {/* Badge solo en el primer álbum */}
-        {index === 0 && (
-          <View style={styles.badge}>
-            <AppText style={styles.badgeText}>Último lanzamiento</AppText>
-          </View>
-        )}
-        <AppText weight="medium" style={styles.albumTitle}>
-          {album.title}
-        </AppText>
-        <View style={styles.albumDetailsRow}>
-          <AppText style={styles.albumType}>
-            {album.type.charAt(0).toUpperCase() + album.type.slice(1)}
-          </AppText>
-          <AppText style={styles.albumYear}>
-            · {new Date(album.published_at).getFullYear()}
-          </AppText>
+  const renderAlbumItem = (album: Collection, index: number) => {
+    const isScheduled = album.state?.toLowerCase() === "programado";
+    let launchLabel = "";
+    if (isScheduled && album.scheduled_date) {
+      const dt = new Date(album.scheduled_date);
+      const day = dt.getDate().toString().padStart(2, "0");
+      const month = dt.toLocaleString("es-ES", { month: "short" });
+      launchLabel = `Lanzamiento ${day} ${
+        month.charAt(0).toUpperCase() + month.slice(1)
+      }`;
+    }
+
+    return (
+      <TouchableOpacity
+        key={album.id}
+        style={styles.albumItem}
+        onPress={() =>
+          router.push({
+            pathname: "/(tabs)/collection/[collection_id]",
+            params: {
+              collection_id: album.id,
+              from: `/(tabs-alt)/user/${user.id}`,
+              is_scheduled:
+                album.state?.toLowerCase() === "programado" ? "true" : "false",
+            },
+          })
+        }
+      >
+        <View style={styles.albumCover}>
+          {album.cover_url ? (
+            <Image
+              source={{ uri: album.cover_url }}
+              style={styles.coverImage}
+            />
+          ) : (
+            <View style={styles.placeholderCover} />
+          )}
         </View>
-      </View>
-    </TouchableOpacity>
-  );
+        <View style={styles.albumInfo}>
+          {/* Badge solo en el primer álbum */}
+          {index === 0 && !isScheduled && (
+            <View style={styles.badge}>
+              <AppText style={styles.badgeText}>Último lanzamiento</AppText>
+            </View>
+          )}
+          {/* Badge de lanzamiento programado */}
+          {isScheduled && (
+            <View style={styles.scheduledBadgeRow}>
+              <Feather
+                name="calendar"
+                size={16}
+                color={COLORS.textSecondary}
+                style={{ marginRight: 4 }}
+              />
+              <AppText style={styles.badgeText}>{launchLabel}</AppText>
+            </View>
+          )}
+          <AppText weight="medium" style={styles.albumTitle}>
+            {album.title}
+          </AppText>
+          <View style={styles.albumDetailsRow}>
+            <AppText style={styles.albumType}>
+              {album.type.charAt(0).toUpperCase() + album.type.slice(1)}
+            </AppText>
+            <AppText style={styles.albumYear}>
+              ·{" "}
+              {new Date(
+                album.published_at ?? album.scheduled_date ?? ""
+              ).getFullYear()}
+            </AppText>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   const getVisibleDiscography = () => {
     return discography.slice(0, 4);
@@ -372,7 +414,8 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           pathname: "/(tabs)/collection/[collection_id]",
           params: {
             collection_id: album.id,
-            is_scheduled: album.is_scheduled ?? false ? "true" : "false",
+            is_scheduled:
+              album.state.toLowerCase() === "programado" ? "true" : "false",
             from: `/(tabs-alt)/user/${user.id}`,
           },
         })
@@ -644,7 +687,11 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
                 pathname: "/artist/[artist_id]/discography",
                 params: {
                   artist_id: user.id,
-                  publishedDiscography: JSON.stringify(discography),
+                  publishedDiscography: JSON.stringify(
+                    discography.filter(
+                      (c) => c.state?.toLowerCase() === "publicado"
+                    )
+                  ),
                   isOwnProfile: isOwnProfile ? "true" : "false",
                 },
               })
@@ -980,6 +1027,11 @@ const styles = StyleSheet.create({
   albumYear: {
     fontSize: 14,
     color: COLORS.textSecondary,
+  },
+  scheduledBadgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 2,
   },
 
   // Botón Ver discografía

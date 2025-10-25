@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   TouchableOpacity,
@@ -27,18 +27,23 @@ const DISC_TABS = [
 export default function DiscographyScreen() {
   const params = useLocalSearchParams();
   const artist_id = params.artist_id as string;
-  const publishedDiscography: Collection[] = params.publishedDiscography
-    ? (() => {
-        try {
-          const arr = JSON.parse(params.publishedDiscography as string);
-          return Array.isArray(arr) ? arr : [];
-        } catch {
-          return [];
-        }
-      })()
-    : [];
+  const [publishedDiscography, setPublishedDiscography] = useState<
+    Collection[]
+  >([]);
 
-  const latestDiscography: string = publishedDiscography[0].id;
+  useEffect(() => {
+    if (params.publishedDiscography) {
+      try {
+        const arr = JSON.parse(params.publishedDiscography as string);
+        setPublishedDiscography(Array.isArray(arr) ? arr : []);
+      } catch {
+        setPublishedDiscography([]);
+      }
+    }
+  }, [params.publishedDiscography]);
+
+  const latestDiscography: string | undefined =
+    publishedDiscography.length > 0 ? publishedDiscography[0].id : undefined;
 
   const [proxDiscography, setProxDiscography] = useState<Collection[]>([]);
   const [popularDiscography, setPopularDiscography] = useState<Collection[]>(
@@ -64,24 +69,20 @@ export default function DiscographyScreen() {
     };
   }, [artist_id]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     let isMounted = true;
     const fetchPopularDiscography = async () => {
       try {
-        // 1. Obtener los IDs ordenados
         const ids = await metricsService.getTopCollectionsByArtist(
           publishedDiscography.map((c) => c.id)
         );
-        // ids debe ser un array de strings (ids de colecciones)
         if (!ids || !Array.isArray(ids) || ids.length === 0) {
           setPopularDiscography([]);
           return;
         }
-        // 2. Obtener los datos completos de cada colección
         const collections = await Promise.all(
           ids.map((id: string) => catalogService.getCollectionById(id))
         );
-        // 3. Guardar en el estado
         if (isMounted) setPopularDiscography(collections.filter(Boolean));
       } catch (e) {
         if (isMounted) setPopularDiscography([]);

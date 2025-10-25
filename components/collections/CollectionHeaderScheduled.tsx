@@ -15,6 +15,7 @@ import { User } from "@/types/user";
 import Feather from "@expo/vector-icons/build/Feather";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 
 interface Props {
   collection: any;
@@ -23,8 +24,7 @@ interface Props {
   onBackPress?: () => void;
 }
 
-const SCREEN_WIDTH = Dimensions.get("window").width;
-const COVER_HEIGHT = Dimensions.get("window").height * 0.4;
+const COVER_SIZE = 230;
 
 const CollectionHeaderScheduled: React.FC<Props> = ({
   collection,
@@ -83,33 +83,39 @@ const CollectionHeaderScheduled: React.FC<Props> = ({
 
   return (
     <View style={styles.wrap}>
+      <LinearGradient
+        colors={[COLORS.tertiary, COLORS.background]}
+        style={styles.gradientBg}
+        start={[0.5, 0]}
+        end={[0.5, 0.9]}
+      />
       <TouchableOpacity
         activeOpacity={onCoverPress ? 0.85 : 1}
         onPress={onCoverPress}
         style={styles.coverWrap}
       >
         <TouchableOpacity
-                onPress={onBackPress}
-                style={[styles.backBtn, { top: insets.top + 16 }]}
-                activeOpacity={0.8}
-              >
-                <Feather name="arrow-left" size={24} color={COLORS.textPrimary} />
-              </TouchableOpacity>
-        <ImageBackground
-          source={artistAvatar ? { uri: artistAvatar } : undefined}
-          style={[styles.cover, { width: SCREEN_WIDTH, height: COVER_HEIGHT }]}
-          imageStyle={styles.coverImage}
+          onPress={onBackPress}
+          style={[styles.backBtn, { top: insets.top + 16 }]}
+          activeOpacity={0.8}
         >
-          {/* countdown centrado dentro de la imagen, con marginBottom */}
-          <View style={styles.countdownContainer}>
+          <Feather name="arrow-left" size={24} color={COLORS.textPrimary} />
+        </TouchableOpacity>
+        <View style={styles.centerContainer}>
+          <Image
+            source={collection.cover_url ? { uri: collection.cover_url } : undefined}
+            style={styles.coverImage}
+          />
+          <View style={styles.countdownContainerNew}>
             <CountdownScheduled
               coverUrl={coverForCountdown}
               targetTimestamp={publishedTs}
               widthPercent={0.9}
             />
           </View>
-        </ImageBackground>
+        </View>
       </TouchableOpacity>
+      
 
       <View style={styles.meta}>
         <AppText weight="bold" style={styles.title} numberOfLines={2}>
@@ -125,7 +131,9 @@ const CollectionHeaderScheduled: React.FC<Props> = ({
             activeOpacity={0.8}
             onPress={() => artistId && onArtistPress && onArtistPress(artistId)}
           >
-            <AppText weight="bold" style={styles.artistName}>{artist?.username}</AppText>
+            <AppText weight="bold" style={styles.artistName}>
+              {artist?.username}
+            </AppText>
           </TouchableOpacity>
         </View>
 
@@ -153,8 +161,13 @@ const styles = StyleSheet.create({
   wrap: {
     width: "100%",
     backgroundColor: "transparent",
+    position: "relative",
   },
-   backBtn: {
+  gradientBg: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: -1,
+  },
+  backBtn: {
     zIndex: 10,
     position: "absolute",
     left: 16,
@@ -168,14 +181,25 @@ const styles = StyleSheet.create({
   cover: {
     justifyContent: "flex-end",
   },
+  centerContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    paddingTop: 50,
+    paddingBottom: 16,
+    backgroundColor: "transparent",
+  },
   coverImage: {
+    width: COVER_SIZE,
+    height: COVER_SIZE,
+    borderRadius: 19,
+    backgroundColor: "#eee",
+    marginBottom: 16,
     resizeMode: "cover",
   },
-  countdownContainer: {
+  countdownContainerNew: {
     width: "100%",
-    // posicionar el countdown centrado horizontalmente y con margen inferior
     alignItems: "center",
-    marginBottom: 5,
     paddingHorizontal: 16,
   },
   meta: {
