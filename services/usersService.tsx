@@ -21,8 +21,8 @@ export const usersService = {
   },
 
   async followUser(userId: string): Promise<string | null> {
-    const url = `${USERS_BASE}/${userId}/follow`;
-    const res = await fetchWithAuth(url, { method: "POST" });
+    const url = `${USERS_BASE}/me/following/${userId}`;
+    const res = await fetchWithAuth(url, { method: "PUT" });
     if (!res.ok) {
       console.error("Error following user:", res.status, await res.text());
       return null;
