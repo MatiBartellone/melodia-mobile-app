@@ -33,7 +33,7 @@ export const usersService = {
     },
 
   async getPublicUser(userId: string) : Promise<PublicUser> {
-      const res = await fetchWithAuth(`${USERS_BASE}/${userId}/profile`);
+      const res = await fetchWithAuth(`${USERS_BASE}/${userId}`);
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw { status: res.status, ...err };
@@ -77,7 +77,7 @@ export const usersService = {
   async fetchUserById(userId: string) {
     try {
       // Intentar como artista
-      const url = `${USERS_BASE}/artist/${userId}`;
+      const url = `${USERS_BASE}/${userId}`;
       const res = await fetchWithAuth(url);
       const text = await res.text().catch(() => null);
 
@@ -92,28 +92,7 @@ export const usersService = {
         return {
           ...parsed,
           id: userId,
-          role: "artist",
         };
-      } else {
-        // Intentar como listener
-        const listenerUrl = `${USERS_BASE}/${userId}/profile`;
-        const listenerRes = await fetchWithAuth(listenerUrl);
-        const listenerText = await listenerRes.text().catch(() => null);
-
-        if (listenerRes.ok) {
-          let parsed: any = null;
-          try {
-            parsed = listenerText ? JSON.parse(listenerText) : {};
-          } catch (e) {
-            parsed = {};
-          }
-
-          return {
-            ...parsed,
-            id: userId,
-            role: "listener",
-          };
-        }
       }
       throw new Error("Usuario no encontrado");
     } catch (error) {
