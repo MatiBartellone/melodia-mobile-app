@@ -184,7 +184,7 @@ export default function AccountScreen() {
     };
 
     const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
-      method: "PUT",
+      method: "PATCH",
       headers: {
         "Content-Type": "application/json",
       },
