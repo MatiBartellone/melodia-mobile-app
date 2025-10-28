@@ -17,6 +17,7 @@ export type User = {
   isFollowing?: boolean;
   photos?: string[];
   links?: string[];
+  preferences?: number;
 };
 
 export type UserRole = "listener" | "artist";

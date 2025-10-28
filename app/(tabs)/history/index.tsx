@@ -1,83 +1,116 @@
 import { COLORS } from '@/constants/colors';
 import { useUser } from '@/context/user-context';
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, TouchableOpacity } from 'react-native';
-import Header from "@/components/tabs/Header";
-
-import useHistory from '@/hooks/useHistory'; // Hook de lógica
-import { useEffect } from 'react'; // Para llamar al cargar
-import { HistoryItem } from '@/services/playbackService'; // El tipo de dato
-import { useFocusEffect } from 'expo-router';
 import React from 'react';
-import HistorySongItem from '@/components/history/historySong';
-import SearchBar from '@/components/SearchBar';
-import SearchTabs from '../search/SearchTabs';
-import { SearchType } from '@/features/search';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ActivityIndicator,
+  TouchableOpacity,
+  FlatList,
+} from 'react-native';
+import Header from '@/components/tabs/Header';
+import useHistory from '@/hooks/useHistory';
+import { useFocusEffect } from 'expo-router';
+import { HistoryItem } from '@/services/playbackService';
+import { Song } from '@/types/song';
+import DateGroupHistory from '@/components/history/dateGroupHistory';
+import { HistorySongDetail } from '@/components/history/historySongDetail';
 import ConfirmationModal from '@/components/history/historyConfirmation';
-import { Delete } from 'lucide-react-native';
-import { DeleteHistoryIcon, DeleteIcon } from '@/utils/icons';
+import { DeleteHistoryIcon } from '@/utils/icons';
+import { SearchViewHistory } from '@/components/history/searchViewHistory';
+import AppText from '@/components/AppText';
 
 export default function HistoryScreen() {
   const { user } = useUser();
   const [modalVisible, setModalVisible] = React.useState(false);
   const [selectedItem, setSelectedItem] = React.useState<HistoryItem | null>(null);
+  const [showSongDetail, setShowSongDetail] = React.useState(false);
+  const [selectedSong, setSelectedSong] = React.useState<Song | null>(null);
+  const [searchFilters, setSearchFilters] = React.useState<Record<string, string>>({ query: '', type: 'all' });
+  const [lastSearchType, setLastSearchType] = React.useState<'initial' | 'search'>('initial');
 
-  const { songs, isLoading, error, loadInitialHistory, pressReproduceSongHistory, pressSongHistory, deleteHistory } = useHistory();
+  const {
+    songs,
+    isLoading,
+    error,
+    loadInitialHistory,
+    loadHistory,
+    loadMore,
+    pressReproduceSongHistory,
+    deleteHistory,
+    resetHistoryState,
+    hasMore,
+  } = useHistory();
 
   useFocusEffect(
     React.useCallback(() => {
+      setLastSearchType('initial');
       loadInitialHistory();
-
-    }, [loadInitialHistory]) 
+      return () => {
+        resetHistoryState();
+      };
+    }, [loadInitialHistory, resetHistoryState])
   );
 
   const handleConfirmSong = () => {
     if (selectedItem) {
-      console.log("Duracion del item seleccionado:", selectedItem.listened_for_ms);
-      pressReproduceSongHistory(selectedItem.listened_for_ms);
+      pressReproduceSongHistory(selectedItem, selectedItem.listened_for_ms);
       setModalVisible(false);
-      setSelectedItem(null);  
+      setSelectedItem(null);
     }
   };
 
   const handleCancel = () => {
-    pressReproduceSongHistory(0);
-    setModalVisible(false); 
-    setSelectedItem(null);  
+    if (!selectedItem) return;
+    pressReproduceSongHistory(selectedItem, 0);
+    setModalVisible(false);
+    setSelectedItem(null);
   };
 
-
   const pressSong = (item: HistoryItem) => {
-
-    
     if (item.listened_for_ms >= item.song.duration_ms - 2000) {
-      console.debug("La canción ya fue reproducida completamente, reproduciendo desde el inicio:", item.song.title);
-      pressSongHistory(item);
-      pressReproduceSongHistory(0);
+      pressReproduceSongHistory(item, 0);
       setSelectedItem(null);
       return;
     }
-    pressSongHistory(item);
-    console.log("Item seleccionado para reproducción:", item.song.title);
     setSelectedItem(item);
     setModalVisible(true);
-  }
+  };
 
-  const renderHistoryItem = ({ item }: { item: HistoryItem }) => (
-    <View >
-      <HistorySongItem
-        item={item}
-        onSongHistoryPress={() => pressSong(item)}
-        onSongHistoryOptionsPress={() => console.log('Opciones para', item.song.title)}
-      />
-    </View>
-  );
+  const handleSongHistoryOptionsPress = (item: HistoryItem) => {
+    const song = item.song as unknown as Song;
+    song.artists = item.song.artists_ids;
+    setSelectedSong(song);
+    setShowSongDetail(true);
+  };
 
+  const handleSongHistoryOptionsClose = () => {
+    setShowSongDetail(false);
+    setSelectedSong(null);
+  };
+
+  const [isFetchingMore, setIsFetchingMore] = React.useState(false);
+  const flatListRef = React.useRef<FlatList<any>>(null);
+  const [lastOffsetY, setLastOffsetY] = React.useState(0);
+
+  const handleEndReached = async (info: { distanceFromEnd: number }) => {
+    if (isLoading || isFetchingMore || !hasMore) return;
+    if (lastOffsetY <= 0) return;
+    setIsFetchingMore(true);
+    await loadMore(searchFilters);
+    setIsFetchingMore(false);
+  };
+
+  const handleScroll = (event: any) => {
+    const offsetY = event.nativeEvent.contentOffset.y;
+    setLastOffsetY(offsetY);
+  };
 
   const renderContent = () => {
     if (error) {
       return <Text style={styles.errorText}>Error: {error.message}</Text>;
     }
-
     if (isLoading && songs.length === 0) {
       return (
         <View style={styles.centered}>
@@ -85,51 +118,84 @@ export default function HistoryScreen() {
         </View>
       );
     }
-
     if (!isLoading && songs.length === 0) {
-      return (
-        <Text style={styles.emptyText}>
-          Tu historial de reproducción está vacío.
-        </Text>
-      );
+      if (lastSearchType === 'search') {
+        return <Text style={styles.emptyText}>No se encontró coincidencia.</Text>;
+      }
+      return <Text style={styles.emptyText}>Tu historial de reproducción está vacío.</Text>;
     }
-
     return (
       <FlatList
-        data={songs}
-        renderItem={renderHistoryItem}
-        keyExtractor={(item) => item.played_at}
+        ref={flatListRef}
+        data={[{ key: 'grouped', items: songs }]}
+        renderItem={({ item }) => (
+          <DateGroupHistory
+            items={item.items}
+            onSongHistoryPress={pressSong}
+            onSongHistoryOptionsPress={handleSongHistoryOptionsPress}
+          />
+        )}
+        keyExtractor={() => 'history-grouped'}
         contentContainerStyle={styles.listContainer}
-
+        onEndReached={handleEndReached}
+        onEndReachedThreshold={0.5}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        ListFooterComponent={isFetchingMore ? <ActivityIndicator size="small" color={COLORS.primary} /> : null}
       />
     );
   };
 
   return (
     <View style={styles.container}>
-      <Header username={user.username} photo={user.profilePhoto} 
-      secondRightCorner={
-        <TouchableOpacity onPress={() => {
-          deleteHistory()
-          loadInitialHistory()
-          }}>
-          <DeleteHistoryIcon size={24} />
-        </TouchableOpacity>
-      }/>
-      {/*<SearchBar placeholder="Buscar en el historial..." onChangeText={(text) => console.log('Buscar:', text)} />*/}
-      {/* <SearchTabs active={'all'} onChange={(type) => console.log('Cambiar a:', type)} /> */}
+      <Header
+        username={user.username}
+        photo={user.profilePhoto}
+        right={
+          <AppText weight="bold" style={{ color: COLORS.textPrimary, fontSize: 18 }}>
+            Historial de Reproducción
+          </AppText>
+        }
+        secondRightCorner={
+          <TouchableOpacity
+            onPress={() => {
+              deleteHistory();
+              setLastSearchType('initial');
+              setTimeout(() => {
+                loadInitialHistory();
+              }, 100);
+            }}
+          >
+            <DeleteHistoryIcon size={24} />
+          </TouchableOpacity>
+        }
+      />
+      <SearchViewHistory onSearch={(filters: Record<string, string>) => {
+        setLastSearchType('search');
+        loadHistory(filters);
+      }} />
       {renderContent()}
       {selectedItem && (
         <ConfirmationModal
           visible={modalVisible}
-          title="Continuar reproducción"
-          message={`¿Deseas reanudar la canción "${selectedItem.song.title}"?`}
-          onConfirm={handleConfirmSong} 
-          onCancel={handleCancel}       
-          confirmText="Si"
-          cancelText="No"
+          coverUrl={selectedItem.song.cover_url}
+          songTitle={selectedItem.song.title}
+          artistName={Array.isArray(selectedItem.song.artists_names) ? selectedItem.song.artists_names[0] : (selectedItem.song.artists_names || '')}
+          onConfirm={handleConfirmSong}
+          onCancel={handleCancel}
+          onRequestClose={() => {
+            setModalVisible(false);
+            setSelectedItem(null);
+          }}
+          confirmText="Reanudar"
+          cancelText="Empezar"
         />
       )}
+      <HistorySongDetail
+        showOptions={showSongDetail}
+        selectedSong={selectedSong}
+        handleSongHistoryOptionsClose={handleSongHistoryOptionsClose}
+      />
     </View>
   );
 }
@@ -142,7 +208,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#FFFFFF', // Asumo color blanco
+    color: '#FFFFFF',
     marginHorizontal: 16,
     marginBottom: 16,
   },
@@ -150,10 +216,10 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingBottom: 100, // Para que no quede tapado por el header
+    paddingBottom: 100,
   },
   errorText: {
-    color: COLORS.error, // Asumo que tienes un color de error
+    color: COLORS.error,
     textAlign: 'center',
     marginTop: 20,
     fontSize: 16,
@@ -166,10 +232,10 @@ const styles = StyleSheet.create({
   },
   listContainer: {
     paddingHorizontal: 16,
-    paddingBottom: 32, // Espacio al final de la lista
+    paddingBottom: 32,
   },
   songItem: {
-    backgroundColor: '#282828', // Un color de item oscuro
+    backgroundColor: '#282828',
     padding: 16,
     marginBottom: 12,
     borderRadius: 8,
@@ -180,7 +246,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   songArtist: {
-    color: '#B3B3B3', // Gris claro
+    color: '#B3B3B3',
     fontSize: 14,
     marginTop: 4,
   },

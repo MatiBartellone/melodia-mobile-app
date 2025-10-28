@@ -1,4 +1,4 @@
-import Svg, {Rect, Path, Polyline, Line, Defs, ClipPath,Image as SvgImage,G} from "react-native-svg";
+import Svg, {Rect, Path, Polyline, Line, Defs, ClipPath,Image as SvgImage,G, Circle} from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 
 // SVGs de los iconos de Spotify
@@ -422,7 +422,76 @@ function DeleteHistoryIcon({
   );
 }
 
-// function PlaylistPlayIcon({
+function ArtistIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}){
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+  <Circle cx="12" cy="7" r="3" stroke={color} strokeWidth={2} />
+  <Circle
+    cx="18"
+    cy="18"
+    r="2"
+    stroke={color}
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  />
+  <Path
+    d="M12.341 20H6a2 2 0 0 1-2-2a4 4 0 0 1 4-4h5.528M20 18v-7l2 2"
+    stroke={color}
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  />
+</Svg>
+  )
+}
+
+function UncheckedIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M16,2 L16,16 L2,16 L2,2 L16,2 L16,2 Z M16,0 L2,0 C0.9,0 0,0.9 0,2 L0,16 C0,17.1 0.9,18 2,18 L16,18 C17.1,18 18,17.1 18,16 L18,2 C18,0.9 17.1,0 16,0 L16,0 L16,0 Z"
+        stroke={color}
+        strokeWidth={1}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill={color}
+      />
+    </Svg>
+  );
+}
+
+function CheckedIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4.9,7.1 L3.5,8.5 L8,13 L18,3 L16.6,1.6 L8,10.2 L4.9,7.1 L4.9,7.1 Z M16,16 L2,16 L2,2 L12,2 L12,0 L2,0 C0.9,0 0,0.9 0,2 L0,16 C0,17.1 0.9,18 2,18 L16,18 C17.1,18 18,17.1 18,16 L18,8 L16,8 L16,16 L16,16 Z"
+        stroke={color}
+        strokeWidth={1}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill={color}
+      />
+      </Svg>
+  );
+}
 //   color = ICON_PLAYLIST_COLOR,
 //   size = 24,
 // }: {
@@ -442,4 +511,4 @@ function DeleteHistoryIcon({
 //   );
 // }
 
-export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon, HistoryIcon, DeleteHistoryIcon};
+export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon, HistoryIcon, DeleteHistoryIcon, ArtistIcon, UncheckedIcon, CheckedIcon };

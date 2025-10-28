@@ -1,19 +1,28 @@
 import playbackService, { HistoryFilters, HistoryItem  } from '@/services/playbackService';
 import { useState, useCallback } from 'react';
 import { usePlayerManager } from './usePlayerManager';
-
+import usersService from '@/services/usersService';
 
 export default function useHistory() {
-  const [songs, setSongs] = useState<HistoryItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const playerManager = usePlayerManager();
+    const [songs, setSongs] = useState<HistoryItem[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<Error | null>(null);
+    const [hasMore, setHasMore] = useState(true);
+    const playerManager = usePlayerManager();
 
-  const loadInitialHistory = useCallback(async () => {
-    setIsLoading(true);
-    try {
+    const resetHistoryState = useCallback(() => {
+        setSongs([]);
+        setIsLoading(false);
+        setError(null);
+        setHasMore(true);
+    }, []);
+
+    const loadInitialHistory = useCallback(async () => {
+        setIsLoading(true);
+        try {
             const data = await playbackService.getPlaybackHistory();
             setSongs(data);
+            setHasMore(data.length > 0);
         } catch (error) {
             setError(new Error(String(error)));
             console.error("Error loading initial history:", error);
@@ -26,6 +35,7 @@ export default function useHistory() {
         try {
             const data = await playbackService.getPlaybackHistory(filters);
             setSongs(data);
+            setHasMore(data.length > 0);
         } catch (error) {
             setError(new Error(String(error)));
             console.error("Error loading history:", error);
@@ -34,44 +44,29 @@ export default function useHistory() {
     }, []);
 
     const loadMore = useCallback(async (filters: HistoryFilters) => {
+        if (!hasMore) return;
         const currentCount = songs.length;
-        setIsLoading(true);
         try {
             const data = await playbackService.getPlaybackHistory({ ...filters, skip: currentCount });
             setSongs(prevSongs => [...prevSongs, ...data]);
+            setHasMore(data.length > 0);
         } catch (error) {
             setError(new Error(String(error)));
             console.error("Error loading more history:", error);
         }
-        setIsLoading(false);
-    }, []);
+    }, [songs.length, hasMore]);
 
-
-    const pressSongHistory = useCallback(async (item: HistoryItem) => {
+    const pressReproduceSongHistory = useCallback(async (item: HistoryItem, ms: number) => {
         try  {
-          if (!playerManager.isReady || !playerManager.playerManager) {
-            console.warn("PlayerManager not ready");
-            return;
-          }
-          console.log("Preparing to play song from history:", item.song.song_id);
-          console.debug("ms de la cancion: ", item.listened_for_ms);
-          await playerManager.loadQueue([item.song.song_id], 0);
-          console.log("Reproduciendo canción desde el historial:", item.song.title);
-        }
-        catch (error) {
-            console.error("Error reproduciendo canción desde el historial:", error);
-        }
-    }, []);
-    const pressReproduceSongHistory = useCallback(async (ms: number) => {
-        try  {
-          if (!playerManager.isReady || !playerManager.playerManager) {
-            console.warn("PlayerManager not ready");
-            console.warn("No se puede reproducir la canción, PlayerManager no está listo");
-            return;
-          }
-          console.log("Reproduciendo canción desde el historial con posición:", ms);
-          await playerManager.setCurrent(0, ms);
-          await playerManager.play();
+            if (!playerManager.isReady || !playerManager.playerManager) {
+                console.warn("PlayerManager not ready");
+                console.warn("No se puede reproducir la canción, PlayerManager no está listo");
+                return;
+            }
+            console.log("Reproduciendo canción desde el historial con posición:", ms);
+            await playerManager.loadQueue([item.song.song_id], 0);
+            await playerManager.setCurrent(0, ms);
+            await playerManager.play();
         } catch (error) {
             console.error("Error reproduciendo canción desde el historial:", error);
         }
@@ -87,5 +82,13 @@ export default function useHistory() {
         }
     }, []);
 
-  return { songs, isLoading, loadInitialHistory, loadHistory, loadMore, error, pressReproduceSongHistory, pressSongHistory, deleteHistory };
+    const patchUserPreferenceHistory = useCallback(async () => {
+        try {
+            await usersService.patchUserPreferenceHistory();
+        } catch (error) {
+            console.error("Error patching user preference history:", error);
+        }
+    }, []);
+
+    return { songs, isLoading, loadInitialHistory, loadHistory, loadMore, error, pressReproduceSongHistory, deleteHistory, resetHistoryState, hasMore, patchUserPreferenceHistory };
 }

@@ -99,6 +99,22 @@ export const usersService = {
       throw error;
     }
   },
-}
+
+  async patchUserPreferenceHistory() {
+    try {
+      const url = `${USERS_BASE}/preferences/history`;
+      const res = await fetchWithAuth(url, { method: "PATCH" });
+      if (!res.ok) {
+        console.error("Error patching user preference history:", res.status, await res.text());
+        return null;
+      }
+      const data = await res.json();
+      return data;
+    } catch (error) {
+      console.error("Error in patchUserPreferenceHistory:", error);
+      return null;
+    }
+  }
+};
 
 export default usersService;

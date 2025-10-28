@@ -1,57 +1,66 @@
 import React from 'react';
-import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
+import { Modal, View, Pressable, StyleSheet, Image } from 'react-native';
+import AppText from '@/components/AppText';
+import { COLORS } from '@/constants/colors';
 
-// 1. Definimos las Props que el componente recibirá
 interface ConfirmationModalProps {
   visible: boolean;
-  title: string;
-  message: string;
-  confirmText?: string; 
-  cancelText?: string;  
+  coverUrl: string;
+  songTitle: string;
+  artistName: string;
+  confirmText?: string;
+  cancelText?: string;
   onConfirm: () => void;
-  onCancel: () => void;  
+  onCancel: () => void;
+  onRequestClose?: () => void;
 }
 
 const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   visible,
-  title,
-  message,
-  confirmText = "Sí",     
-  cancelText = "No",      
+  coverUrl,
+  songTitle,
+  artistName,
+  confirmText = 'Reanudar',
+  cancelText = 'Empezar',
   onConfirm,
   onCancel,
+  onRequestClose,
 }) => {
-
-  const handleConfirm = () => {
-    onConfirm();
+  const handleOverlayPress = () => {
+    if (onRequestClose) onRequestClose();
   };
-
   return (
     <Modal
       animationType="fade"
-      transparent={true}
+      transparent
       visible={visible}
-      onRequestClose={onCancel} 
+      onRequestClose={onRequestClose || onCancel}
     >
-      <Pressable style={styles.modalOverlay} onPress={onCancel}>
-        
-        <Pressable style={styles.modalView}>
-          <Text style={styles.modalTitle}>{title}</Text>
-          <Text style={styles.modalText}>{message}</Text>
-
+      <Pressable style={styles.modalOverlay} onPress={handleOverlayPress}>
+        <Pressable style={styles.modalView} onPress={() => {}}>
+          <View style={styles.infoRow}>
+            <Image
+              source={{ uri: coverUrl }}
+              style={styles.cover}
+              resizeMode="cover"
+            />
+            <View style={styles.infoTextCol}>
+              <AppText weight="bold" style={styles.songTitle}>{songTitle}</AppText>
+              <AppText style={styles.artistName}>{artistName}</AppText>
+            </View>
+          </View>
           <View style={styles.buttonContainer}>
+            <Pressable
+              style={[styles.button, styles.buttonConfirm]}
+              onPress={onConfirm}
+            >
+              <AppText style={styles.textStyleConfirm}>{confirmText}</AppText>
+            </Pressable>
             <Pressable
               style={[styles.button, styles.buttonCancel]}
               onPress={onCancel}
             >
-              <Text style={styles.textStyleCancel}>{cancelText}</Text>
-            </Pressable>
-            
-            <Pressable
-              style={[styles.button, styles.buttonConfirm]}
-              onPress={handleConfirm}
-            >
-              <Text style={styles.textStyleConfirm}>{confirmText}</Text>
+              <AppText style={styles.textStyleCancel}>{cancelText}</AppText>
             </Pressable>
           </View>
         </Pressable>
@@ -60,7 +69,6 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   );
 };
 
-// 5. Estilos
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
@@ -69,61 +77,90 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalView: {
-    margin: 20,
-    backgroundColor: "white",
-    borderRadius: 20,
-    padding: 25,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-    width: '85%'
+    margin: 0,
+    backgroundColor: '#0f0127ff',
+    borderRadius: 18,
+    paddingVertical: 22,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 6,
+    width: '85%',
+    borderWidth: 0.5,
+    borderColor: COLORS.textSecondary,
   },
-  modalTitle: {
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 24,
+    width: '100%',
+    gap: 18,
+  },
+  infoTextCol: {
+    flex: 1,
+    flexDirection: 'column',
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    minWidth: 0,
+  },
+  cover: {
+    width: 70,
+    height: 70,
+    borderRadius: 10,
+    backgroundColor: COLORS.textSecondary,
+  },
+  songTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 15,
-    textAlign: "center"
+    color: COLORS.textPrimary,
+    marginBottom: 4,
+    textAlign: 'left',
+    flexShrink: 1,
   },
-  modalText: {
-    fontSize: 16,
-    marginBottom: 25,
-    textAlign: "center"
+  artistName: {
+    fontSize: 15,
+    color: COLORS.textSecondary,
+    textAlign: 'left',
+    flexShrink: 1,
   },
   buttonContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    width: '100%'
+    justifyContent: 'space-between',
+    width: '100%',
+    gap: 12,
   },
   button: {
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    elevation: 2,
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 0,
     flex: 1,
-    marginHorizontal: 8,
+    marginHorizontal: 0,
+    alignItems: 'center',
   },
   buttonCancel: {
-    backgroundColor: "#f0f0f0",
+    backgroundColor: '#2c0c64ff',
+    borderWidth: 0.5,
+    borderColor: COLORS.textSecondary,
   },
   buttonConfirm: {
-    backgroundColor: "#2196F3",
+    backgroundColor: '#2c0c64ff',
+    borderWidth: 0.5,
+    borderColor: COLORS.textSecondary,
   },
   textStyleCancel: {
-    color: "#333",
-    fontWeight: "bold",
-    textAlign: "center"
+    color:  '#fff',
+    fontWeight: '600',
+    fontSize: 16,
+    textAlign: 'center',
   },
   textStyleConfirm: {
-    color: "white",
-    fontWeight: "bold",
-    textAlign: "center"
-  }
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
+    textAlign: 'center',
+  },
 });
 
 export default ConfirmationModal;
