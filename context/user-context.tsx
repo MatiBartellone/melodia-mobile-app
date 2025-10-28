@@ -33,6 +33,7 @@ const defaultUser: User = {
   followingCount: 0,
   followersCount: 0,
   isFollowing: false,
+  preferences: 1,
 };
 
 const UserContext = createContext<UserContextType>({
@@ -80,6 +81,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         followingCount: usersData.followingCount || 0,
         followersCount: usersData.followersCount || 0,
         isFollowing: usersData.isFollowing || false,
+        preferences: usersData.preferences,
       };
 
       if (usersData.photos !== undefined) {
