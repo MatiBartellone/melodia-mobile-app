@@ -31,7 +31,6 @@ export default function CollectionScreen() {
     .toString()
     .toLowerCase();
   const isScheduled = isScheduledString === "true";
-  const insets = useSafeAreaInsets();
   const [collection, setCollection] = useState<Collection | null>(null);
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);

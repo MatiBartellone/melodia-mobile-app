@@ -172,7 +172,7 @@ export default function AccountScreen() {
     };
 
     const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
-      method: "PUT",
+      method: "PATCH",
       headers: {
         "Content-Type": "application/json",
       },
@@ -199,9 +199,9 @@ export default function AccountScreen() {
     } as any);
 
     const response = await fetchWithAuth(
-      `${API_USERS_URL}/users/photo-profile`,
+      `${API_USERS_URL}/users/me/profile-photo`,
       {
-        method: "POST",
+        method: "PATCH",
         body: formData,
       }
     );

@@ -56,8 +56,8 @@ export default function SearchOverlay({
 
   const handleResultPress = async (item: any) => {
     switch (item.type) {
-      case 'listener':
-      case 'artist':
+      case "listener":
+      case "artist":
         console.debug(`Clicked on ${item.type} with ID ${item.id}`);
         router.push(`/(tabs-alt)/user/${item.id}`);
         break;
@@ -83,8 +83,8 @@ export default function SearchOverlay({
           pathname: "/(tabs)/collection/[collection_id]",
           params: {
             collection_id: item.id,
-            is_scheduled: item.is_scheduled ?? false ? "true" : "false",
-            from: "/(tabs)/search"
+            is_scheduled: item.state.toLowerCase() === "programado" ? "true" : "false",
+            from: "/(tabs)/search",
           },
         });
     }
