@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import CustomSwitch from "@/components/CustomSwitch";
+import usersService from "@/services/usersService";
 import { COLORS } from "@/constants/colors";
 
 interface NotificationCategory {
@@ -15,47 +16,82 @@ interface NotificationCategory {
 }
 
 export default function NotificationsScreen() {
-  // Estado local para los toggles (TODO: persistir en backend/contexto)
   const [notifications, setNotifications] = useState({
-    "nuevos-lanzamientos": true,
-    "actividad-usuarios": true,
-    "contenido-compartido": true,
-    "nuevos-seguidores": true,
-    "likes-playlists": true,
+    "newReleases": true,
+    "followActivity": true,
+    "sharedContent": true,
+    "newFollowers": true,
+    "playlistLikes": true,
   });
+
+  const [isSaving, setIsSaving] = useState(false);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const initialLoadRef = useRef(true);
+
+  // Debounce: guardar cambios después de 2 segundos de inactividad
+  useEffect(() => {
+    // Skip en el primer render
+    if (initialLoadRef.current) {
+      initialLoadRef.current = false;
+      return;
+    }
+
+    // Limpiar timer anterior
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Setear nuevo timer
+    debounceTimerRef.current = setTimeout(async () => {
+      setIsSaving(true);
+      const success = await usersService.updateNotificationPreferences(notifications);
+      if (success) {
+        console.log("Notification preferences saved successfully");
+      } else {
+        console.error("Failed to save notification preferences");
+      }
+      setIsSaving(false);
+    }, 2000);
+
+    // Cleanup
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, [notifications]);
 
   const toggleNotification = (id: string) => {
     setNotifications((prev) => ({
       ...prev,
       [id]: !prev[id as keyof typeof prev],
     }));
-    // TODO: Guardar preferencia en backend
   };
 
   const notificationCategories: NotificationCategory[] = [
     {
-      id: "nuevos-lanzamientos",
+      id: "newReleases",
       title: "Nuevos lanzamientos",
       description: "Canciones y álbums de tus artistas",
       hasDetail: true,
     },
     {
-      id: "actividad-usuarios",
-      title: "Actividad de usuarios",
-      description: "Playlists de quienes seguís",
+      id: "followActivity",
+      title: "Actividad de usuarios seguidos",
+      description: "Playlists públicas de quienes seguís",
     },
     {
-      id: "contenido-compartido",
+      id: "sharedContent",
       title: "Contenido compartido",
       description: "Canciones y playlists compartidas",
     },
     {
-      id: "nuevos-seguidores",
+      id: "newFollowers",
       title: "Nuevos seguidores",
       description: "Cuando te empiecen a seguir",
     },
     {
-      id: "likes-playlists",
+      id: "playlistLikes",
       title: "Me gusta en mis playlists",
       description: "Cuando le den me gusta a tus playlists",
     },

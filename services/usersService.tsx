@@ -114,7 +114,30 @@ export const usersService = {
       console.error("Error in patchUserPreferenceHistory:", error);
       return null;
     }
-  }
+  },
+
+  async updateNotificationPreferences(preferences: Record<string, boolean>): Promise<boolean> {
+    try {
+      const url = `${USERS_BASE}/preferences/notifications`;
+      const res = await fetchWithAuth(url, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(preferences),
+      });
+      
+      if (!res.ok) {
+        console.error("Error updating notification preferences:", res.status, await res.text());
+        return false;
+      }
+      
+      return true;
+    } catch (error) {
+      console.error("Error in updateNotificationPreferences:", error);
+      return false;
+    }
+  },
 };
 
 export default usersService;
