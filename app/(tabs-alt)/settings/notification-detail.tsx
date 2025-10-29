@@ -23,25 +23,32 @@ export default function NotificationDetailScreen() {
   const { preferences, isSaving, updatePreference } = useNotificationPreferences();
   
   const [artists, setArtists] = useState<Artist[]>([]);
-  const [artistToggles, setArtistToggles] = useState<Record<string, boolean>>({});
+  const [mutedArtistIds, setMutedArtistIds] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
 
   const globalEnabled = preferences[category] ?? true;
+
+  const loadMutedArtists = async () => {
+    try {
+      const mutedIds = await usersService.getMutedArtists();
+      setMutedArtistIds(new Set(mutedIds));
+    } catch (error) {
+      console.error("Error loading muted artists:", error);
+    }
+  };
 
   const loadFollowedArtists = async () => {
     if (!user?.id) return;
     
     setIsLoading(true);
     try {
-      const data = await usersService.getFollowing(user.id, "artist");
-      const artistsList = data.follows || [];
-      setArtists(artistsList);
+      const [followData] = await Promise.all([
+        usersService.getFollowing(user.id, "artist"),
+        loadMutedArtists(),
+      ]);
       
-      const toggles: Record<string, boolean> = {};
-      artistsList.forEach((artist: Artist) => {
-        toggles[artist.id] = true;
-      });
-      setArtistToggles(toggles);
+      const artistsList = followData.follows || [];
+      setArtists(artistsList);
     } catch (error) {
       console.error("Error loading followed artists:", error);
     } finally {
@@ -53,11 +60,30 @@ export default function NotificationDetailScreen() {
     loadFollowedArtists();
   }, [user?.id]);
 
-  const toggleArtistNotification = (artistId: string) => {
-    setArtistToggles((prev) => ({
-      ...prev,
-      [artistId]: !prev[artistId],
-    }));
+  const toggleArtistNotification = async (artistId: string) => {
+    const isCurrentlyMuted = mutedArtistIds.has(artistId);
+    
+    const newMutedSet = new Set(mutedArtistIds);
+    if (isCurrentlyMuted) {
+      newMutedSet.delete(artistId);
+    } else {
+      newMutedSet.add(artistId);
+    }
+    setMutedArtistIds(newMutedSet);
+    
+    try {
+      const success = isCurrentlyMuted 
+        ? await usersService.unmuteArtist(artistId)
+        : await usersService.muteArtist(artistId);
+      
+      if (!success) {
+        setMutedArtistIds(mutedArtistIds);
+        console.error("Failed to toggle artist mute status");
+      }
+    } catch (error) {
+      setMutedArtistIds(mutedArtistIds);
+      console.error("Error toggling artist notification:", error);
+    }
   };
 
   if (category !== "newReleases") {
@@ -116,7 +142,7 @@ export default function NotificationDetailScreen() {
                   </AppText>
                 </View>
                 <CustomSwitch
-                  value={artistToggles[artist.id] ?? true}
+                  value={!mutedArtistIds.has(artist.id)}
                   onValueChange={() => toggleArtistNotification(artist.id)}
                 />
               </View>
