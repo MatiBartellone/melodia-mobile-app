@@ -1,0 +1,207 @@
+import React, { useState, useEffect } from "react";
+import { View, StyleSheet, ScrollView, ActivityIndicator, Image } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import HeaderAlt from "@/components/tabs/HeaderAlt";
+import AppText from "@/components/AppText";
+import CustomSwitch from "@/components/CustomSwitch";
+import usersService from "@/services/usersService";
+import { useUser } from "@/context/user-context";
+import { COLORS } from "@/constants/colors";
+
+interface Artist {
+  id: string;
+  username: string;
+  profilePhoto?: string;
+  followersCount: number;
+}
+
+export default function NotificationDetailScreen() {
+  const params = useLocalSearchParams<{ category: string }>();
+  const category = params.category || "newReleases";
+  const { user } = useUser();
+  
+  const [globalEnabled, setGlobalEnabled] = useState(true);
+  const [artists, setArtists] = useState<Artist[]>([]);
+  const [artistToggles, setArtistToggles] = useState<Record<string, boolean>>({});
+  const [isLoading, setIsLoading] = useState(true);
+
+  const loadFollowedArtists = async () => {
+    if (!user?.id) return;
+    
+    setIsLoading(true);
+    try {
+      const data = await usersService.getFollowing(user.id, "artist");
+      const artistsList = data.follows || [];
+      setArtists(artistsList);
+      
+      const toggles: Record<string, boolean> = {};
+      artistsList.forEach((artist: Artist) => {
+        toggles[artist.id] = true;
+      });
+      setArtistToggles(toggles);
+    } catch (error) {
+      console.error("Error loading followed artists:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadFollowedArtists();
+  }, [user?.id]);
+
+  const toggleArtistNotification = (artistId: string) => {
+    setArtistToggles((prev) => ({
+      ...prev,
+      [artistId]: !prev[artistId],
+    }));
+  };
+
+  if (category !== "newReleases") {
+    return null;
+  }
+
+  return (
+    <View style={styles.container}>
+      <HeaderAlt title="Nuevos lanzamientos" backTo="/(tabs-alt)/settings/notifications" />
+
+      <ScrollView 
+        style={styles.content} 
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.descriptionContainer}>
+          <AppText style={styles.descriptionText}>
+            Notificaciones push para los nuevos lanzamientos de los artistas que sigues
+          </AppText>
+        </View>
+
+        <View style={styles.globalToggleContainer}>
+          <View style={styles.globalToggleContent}>
+            <AppText style={styles.globalToggleTitle}>Nuevos lanzamientos</AppText>
+            <AppText style={styles.globalToggleSubtitle}>
+              Desactiva para no recibir ninguna notificación
+            </AppText>
+          </View>
+          <CustomSwitch
+            value={globalEnabled}
+            onValueChange={setGlobalEnabled}
+          />
+        </View>
+
+        {isLoading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={COLORS.melodiaPrimary} />
+          </View>
+        ) : globalEnabled ? (
+          <View style={styles.artistsSection}>
+            <AppText style={styles.sectionTitle}>Artistas que sigues</AppText>
+            
+            {artists.map((artist) => (
+              <View key={artist.id} style={styles.artistItem}>
+                <Image
+                  source={{ uri: artist.profilePhoto || 'https://via.placeholder.com/50' }}
+                  style={styles.artistImage}
+                />
+                <View style={styles.artistInfo}>
+                  <AppText style={styles.artistName}>{artist.username}</AppText>
+                  <AppText style={styles.artistFollowers}>
+                    {artist.followersCount} {artist.followersCount === 1 ? 'seguidor' : 'seguidores'}
+                  </AppText>
+                </View>
+                <CustomSwitch
+                  value={artistToggles[artist.id] ?? true}
+                  onValueChange={() => toggleArtistNotification(artist.id)}
+                />
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  scrollContent: {
+    paddingBottom: 120,
+  },
+  descriptionContainer: {
+    paddingTop: 12,
+    paddingBottom: 16,
+  },
+  descriptionText: {
+    fontSize: 12,
+    color: "#999",
+    lineHeight: 20,
+  },
+  globalToggleContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#2a2a2a",
+  },
+  globalToggleContent: {
+    flex: 1,
+    marginRight: 12,
+  },
+  globalToggleTitle: {
+    fontSize: 16,
+    fontWeight: "400",
+    color: "#fff",
+    marginBottom: 4,
+  },
+  globalToggleSubtitle: {
+    fontSize: 14,
+    color: "#999",
+  },
+  loadingContainer: {
+    paddingVertical: 40,
+    alignItems: "center",
+  },
+  artistsSection: {
+    paddingTop: 24,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#fff",
+    marginBottom: 16,
+  },
+  artistItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+  },
+  artistImage: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: "#2a2a2a",
+  },
+  artistInfo: {
+    flex: 1,
+    marginLeft: 12,
+    marginRight: 12,
+  },
+  artistName: {
+    fontSize: 16,
+    fontWeight: "400",
+    color: "#fff",
+    marginBottom: 2,
+  },
+  artistFollowers: {
+    fontSize: 14,
+    color: "#999",
+  },
+});
