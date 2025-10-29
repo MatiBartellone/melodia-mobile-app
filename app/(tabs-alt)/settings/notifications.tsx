@@ -27,57 +27,70 @@ export default function NotificationsScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const initialLoadRef = useRef(true);
+  const isInitialMount = useRef(true);
+  const hasPendingChanges = useRef(false);
 
-  // Fetch preferencias iniciales al montar el componente
+  const loadInitialPreferences = async () => {
+    setIsLoading(true);
+    const preferences = await usersService.getNotificationPreferences();
+    
+    if (preferences) {
+      setNotifications({
+        "newReleases": preferences["newReleases"] ?? true,
+        "followActivity": preferences["followActivity"] ?? true,
+        "sharedContent": preferences["sharedContent"] ?? true,
+        "newFollowers": preferences["newFollowers"] ?? true,
+        "playlistLikes": preferences["playlistLikes"] ?? true,
+      });
+    }
+    
+    setIsLoading(false);
+  };
+
+  const savePreferencesImmediately = () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    usersService.updateNotificationPreferences(notifications);
+  };
+
+  const savePreferencesWithDebounce = async () => {
+    setIsSaving(true);
+    const success = await usersService.updateNotificationPreferences(notifications);
+    
+    if (success) {
+      hasPendingChanges.current = false;
+    }
+    
+    setIsSaving(false);
+  };
+
   useEffect(() => {
-    const fetchPreferences = async () => {
-      setIsLoading(true);
-      const preferences = await usersService.getNotificationPreferences();
-      
-      if (preferences) {
-        // Asegurarse de que las keys del backend coincidan con el estado local
-        setNotifications({
-          "newReleases": preferences["newReleases"] ?? true,
-          "followActivity": preferences["followActivity"] ?? true,
-          "sharedContent": preferences["sharedContent"] ?? true,
-          "newFollowers": preferences["newFollowers"] ?? true,
-          "playlistLikes": preferences["playlistLikes"] ?? true,
-        });
-      }
-      
-      setIsLoading(false);
-    };
-
-    fetchPreferences();
+    loadInitialPreferences();
   }, []);
 
-  // Debounce: guardar cambios después de 2 segundos de inactividad
   useEffect(() => {
-    // Skip en el primer render
-    if (initialLoadRef.current) {
-      initialLoadRef.current = false;
+    return () => {
+      if (hasPendingChanges.current) {
+        savePreferencesImmediately();
+      }
+    };
+  }, [notifications]);
+
+  useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
       return;
     }
 
-    // Limpiar timer anterior
+    hasPendingChanges.current = true;
+
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
 
-    // Setear nuevo timer
-    debounceTimerRef.current = setTimeout(async () => {
-      setIsSaving(true);
-      const success = await usersService.updateNotificationPreferences(notifications);
-      if (success) {
-        console.log("Notification preferences saved successfully");
-      } else {
-        console.error("Failed to save notification preferences");
-      }
-      setIsSaving(false);
-    }, 2000);
+    debounceTimerRef.current = setTimeout(savePreferencesWithDebounce, 2000);
 
-    // Cleanup
     return () => {
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current);
@@ -133,7 +146,7 @@ export default function NotificationsScreen() {
         <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.headerTextContainer}>
             <AppText style={styles.headerText}>
-              Elige qué notificaciones push y por email te gustaría recibir.
+              Elige qué notificaciones te gustaría recibir.
             </AppText>
           </View>
 
