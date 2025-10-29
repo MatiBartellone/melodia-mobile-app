@@ -9,7 +9,7 @@ import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { LinearGradient } from "expo-linear-gradient";
-import { CircleUserRound, Contact, Lock } from "lucide-react-native";
+import { CircleUserRound, Contact, Bell } from "lucide-react-native";
 
 interface SettingOption {
   icon: React.ComponentType<{ size: number; color: string }>;
@@ -47,6 +47,14 @@ export default function SettingsScreen() {
         router.push("/(tabs-alt)/settings/account");
       },
     },
+    {
+      icon: Bell,
+      title: "Notificaciones",
+      description: "Preferencias de notificaciones",
+      onPress: () => {
+        router.push("/(tabs-alt)/settings/notifications");
+      },
+    }
     // {
     //   icon: Lock,
     //   title: "Privacidad",
