@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import HeaderAlt from "@/components/tabs/HeaderAlt";
@@ -24,9 +24,33 @@ export default function NotificationsScreen() {
     "playlistLikes": true,
   });
 
+  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initialLoadRef = useRef(true);
+
+  // Fetch preferencias iniciales al montar el componente
+  useEffect(() => {
+    const fetchPreferences = async () => {
+      setIsLoading(true);
+      const preferences = await usersService.getNotificationPreferences();
+      
+      if (preferences) {
+        // Asegurarse de que las keys del backend coincidan con el estado local
+        setNotifications({
+          "newReleases": preferences["newReleases"] ?? true,
+          "followActivity": preferences["followActivity"] ?? true,
+          "sharedContent": preferences["sharedContent"] ?? true,
+          "newFollowers": preferences["newFollowers"] ?? true,
+          "playlistLikes": preferences["playlistLikes"] ?? true,
+        });
+      }
+      
+      setIsLoading(false);
+    };
+
+    fetchPreferences();
+  }, []);
 
   // Debounce: guardar cambios después de 2 segundos de inactividad
   useEffect(() => {
@@ -101,47 +125,53 @@ export default function NotificationsScreen() {
     <View style={styles.container}>
       <HeaderAlt title="Notificaciones" backTo="/(tabs-alt)/settings" />
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.headerTextContainer}>
-            <AppText style={styles.headerText}>
-            Elige qué notificaciones push y por email te gustaría recibir.
-            </AppText>
+      {isLoading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={COLORS.melodiaPrimary} />
         </View>
-
-        {notificationCategories.map((category, index) => (
-          <View key={category.id} style={styles.categoryContainer}>
-            {category.hasDetail ? (
-              <TouchableOpacity
-                style={styles.categoryContent}
-                onPress={() => {
-                  router.push(`/(tabs-alt)/settings/notification-detail?category=${category.id}`);
-                }}
-              >
-                <View style={styles.textContainer}>
-                  <AppText style={styles.categoryTitle}>{category.title}</AppText>
-                  <AppText style={styles.categoryDescription}>
-                    {category.description}
-                  </AppText>
-                </View>
-                <Feather name="chevron-right" size={20} color="#666" />
-              </TouchableOpacity>
-            ) : (
-              <View style={styles.categoryContent}>
-                <View style={styles.textContainer}>
-                  <AppText style={styles.categoryTitle}>{category.title}</AppText>
-                  <AppText style={styles.categoryDescription}>
-                    {category.description}
-                  </AppText>
-                </View>
-                <CustomSwitch
-                  value={notifications[category.id as keyof typeof notifications]}
-                  onValueChange={() => toggleNotification(category.id)}
-                />
-              </View>
-            )}
+      ) : (
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+          <View style={styles.headerTextContainer}>
+            <AppText style={styles.headerText}>
+              Elige qué notificaciones push y por email te gustaría recibir.
+            </AppText>
           </View>
-        ))}
-      </ScrollView>
+
+          {notificationCategories.map((category, index) => (
+            <View key={category.id} style={styles.categoryContainer}>
+              {category.hasDetail ? (
+                <TouchableOpacity
+                  style={styles.categoryContent}
+                  onPress={() => {
+                    router.push(`/(tabs-alt)/settings/notification-detail?category=${category.id}`);
+                  }}
+                >
+                  <View style={styles.textContainer}>
+                    <AppText style={styles.categoryTitle}>{category.title}</AppText>
+                    <AppText style={styles.categoryDescription}>
+                      {category.description}
+                    </AppText>
+                  </View>
+                  <Feather name="chevron-right" size={20} color="#666" />
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.categoryContent}>
+                  <View style={styles.textContainer}>
+                    <AppText style={styles.categoryTitle}>{category.title}</AppText>
+                    <AppText style={styles.categoryDescription}>
+                      {category.description}
+                    </AppText>
+                  </View>
+                  <CustomSwitch
+                    value={notifications[category.id as keyof typeof notifications]}
+                    onValueChange={() => toggleNotification(category.id)}
+                  />
+                </View>
+              )}
+            </View>
+          ))}
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -150,6 +180,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
   },
   headerTextContainer: {
     paddingTop: 12,

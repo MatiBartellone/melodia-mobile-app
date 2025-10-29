@@ -116,6 +116,26 @@ export const usersService = {
     }
   },
 
+  async getNotificationPreferences(): Promise<Record<string, boolean> | null> {
+    try {
+      const url = `${USERS_BASE}/preferences/notifications`;
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+      });
+      
+      if (!res.ok) {
+        console.error("Error fetching notification preferences:", res.status, await res.text());
+        return null;
+      }
+      
+      const data = await res.json();
+      return data;
+    } catch (error) {
+      console.error("Error in getNotificationPreferences:", error);
+      return null;
+    }
+  },
+
   async updateNotificationPreferences(preferences: Record<string, boolean>): Promise<boolean> {
     try {
       const url = `${USERS_BASE}/preferences/notifications`;
