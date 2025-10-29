@@ -64,8 +64,13 @@ export const usersService = {
     return await res.json();
   },
 
-  async getFollowing(userId: string) {
-    const url = `${USERS_BASE}/${userId}/following`;
+  async getFollowing(userId: string, type?: string) {
+    const params = new URLSearchParams();
+    if (type) {
+      params.append('type', type);
+    }
+    const queryString = params.toString();
+    const url = `${USERS_BASE}/${userId}/following${queryString ? `?${queryString}` : ''}`;
     const res = await fetchWithAuth(url);
     if (!res.ok) {
       console.error('Error fetching following:', res.status, await res.text());
