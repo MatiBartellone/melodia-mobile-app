@@ -24,7 +24,8 @@
       "expo-web-browser"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.melodia.is2.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -38,11 +39,13 @@
           "data": {
             "scheme": "com.melodia.is2.app"
           },
-          "category":["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
-
     "experiments": {
       "typedRoutes": true
     },
