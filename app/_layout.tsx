@@ -13,6 +13,7 @@ import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { LoadingProvider, useLoading } from "@/contexts/LoadingContext";
+import { NotificationPreferencesProvider } from "@/context/notification-preferences-context";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 
 WebBrowser.maybeCompleteAuthSession();
@@ -77,10 +78,12 @@ export default function RootLayout() {
             <PlayerProvider>
               <SafeAreaProvider>
                 <GestureHandlerRootView style={{ flex: 1 }}>
-                  <View style={{ flex: 1 }}>
-                    <LoadingSpinnerWrapper />
-                    <Slot />
-                  </View>
+                  <NotificationPreferencesProvider>
+                    <View style={{ flex: 1 }}>
+                      <LoadingSpinnerWrapper />
+                      <Slot />
+                    </View>
+                  </NotificationPreferencesProvider>
                 </GestureHandlerRootView>
               </SafeAreaProvider>
             </PlayerProvider>

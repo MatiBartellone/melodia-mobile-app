@@ -129,7 +129,7 @@ export const usersService = {
       });
       
       if (!res.ok) {
-        console.error("Error fetching notification preferences:", res.status, await res.text());
+        console.error("Error fetching notification preferences:", await res.text());
         return null;
       }
       

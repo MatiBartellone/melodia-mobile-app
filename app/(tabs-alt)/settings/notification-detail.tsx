@@ -6,6 +6,7 @@ import AppText from "@/components/AppText";
 import CustomSwitch from "@/components/CustomSwitch";
 import usersService from "@/services/usersService";
 import { useUser } from "@/context/user-context";
+import { useNotificationPreferences } from "@/context/notification-preferences-context";
 import { COLORS } from "@/constants/colors";
 
 interface Artist {
@@ -19,11 +20,13 @@ export default function NotificationDetailScreen() {
   const params = useLocalSearchParams<{ category: string }>();
   const category = params.category || "newReleases";
   const { user } = useUser();
+  const { preferences, isSaving, updatePreference } = useNotificationPreferences();
   
-  const [globalEnabled, setGlobalEnabled] = useState(true);
   const [artists, setArtists] = useState<Artist[]>([]);
   const [artistToggles, setArtistToggles] = useState<Record<string, boolean>>({});
   const [isLoading, setIsLoading] = useState(true);
+
+  const globalEnabled = preferences[category] ?? true;
 
   const loadFollowedArtists = async () => {
     if (!user?.id) return;
@@ -74,6 +77,9 @@ export default function NotificationDetailScreen() {
           <AppText style={styles.descriptionText}>
             Notificaciones push para los nuevos lanzamientos de los artistas que sigues
           </AppText>
+          {isSaving ? (
+            <AppText style={styles.savingText}>Guardando cambios…</AppText>
+          ) : null}
         </View>
 
         <View style={styles.globalToggleContainer}>
@@ -85,7 +91,7 @@ export default function NotificationDetailScreen() {
           </View>
           <CustomSwitch
             value={globalEnabled}
-            onValueChange={setGlobalEnabled}
+            onValueChange={(value) => updatePreference(category, value)}
           />
         </View>
 
@@ -142,6 +148,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#999",
     lineHeight: 20,
+  },
+  savingText: {
+    marginTop: 4,
+    fontSize: 12,
+    color: COLORS.melodiaPrimary,
   },
   globalToggleContainer: {
     flexDirection: "row",
