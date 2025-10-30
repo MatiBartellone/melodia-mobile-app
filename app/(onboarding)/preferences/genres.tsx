@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { View, StyleSheet, FlatList, TouchableOpacity, ImageBackground } from "react-native";
+import { View, StyleSheet, FlatList, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import AppText from "@/components/AppText";
-import NextBtn from "@/components/buttons/NextBtn";
+import PreferencesScreenLayout from "@/components/PreferencesScreenLayout";
 import { COLORS } from "@/constants/colors";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { usersService } from "@/services/usersService";
@@ -75,24 +75,14 @@ export default function OnboardingGenresScreen() {
   const data = useMemo(() => GENRES, []);
 
   return (
-    <ImageBackground
-      source={require("../../../assets/images/tramas/8660.jpg")}
-      style={styles.container}
-      resizeMode="cover"
+    <PreferencesScreenLayout
+      title="Elegí tus géneros favoritos."
+      subtitle={`Podés seleccionar hasta ${MAX_SELECTION}. Vas a poder cambiarlos después.`}
+      onContinue={handleContinue}
+      onSkip={handleSkip}
+      continueText={saving ? "Guardando..." : "Continuar"}
+      disabled={saving}
     >
-      <View style={styles.overlay} />
-      <View style={styles.header}>
-        <AppText style={styles.title}>
-          Elegí tus géneros favoritos.
-        </AppText>
-      </View>
-
-      <View style={styles.contentHeader}>
-        <AppText style={styles.subtitle}>
-          Podés seleccionar hasta {MAX_SELECTION}. Vas a poder cambiarlos después.
-        </AppText>
-      </View>
-
       <FlatList
         data={data}
         keyExtractor={(it) => it.id}
@@ -103,55 +93,13 @@ export default function OnboardingGenresScreen() {
         scrollEnabled
         showsVerticalScrollIndicator={false}
       />
-
-      {/* Bottom buttons */}
-      <View style={styles.bottomContainer}>
-        <NextBtn onPress={handleContinue} disabled={saving} style={styles.continueButton}>
-          <AppText style={styles.continueText}>{saving ? "Guardando..." : "Continuar"}</AppText>
-        </NextBtn>
-        <NextBtn onPress={handleSkip} disabled={saving} style={styles.skipButton}>
-          <AppText style={styles.skipText}>Omitir</AppText>
-        </NextBtn>
-      </View>
-    </ImageBackground>
+    </PreferencesScreenLayout>
   );
 }
 
 const CHIP_SIZE = 104;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  overlay: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: "rgba(0,0,0,0.35)",
-  },
-  header: {
-    paddingTop: 60,
-    paddingHorizontal: 24,
-    paddingBottom: 10,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: "bold",
-    color: "#fff",
-    lineHeight: 40,
-  },
-  contentHeader: {
-    paddingHorizontal: 24,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: COLORS.textSecondary || "#999",
-    lineHeight: 18,
-    marginBottom: 8,
-  },
   list: {
     flex: 1,
   },
@@ -188,33 +136,5 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.4,
-  },
-  bottomContainer: {
-    position: "absolute",
-    bottom: 40,
-    left: 0,
-    right: 0,
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-    paddingTop: 20,
-  },
-  continueButton: {
-    width: "100%",
-    marginBottom: 12,
-    backgroundColor: COLORS.melodiaPrimary,
-  },
-  continueText: {
-    color: "#fff",
-    fontSize: 16,
-  },
-  skipButton: {
-    width: "100%",
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
-  },
-  skipText: {
-    color: "#999",
-    fontSize: 16,
   },
 });

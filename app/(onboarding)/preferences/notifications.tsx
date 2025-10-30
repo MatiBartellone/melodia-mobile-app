@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from "react";
-import { View, StyleSheet, ImageBackground, FlatList, TouchableOpacity } from "react-native";
+import { View, StyleSheet, FlatList, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import AppText from "@/components/AppText";
-import NextBtn from "@/components/buttons/NextBtn";
+import PreferencesScreenLayout from "@/components/PreferencesScreenLayout";
 import { COLORS } from "@/constants/colors";
 import usersService from "@/services/usersService";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -135,24 +135,14 @@ export default function OnboardingNotificationsScreen() {
   };
 
   return (
-    <ImageBackground
-      source={require("../../../assets/images/tramas/8660.jpg")}
-      style={styles.container}
-      resizeMode="cover"
+    <PreferencesScreenLayout
+      title="Configurá tus notificaciones."
+      subtitle="Elegí qué notificaciones querés recibir. Podés cambiar esto en cualquier momento desde la configuración."
+      onContinue={handleContinue}
+      onSkip={handleSkip}
+      continueText={isSaving ? "Guardando..." : "Continuar"}
+      disabled={isSaving}
     >
-      <View style={styles.overlay} />
-      <View style={styles.header}>
-        <AppText style={styles.title}>
-          Configurá tus{"\n"}notificaciones.
-        </AppText>
-      </View>
-
-      <View style={styles.contentHeader}>
-        <AppText style={styles.subtitle}>
-          Elegí qué notificaciones querés recibir. Podés cambiar esto en cualquier momento desde la configuración.
-        </AppText>
-      </View>
-
       <FlatList
         data={data}
         keyExtractor={(it) => it.id}
@@ -161,62 +151,11 @@ export default function OnboardingNotificationsScreen() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       />
-
-      {/* Bottom buttons */}
-      <View style={styles.bottomContainer}>
-        <NextBtn
-          onPress={handleContinue}
-          disabled={isSaving}
-          style={styles.continueButton}
-        >
-            <AppText style={styles.continueText}>{isSaving ? "Guardando..." : "Continuar"}</AppText>
-        </NextBtn>
-        
-        <NextBtn
-          onPress={handleSkip}
-          disabled={isSaving}
-          style={styles.skipButton}
-        >
-          <AppText style={styles.skipText}>Omitir</AppText>
-        </NextBtn>
-      </View>
-    </ImageBackground>
+    </PreferencesScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  overlay: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: "rgba(0,0,0,0.35)",
-  },
-  header: {
-    paddingTop: 60,
-    paddingHorizontal: 24,
-    paddingBottom: 10,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: "bold",
-    color: "#fff",
-    lineHeight: 40,
-  },
-  contentHeader: {
-    paddingHorizontal: 24,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "#999",
-    lineHeight: 18,
-    marginBottom: 8,
-  },
   list: {
     flex: 1,
   },
@@ -264,33 +203,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: "left",
     lineHeight: 18,
-  },
-  bottomContainer: {
-    position: "absolute",
-    bottom: 40,
-    left: 0,
-    right: 0,
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-    paddingTop: 20,
-  },
-  continueButton: {
-    width: "100%",
-    marginBottom: 12,
-    backgroundColor: COLORS.melodiaPrimary,
-  },
-  continueText: {
-    color: "#fff",
-    fontSize: 16,
-  },
-  skipButton: {
-    width: "100%",
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
-  },
-  skipText: {
-    color: "#999",
-    fontSize: 16,
   },
 });
