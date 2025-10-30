@@ -11,7 +11,7 @@ import { usersService } from "@/services/usersService";
 const GENRES = [
   { id: "pop", label: "Pop", color: "#5a70ffff", icon: { lib: "Ionicons", name: "musical-notes" as const } },
   { id: "rock", label: "Rock", color: "#ffd600ff", icon: { lib: "Ionicons", name: "flash" as const } },
-  { id: "hiphop", label: "Hip-Hop", color: "#9c27b0ff", icon: { lib: "MaterialCommunityIcons", name: "microphone-variant" as const } },
+  { id: "hiphop", label: "Hip-Hop", color: "#d831cdff", icon: { lib: "MaterialCommunityIcons", name: "microphone-variant" as const } },
   { id: "latin", label: "Latin", color: "#ff9800ff", icon: { lib: "MaterialCommunityIcons", name: "party-popper" as const } },
   { id: "electronic", label: "Electro", color: "#00bcd4ff", icon: { lib: "Ionicons", name: "pulse" as const } },
   { id: "indie", label: "Indie", color: "#4caf50ff", icon: { lib: "Ionicons", name: "leaf" as const } },
@@ -22,7 +22,7 @@ const GENRES = [
 
 const MAX_SELECTION = 5;
 
-export default function GenresOnboardingScreen() {
+export default function OnboardingGenresScreen() {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -82,11 +82,17 @@ export default function GenresOnboardingScreen() {
     >
       <View style={styles.overlay} />
       <View style={styles.header}>
-        <AppText style={styles.title}>¿Qué géneros te gustan?</AppText>
+        <AppText style={styles.title}>
+          ¿Qué géneros te gustan?
+        </AppText>
+      </View>
+
+      <View style={styles.contentHeader}>
         <AppText style={styles.subtitle}>
           Elegí hasta {MAX_SELECTION}. Podés cambiarlos después.
         </AppText>
       </View>
+
       <FlatList
         data={data}
         keyExtractor={(it) => it.id}
@@ -97,6 +103,8 @@ export default function GenresOnboardingScreen() {
         scrollEnabled
         showsVerticalScrollIndicator={false}
       />
+
+      {/* Bottom buttons */}
       <View style={styles.bottomContainer}>
         <NextBtn onPress={handleContinue} disabled={saving} style={styles.continueButton}>
           <AppText style={styles.continueText}>{saving ? "Guardando..." : "Continuar"}</AppText>
@@ -127,7 +135,7 @@ const styles = StyleSheet.create({
   header: {
     paddingTop: 60,
     paddingHorizontal: 24,
-    paddingBottom: 20,
+    paddingBottom: 10,
   },
   title: {
     fontSize: 32,
@@ -135,16 +143,20 @@ const styles = StyleSheet.create({
     color: "#fff",
     lineHeight: 40,
   },
+  contentHeader: {
+    paddingHorizontal: 24,
+  },
   subtitle: {
     fontSize: 14,
     color: COLORS.textSecondary || "#999",
-    marginTop: 6,
+    lineHeight: 22,
+    marginBottom: 8,
   },
   list: {
     flex: 1,
   },
   listContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 22,
     paddingVertical: 30,
   },
   rectCol: {
