@@ -64,8 +64,13 @@ export const usersService = {
     return await res.json();
   },
 
-  async getFollowing(userId: string) {
-    const url = `${USERS_BASE}/${userId}/following`;
+  async getFollowing(userId: string, type?: string) {
+    const params = new URLSearchParams();
+    if (type) {
+      params.append('type', type);
+    }
+    const queryString = params.toString();
+    const url = `${USERS_BASE}/${userId}/following${queryString ? `?${queryString}` : ''}`;
     const res = await fetchWithAuth(url);
     if (!res.ok) {
       console.error('Error fetching following:', res.status, await res.text());
@@ -124,7 +129,7 @@ export const usersService = {
       });
       
       if (!res.ok) {
-        console.error("Error fetching notification preferences:", res.status, await res.text());
+        console.error("Error fetching notification preferences:", await res.text());
         return null;
       }
       
@@ -155,6 +160,64 @@ export const usersService = {
       return true;
     } catch (error) {
       console.error("Error in updateNotificationPreferences:", error);
+      return false;
+    }
+  },
+
+  async getMutedArtists(): Promise<string[]> {
+    try {
+      const url = `${USERS_BASE}/preferences/notifications/muted-artists`;
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+      });
+      
+      if (!res.ok) {
+        console.error("Error fetching muted artists:", await res.text());
+        return [];
+      }
+      
+      const data = await res.json();
+      return data.mutedArtists || [];
+    } catch (error) {
+      console.error("Error in getMutedArtists:", error);
+      return [];
+    }
+  },
+
+  async muteArtist(artistId: string): Promise<boolean> {
+    try {
+      const url = `${USERS_BASE}/preferences/notifications/muted-artists/${artistId}`;
+      const res = await fetchWithAuth(url, {
+        method: "PUT",
+      });
+      
+      if (!res.ok) {
+        console.error("Error muting artist:", res.status, await res.text());
+        return false;
+      }
+      
+      return true;
+    } catch (error) {
+      console.error("Error in muteArtist:", error);
+      return false;
+    }
+  },
+
+  async unmuteArtist(artistId: string): Promise<boolean> {
+    try {
+      const url = `${USERS_BASE}/preferences/notifications/muted-artists/${artistId}`;
+      const res = await fetchWithAuth(url, {
+        method: "DELETE",
+      });
+      
+      if (!res.ok) {
+        console.error("Error unmuting artist:", res.status, await res.text());
+        return false;
+      }
+      
+      return true;
+    } catch (error) {
+      console.error("Error in unmuteArtist:", error);
       return false;
     }
   },

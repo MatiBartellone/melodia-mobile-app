@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from "react";
+import React from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import CustomSwitch from "@/components/CustomSwitch";
-import usersService from "@/services/usersService";
+import { useNotificationPreferences } from "@/context/notification-preferences-context";
 import { COLORS } from "@/constants/colors";
 
 interface NotificationCategory {
@@ -16,80 +16,11 @@ interface NotificationCategory {
 }
 
 export default function NotificationsScreen() {
-  const [notifications, setNotifications] = useState({
-    "newReleases": true,
-    "followActivity": true,
-    "sharedContent": true,
-    "newFollowers": true,
-    "playlistLikes": true,
-  });
-
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const initialLoadRef = useRef(true);
-
-  // Fetch preferencias iniciales al montar el componente
-  useEffect(() => {
-    const fetchPreferences = async () => {
-      setIsLoading(true);
-      const preferences = await usersService.getNotificationPreferences();
-      
-      if (preferences) {
-        // Asegurarse de que las keys del backend coincidan con el estado local
-        setNotifications({
-          "newReleases": preferences["newReleases"] ?? true,
-          "followActivity": preferences["followActivity"] ?? true,
-          "sharedContent": preferences["sharedContent"] ?? true,
-          "newFollowers": preferences["newFollowers"] ?? true,
-          "playlistLikes": preferences["playlistLikes"] ?? true,
-        });
-      }
-      
-      setIsLoading(false);
-    };
-
-    fetchPreferences();
-  }, []);
-
-  // Debounce: guardar cambios después de 2 segundos de inactividad
-  useEffect(() => {
-    // Skip en el primer render
-    if (initialLoadRef.current) {
-      initialLoadRef.current = false;
-      return;
-    }
-
-    // Limpiar timer anterior
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    // Setear nuevo timer
-    debounceTimerRef.current = setTimeout(async () => {
-      setIsSaving(true);
-      const success = await usersService.updateNotificationPreferences(notifications);
-      if (success) {
-        console.log("Notification preferences saved successfully");
-      } else {
-        console.error("Failed to save notification preferences");
-      }
-      setIsSaving(false);
-    }, 2000);
-
-    // Cleanup
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, [notifications]);
+  const { preferences, isLoading, isSaving, updatePreference } = useNotificationPreferences();
 
   const toggleNotification = (id: string) => {
-    setNotifications((prev) => ({
-      ...prev,
-      [id]: !prev[id as keyof typeof prev],
-    }));
+    const currentValue = preferences[id] ?? true;
+    updatePreference(id, !currentValue);
   };
 
   const notificationCategories: NotificationCategory[] = [
@@ -133,7 +64,7 @@ export default function NotificationsScreen() {
         <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.headerTextContainer}>
             <AppText style={styles.headerText}>
-              Elige qué notificaciones push y por email te gustaría recibir.
+              Elige qué notificaciones te gustaría recibir.
             </AppText>
           </View>
 
@@ -143,7 +74,13 @@ export default function NotificationsScreen() {
                 <TouchableOpacity
                   style={styles.categoryContent}
                   onPress={() => {
-                    router.push(`/(tabs-alt)/settings/notification-detail?category=${category.id}`);
+                    router.push({
+                      pathname: "/(tabs-alt)/settings/notification-detail",
+                      params: { 
+                        category: category.id,
+                        enabled: preferences[category.id] ? "true" : "false"
+                      }
+                    });
                   }}
                 >
                   <View style={styles.textContainer}>
@@ -163,7 +100,7 @@ export default function NotificationsScreen() {
                     </AppText>
                   </View>
                   <CustomSwitch
-                    value={notifications[category.id as keyof typeof notifications]}
+                    value={preferences[category.id] ?? true}
                     onValueChange={() => toggleNotification(category.id)}
                   />
                 </View>
@@ -194,6 +131,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#999",
     lineHeight: 20,
+  },
+  savingText: {
+    marginTop: 4,
+    fontSize: 12,
+    color: COLORS.melodiaPrimary,
   },
   content: {
     flex: 1,
