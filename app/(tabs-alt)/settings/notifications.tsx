@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -16,7 +16,11 @@ interface NotificationCategory {
 }
 
 export default function NotificationsScreen() {
-  const { preferences, isLoading, isSaving, updatePreference } = useNotificationPreferences();
+  const { preferences, isLoading, isSaving, updatePreference, loadPreferences } = useNotificationPreferences();
+
+  useEffect(() => {
+    loadPreferences();
+  }, []);
 
   const toggleNotification = (id: string) => {
     const currentValue = preferences[id] ?? true;
