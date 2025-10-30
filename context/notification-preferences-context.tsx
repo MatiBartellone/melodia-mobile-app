@@ -9,13 +9,14 @@ type Ctx = {
   isSaving: boolean;
   updatePreference: (key: string, value: boolean) => void;
   flush: () => Promise<void>;
+  loadPreferences: () => Promise<void>;
 };
 
 const NotificationPreferencesContext = createContext<Ctx | undefined>(undefined);
 
 export function NotificationPreferencesProvider({ children }: { children: React.ReactNode }) {
   const [preferences, setPreferences] = useState<Prefs>({});
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
   const preferencesRef = useRef<Prefs>({});
@@ -39,10 +40,6 @@ export function NotificationPreferencesProvider({ children }: { children: React.
     }
   };
 
-  useEffect(() => {
-    loadPreferences();
-  }, []);
-
   const flush = async () => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
@@ -62,14 +59,12 @@ export function NotificationPreferencesProvider({ children }: { children: React.
 
   useEffect(() => {
     return () => {
-      // Ensure we try to persist pending changes when provider unmounts
-      // Fire-and-forget; we can't await during unmount
       void flush();
     };
   }, []);
 
   const persistWithDebounce = () => {
-    if (!didInitRef.current) return; // avoid before first load
+    if (!didInitRef.current) return;
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
@@ -101,6 +96,7 @@ export function NotificationPreferencesProvider({ children }: { children: React.
     isSaving,
     updatePreference,
     flush,
+    loadPreferences,
   };
 
   return (
