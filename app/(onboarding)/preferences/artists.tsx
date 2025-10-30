@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { View, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import AppText from "@/components/AppText";
 import PreferencesScreenLayout from "@/components/PreferencesScreenLayout";
@@ -13,7 +14,7 @@ interface Artist {
   profilePhoto?: string;
 }
 
-const MAX_SELECTION = 10;
+const MAX_SELECTION = 3;
 
 export default function OnboardingArtistsScreen() {
   const router = useRouter();
@@ -83,13 +84,8 @@ export default function OnboardingArtistsScreen() {
           disabled={disabled}
           style={[styles.artistBtn, disabled && styles.disabled]}
         >
-          <View
-            style={[
-              styles.imageContainer,
-              isSelected && { borderColor: COLORS.melodiaPrimary, borderWidth: 3 },
-            ]}
-          >
-            {item.profilePhoto ? (
+          <View style={styles.imageContainer}>
+              {item.profilePhoto ? (
               <Image
                 source={{ uri: item.profilePhoto }}
                 style={styles.artistImage}
@@ -100,6 +96,14 @@ export default function OnboardingArtistsScreen() {
                 <AppText style={styles.placeholderText}>
                   {item.username.charAt(0).toUpperCase()}
                 </AppText>
+              </View>
+            )}
+            {isSelected && (
+              <View style={styles.selectedOverlay} pointerEvents="none">
+                <View style={styles.checkWrapper}>
+                  <Ionicons name="checkmark" size={44} color="rgba(0,0,0,0.28)" style={styles.checkShadow} />
+                  <Ionicons name="checkmark" size={36} color="#fff" style={styles.checkForeground} />
+                </View>
               </View>
             )}
           </View>
@@ -197,9 +201,8 @@ const styles = StyleSheet.create({
     height: CIRCLE_SIZE,
     borderRadius: CIRCLE_SIZE / 2,
     overflow: "hidden",
+    position: "relative",
     backgroundColor: "rgba(255,255,255,0.05)",
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.1)",
     marginBottom: 8,
   },
   artistImage: {
@@ -226,5 +229,28 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.4,
+  },
+  checkWrapper: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkShadow: {
+    position: "absolute",
+    opacity: 1,
+  },
+  checkForeground: {
+    position: "absolute",
+  },
+  selectedOverlay: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(123,72,210,0.5)",
   },
 });
