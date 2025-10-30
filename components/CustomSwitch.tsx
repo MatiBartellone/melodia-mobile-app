@@ -12,7 +12,7 @@ interface CustomSwitchProps {
 export default function CustomSwitch({
   value,
   onValueChange,
-  activeColor = COLORS.success,
+  activeColor = COLORS.melodiaPrimary,
   inactiveColor = '#3e3e3e',
 }: CustomSwitchProps) {
   const translateX = React.useRef(new Animated.Value(value ? 1 : 0)).current;

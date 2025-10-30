@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { View, StyleSheet, ScrollView, ActivityIndicator, Image } from "react-native";
+import React, { useState, useEffect, useRef } from "react";
+import { View, StyleSheet, ScrollView, ActivityIndicator, Image, TouchableOpacity, Animated } from "react-native";
 import { useLocalSearchParams } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import CustomSwitch from "@/components/CustomSwitch";
@@ -25,8 +26,28 @@ export default function NotificationDetailScreen() {
   const [artists, setArtists] = useState<Artist[]>([]);
   const [mutedArtistIds, setMutedArtistIds] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
+  const shakeAnimations = useRef<Map<string, Animated.Value>>(new Map());
 
   const globalEnabled = preferences[category] ?? true;
+
+  const getShakeAnimation = (artistId: string) => {
+    if (!shakeAnimations.current.has(artistId)) {
+      shakeAnimations.current.set(artistId, new Animated.Value(0));
+    }
+    return shakeAnimations.current.get(artistId)!;
+  };
+
+  const triggerShake = (artistId: string) => {
+    const shakeAnim = getShakeAnimation(artistId);
+    shakeAnim.setValue(0);
+    Animated.sequence([
+      Animated.timing(shakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: -10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: -10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: 0, duration: 50, useNativeDriver: true }),
+    ]).start();
+  };
 
   const loadMutedArtists = async () => {
     try {
@@ -61,6 +82,8 @@ export default function NotificationDetailScreen() {
   }, [user?.id]);
 
   const toggleArtistNotification = async (artistId: string) => {
+    triggerShake(artistId);
+    
     const isCurrentlyMuted = mutedArtistIds.has(artistId);
     
     const newMutedSet = new Set(mutedArtistIds);
@@ -103,9 +126,6 @@ export default function NotificationDetailScreen() {
           <AppText style={styles.descriptionText}>
             Notificaciones push para los nuevos lanzamientos de los artistas que sigues
           </AppText>
-          {isSaving ? (
-            <AppText style={styles.savingText}>Guardando cambios…</AppText>
-          ) : null}
         </View>
 
         <View style={styles.globalToggleContainer}>
@@ -141,10 +161,26 @@ export default function NotificationDetailScreen() {
                     {artist.followersCount} {artist.followersCount === 1 ? 'seguidor' : 'seguidores'}
                   </AppText>
                 </View>
-                <CustomSwitch
-                  value={!mutedArtistIds.has(artist.id)}
-                  onValueChange={() => toggleArtistNotification(artist.id)}
-                />
+                <TouchableOpacity
+                  onPress={() => toggleArtistNotification(artist.id)}
+                  style={styles.bellButton}
+                  activeOpacity={0.6}
+                >
+                  <Animated.View
+                    style={{
+                      transform: [{ rotate: getShakeAnimation(artist.id).interpolate({
+                        inputRange: [-10, 10],
+                        outputRange: ['-10deg', '10deg'],
+                      }) }],
+                    }}
+                  >
+                    <Ionicons
+                      name={mutedArtistIds.has(artist.id) ? "notifications-outline" : "notifications"}
+                      size={24}
+                      color={mutedArtistIds.has(artist.id) ? "#666" : COLORS.melodiaPrimary}
+                    />
+                  </Animated.View>
+                </TouchableOpacity>
               </View>
             ))}
           </View>
@@ -240,5 +276,8 @@ const styles = StyleSheet.create({
   artistFollowers: {
     fontSize: 14,
     color: "#999",
+  },
+  bellButton: {
+    padding: 8,
   },
 });
