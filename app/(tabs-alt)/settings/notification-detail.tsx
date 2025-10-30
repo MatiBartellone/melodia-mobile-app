@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { View, StyleSheet, ScrollView, ActivityIndicator, Image, TouchableOpacity, Animated } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
@@ -20,6 +20,7 @@ interface Artist {
 export default function NotificationDetailScreen() {
   const params = useLocalSearchParams<{ category: string }>();
   const category = params.category || "newReleases";
+  const router = useRouter();
   const { user } = useUser();
   const { preferences, isSaving, updatePreference } = useNotificationPreferences();
   
@@ -154,16 +155,22 @@ export default function NotificationDetailScreen() {
             
             {artists.map((artist) => (
               <View key={artist.id} style={styles.artistItem}>
-                <Image
-                  source={{ uri: artist.profilePhoto || 'https://via.placeholder.com/50' }}
-                  style={styles.artistImage}
-                />
-                <View style={styles.artistInfo}>
-                  <AppText style={styles.artistName}>{artist.username}</AppText>
-                  <AppText style={styles.artistFollowers}>
-                    {artist.followersCount} {artist.followersCount === 1 ? 'seguidor' : 'seguidores'}
-                  </AppText>
-                </View>
+                <TouchableOpacity 
+                  style={styles.artistTouchable}
+                  onPress={() => router.push(`/(tabs-alt)/user/${artist.id}`)}
+                  activeOpacity={0.7}
+                >
+                  <Image
+                    source={{ uri: artist.profilePhoto || 'https://via.placeholder.com/50' }}
+                    style={styles.artistImage}
+                  />
+                  <View style={styles.artistInfo}>
+                    <AppText style={styles.artistName}>{artist.username}</AppText>
+                    <AppText style={styles.artistFollowers}>
+                      {artist.followersCount} {artist.followersCount === 1 ? 'seguidor' : 'seguidores'}
+                    </AppText>
+                  </View>
+                </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => toggleArtistNotification(artist.id)}
                   style={styles.bellButton}
@@ -263,6 +270,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
+  },
+  artistTouchable: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
   },
   artistImage: {
     width: 50,
