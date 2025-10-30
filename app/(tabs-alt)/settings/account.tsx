@@ -694,12 +694,6 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     textAlignVertical: "center",
   },
-  disabledHint: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 8,
-    marginLeft: 36,
-  },
   actionButton: {
     borderWidth: 1,
     borderColor: COLORS.textSecondary,
