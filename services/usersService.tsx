@@ -221,6 +221,17 @@ export const usersService = {
       return false;
     }
   },
+
+  async updatePreferredGenres(genres: string[]): Promise<boolean> {
+    try {
+      const url = `${USERS_BASE}/preferences/genres`;
+      console.log("updatePreferredGenres called with:", genres);
+      return true;
+    } catch (error) {
+      console.error("Error in updatePreferredGenres:", error);
+      return false;
+    }
+  },
 };
 
 export default usersService;
