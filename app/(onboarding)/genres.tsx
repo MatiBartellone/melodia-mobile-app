@@ -38,7 +38,7 @@ export default function OnboardingGenresScreen() {
   };
 
   const handleSkip = () => {
-    router.push("/(onboarding)/notifications" as any);
+    router.replace("/(tabs)");
   };
 
   const handleContinue = async () => {
