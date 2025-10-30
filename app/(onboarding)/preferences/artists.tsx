@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { View, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Entypo, FontAwesome5, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import AppText from "@/components/AppText";
 import PreferencesScreenLayout from "@/components/PreferencesScreenLayout";
@@ -84,26 +84,26 @@ export default function OnboardingArtistsScreen() {
           disabled={disabled}
           style={[styles.artistBtn, disabled && styles.disabled]}
         >
-          <View style={styles.imageContainer}>
+          <View style={styles.imageWrapper}>
+            <View style={styles.imageContainer}>
               {item.profilePhoto ? (
-              <Image
-                source={{ uri: item.profilePhoto }}
-                style={styles.artistImage}
-                resizeMode="cover"
-              />
-            ) : (
-              <View style={styles.placeholderImage}>
-                <AppText style={styles.placeholderText}>
-                  {item.username.charAt(0).toUpperCase()}
-                </AppText>
-              </View>
-            )}
-            {isSelected && (
-              <View style={styles.selectedOverlay} pointerEvents="none">
-                <View style={styles.checkWrapper}>
-                  <Ionicons name="checkmark" size={44} color="rgba(0,0,0,0.28)" style={styles.checkShadow} />
-                  <Ionicons name="checkmark" size={36} color="#fff" style={styles.checkForeground} />
+                <Image
+                  source={{ uri: item.profilePhoto }}
+                  style={styles.artistImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={styles.placeholderImage}>
+                  <AppText style={styles.placeholderText}>
+                    {item.username.charAt(0).toUpperCase()}
+                  </AppText>
                 </View>
+              )}
+            </View>
+
+            {isSelected && (
+              <View style={styles.selectedBadge} pointerEvents="none">
+                <MaterialIcons name="check" size={16} color="white" />
               </View>
             )}
           </View>
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     position: "relative",
     backgroundColor: "rgba(255,255,255,0.05)",
-    marginBottom: 8,
+    marginBottom: 0,
   },
   artistImage: {
     width: "100%",
@@ -243,7 +243,33 @@ const styles = StyleSheet.create({
   checkForeground: {
     position: "absolute",
   },
+  imageWrapper: {
+    width: CIRCLE_SIZE,
+    height: CIRCLE_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+    marginBottom: 8,
+  },
+  selectedBadge: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COLORS.melodiaPrimary,
+    alignItems: "center",
+    justifyContent: "center",
+    // subtle shadow so it stands out
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 3,
+  },
   selectedOverlay: {
+    // kept for backward compatibility but no longer used
     position: "absolute",
     top: 0,
     right: 0,
