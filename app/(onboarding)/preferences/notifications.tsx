@@ -136,7 +136,7 @@ export default function OnboardingNotificationsScreen() {
 
   return (
     <ImageBackground
-      source={require("../../assets/images/tramas/8660.jpg")}
+      source={require("../../../assets/images/tramas/8660.jpg")}
       style={styles.container}
       resizeMode="cover"
     >

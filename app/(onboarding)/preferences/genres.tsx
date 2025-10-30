@@ -47,7 +47,7 @@ export default function OnboardingGenresScreen() {
       await usersService.updatePreferredGenres(selected);
     } finally {
       setSaving(false);
-      router.push("/(onboarding)/notifications" as any);
+      router.push("/(onboarding)/preferences/notifications" as any);
     }
   };
 
@@ -76,7 +76,7 @@ export default function OnboardingGenresScreen() {
 
   return (
     <ImageBackground
-      source={require("../../assets/images/tramas/8660.jpg")}
+      source={require("../../../assets/images/tramas/8660.jpg")}
       style={styles.container}
       resizeMode="cover"
     >
