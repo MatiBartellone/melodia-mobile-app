@@ -47,7 +47,7 @@ export default function OnboardingGenresScreen() {
       await usersService.updatePreferredGenres(selected);
     } finally {
       setSaving(false);
-      router.push("/(onboarding)/preferences/notifications" as any);
+      router.push("/(onboarding)/preferences/artists" as any);
     }
   };
 
