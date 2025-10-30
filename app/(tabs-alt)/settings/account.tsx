@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   StyleSheet,
@@ -30,6 +30,7 @@ import { useGoogleAuth } from "@/features/auth/hooks/useGoogleAuth";
 import  AddPasswordModal from "@/components/modals/AddPasswordModal";
 import { HistoryIcon, CheckedIcon, UncheckedIcon } from '@/utils/icons';
 import usersService from '@/services/usersService';
+import CustomSwitch from "@/components/CustomSwitch";
 const { width } = Dimensions.get("window");
 
 function calculateAge(birthdate: string): number {
@@ -350,6 +351,11 @@ export default function AccountScreen() {
   };
 
   const handleGoogleLink = async () => {
+    if (googleLinked && user.emailProvider !== 'local') {
+      showToast("No podés desvincular Google porque es tu única cuenta.", "neutral");
+      return;
+    }
+
     try {
       if (googleLinked) {
         await authService.unlinkGoogle();
@@ -504,21 +510,10 @@ export default function AccountScreen() {
                 <AntDesign name="google" size={24} color="#fff" />
                 <AppText style={styles.providerName}>Google</AppText>
               </View>
-              <TouchableOpacity 
-                style={
-                  googleLinked ? 
-                    ( user.emailProvider !== 'local' 
-                      ? disabledStyles.actionButtonDisabled
-                      : styles.activeButton
-                    ) 
-                  : styles.actionButton} 
-                onPress={handleGoogleLink} 
-                disabled={user.emailProvider !== 'local'}
-              >
-                <AppText style={styles.actionButtonText}>
-                  {googleLinked ? "Desvincular" : "Vincular"}
-                </AppText>
-              </TouchableOpacity>
+              <CustomSwitch
+                value={googleLinked}
+                onValueChange={handleGoogleLink}
+              />
             </View>
           </View>
 
@@ -531,28 +526,16 @@ export default function AccountScreen() {
 
           {/* Opción de pausar historial */}
           <View style={styles.preferenceRow}>
-            <TouchableOpacity
-              style={styles.checkRow}
-              onPress={() => setHistoryPaused((prev) => !prev)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: historyPaused }}
-            >
-              <TouchableOpacity
-                onPress={() => setHistoryPaused((prev) => !prev)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: historyPaused }}
-                style={{}}
-              >
-                {historyPaused ? (
-                  <CheckedIcon size={24} />
-                ) : (
-                  <UncheckedIcon size={24} />
-                )}
-              </TouchableOpacity>
-              <AppText style={styles.checkLabel}>
-                Pausar el historial
+            <View style={styles.preferenceContent}>
+              <HistoryIcon size={22} />
+              <AppText style={styles.preferenceLabel}>
+                Historial de reproducción
               </AppText>
-            </TouchableOpacity>
+            </View>
+            <CustomSwitch
+              value={!historyPaused}
+              onValueChange={(value) => setHistoryPaused(!value)}
+            />
           </View>
 
           <View style={styles.buttonsContainer}>
@@ -711,6 +694,12 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     textAlignVertical: "center",
   },
+  disabledHint: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 8,
+    marginLeft: 36,
+  },
   actionButton: {
     borderWidth: 1,
     borderColor: COLORS.textSecondary,
@@ -737,7 +726,18 @@ const styles = StyleSheet.create({
   preferenceRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 18,
+  },
+  preferenceContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  preferenceLabel: {
+    fontSize: 16,
+    color: COLORS.textPrimary,
+    marginLeft: 12,
   },
   checkRow: {
     flexDirection: 'row',
