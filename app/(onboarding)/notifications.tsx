@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 14,
     color: "#999",
-    lineHeight: 22,
+    lineHeight: 18,
     marginBottom: 8,
   },
   list: {
