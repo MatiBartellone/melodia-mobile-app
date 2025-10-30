@@ -15,10 +15,10 @@ const HARD_CODED_COLLECTION_ID = "68e1689cd0e30f33747725eb";
 export default function PlayerBar() {
   const insets = useSafeAreaInsets();
   const newPlayer = usePlayerManager();
-  const PLAYER_BAR_HEIGHT = 64;
-  const TAB_BAR_HEIGHT = 60; // Altura aproximada de la TabBar
+  const PLAYER_BAR_HEIGHT = 56;
+  const TAB_BAR_HEIGHT = 48; // Altura aproximada de la TabBar
   // place player above the TabBar, not flush with bottom
-  const bottomOffset = (insets.bottom || 0) + TAB_BAR_HEIGHT;
+  const bottomOffset = (insets.bottom || 0) + TAB_BAR_HEIGHT + 8;
   const [isPlaying, setIsPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(1);
@@ -317,8 +317,8 @@ const styles = StyleSheet.create({
   playerBarWrapper: {
   },
   playerBarContainer: {
-    borderRadius: 12,
-    marginHorizontal: 12,
+    borderRadius: 8,
+    marginHorizontal: 8,
     overflow: "hidden",
     elevation: 8,
     shadowColor: "#000",
@@ -329,9 +329,9 @@ const styles = StyleSheet.create({
   content: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    height: 64,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    height: 56,
   },
   progressBarContainer: {
   },
@@ -346,27 +346,27 @@ const styles = StyleSheet.create({
     borderRadius: 1.5,
   },
   cover: {
-    width: 46,
-    height: 46,
+    width: 40,
+    height: 40,
     borderRadius: 4,
-    marginRight: 10,
+    marginRight: 16,
   },
   meta: {
     flex: 1,
   },
   title: {
     color: "#fff",
-    fontSize: 14,
+    fontSize: 13,
     marginBottom: 2,
     fontWeight: "600",
   },
   artist: {
     color: "#bdbdbd",
-    fontSize: 13,
+    fontSize: 12,
   },
   playBtn: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
