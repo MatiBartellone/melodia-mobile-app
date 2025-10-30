@@ -83,13 +83,13 @@ export default function OnboardingGenresScreen() {
       <View style={styles.overlay} />
       <View style={styles.header}>
         <AppText style={styles.title}>
-          ¿Qué géneros te gustan?
+          Elegí tus géneros favoritos.
         </AppText>
       </View>
 
       <View style={styles.contentHeader}>
         <AppText style={styles.subtitle}>
-          Elegí hasta {MAX_SELECTION}. Podés cambiarlos después.
+          Podés seleccionar hasta {MAX_SELECTION}. Vas a poder cambiarlos después.
         </AppText>
       </View>
 
