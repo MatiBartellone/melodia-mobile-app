@@ -63,7 +63,7 @@ function CustomTabBar({ state }: any) {
             style={styles.tabItem}
             activeOpacity={0.7}
           >
-            <Icon color={color} />
+            <Icon color={color} active={isFocused} />
             <AppText style={[styles.tabLabel, { color }]}>{tab.label}</AppText>
           </TouchableOpacity>
         );
