@@ -66,9 +66,6 @@ export default function NotificationsScreen() {
             <AppText style={styles.headerText}>
               Elige qué notificaciones te gustaría recibir.
             </AppText>
-            {isSaving ? (
-              <AppText style={styles.savingText}>Guardando cambios…</AppText>
-            ) : null}
           </View>
 
           {notificationCategories.map((category, index) => (

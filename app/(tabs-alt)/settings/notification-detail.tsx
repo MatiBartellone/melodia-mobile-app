@@ -148,6 +148,9 @@ export default function NotificationDetailScreen() {
         ) : globalEnabled ? (
           <View style={styles.artistsSection}>
             <AppText style={styles.sectionTitle}>Artistas que sigues</AppText>
+            <AppText style={styles.sectionSubtitle}>
+              Tocá la campana para activar o silenciar notificaciones de cada artista
+            </AppText>
             
             {artists.map((artist) => (
               <View key={artist.id} style={styles.artistItem}>
@@ -249,6 +252,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
     color: "#fff",
+    marginBottom: 8,
+  },
+  sectionSubtitle: {
+    fontSize: 14,
+    color: "#999",
     marginBottom: 16,
   },
   artistItem: {
