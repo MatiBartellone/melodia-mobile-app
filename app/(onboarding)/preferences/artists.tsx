@@ -1,0 +1,230 @@
+import React, { useState, useEffect, useMemo } from "react";
+import { View, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator } from "react-native";
+import { useRouter } from "expo-router";
+import AppText from "@/components/AppText";
+import PreferencesScreenLayout from "@/components/PreferencesScreenLayout";
+import SearchBar from "@/components/SearchBar";
+import { COLORS } from "@/constants/colors";
+import { usersService } from "@/services/usersService";
+
+interface Artist {
+  id: string;
+  username: string;
+  profilePhoto?: string;
+}
+
+const MAX_SELECTION = 10;
+
+export default function OnboardingArtistsScreen() {
+  const router = useRouter();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [artists, setArtists] = useState<Artist[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const canSelectMore = selected.length < MAX_SELECTION;
+
+  useEffect(() => {
+    const fetchArtists = async () => {
+      try {
+        setLoading(true);
+        const res = await usersService.listArtists(1, 20);
+        if (res && res.artists && Array.isArray(res.artists)) {
+          setArtists(res.artists);
+        } else {
+          console.warn("Unexpected artists response", res);
+          setArtists([]);
+        }
+      } catch (error) {
+        console.error("Error fetching artists:", error);
+        setArtists([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchArtists();
+  }, []);
+
+  const toggle = (id: string) => {
+    setSelected((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (!canSelectMore) return prev;
+      return [...prev, id];
+    });
+  };
+
+  const handleSkip = () => {
+    router.replace("/(tabs)");
+  };
+
+  const handleContinue = async () => {
+    try {
+      setSaving(true);
+      // TODO: Save selected artists
+      // await usersService.updateFollowedArtists(selected);      
+      await Promise.resolve();
+    } finally {
+      setSaving(false);
+      router.push("/(onboarding)/preferences/notifications" as any);
+    }
+  };
+
+  const renderItem = ({ item }: { item: Artist }) => {
+    const isSelected = selected.includes(item.id);
+    const disabled = !isSelected && !canSelectMore;
+
+    return (
+      <View style={styles.artistCol}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => toggle(item.id)}
+          disabled={disabled}
+          style={[styles.artistBtn, disabled && styles.disabled]}
+        >
+          <View
+            style={[
+              styles.imageContainer,
+              isSelected && { borderColor: COLORS.melodiaPrimary, borderWidth: 3 },
+            ]}
+          >
+            {item.profilePhoto ? (
+              <Image
+                source={{ uri: item.profilePhoto }}
+                style={styles.artistImage}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={styles.placeholderImage}>
+                <AppText style={styles.placeholderText}>
+                  {item.username.charAt(0).toUpperCase()}
+                </AppText>
+              </View>
+            )}
+          </View>
+          <AppText weight="medium" style={styles.artistName} numberOfLines={2}>
+            {item.username}
+          </AppText>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  const data = useMemo(() => artists, [artists]);
+
+  return (
+    <PreferencesScreenLayout
+      title="Seguí a tus artistas favoritos."
+      subtitle={`Podés seleccionar hasta ${MAX_SELECTION}. Esto nos ayuda a personalizar tu experiencia.`}
+      onContinue={handleContinue}
+      onSkip={handleSkip}
+      continueText={saving ? "Guardando..." : "Continuar"}
+      disabled={saving}
+    >
+      <View style={styles.content}>
+        <SearchBar
+          placeholder="Buscar artistas..."
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          editable={false}
+          style={styles.searchBar}
+        />
+
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={COLORS.melodiaPrimary} />
+            <AppText style={styles.loadingText}>Cargando artistas...</AppText>
+          </View>
+        ) : (
+          <FlatList
+            data={data}
+            keyExtractor={(it) => it.id}
+            numColumns={3}
+            renderItem={renderItem}
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            scrollEnabled
+            showsVerticalScrollIndicator={false}
+          />
+        )}
+      </View>
+    </PreferencesScreenLayout>
+  );
+}
+
+const CIRCLE_SIZE = 100;
+
+const styles = StyleSheet.create({
+  content: {
+    flex: 1,
+  },
+  searchBar: {
+    marginHorizontal: 24,
+    marginTop: 10,
+    marginBottom: 16,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingText: {
+    color: COLORS.textSecondary,
+    marginTop: 12,
+    fontSize: 14,
+  },
+  list: {
+    flex: 1,
+  },
+  listContent: {
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    paddingBottom: 200,
+  },
+  artistCol: {
+    width: "33.333%",
+    alignItems: "center",
+    marginBottom: 20,
+    paddingHorizontal: 8,
+  },
+  artistBtn: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  imageContainer: {
+    width: CIRCLE_SIZE,
+    height: CIRCLE_SIZE,
+    borderRadius: CIRCLE_SIZE / 2,
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.1)",
+    marginBottom: 8,
+  },
+  artistImage: {
+    width: "100%",
+    height: "100%",
+  },
+  placeholderImage: {
+    width: "100%",
+    height: "100%",
+    backgroundColor: "rgba(255,255,255,0.1)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  placeholderText: {
+    fontSize: 32,
+    color: "#fff",
+    fontWeight: "bold",
+  },
+  artistName: {
+    color: "#fff",
+    fontSize: 13,
+    textAlign: "center",
+    lineHeight: 16,
+  },
+  disabled: {
+    opacity: 0.4,
+  },
+});
