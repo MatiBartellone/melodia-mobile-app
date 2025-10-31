@@ -296,7 +296,7 @@ export default function OnboardingArtistsScreen() {
               searchQuery.trim() ? (
                 <View style={styles.emptyContainer}>
                   <AppText style={styles.emptyText}>
-                    No se encontraron artistas
+                    {searchLoading ? "Cargando..." : "No se encontraron artistas"}
                   </AppText>
                 </View>
               ) : null
