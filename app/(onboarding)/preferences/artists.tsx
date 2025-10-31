@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { View, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator } from "react-native";
 import { Entypo, FontAwesome5, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -7,6 +7,8 @@ import PreferencesScreenLayout from "@/components/PreferencesScreenLayout";
 import SearchBar from "@/components/SearchBar";
 import { COLORS } from "@/constants/colors";
 import { usersService } from "@/services/usersService";
+import { unifiedSearch } from "@/features/search/services/unifiedSearchService";
+import type { SearchItem } from "@/features/search/types";
 
 interface Artist {
   id: string;
@@ -20,9 +22,13 @@ export default function OnboardingArtistsScreen() {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
   const [artists, setArtists] = useState<Artist[]>([]);
+  const [searchResults, setSearchResults] = useState<Artist[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const canSelectMore = selected.length < MAX_SELECTION;
 
@@ -48,6 +54,57 @@ export default function OnboardingArtistsScreen() {
     fetchArtists();
   }, []);
 
+  useEffect(() => {
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+
+    if (!searchQuery || searchQuery.trim().length === 0) {
+      setSearchResults([]);
+      setSearchLoading(false);
+      return;
+    }
+
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    abortControllerRef.current = new AbortController();
+
+    debounceRef.current = setTimeout(async () => {
+      try {
+        setSearchLoading(true);
+        const { results } = await unifiedSearch(searchQuery.trim(), {
+          type: 'artist',
+          page: 1,
+          pageSize: 20,
+          signal: abortControllerRef.current?.signal
+        });
+
+        const artistResults = (results || []).map((item: SearchItem) => ({
+          id: item.id,
+          username: item.title,
+          profilePhoto: item.image || item.cover_url,
+        }));
+
+        setSearchResults(artistResults);
+      } catch (error: any) {
+        if (error.name !== "AbortError") {
+          console.error("Error searching artists:", error);
+          setSearchResults([]);
+        }
+      } finally {
+        setSearchLoading(false);
+      }
+    }, 300);
+
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
+    };
+  }, [searchQuery]);
+
   const toggle = (id: string) => {
     setSelected((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
@@ -63,8 +120,6 @@ export default function OnboardingArtistsScreen() {
   const handleContinue = async () => {
     try {
       setSaving(true);
-      // TODO: Save selected artists
-      // await usersService.updateFollowedArtists(selected);      
       await Promise.resolve();
     } finally {
       setSaving(false);
@@ -115,7 +170,14 @@ export default function OnboardingArtistsScreen() {
     );
   };
 
-  const data = useMemo(() => artists, [artists]);
+  const displayedArtists = useMemo(() => {
+    if (searchQuery.trim()) {
+      return searchResults;
+    }
+    return artists;
+  }, [searchQuery, searchResults, artists]);
+
+  const isLoadingArtists = searchQuery.trim() ? searchLoading : loading;
 
   return (
     <PreferencesScreenLayout
@@ -131,18 +193,22 @@ export default function OnboardingArtistsScreen() {
           placeholder="Buscar artistas..."
           value={searchQuery}
           onChangeText={setSearchQuery}
-          editable={false}
+          editable={true}
           style={styles.searchBar}
+          placeholderColor={"#bca6deff"}
+          iconColor={"#bca6deff"}
         />
 
-        {loading ? (
+        {isLoadingArtists ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={COLORS.melodiaPrimary} />
-            <AppText style={styles.loadingText}>Cargando artistas...</AppText>
+            <AppText style={styles.loadingText}>
+              {searchQuery.trim() ? "Buscando artistas..." : "Cargando artistas..."}
+            </AppText>
           </View>
         ) : (
           <FlatList
-            data={data}
+            data={displayedArtists}
             keyExtractor={(it) => it.id}
             numColumns={3}
             renderItem={renderItem}
@@ -150,6 +216,15 @@ export default function OnboardingArtistsScreen() {
             contentContainerStyle={styles.listContent}
             scrollEnabled
             showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              searchQuery.trim() ? (
+                <View style={styles.emptyContainer}>
+                  <AppText style={styles.emptyText}>
+                    No se encontraron artistas
+                  </AppText>
+                </View>
+              ) : null
+            }
           />
         )}
       </View>
@@ -167,6 +242,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 24,
     marginTop: 10,
     marginBottom: 16,
+    backgroundColor: "#53377fd9",
+    borderColor: "rgba(255,255,255,0.18)",
+    borderRadius: 18,
   },
   loadingContainer: {
     flex: 1,
@@ -185,6 +263,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 10,
     paddingBottom: 200,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingTop: 60,
+  },
+  emptyText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
   },
   artistCol: {
     width: "33.333%",
@@ -261,7 +349,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.melodiaPrimary,
     alignItems: "center",
     justifyContent: "center",
-    // subtle shadow so it stands out
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.12,
@@ -269,7 +356,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   selectedOverlay: {
-    // kept for backward compatibility but no longer used
     position: "absolute",
     top: 0,
     right: 0,
