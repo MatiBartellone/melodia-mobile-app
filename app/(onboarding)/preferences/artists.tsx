@@ -27,6 +27,9 @@ export default function OnboardingArtistsScreen() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchPage, setSearchPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -36,16 +39,19 @@ export default function OnboardingArtistsScreen() {
     const fetchArtists = async () => {
       try {
         setLoading(true);
-        const res = await usersService.listArtists(1, 20);
+        const res = await usersService.listArtists(1, 10);
         if (res && res.artists && Array.isArray(res.artists)) {
           setArtists(res.artists);
+          setHasMore(res.artists.length === 10);
         } else {
           console.warn("Unexpected artists response", res);
           setArtists([]);
+          setHasMore(false);
         }
       } catch (error) {
         console.error("Error fetching artists:", error);
         setArtists([]);
+        setHasMore(false);
       } finally {
         setLoading(false);
       }
@@ -74,10 +80,10 @@ export default function OnboardingArtistsScreen() {
     debounceRef.current = setTimeout(async () => {
       try {
         setSearchLoading(true);
-        const { results } = await unifiedSearch(searchQuery.trim(), {
+        const { results, more } = await unifiedSearch(searchQuery.trim(), {
           type: 'artist',
           page: 1,
-          pageSize: 20,
+          pageSize: 10,
           signal: abortControllerRef.current?.signal
         });
 
@@ -88,10 +94,13 @@ export default function OnboardingArtistsScreen() {
         }));
 
         setSearchResults(artistResults);
+        setSearchPage(1);
+        setHasMore(!!more);
       } catch (error: any) {
         if (error.name !== "AbortError") {
           console.error("Error searching artists:", error);
           setSearchResults([]);
+          setHasMore(false);
         }
       } finally {
         setSearchLoading(false);
@@ -127,30 +136,96 @@ export default function OnboardingArtistsScreen() {
     }
   };
 
-  const renderItem = ({ item }: { item: Artist }) => {
-    const isSelected = selected.includes(item.id);
+  const loadMore = async () => {
+    if (!hasMore) return;
+
+    if (searchQuery.trim()) {
+      try {
+        const nextPage = searchPage + 1;
+        const { results, more } = await unifiedSearch(searchQuery.trim(), {
+          type: 'artist',
+          page: nextPage,
+          pageSize: 10,
+        });
+
+        const artistResults = (results || []).map((item: SearchItem) => ({
+          id: item.id,
+          username: item.title,
+          profilePhoto: item.image || item.cover_url,
+        }));
+
+        setSearchResults(prev => [...prev, ...artistResults]);
+        setSearchPage(nextPage);
+        setHasMore(!!more);
+      } catch (error: any) {
+        console.error("Error loading more search results:", error);
+        setHasMore(false);
+      }
+    } else {
+      try {
+        const nextPage = currentPage + 1;
+        const res = await usersService.listArtists(nextPage, 10);
+        
+        if (res && res.artists && Array.isArray(res.artists)) {
+          setArtists(prev => [...prev, ...res.artists]);
+          setCurrentPage(nextPage);
+          setHasMore(res.artists.length === 10);
+        } else {
+          setHasMore(false);
+        }
+      } catch (error) {
+        console.error("Error loading more artists:", error);
+        setHasMore(false);
+      }
+    }
+  };
+
+  const renderItem = ({ item }: { item: Artist | { id: 'load-more' } }) => {
+    if ('id' in item && item.id === 'load-more') {
+      return (
+        <View style={styles.artistCol}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={loadMore}
+            style={styles.artistBtn}
+          >
+            <View style={styles.imageWrapper}>
+              <View style={[styles.imageContainer, styles.loadMoreContainer]}>
+                <MaterialIcons name="add" size={40} color={COLORS.melodiaPrimary} />
+              </View>
+            </View>
+            <AppText weight="medium" style={styles.artistName}>
+              Ver más
+            </AppText>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
+    const artist = item as Artist;
+    const isSelected = selected.includes(artist.id);
     const disabled = !isSelected && !canSelectMore;
 
     return (
       <View style={styles.artistCol}>
         <TouchableOpacity
           accessibilityRole="button"
-          onPress={() => toggle(item.id)}
+          onPress={() => toggle(artist.id)}
           disabled={disabled}
           style={[styles.artistBtn, disabled && styles.disabled]}
         >
           <View style={styles.imageWrapper}>
             <View style={styles.imageContainer}>
-              {item.profilePhoto ? (
+              {artist.profilePhoto ? (
                 <Image
-                  source={{ uri: item.profilePhoto }}
+                  source={{ uri: artist.profilePhoto }}
                   style={styles.artistImage}
                   resizeMode="cover"
                 />
               ) : (
                 <View style={styles.placeholderImage}>
                   <AppText style={styles.placeholderText}>
-                    {item.username.charAt(0).toUpperCase()}
+                    {artist.username.charAt(0).toUpperCase()}
                   </AppText>
                 </View>
               )}
@@ -163,7 +238,7 @@ export default function OnboardingArtistsScreen() {
             )}
           </View>
           <AppText weight="medium" style={styles.artistName} numberOfLines={2}>
-            {item.username}
+            {artist.username}
           </AppText>
         </TouchableOpacity>
       </View>
@@ -171,11 +246,12 @@ export default function OnboardingArtistsScreen() {
   };
 
   const displayedArtists = useMemo(() => {
-    if (searchQuery.trim()) {
-      return searchResults;
+    const baseList = searchQuery.trim() ? searchResults : artists;
+    if (hasMore) {
+      return [...baseList, { id: 'load-more' as const }] as Array<Artist | { id: 'load-more' }>;
     }
-    return artists;
-  }, [searchQuery, searchResults, artists]);
+    return baseList as Array<Artist | { id: 'load-more' }>;
+  }, [searchQuery, searchResults, artists, hasMore]);
 
   const isLoadingArtists = searchQuery.trim() ? searchLoading : loading;
 
@@ -292,6 +368,13 @@ const styles = StyleSheet.create({
     position: "relative",
     backgroundColor: "rgba(255,255,255,0.05)",
     marginBottom: 0,
+  },
+  loadMoreContainer: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: COLORS.melodiaPrimary,
+    justifyContent: "center",
+    alignItems: "center",
   },
   artistImage: {
     width: "100%",
