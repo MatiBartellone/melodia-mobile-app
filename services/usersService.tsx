@@ -1,6 +1,6 @@
 import { PublicUser, User } from "@/types/user";
 import fetchWithAuth from "@/utils/fetchWithAuth";
-// import { PublicUser } from "@/types/user";
+
 const USERS_BASE = process.env.EXPO_PUBLIC_USERS_SERVICE_URL + "/users";
 type Opts = { signal?: AbortSignal };
 
@@ -77,6 +77,25 @@ export const usersService = {
       return [];
     }
     return await res.json();
+  },
+
+  async listArtists(page = 1, pageSize = 10, opts?: Opts) {
+    try {
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: String(pageSize),
+      });
+      const url = `${USERS_BASE}/artist?${params.toString()}`;
+      const res = await fetchWithAuth(url, { signal: opts?.signal });
+      if (!res.ok) {
+        console.error("Error fetching artists:", res.status, await res.text());
+        return null;
+      }
+      return await res.json();
+    } catch (error) {
+      console.error("Error in listArtists:", error);
+      return null;
+    }
   },
 
   async fetchUserById(userId: string) {

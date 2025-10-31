@@ -20,6 +20,8 @@ interface SearchBarProps {
   style?: any;
   autoFocus?: boolean;
   editable?: boolean;
+  placeholderColor?: string;
+  iconColor?: string;
 }
 
 export default function SearchBar({
@@ -32,6 +34,8 @@ export default function SearchBar({
   style,
   autoFocus = false,
   editable = true,
+  placeholderColor,
+  iconColor,
 }: SearchBarProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [animatedValue] = useState(new Animated.Value(0));
@@ -74,7 +78,7 @@ export default function SearchBar({
           ref={inputRef}
           style={styles.input}
           placeholder={placeholder}
-          placeholderTextColor="#888888"
+          placeholderTextColor={placeholderColor ?? "#888888"}
           value={value}
           onChangeText={onChangeText}
           onFocus={handleFocus}
@@ -91,7 +95,7 @@ export default function SearchBar({
           activeOpacity={0.7}
         >
           <SearchIcon 
-            color={isFocused ? COLORS.textPrimary : '#888888'} 
+            color={isFocused ? COLORS.textPrimary : (iconColor ?? '#888888')} 
             size={20} 
           />
         </TouchableOpacity>
