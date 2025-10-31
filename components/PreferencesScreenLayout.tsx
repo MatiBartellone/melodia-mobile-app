@@ -1,8 +1,8 @@
 import React, { ReactNode } from "react";
-import { View, StyleSheet, ImageBackground } from "react-native";
+import { View, StyleSheet, ImageBackground, TouchableOpacity, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import AppText from "@/components/AppText";
-import NextBtn from "@/components/buttons/NextBtn";
+import { LinearGradient } from "expo-linear-gradient";
 import { COLORS } from "@/constants/colors";
 
 interface PreferencesScreenLayoutProps {
@@ -56,12 +56,33 @@ export default function PreferencesScreenLayout({
 
       {/* Bottom buttons */}
       <View style={styles.bottomContainer}>
-        <NextBtn onPress={onContinue} disabled={disabled} style={styles.continueButton}>
-          <AppText style={styles.continueText}>{continueText}</AppText>
-        </NextBtn>
-        <NextBtn onPress={handleSkip} disabled={disabled} style={styles.skipButton}>
+        <TouchableOpacity
+          activeOpacity={0.92}
+          onPress={onContinue}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityLabel={continueText}
+          style={styles.primaryWrapper}
+        >
+          <LinearGradient
+            colors={disabled ? ["#6f5aa6", "#6f5aa6"] : ["#7B48D2", "#A36BEF"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.continueButton, disabled && styles.continueDisabled]}
+          >
+            <AppText style={styles.continueText}>{continueText}</AppText>
+          </LinearGradient>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={handleSkip}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityLabel={skipText}
+          style={styles.skipTouch}
+        >
           <AppText style={styles.skipText}>{skipText}</AppText>
-        </NextBtn>
+        </TouchableOpacity>
       </View>
     </ImageBackground>
   );
@@ -105,17 +126,32 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     position: "absolute",
-    bottom: 40,
+    bottom: 20,
     left: 0,
     right: 0,
     paddingHorizontal: 24,
     paddingBottom: 40,
     paddingTop: 20,
   },
-  continueButton: {
+  primaryWrapper: {
     width: "100%",
     marginBottom: 12,
-    backgroundColor: COLORS.melodiaPrimary,
+  },
+  continueButton: {
+    width: "100%",
+    borderRadius: 999,
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  continueDisabled: {
+    opacity: 0.6,
   },
   continueText: {
     color: "#fff",
@@ -126,6 +162,10 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.2)",
+  },
+  skipTouch: {
+    alignItems: "center",
+    paddingVertical: 6,
   },
   skipText: {
     color: "#999",
