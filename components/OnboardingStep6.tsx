@@ -102,7 +102,7 @@ export default function OnboardingStep6Base({
       signIn();
       resetData();
       setIsNewUser(true);
-      router.push("/(onboarding)/notifications" as any);
+      router.push("/(onboarding)/preferences/genres" as any);
     } catch (e) {
       if (e instanceof Error) {
         const [, message] = e.message.split("|");
