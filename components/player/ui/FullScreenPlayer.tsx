@@ -91,6 +91,12 @@ export default function FullScreenPlayer({
     }
   }, [newPlayer]);
 
+  const handleClose = () => {
+    // Close queue when closing full screen player
+    setQueueOpen(false);
+    onClose();
+  };
+
   const handleCreatePlaylist = async (newPlaylistName: string) => {
     try {
       const newPlaylist = await playlistService.createPlaylist(newPlaylistName);
@@ -111,7 +117,7 @@ export default function FullScreenPlayer({
   
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
       <LinearGradient
         colors={["#0B0B0B", "#1a0b2e", "#6024C0"]}
         start={{ x: 0, y: 0 }}
@@ -122,7 +128,7 @@ export default function FullScreenPlayer({
 
         {/* Header con controles */}
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
-          <TouchableOpacity onPress={onClose} style={styles.headerButton}>
+          <TouchableOpacity onPress={handleClose} style={styles.headerButton}>
             <Feather name="chevron-down" size={28} color="#fff" />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
