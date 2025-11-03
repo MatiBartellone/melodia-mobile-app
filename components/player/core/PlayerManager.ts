@@ -3,6 +3,8 @@ import { BackendSyncManager } from '../sync/BackendSyncManager';
 import catalogService from '../../../services/catalogService';
 import playbackService from '@/services/playbackService';
 
+export type RepeatMode = 'none' | 'all' | 'one';
+
 export interface PlayerMetadata {
   title: string | null;
   artist: string | null;
@@ -18,6 +20,7 @@ export interface PlayerState {
   queueItems: string[];
   currentIndex: number | null;
   currentSongId: string | null;
+  repeatMode: RepeatMode;
 }
 
 /**
@@ -41,6 +44,7 @@ export class PlayerManager {
     queueItems: [],
     currentIndex: null,
     currentSongId: null,
+    repeatMode: 'none',
   };
 
   // Position sync
@@ -92,11 +96,34 @@ export class PlayerManager {
   }
 
   private async handleTrackCompletion(): Promise<void> {
-    console.log('PlayerManager: Track completed, advancing to next');
+    console.log('PlayerManager: Track completed, repeat mode:', this.state.repeatMode);
+    
     try {
-      await this.next();
+      if (this.state.repeatMode === 'one') {
+        // Repeat current song - just restart playback
+        console.log('PlayerManager: Repeating current song');
+        await this.setPosition(0);
+        await this.play();
+        return;
+      }
+      
+      // For 'none' and 'all' modes, try to advance to next song
+      try {
+        await this.next();
+      } catch (error) {
+        // If next() fails (e.g., end of queue), handle based on repeat mode
+        if (this.state.repeatMode === 'all' && this.state.queueItems.length > 0) {
+          console.log('PlayerManager: End of queue reached, restarting from beginning due to repeat all');
+          await this.setCurrent(0);
+          await this.play(); // Auto-play after restarting
+          return;
+        }
+        // For 'none' mode or if setCurrent fails, just stop
+        console.log('PlayerManager: End of queue reached, stopping playback');
+        throw error;
+      }
     } catch (error) {
-      console.warn('PlayerManager: Failed to advance after track completion', error);
+      console.warn('PlayerManager: Failed to handle track completion', error);
     }
   }
 
@@ -161,6 +188,27 @@ export class PlayerManager {
       throw new Error('PlayerManager: No audio loaded');
     }
     await this.audioManager.setPosition(positionMs);
+  }
+
+  // Public API - Repeat mode
+  setRepeatMode(mode: RepeatMode): void {
+    console.log('PlayerManager: Setting repeat mode to', mode);
+    this.state.repeatMode = mode;
+    this.notifyStateChange();
+  }
+
+  getRepeatMode(): RepeatMode {
+    return this.state.repeatMode;
+  }
+
+  toggleRepeatMode(): RepeatMode {
+    const modes: RepeatMode[] = ['none', 'all', 'one'];
+    const currentIndex = modes.indexOf(this.state.repeatMode);
+    const nextIndex = (currentIndex + 1) % modes.length;
+    const newMode = modes[nextIndex];
+    
+    this.setRepeatMode(newMode);
+    return newMode;
   }
 
   // Public API - Queue management
@@ -287,14 +335,14 @@ export class PlayerManager {
     }
 
     try {
-      const response = await this.backendSyncManager.next();
-      
       if (this.state.currentSongId && this.state.positionMs > 0) {
         console.debug('Posting in history on next');
         await playbackService.postSongIntoHistory(this.state.currentSongId!, this.state.positionMs, 'id_from', 'name_from');
       }
 
-      // Re-sync full state after navigation
+      const response = await this.backendSyncManager.next();
+      
+      // Re-sync full state after navigation to get updated queue
       await this.syncFromBackend();
       
       // Load the new track and always auto-play
@@ -315,12 +363,13 @@ export class PlayerManager {
     }
 
     try {
-      const response = await this.backendSyncManager.prev();
-      
       if (this.state.currentSongId && this.state.positionMs > 0) {
         console.debug('Posting in history on prev');
         await playbackService.postSongIntoHistory(this.state.currentSongId!, this.state.positionMs, 'id_from', 'name_from');
       }
+
+      const response = await this.backendSyncManager.prev();
+      
       // Re-sync full state after navigation
       await this.syncFromBackend();
       
