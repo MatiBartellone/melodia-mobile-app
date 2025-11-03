@@ -5,7 +5,7 @@
 
 import { useContext } from 'react';
 import PlayerContext from '@/context/player-context';
-import type { PlayerManager, PlayerState, PlayerMetadata } from '@/components/player/core/PlayerManager';
+import type { PlayerManager, PlayerState, PlayerMetadata, RepeatMode } from '@/components/player/core/PlayerManager';
 
 export interface UsePlayerManagerReturn {
   // Estado del bridge
@@ -18,6 +18,11 @@ export interface UsePlayerManagerReturn {
   next: () => Promise<void>;
   prev: () => Promise<void>;
   setPosition: (ms: number) => Promise<void>;
+  
+  // Controles de repetición
+  setRepeatMode: (mode: RepeatMode) => void;
+  getRepeatMode: () => RepeatMode | null;
+  toggleRepeatMode: () => RepeatMode | null;
   
   // Carga de tracks
   loadTrack: (songId: string, url: string, shouldPlay?: boolean) => Promise<void>;
@@ -85,6 +90,17 @@ export function usePlayerManager(): UsePlayerManagerReturn {
     next: () => safeCall(() => effectiveManager!.next()),
     prev: () => safeCall(() => effectiveManager!.prev()),
     setPosition: (ms: number) => safeCall(() => effectiveManager!.setPosition(ms)),
+
+    // Controles de repetición
+    setRepeatMode: (mode: RepeatMode) => {
+      if (effectiveManager && effectiveReady) {
+        effectiveManager.setRepeatMode(mode);
+      } else {
+        console.warn('usePlayerManager: PlayerManager not ready, setRepeatMode ignored');
+      }
+    },
+    getRepeatMode: () => safeSyncCall(() => effectiveManager!.getRepeatMode(), null),
+    toggleRepeatMode: () => safeSyncCall(() => effectiveManager!.toggleRepeatMode(), null),
 
     // Carga de tracks
     loadTrack: (songId: string, url: string, shouldPlay = false) => 

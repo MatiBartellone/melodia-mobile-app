@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, StyleSheet, TouchableOpacity, Image, Modal } from "react-native";
 import { Feather, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -6,6 +6,7 @@ import { COLORS } from "@/constants/colors";
 import AppText from "@/components/AppText";
 import SimpleToast from "@/components/toasts/SimpleToast";
 import LikeButton from "@/components/buttons/LikeButton";
+import RepeatButton from "@/components/buttons/RepeatButton";
 import QueueBottomSheet from "./QueueBottomSheet";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +14,7 @@ import { usePlaylists } from "@/context/playlist-context";
 import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
 import { playlistService } from "@/services/playlistService";
 import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
+import { RepeatMode } from "@/components/player/core/PlayerManager";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -64,12 +66,36 @@ export default function FullScreenPlayer({
   const [isLiked, setIsLiked] = React.useState(false);
   const [queueOpen, setQueueOpen] = React.useState(false);
   const { addPlaylist , updatePlaylist} = usePlaylists();
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>('none');
 
   const progress = duration > 0 ? position / duration : 0;
   const state = newPlayer.getState();
   const { likedSongPressed } = usePlaylists();
   const [slidePanelVisiblePlaylistCreate,setSlidePanelVisiblePlaylistCreate] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
+
+  // Listen to player state changes to update repeat mode
+  useEffect(() => {
+    if (newPlayer.addStateChangeListener) {
+      const unsubscribe = newPlayer.addStateChangeListener((playerState) => {
+        setRepeatMode(playerState.repeatMode);
+      });
+      
+      // Set initial state
+      const currentState = newPlayer.getState();
+      if (currentState) {
+        setRepeatMode(currentState.repeatMode);
+      }
+      
+      return unsubscribe;
+    }
+  }, [newPlayer]);
+
+  const handleClose = () => {
+    // Close queue when closing full screen player
+    setQueueOpen(false);
+    onClose();
+  };
 
   const handleCreatePlaylist = async (newPlaylistName: string) => {
     try {
@@ -91,7 +117,7 @@ export default function FullScreenPlayer({
   
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
       <LinearGradient
         colors={["#0B0B0B", "#1a0b2e", "#6024C0"]}
         start={{ x: 0, y: 0 }}
@@ -102,7 +128,7 @@ export default function FullScreenPlayer({
 
         {/* Header con controles */}
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
-          <TouchableOpacity onPress={onClose} style={styles.headerButton}>
+          <TouchableOpacity onPress={handleClose} style={styles.headerButton}>
             <Feather name="chevron-down" size={28} color="#fff" />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
@@ -249,6 +275,15 @@ export default function FullScreenPlayer({
             </View>
           </View>
         </View>
+
+        {/* Repeat button */}
+        <RepeatButton
+          repeatMode={repeatMode}
+          onToggle={() => {
+            newPlayer.toggleRepeatMode();
+          }}
+          style={styles.repeatButton}
+        />
 
         {/* Queue button */}
         <TouchableOpacity
@@ -464,6 +499,13 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 20,
     bottom: 60,
+    padding: 12,
+    transform: 'scale(1.3)'
+  },
+  repeatButton: {
+    position: "absolute",
+    right: 20,
+    bottom: 110, // Positioned above queue button
     padding: 12,
     transform: 'scale(1.3)'
   },
