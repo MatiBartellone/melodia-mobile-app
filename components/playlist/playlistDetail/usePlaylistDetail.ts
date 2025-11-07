@@ -18,6 +18,7 @@ import {
   handleToggleShuffle,
   updateQueueToOriginalOrder,
 } from "@/utils/playback-helpers";
+import { usePaginatedPlaylistSongs } from "./usePaginatedPlaylistSongs";
 
 
 export function usePlaylistDetail(playlistId: string) {
@@ -25,7 +26,6 @@ export function usePlaylistDetail(playlistId: string) {
   const { removePlaylist, updatePlaylist, likedSongsPlaylistId, addLikedSong, removeLikedSong } = 
     usePlaylists();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
-  const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [slidePanelVisible, setSlidePanelVisible] = useState(false);
   const [showSearchView, setShowSearchView] = useState(false);
@@ -40,6 +40,16 @@ export function usePlaylistDetail(playlistId: string) {
   const player = usePlayerManager();
   const [isShuffleActive, setIsShuffleActive] = useState(false);
   const [isPlaying,setIsPlaying] = useState(false);
+  const {
+    songs,
+    loading: loadingSongs,
+    fetchPlaylistSongs,
+    loadMore:loadMorePlaylistSongs,
+    refresh:refreshPlaylistSongs,
+    addSong,
+    removeSong,
+    reset:resetPlaylistSongs
+  } = usePaginatedPlaylistSongs(playlistId);
 
   useEffect(() => {
     if (!playlistId) {
@@ -49,15 +59,12 @@ export function usePlaylistDetail(playlistId: string) {
     const fetchData = async () => {
       try {
         const data = await playlistService.getPlaylistById(playlistId);
-        const songIdsResponse = await playlistService.getPlaylistSongs(
-          playlistId
-        );
+        fetchPlaylistSongs();
         const ownerUserResponse = await usersService.fetchUserById(
           data.owner_id
         );
         setOwnerUser(ownerUserResponse);
         setPlaylist(data);
-        setSongs(songIdsResponse);
       } catch (error: any) {
         showToast(
           error.message || "Error al cargar el detalle de la playlist",
@@ -80,6 +87,7 @@ export function usePlaylistDetail(playlistId: string) {
           try {
             await playlistService.deletePlaylist(playlistId);
             removePlaylist(playlistId);
+            resetPlaylistSongs();
             router.back();
           } catch (error: any) {
             showToast(error.message || "Error al eliminar playlist", "error");
@@ -164,7 +172,6 @@ export function usePlaylistDetail(playlistId: string) {
         ]);
       updateCurrentPlaylistFromAddition(playlist,addedSong[0]);
       showToast(`Canción "${item.title}" agregada`, "success");
-      // if 
         
     } catch (error: any) {
       showToast(error.message || "Error al agregar canción", "error");
@@ -173,7 +180,6 @@ export function usePlaylistDetail(playlistId: string) {
 
   const handleReproducePlaylist = async () => {
     if (!playlist) return;
-    // showToast(`Reproducir "${playlist.name}" aún no implementado`, "error");
     await handlePlayPause();
   };
 
@@ -204,7 +210,6 @@ export function usePlaylistDetail(playlistId: string) {
     const newShuffleState = handleToggleShuffle(isShuffleActive);
     setIsShuffleActive(newShuffleState);
 
-    // Si se desactiva el shuffle, reordenamos la cola original
     if (!newShuffleState) {
       await updateQueueToOriginalOrder(player, songs.map(song => song.id));
     }
@@ -229,16 +234,14 @@ export function usePlaylistDetail(playlistId: string) {
     };
     setPlaylist(updatedPlaylist);
     updatePlaylist(updatedPlaylist);
-    if (!songs.some(song => song.id === addedSong.id)){
-      setSongs((prev) => [...prev, addedSong]);
-    }
+    addSong(addedSong);
   };
 
   const updateCurrentPlaylistFromDeletion = (
     playlist: Playlist,
     songId: string
   ) => {
-    setSongs((prev) => prev.filter((song) => song.id !== songId));
+    removeSong(songId);
     const updatedPlaylist = {
       ...playlist,
       cant_songs: playlist.cant_songs - 1,
@@ -262,11 +265,9 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
 
-
-
   const resetState = () => {
     setPlaylist(null);
-    setSongs([]);
+    resetPlaylistSongs();
     setSlidePanelVisible(false);
     setShowSearchView(false);
     setQuery("");
@@ -315,5 +316,7 @@ export function usePlaylistDetail(playlistId: string) {
     setIsShuffleActive,
     handlePlayPause,
     handleShuffle,
+    loadMorePlaylistSongs,
+    refreshPlaylistSongs,
   };
 }

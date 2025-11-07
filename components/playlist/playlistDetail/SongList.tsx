@@ -1,18 +1,22 @@
-import React from "react";
-import { View, TouchableOpacity, StyleSheet } from "react-native";
+import { View, TouchableOpacity, StyleSheet, FlatList, ListRenderItem } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { Song } from "@/types/song";
 import PlaylistSong from "../playlistSong/PlaylistSong";
+import { ReactNode, useCallback } from "react";
+import SongSkeleton from "../playlistSong/SongSkeleton";
 
 interface SongListProps {
     songs: Song[];
     onAddSong?: () => void;
     cantSongs: number;
     onSongOptionsPress: (song: Song) => void;
+    loadMorePlaylistSongs: () => void;
+    refreshPlaylistSongs: () => void;
+    ListHeaderComponent?: ReactNode;    
   }
   
-  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress }: SongListProps) {
+  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent }: SongListProps) {
     if (cantSongs === 0) {
       return (
         <View style={styles.emptyWrapper}>
@@ -25,86 +29,64 @@ interface SongListProps {
         </View>
       );
     }
+  const renderSong: ListRenderItem<Song> = useCallback(
+    ({ item }) => (
+      <PlaylistSong
+        song={item}
+        onSongOptionsPress={onSongOptionsPress}
+      />
+    ),
+    [onSongOptionsPress]
+  );
 
-    return (
-      <View style={styles.container}>
-        {songs.map((song) => (
-          <PlaylistSong 
-            key={song.id} 
-            song={song} 
-            onSongOptionsPress={onSongOptionsPress}
-          />
-          
-        ))}
+  return (
+    <FlatList
+      data={songs}
+      keyExtractor={(item) => item.id.toString()}
+      renderItem={renderSong}
+      contentContainerStyle={styles.container}
+      refreshing={false}
+      onRefresh={refreshPlaylistSongs}
+      onScroll={({ nativeEvent }) => {
+        const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+        const scrollPosition = contentOffset.y + layoutMeasurement.height;
+        const halfway = contentSize.height / 2;
+        if (scrollPosition >= halfway) {
+          loadMorePlaylistSongs();
+        }
+      }}
+      scrollEventThrottle={200}
+      ListHeaderComponent={() => ListHeaderComponent}
+      ListEmptyComponent={<SongSkeleton />}
 
-      </View>
+    />
+  );
+}
 
-    );
-  }
-
-  const styles = StyleSheet.create({
-    songOptionsButton: {
-      position: "absolute",
-      right: 20,
-      top: 25,
-    },
-    container: { marginTop: 19, paddingHorizontal: 0 },
-    songItem: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: "#111",
-      borderRadius: 8,
-      padding: 15,
-      marginBottom: 15,
-      height: 70
-    },
-    songIcon: {
-      marginLeft: 16,
-      marginRight: 12,
-    },
-    songIconImage: {
-      width: 50,
-      height: 50,
-    },
-    songInfo: {
-      marginLeft: 20,
-      flexDirection: "column",
-    },
-    songTitle: {
-      color: "white",
-      fontSize: 16,
-      fontWeight: "600",
-      marginLeft: 2,
-      marginTop: 2, 
-    },
-    songArtist: {
-      color: "#aaa",
-      fontSize: 12,
-      marginTop: 6,
-      marginLeft: 2,
-    },
-    emptyWrapper: {
-      alignItems: "center",
-      justifyContent: "flex-start",
-      paddingHorizontal: 16,
-      paddingTop: 8,
-      backgroundColor: "#0B0B0B",
-      minHeight: 400,
-    },
-    emptyText: {
-      color: "#888",
-      fontSize: 16,
-      textAlign: "center",
-      marginTop: 100,
-    },
-    addButton: {
-      backgroundColor: COLORS.neutral,
-      borderRadius: 30,
-      alignItems: "center",
-      paddingVertical: 14,
-      width: "95%",
-      marginVertical: 15,
-    },
-    addButtonText: { color: "black", fontWeight: "600", fontSize: 16 },
-  });
-  
+const styles = StyleSheet.create({
+  container: { paddingHorizontal: 0, paddingTop: 19 },
+  emptyWrapper: {
+    alignItems: "center",
+    justifyContent: "flex-start",
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    backgroundColor: "#0B0B0B",
+    minHeight: 400,
+  },
+  emptyText: {
+    color: "#888",
+    fontSize: 16,
+    textAlign: "center",
+    marginTop: 100,
+  },
+  addButton: {
+    backgroundColor: COLORS.neutral,
+    borderRadius: 30,
+    alignItems: "center",
+    paddingVertical: 14,
+    width: "95%",
+    marginVertical: 15,
+    alignSelf: "center",
+  },
+  addButtonText: { color: "black", fontWeight: "600", fontSize: 16 },
+});
