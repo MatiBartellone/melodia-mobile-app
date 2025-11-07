@@ -41,6 +41,8 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         shouldIEditPlaylist={state.shouldIEditPlaylist}
         isPublicPlaylist={state.isPublicPlaylist}
         isPlaying={state.isPlaying}
+        loadMorePlaylistSongs={state.loadMorePlaylistSongs}
+        refreshPlaylistSongs={state.refreshPlaylistSongs}
       />
 
       <AddSongSlidePanel {...state} />
