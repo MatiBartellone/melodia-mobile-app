@@ -53,7 +53,14 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         sortingMode={sortableState.sortingMode}
         onOrderChange={sortableState.onOrderChange}
         onSortCancel={sortableState.cancelOrder}
-        onSortSave={sortableState.saveOrder}
+        onSortSave={async () => {
+          try {
+            await sortableState.saveOrder();
+            showToast("Orden guardado exitosamente", "success");
+          } catch (error) {
+            showToast("Error al guardar el orden", "error");
+          }
+        }}
 
       />
 
