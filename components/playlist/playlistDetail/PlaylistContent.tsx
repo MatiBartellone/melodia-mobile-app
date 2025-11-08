@@ -15,6 +15,7 @@ export default function PlaylistContent({
   playlist,
   ownerUser,
   songs,
+  loadingMoreSongs,
   onShare,
   onSave,
   onTogglePrivacy,
@@ -28,10 +29,12 @@ export default function PlaylistContent({
   isPlaying,
   loadMorePlaylistSongs,
   refreshPlaylistSongs,
+  onSort,
 }: {
   playlist: Playlist;
   ownerUser: PublicUser | null;
   songs: Song[];
+  loadingMoreSongs: boolean;
   onShare: () => void;
   onSave: () => void;
   onTogglePrivacy: () => void;
@@ -45,6 +48,7 @@ export default function PlaylistContent({
   isPlaying: boolean;
   loadMorePlaylistSongs: () => void;
   refreshPlaylistSongs: () => void;
+  onSort: () => void;
 }) {
   const { user } = useUser();
   const { refresh } = usePlaylists();
@@ -52,6 +56,7 @@ export default function PlaylistContent({
   return (
     <View style={styles.container}>
       <SongList
+        loadingMore={loadingMoreSongs}
         songs={songs}
         cantSongs={playlist.cant_songs}
         onAddSong={onAddSong}
@@ -70,6 +75,7 @@ export default function PlaylistContent({
                 onEdit={onEditPlaylistData}
                 onDelete={onDelete}
                 onCreate={onAddSong}
+                onSort={onSort}
               />
             )}
 

@@ -255,7 +255,7 @@ function EditIcon({
         d="M104.416 24.8787C108.367 20.2087 115.466 19.9135 119.792 24.239L130.812 35.2597C134.657 39.105 134.914 45.2559 131.4 49.4079L58.8628 135.134C58.5579 135.495 58.183 135.789 57.7608 136L43.0828 143.339H139.854C141.779 143.339 143.34 144.9 143.34 146.825C143.34 148.75 141.779 150.31 139.854 150.31H28.318C26.7015 150.31 25.2971 149.199 24.9257 147.626C24.5543 146.052 25.3134 144.43 26.7592 143.707L54.0034 130.085L126.079 44.9048C127.25 43.5209 127.165 41.4705 125.883 40.1885L114.863 29.1684C113.421 27.7264 111.054 27.8249 109.737 29.3816L38.3834 113.709L31.6246 133.985C31.0159 135.811 29.042 136.798 27.2158 136.189C25.3896 135.581 24.4026 133.607 25.0114 131.781L31.9824 110.868C32.1226 110.447 32.3418 110.057 32.6282 109.718L104.416 24.8787Z"
         fill={color}
         stroke={bold ? color : "none"}
-        strokeWidth={bold ? 6 : 0}   // grosor extra del borde
+        strokeWidth={bold ? 6 : 0}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
@@ -539,23 +539,29 @@ function CheckedIcon({
       </Svg>
   );
 }
-//   color = ICON_PLAYLIST_COLOR,
-//   size = 24,
-// }: {
-//   color?: string;
-//   size?: number;
-// }) {
-//   return (
-//     <Svg width={size} height={size} viewBox="0 0 60 60" fill="none">
-//       <Path
-//         d="M30,0C13.458,0,0,13.458,0,30s13.458,30,30,30s30-13.458,30-30S46.542,0,30,0z M45.563,30.826l-22,15
-//         C23.394,45.941,23.197,46,23,46c-0.16,0-0.321-0.038-0.467-0.116C22.205,45.711,22,45.371,22,45V15
-//         c0-0.371,0.205-0.711,0.533-0.884c0.328-0.174,0.724-0.15,1.031,0.058l22,15C45.836,29.36,46,29.669,46,30
-//         S45.836,30.64,45.563,30.826z"
-//         fill={color}
-//       />
-//     </Svg>
-//   );
-// }
+function DragHandleIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 12 24"
+      fill="none"
+    >
+      <Circle cx="4" cy="7" r="1.5" fill={color} />
+      <Circle cx="4" cy="12" r="1.5" fill={color} />
+      <Circle cx="4" cy="17" r="1.5" fill={color} />
+      <Circle cx="8" cy="7" r="1.5" fill={color} />
+      <Circle cx="8" cy="12" r="1.5" fill={color} />
+      <Circle cx="8" cy="17" r="1.5" fill={color} />
+    </Svg>
+  );
+}
 
-export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon, HistoryIcon, DeleteHistoryIcon, ArtistIcon, UncheckedIcon, CheckedIcon };
+
+export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon, HistoryIcon, DeleteHistoryIcon, ArtistIcon, UncheckedIcon, CheckedIcon, DragHandleIcon };

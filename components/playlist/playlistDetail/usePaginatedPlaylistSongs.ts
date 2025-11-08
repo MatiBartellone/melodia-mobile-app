@@ -2,9 +2,8 @@ import { useState, useRef, useCallback } from "react";
 import { playlistService } from "@/services/playlistService";
 import { Song } from "@/types/song";
 
-export const usePaginatedPlaylistSongs = ( playlistId: string,pageSize = 10) => {
+export const usePaginatedPlaylistSongs = ( playlistId: string,limit = 10) => {
   const [songs, setSongs] = useState<Song[]>([]);
-  const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -18,17 +17,16 @@ export const usePaginatedPlaylistSongs = ( playlistId: string,pageSize = 10) => 
     try {
       if (reset) {
         setLoading(true);
-        setPage(1);
         setHasMore(true);
       } else {
         setLoadingMore(true);
       }
 
-      const currentPage = reset ? 1 : page;
+      const offset = reset ? 0 : songs.length;
       const newSongs: Song[] = await playlistService.getPlaylistSongs(
         playlistId,
-        currentPage,
-        pageSize      
+        offset,
+        limit      
       );
 
       setSongs(prev => {
@@ -41,8 +39,7 @@ export const usePaginatedPlaylistSongs = ( playlistId: string,pageSize = 10) => 
         });
       });
 
-      setHasMore(newSongs.length === pageSize);
-      if (!reset) setPage(prev => prev + 1);
+      setHasMore(newSongs.length === limit);
     } catch (error) {
       console.error("Error fetching playlists:", error);
       setHasMore(false);
@@ -51,7 +48,7 @@ export const usePaginatedPlaylistSongs = ( playlistId: string,pageSize = 10) => 
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [page, pageSize]);
+  }, [limit,songs.length]);
 
   const loadMore = useCallback(async () => {
     if (!hasMore || fetchLock.current) return;
@@ -62,8 +59,13 @@ export const usePaginatedPlaylistSongs = ( playlistId: string,pageSize = 10) => 
     await fetchPlaylistSongs(true);
   }, [fetchPlaylistSongs]);
 
-  const addSong = useCallback((song: Song) => {
-    setSongs(prev => [song, ...prev.filter(s => s.id !== song.id)]);
+  const addSong = useCallback((song: Song, allPagesLoaded: boolean) => {
+    if (!allPagesLoaded ) return;
+    setSongs(prev => 
+      prev.some(s => s.id === song.id) 
+        ? prev 
+        : [...prev, song]
+    );
   }, []);
 
 
@@ -74,7 +76,6 @@ export const usePaginatedPlaylistSongs = ( playlistId: string,pageSize = 10) => 
   
   const reset = useCallback(() => {
     setSongs([]);
-    setPage(1);
     setHasMore(true);
     setLoading(false);
     setLoadingMore(false);

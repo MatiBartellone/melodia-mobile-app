@@ -133,11 +133,11 @@ export const playlistService = {
 
   async getPlaylistSongsIds(
     playlistId: string,
-    page = 1,
-    page_size = 10
+    offset = 0,
+    limit = 10
   ): Promise<string[]> {
     const response_playlist = await fetchWithAuth(
-      `${PLAYLISTS_BASE}/songs/${playlistId}?page=${page}&page_size=${page_size}`
+      `${PLAYLISTS_BASE}/songs/${playlistId}?offset=${offset}&limit=${limit}`
     );
     if (!response_playlist.ok) {
       await formatError(response_playlist,"Error al obtener las canciones de la playlist");
@@ -148,10 +148,10 @@ export const playlistService = {
 
   async getPlaylistSongs(
     playlistId: string,
-    page = 1,
-    page_size = 10
+    offset = 0,
+    limit = 10
   ): Promise<Song[]> {
-    const ids = await this.getPlaylistSongsIds(playlistId, page, page_size);
+    const ids = await this.getPlaylistSongsIds(playlistId, offset, limit);
     return catalogService.getSongsByIds(ids);
   },
 

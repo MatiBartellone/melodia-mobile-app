@@ -1,10 +1,11 @@
-import { View, TouchableOpacity, StyleSheet, FlatList, ListRenderItem } from "react-native";
+import { View, TouchableOpacity, StyleSheet, FlatList, ListRenderItem,ActivityIndicator } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { Song } from "@/types/song";
 import PlaylistSong from "../playlistSong/PlaylistSong";
 import { ReactNode, useCallback } from "react";
 import SongSkeleton from "../playlistSong/SongSkeleton";
+
 
 interface SongListProps {
     songs: Song[];
@@ -14,9 +15,10 @@ interface SongListProps {
     loadMorePlaylistSongs: () => void;
     refreshPlaylistSongs: () => void;
     ListHeaderComponent?: ReactNode;    
+    loadingMore?: boolean;
   }
   
-  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent }: SongListProps) {
+  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent, loadingMore }: SongListProps) {
     if (cantSongs === 0) {
       return (
         <View style={styles.emptyWrapper}>
@@ -50,7 +52,7 @@ interface SongListProps {
       onScroll={({ nativeEvent }) => {
         const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
         const scrollPosition = contentOffset.y + layoutMeasurement.height;
-        const halfway = contentSize.height / 2;
+        const halfway = contentSize.height / 3;
         if (scrollPosition >= halfway) {
           loadMorePlaylistSongs();
         }
@@ -58,6 +60,13 @@ interface SongListProps {
       scrollEventThrottle={200}
       ListHeaderComponent={() => ListHeaderComponent}
       ListEmptyComponent={<SongSkeleton />}
+      ListFooterComponent={
+        loadingMore ? (
+          <View style={{ paddingVertical: 20 }}>
+            <ActivityIndicator size="large" color="#999" />
+          </View>
+        ) : null
+      }
 
     />
   );

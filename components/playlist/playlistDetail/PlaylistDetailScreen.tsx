@@ -25,6 +25,7 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
   return (
     <View style={styles.container}>
       <PlaylistContent
+        loadingMoreSongs={state.loadingMorePlaylistSongs}
         playlist={state.playlist}
         ownerUser={state.ownerUser}
         songs={state.songs}
@@ -43,6 +44,7 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         isPlaying={state.isPlaying}
         loadMorePlaylistSongs={state.loadMorePlaylistSongs}
         refreshPlaylistSongs={state.refreshPlaylistSongs}
+        onSort={() => showToast("Ordenar no implementado", "error")}
       />
 
       <AddSongSlidePanel {...state} />
