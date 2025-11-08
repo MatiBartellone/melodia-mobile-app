@@ -58,29 +58,30 @@ export function SortableSongsList({ songs, loadMore, onOrderChange, loadingMore,
           loadMore();
         }
       }}
+      activationDistance={20}
       ListEmptyComponent={<SongSkeleton />}
       ListHeaderComponent={
-                <PlaylistMetadaHeader
-                  playlist={playlist}
-                  ownerUser={ownerUser}
-                  onShare={onShare}
-                  onSave={onSave}
-                  onTogglePrivacy={onTogglePrivacy}
-                  onDelete={onDelete}
-                  onAddSong={onAddSong}
-                  onReproducePlaylist={onReproducePlaylist}
-                  onEditPlaylistData={onEditPlaylistData}
-                  shouldIEditPlaylist={shouldIEditPlaylist}
-                  isPublicPlaylist={isPublicPlaylist}
-                  isPlaying={isPlaying}
-                  onSort={onSortPress}
-                  refresh={refresh}
-                  user={user}
-                  isSortable={true}
-                  onSortCancel={onSortCancel}
-                  onSortSave={onSortSave}
-                />
-              }
+        <PlaylistMetadaHeader
+          playlist={playlist}
+          ownerUser={ownerUser}
+          onShare={onShare}
+          onSave={onSave}
+          onTogglePrivacy={onTogglePrivacy}
+          onDelete={onDelete}
+          onAddSong={onAddSong}
+          onReproducePlaylist={onReproducePlaylist}
+          onEditPlaylistData={onEditPlaylistData}
+          shouldIEditPlaylist={shouldIEditPlaylist}
+          isPublicPlaylist={isPublicPlaylist}
+          isPlaying={isPlaying}
+          onSort={onSortPress}
+          refresh={refresh}
+          user={user}
+          isSortable={true}
+          onSortCancel={onSortCancel}
+          onSortSave={onSortSave}
+        />
+      }
     />
   );
 }
