@@ -24,13 +24,16 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
   if (!state.playlist)
     return <AppText style={styles.loading}>Playlist no encontrada</AppText>;
 
+  // Usar los songs del estado sortable cuando está en modo ordenamiento
+  const displaySongs = sortableState.sortingMode ? sortableState.sortableSongs : state.songs;
+
   return (
     <View style={styles.container}>
       <PlaylistContent
         loadingMoreSongs={state.loadingMorePlaylistSongs}
         playlist={state.playlist}
         ownerUser={state.ownerUser}
-        songs={state.songs}
+        songs={displaySongs}
         onShare={() => state.handleSharePlaylist()}
         onSave={() => showToast("Guardar no implementado", "error")}
         onTogglePrivacy={state.handleTogglePrivacy}

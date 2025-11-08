@@ -2,13 +2,14 @@ import { useState, useRef, useCallback } from "react";
 import { playlistService } from "@/services/playlistService";
 import { Song } from "@/types/song";
 
-export const usePaginatedSortablePlaylistSongs = ( playlistId: string,limit = 15) => {
+export const usePaginatedSortablePlaylistSongs = ( playlistId: string) => {
   const [sortableSongs, setSortableSongs] = useState<Song[]>([]);
-  const [songsIdsOrder, setSongsIdsOrder] = useState<string[]>([]);
+  const [songsIdsBeforeChanges, setSongsIdsBeforeChanges] = useState<string[]>([]);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [sortingMode, setSortingMode] = useState(false);
+  const limit = 10000;
 
   const fetchLock = useRef(false);
 
@@ -41,7 +42,7 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string,limit = 15
         });
       });
 
-      setSongsIdsOrder(prev => {
+      setSongsIdsBeforeChanges(prev => {
         const merged = reset ? newSongs.map(p => p.id) : [...prev, ...newSongs.map(p => p.id)];
         const seen = new Set<string>();
         return merged.filter(p => {
@@ -60,7 +61,7 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string,limit = 15
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [limit,sortableSongs.length]);
+  }, [playlistId]);
 
   const loadMore = useCallback(async () => {
     if (!hasMore || fetchLock.current) return;
@@ -68,13 +69,18 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string,limit = 15
   }, [hasMore, fetchSortableSongs]);
 
   const onOrderChange = useCallback((songs: Song[]) => {
-    setSortableSongs(songs);
-  }, []);
+    console.log('Before update:', {
+      currentIds: sortableSongs.map(s => s.id),
+      newIds: songs.map(s => s.id)
+    });
+    setSortableSongs([...songs]);
+    //setSongsIdsOrder(songs.map(s => s.id));
+  }, [sortableSongs]);
 
   
   const reset = useCallback(() => {
     setSortableSongs([]);
-    setSongsIdsOrder([]);
+    setSongsIdsBeforeChanges([]);
     setHasMore(true);
     setLoading(false);
     setLoadingMore(false);
@@ -92,14 +98,14 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string,limit = 15
     //aqui se debería comparar la lista de ids y la lista sorteable y los que sean diferentes enviarse a back
   }, []);
 
-  const cancelOrder = useCallback(() => {
-    reset();
+  const cancelOrder = useCallback(async () => {
+    await fetchSortableSongs(true);
     endSortingMode();
-  }, [reset, endSortingMode]);
+  }, [fetchSortableSongs, endSortingMode]);
 
   return {
     sortableSongs,
-    songsIdsOrder,
+    songsIdsOrder: songsIdsBeforeChanges,
     loading,
     loadingMore,  
     hasMore,
