@@ -1,4 +1,5 @@
-import DraggableFlatList from "react-native-draggable-flatlist";
+import { useCallback } from "react";
+import DraggableFlatList, { RenderItemParams } from "react-native-draggable-flatlist";
 import {SortablePlaylistSong} from "./SortablePlaylistSong";
 import { Song } from "@/types/song";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -33,16 +34,32 @@ interface SortableSongsListProps {
 }
 
 export function SortableSongsList({ songs, loadMore, onOrderChange, loadingMore, playlist, ownerUser, onShare, onSave, onTogglePrivacy, onDelete, onAddSong, onReproducePlaylist, onEditPlaylistData, shouldIEditPlaylist, isPublicPlaylist, isPlaying, onSortPress, refresh, user, onSortCancel, onSortSave }: SortableSongsListProps) {
+  const renderItem = useCallback(({ item, drag, isActive }: RenderItemParams<Song>) => (
+    <SortablePlaylistSong 
+      song={item} 
+      onLongPress={drag} 
+      isActive={isActive} 
+    />
+  ), []);
+
   return (
     <DraggableFlatList
       data={songs}
       keyExtractor={(item) => item.id}
-      renderItem={({ item, drag, isActive }) => (
-        <SortablePlaylistSong song={item} onLongPress={drag} isActive={isActive} />
-      )}
-      onDragEnd={({ data }) => onOrderChange(data)}
-      // onEndReached={loadMore}
-      onEndReachedThreshold={0.3}
+      renderItem={renderItem}
+      onDragEnd={({ data, from, to }) => {
+        console.log('Drag ended:', { from, to, dataIds: data.map(s => s.id) });
+        onOrderChange(data);
+      }}
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.4}
+      dragHitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      dragItemOverflow={true}
+      animationConfig={{
+        damping: 30,
+        mass: 0.6,
+        stiffness: 200
+      }}
       ListFooterComponent={
         loadingMore ? (
           <View style={{ paddingVertical: 20 }}>
@@ -50,37 +67,32 @@ export function SortableSongsList({ songs, loadMore, onOrderChange, loadingMore,
           </View>
         ) : null
       }
-      onScroll={({ nativeEvent }) => {
-        const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
-        const scrollPosition = contentOffset.y + layoutMeasurement.height;
-        const halfway = contentSize.height / 3;
-        if (scrollPosition >= halfway) {
-          loadMore();
-        }
-      }}
+      // animationConfig={{ damping: 20, mass: 0.8, stiffness: 150 }}
+
+      activationDistance={20}
       ListEmptyComponent={<SongSkeleton />}
       ListHeaderComponent={
-                <PlaylistMetadaHeader
-                  playlist={playlist}
-                  ownerUser={ownerUser}
-                  onShare={onShare}
-                  onSave={onSave}
-                  onTogglePrivacy={onTogglePrivacy}
-                  onDelete={onDelete}
-                  onAddSong={onAddSong}
-                  onReproducePlaylist={onReproducePlaylist}
-                  onEditPlaylistData={onEditPlaylistData}
-                  shouldIEditPlaylist={shouldIEditPlaylist}
-                  isPublicPlaylist={isPublicPlaylist}
-                  isPlaying={isPlaying}
-                  onSort={onSortPress}
-                  refresh={refresh}
-                  user={user}
-                  isSortable={true}
-                  onSortCancel={onSortCancel}
-                  onSortSave={onSortSave}
-                />
-              }
+        <PlaylistMetadaHeader
+          playlist={playlist}
+          ownerUser={ownerUser}
+          onShare={onShare}
+          onSave={onSave}
+          onTogglePrivacy={onTogglePrivacy}
+          onDelete={onDelete}
+          onAddSong={onAddSong}
+          onReproducePlaylist={onReproducePlaylist}
+          onEditPlaylistData={onEditPlaylistData}
+          shouldIEditPlaylist={shouldIEditPlaylist}
+          isPublicPlaylist={isPublicPlaylist}
+          isPlaying={isPlaying}
+          onSort={onSortPress}
+          refresh={refresh}
+          user={user}
+          isSortable={true}
+          onSortCancel={onSortCancel}
+          onSortSave={onSortSave}
+        />
+      }
     />
   );
 }

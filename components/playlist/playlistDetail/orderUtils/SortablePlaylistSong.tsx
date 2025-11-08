@@ -15,7 +15,9 @@ export function SortablePlaylistSong({ song, onLongPress, isActive }: Props) {
     <TouchableOpacity
       style={[styles.container, isActive && styles.active]}
       onLongPress={onLongPress}
-      delayLongPress={150} // opcional: controla cuánto mantener presionado
+      delayLongPress={100}
+      activeOpacity={0.7}
+      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
     >
       {song.cover_url ? (
         <Image source={{ uri: song.cover_url }} style={styles.cover} />
