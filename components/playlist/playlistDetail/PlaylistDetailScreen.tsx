@@ -8,9 +8,11 @@ import AddSongSlidePanel from "./customSlidePanel/AddSongSlidePanel";
 import {SongOptionsSlidePanel} from "../playlistSong/SongOptionsSlidePanel";
 import { usePlaylists } from "@/context/playlist-context";
 import EditPlaylistDataSlidePanel from "./customSlidePanel/EditPlaylistDataSlidePanel";
+import { usePaginatedSortablePlaylistSongs } from "./orderUtils/usePaginatedSortablePlaylistSongs";
 
 export default function PlaylistDetailScreen({playlistId}: {playlistId: string}) {
   const state = usePlaylistDetail(playlistId);
+  const sortableState = usePaginatedSortablePlaylistSongs(playlistId);
   const {showToast} = usePlaylists();
   if (state.loading)
     return (
@@ -44,7 +46,12 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         isPlaying={state.isPlaying}
         loadMorePlaylistSongs={state.loadMorePlaylistSongs}
         refreshPlaylistSongs={state.refreshPlaylistSongs}
-        onSort={() => showToast("Ordenar no implementado", "error")}
+        onSortPress={() => sortableState.startSortingMode()}
+        sortingMode={sortableState.sortingMode}
+        onOrderChange={sortableState.onOrderChange}
+        onSortCancel={sortableState.cancelOrder}
+        onSortSave={sortableState.saveOrder}
+
       />
 
       <AddSongSlidePanel {...state} />

@@ -1,15 +1,12 @@
-import React from "react";
 import { View, StyleSheet } from "react-native";
-import HeaderAlt from "@/components/tabs/HeaderAlt";
-import PlaylistHeader from "@/components/playlist/playlistDetail/PlaylistHeader";
-import PlaylistActions from "@/components/playlist/playlistDetail/PlaylistActions";
 import SongList from "@/components/playlist/playlistDetail/SongList";
 import { Playlist } from "@/types/playlist";
 import { Song } from "@/types/song";
-import ReproductionBar from "@/components/playlist/playlistDetail/ReproductionBar";
 import { PublicUser } from "@/types/user";
 import { useUser } from "@/context/user-context";
 import { usePlaylists } from "@/context/playlist-context";
+import PlaylistMetadaHeader from "./PlaylistMetadaHeader";
+import {SortableSongsList} from "./orderUtils/SortableSongList";
 
 export default function PlaylistContent({
   playlist,
@@ -29,7 +26,11 @@ export default function PlaylistContent({
   isPlaying,
   loadMorePlaylistSongs,
   refreshPlaylistSongs,
-  onSort,
+  sortingMode,
+  onSortPress,
+  onOrderChange,
+  onSortCancel,
+  onSortSave,
 }: {
   playlist: Playlist;
   ownerUser: PublicUser | null;
@@ -48,13 +49,42 @@ export default function PlaylistContent({
   isPlaying: boolean;
   loadMorePlaylistSongs: () => void;
   refreshPlaylistSongs: () => void;
-  onSort: () => void;
+  sortingMode:boolean;
+  onSortPress: () => void;
+  onOrderChange: (songs: Song[]) => void;
+  onSortCancel: () => void;
+  onSortSave: () => void;
 }) {
   const { user } = useUser();
   const { refresh } = usePlaylists();
 
   return (
     <View style={styles.container}>
+      {sortingMode ? (
+        <SortableSongsList
+          songs={songs}
+          loadMore={loadMorePlaylistSongs}
+          onOrderChange={onOrderChange}
+          loadingMore={loadingMoreSongs}
+          playlist={playlist}
+          ownerUser={ownerUser}
+          onShare={onShare}
+          onSave={onSave}
+          onTogglePrivacy={onTogglePrivacy}
+          onDelete={onDelete}
+          onAddSong={onAddSong}
+          onReproducePlaylist={onReproducePlaylist}
+          onEditPlaylistData={onEditPlaylistData}
+          shouldIEditPlaylist={shouldIEditPlaylist}
+          isPublicPlaylist={isPublicPlaylist}
+          isPlaying={isPlaying}
+          onSortPress={onSortPress}
+          refresh={refresh}
+          user={user}
+          onSortCancel={onSortCancel}
+          onSortSave={onSortSave}
+        />
+      ) : (
       <SongList
         loadingMore={loadingMoreSongs}
         songs={songs}
@@ -64,33 +94,26 @@ export default function PlaylistContent({
         loadMorePlaylistSongs={loadMorePlaylistSongs}
         refreshPlaylistSongs={refreshPlaylistSongs}
         ListHeaderComponent={
-          <>
-            <HeaderAlt transparent onPress={() => refresh()} />
-            <PlaylistHeader playlist={playlist} />
-
-            {user?.id === ownerUser?.id && (
-              <PlaylistActions
-                playlist={playlist}
-                onTogglePrivacy={onTogglePrivacy}
-                onEdit={onEditPlaylistData}
-                onDelete={onDelete}
-                onCreate={onAddSong}
-                onSort={onSort}
-              />
-            )}
-
-            <ReproductionBar
-              ownerUser={ownerUser}
-              onShare={onShare}
-              onSave={onSave}
-              onReproducePlaylist={onReproducePlaylist}
-              shouldIEditPlaylist={shouldIEditPlaylist}
-              isPublicPlaylist={isPublicPlaylist}
-              isPlaying={isPlaying}
-            />
-          </>
+          <PlaylistMetadaHeader
+            playlist={playlist}
+            ownerUser={ownerUser}
+            onShare={onShare}
+            onSave={onSave}
+            onTogglePrivacy={onTogglePrivacy}
+            onDelete={onDelete}
+            onAddSong={onAddSong}
+            onReproducePlaylist={onReproducePlaylist}
+            onEditPlaylistData={onEditPlaylistData}
+            shouldIEditPlaylist={shouldIEditPlaylist}
+            isPublicPlaylist={isPublicPlaylist}
+            isPlaying={isPlaying}
+            onSort={onSortPress}
+            refresh={refresh}
+            user={user}
+          />
         }
       />
+      )}
     </View>
   );
 }

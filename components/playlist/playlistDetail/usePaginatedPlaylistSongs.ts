@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from "react";
 import { playlistService } from "@/services/playlistService";
 import { Song } from "@/types/song";
 
-export const usePaginatedPlaylistSongs = ( playlistId: string,limit = 10) => {
+export const usePaginatedPlaylistSongs = ( playlistId: string,limit = 15) => {
   const [songs, setSongs] = useState<Song[]>([]);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
