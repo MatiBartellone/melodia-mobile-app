@@ -43,6 +43,7 @@ export function usePlaylistDetail(playlistId: string) {
   const {
     songs,
     loading: loadingSongs,
+    loadingMore: loadingMorePlaylistSongs,
     fetchPlaylistSongs,
     loadMore:loadMorePlaylistSongs,
     refresh:refreshPlaylistSongs,
@@ -154,13 +155,20 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handleResultPress = async (item: SearchItem) => {
+    console.log("entra a resultado presionado")
     if (item.type !== "song" || !playlist) return;
     try {
       let addedSongId;
       if (playlist.id === likedSongsPlaylistId){
-        addLikedSong(item.id);
-        addedSongId = item.id;
+        console.log("justo a punto de agregar la cancion a favoritos")
+        if (await addLikedSong(item.id)){
+          console.log("lo termina agregando a favoritos sin excepciones")
+          addedSongId = item.id;
+        }else{
+          throw new Error("La cancion ya está en favoritos");
+        }
       }else{
+        console.log("justo a punto de agregar la cancion a la playlist")
         addedSongId = (await playlistService.addSongToPlaylist(
           playlist.id,
           item.id
@@ -174,6 +182,7 @@ export function usePlaylistDetail(playlistId: string) {
       showToast(`Canción "${item.title}" agregada`, "success");
         
     } catch (error: any) {
+      console.log("error al agregar la cancion a la playlist, mostrando error en toast")
       showToast(error.message || "Error al agregar canción", "error");
     }
   };
@@ -215,6 +224,11 @@ export function usePlaylistDetail(playlistId: string) {
     }
   };
 
+  // const handleSort = () => {
+  //   if (!playlist) return;
+  //   showToast("Ordenar no implementado", "error");
+  // };
+
   useEffect(() => {
     if (!player) return;
     const unsubscribe = player.addStateChangeListener?.((state) => {
@@ -234,7 +248,7 @@ export function usePlaylistDetail(playlistId: string) {
     };
     setPlaylist(updatedPlaylist);
     updatePlaylist(updatedPlaylist);
-    addSong(addedSong);
+    addSong(addedSong,playlist.cant_songs === songs.length);
   };
 
   const updateCurrentPlaylistFromDeletion = (
@@ -317,6 +331,9 @@ export function usePlaylistDetail(playlistId: string) {
     handlePlayPause,
     handleShuffle,
     loadMorePlaylistSongs,
+    loadingSongs,
+    loadingMorePlaylistSongs,
     refreshPlaylistSongs,
+    // handleSort,
   };
 }

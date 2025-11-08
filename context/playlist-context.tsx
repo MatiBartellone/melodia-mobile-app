@@ -26,7 +26,7 @@ type PlaylistsContextType = {
   removePlaylist: (playlistId: string) => void;
   updatePlaylist: (playlist: Playlist) => void;
   refresh: () => Promise<void>;
-  addLikedSong: (songId: string) => void;
+  addLikedSong: (songId: string) => Promise<boolean>;
   removeLikedSong: (songId: string) => void;
   isLikedSong: (songId: string) => boolean;
   refreshLikedSongs: () => Promise<void>;
@@ -61,16 +61,20 @@ export const PlaylistsProvider = ({
 
 
   const refreshLikedSongs = async () => {
-    console.log("Refreshing liked songs")
     await fetchLikedSongsPlaylistInfo();
   };
 
-  const addLikedSong = async (songId: string) => {
-    if (!likedSongsPlaylistId) return;
-    await playlistService.addSongToPlaylist(likedSongsPlaylistId, songId);
+  const addLikedSong = async (songId: string) : Promise<boolean> => {
+    if (!likedSongsPlaylistId) return false;
+    try {
+      await playlistService.addSongToPlaylist(likedSongsPlaylistId, songId);
+    } catch (error) {
+      return false;
+    }
     if (!likedSongs.has(songId)) {
       setLikedSongs((prev) => new Set([...prev, songId]));
     }
+    return true;
   };
 
   const removeLikedSong = (songId: string) => {
