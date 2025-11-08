@@ -74,6 +74,7 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string,limit = 15
   
   const reset = useCallback(() => {
     setSortableSongs([]);
+    setSongsIdsOrder([]);
     setHasMore(true);
     setLoading(false);
     setLoadingMore(false);
@@ -91,6 +92,11 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string,limit = 15
     //aqui se debería comparar la lista de ids y la lista sorteable y los que sean diferentes enviarse a back
   }, []);
 
+  const cancelOrder = useCallback(() => {
+    reset();
+    endSortingMode();
+  }, [reset, endSortingMode]);
+
   return {
     sortableSongs,
     songsIdsOrder,
@@ -105,5 +111,6 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string,limit = 15
     startSortingMode,
     endSortingMode,
     saveOrder,
+    cancelOrder,
   };
 };

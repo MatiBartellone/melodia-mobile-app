@@ -21,6 +21,7 @@ export default function PlaylistActions({ playlist, onTogglePrivacy, onEdit, onD
       contentContainerStyle={styles.container}
     >
       <ActionButton icon={<CreateIcon color="#fff" />} text="Agregar canción" onPress={onCreate} />
+      <ActionButton icon={<DragHandleIcon color="#fff" size={25} />} text="Ordenar" onPress={onSort} />
       <ActionButton
         icon={playlist.public ? <LockIcon color="#fff" size={20} /> : <GlobalIcon color="#fff" size={20} />}
         text={playlist.public ? "Hacer privada" : "Hacer pública"}
@@ -28,7 +29,7 @@ export default function PlaylistActions({ playlist, onTogglePrivacy, onEdit, onD
       />
       <ActionButton icon={<EditIcon color="#fff" size={20} />} text="Editar" onPress={onEdit} />
       <ActionButton icon={<DeleteIcon color="#fff" size={20} />} text="Eliminar" onPress={onDelete} />
-      <ActionButton icon={<DragHandleIcon color="#fff" size={25} />} text="Ordenar" onPress={onSort} />
+      
     </ScrollView>
   );
 }

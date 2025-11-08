@@ -6,6 +6,7 @@ import { PublicUser } from "@/types/user";
 import { useUser } from "@/context/user-context";
 import { usePlaylists } from "@/context/playlist-context";
 import PlaylistMetadaHeader from "./PlaylistMetadaHeader";
+import {SortableSongsList} from "./orderUtils/SortableSongList";
 
 export default function PlaylistContent({
   playlist,
@@ -25,7 +26,11 @@ export default function PlaylistContent({
   isPlaying,
   loadMorePlaylistSongs,
   refreshPlaylistSongs,
-  onSort,
+  sortingMode,
+  onSortPress,
+  onOrderChange,
+  onSortCancel,
+  onSortSave,
 }: {
   playlist: Playlist;
   ownerUser: PublicUser | null;
@@ -44,13 +49,42 @@ export default function PlaylistContent({
   isPlaying: boolean;
   loadMorePlaylistSongs: () => void;
   refreshPlaylistSongs: () => void;
-  onSort: () => void;
+  sortingMode:boolean;
+  onSortPress: () => void;
+  onOrderChange: (songs: Song[]) => void;
+  onSortCancel: () => void;
+  onSortSave: () => void;
 }) {
   const { user } = useUser();
   const { refresh } = usePlaylists();
 
   return (
     <View style={styles.container}>
+      {sortingMode ? (
+        <SortableSongsList
+          songs={songs}
+          loadMore={loadMorePlaylistSongs}
+          onOrderChange={onOrderChange}
+          loadingMore={loadingMoreSongs}
+          playlist={playlist}
+          ownerUser={ownerUser}
+          onShare={onShare}
+          onSave={onSave}
+          onTogglePrivacy={onTogglePrivacy}
+          onDelete={onDelete}
+          onAddSong={onAddSong}
+          onReproducePlaylist={onReproducePlaylist}
+          onEditPlaylistData={onEditPlaylistData}
+          shouldIEditPlaylist={shouldIEditPlaylist}
+          isPublicPlaylist={isPublicPlaylist}
+          isPlaying={isPlaying}
+          onSortPress={onSortPress}
+          refresh={refresh}
+          user={user}
+          onSortCancel={onSortCancel}
+          onSortSave={onSortSave}
+        />
+      ) : (
       <SongList
         loadingMore={loadingMoreSongs}
         songs={songs}
@@ -73,12 +107,13 @@ export default function PlaylistContent({
             shouldIEditPlaylist={shouldIEditPlaylist}
             isPublicPlaylist={isPublicPlaylist}
             isPlaying={isPlaying}
-            onSort={onSort}
+            onSort={onSortPress}
             refresh={refresh}
             user={user}
           />
         }
       />
+      )}
     </View>
   );
 }

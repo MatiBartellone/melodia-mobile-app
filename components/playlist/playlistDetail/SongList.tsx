@@ -57,7 +57,7 @@ interface SongListProps {
           loadMorePlaylistSongs();
         }
       }}
-      scrollEventThrottle={200}
+      scrollEventThrottle={100}
       ListHeaderComponent={() => ListHeaderComponent}
       ListEmptyComponent={<SongSkeleton />}
       ListFooterComponent={

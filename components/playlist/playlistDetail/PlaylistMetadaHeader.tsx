@@ -4,7 +4,7 @@ import PlaylistActions from "@/components/playlist/playlistDetail/PlaylistAction
 import ReproductionBar from "@/components/playlist/playlistDetail/ReproductionBar";
 import { Playlist } from "@/types/playlist";
 import { PublicUser } from "@/types/user";
-
+import HeaderSaveOrCancelSorting from "./orderUtils/HeaderSaveOrCanel";
 
 interface PlaylistMetadaHeaderProps {
     playlist: Playlist;
@@ -22,6 +22,9 @@ interface PlaylistMetadaHeaderProps {
     onSort: () => void;
     refresh: () => void;
     user: PublicUser | null;
+    isSortable?: boolean;
+    onSortCancel?: () => void;
+    onSortSave?: () => void;
 }
 
 export default function PlaylistMetadaHeader({
@@ -40,10 +43,21 @@ export default function PlaylistMetadaHeader({
     onSort,
     refresh,
     user,
+    isSortable=false,
+    onSortCancel,
+    onSortSave
 }: PlaylistMetadaHeaderProps) {
   return (
     <>
-    <HeaderAlt transparent onPress={() => refresh()} />
+    {isSortable ? (
+      <HeaderSaveOrCancelSorting
+        title="Reorganizando"
+        onCancel={() => onSortCancel?.()}
+        onSave={() => onSortSave?.()}
+      />
+    ) : (
+      <HeaderAlt transparent onPress={() => refresh()} />
+    )}
     <PlaylistHeader playlist={playlist} />
     {user?.id === ownerUser?.id && (
       <PlaylistActions

@@ -46,7 +46,11 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         isPlaying={state.isPlaying}
         loadMorePlaylistSongs={state.loadMorePlaylistSongs}
         refreshPlaylistSongs={state.refreshPlaylistSongs}
-        onSort={() => sortableState.startSortingMode()}
+        onSortPress={() => sortableState.startSortingMode()}
+        sortingMode={sortableState.sortingMode}
+        onOrderChange={sortableState.onOrderChange}
+        onSortCancel={sortableState.cancelOrder}
+        onSortSave={sortableState.saveOrder}
 
       />
 
