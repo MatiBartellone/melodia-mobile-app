@@ -300,6 +300,7 @@ export default function PlayerBar() {
         formatTime={formatMs}
         setPlaylistsVisible={setPlaylistsVisible}
         playlistsVisible={playlistsVisible}
+        source={newPlayer.getState()?.currentSource || null}
       />
     </View>
   );

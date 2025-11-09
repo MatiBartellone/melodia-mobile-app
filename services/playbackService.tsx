@@ -22,10 +22,12 @@ PLAYBACK_BASE = resolveForEmulator(PLAYBACK_BASE);
 export interface QueueLoadRequest {
   items: string[];
   index?: number | null; // matches server: *int `json:"index,omitempty"`
+  source?: string | null; // server: *string `json:"source,omitempty"`
 }
 
 export interface QueueEnqueueRequest {
   items: string[];
+  source?: string | null; // server: *string `json:"source,omitempty"`
 }
 
 export interface QueueSetCurrentRequest {
@@ -39,6 +41,7 @@ export interface QueueRemoveRequest {
 
 export interface PlaybackItemResponse {
   item_id: string;
+  source?: string | null;
   playback?: string | null;
   expires_in?: number | null;
 }
@@ -47,6 +50,7 @@ export interface QueueResponse {
   id: string;
   user_id?: string | null;
   items?: string[] | null;
+  sources?: string[] | null;
   current_index: number;
   current_position_ms?: number | null;
 }
@@ -136,17 +140,18 @@ export const playbackService = {
     return res.json();
   },
 
-  async getQueue(userId: string): Promise<QueueResponse> {
-    const res = await fetchWithAuth(`${PLAYBACK_BASE}/queue/${encodeURIComponent(userId)}`, { method: 'GET' });
+  async getQueue(userId: string, options?: { suppressSessionAlert?: boolean }): Promise<QueueResponse> {
+    const res = await fetchWithAuth(`${PLAYBACK_BASE}/queue/${encodeURIComponent(userId)}`, { method: 'GET', ...(options?.suppressSessionAlert ? { suppressSessionAlert: true } : {}) });
     if (!res.ok) throw new Error(`Playback getQueue failed: ${res.status}|${await res.text()}`);
     return res.json();
   },
 
-  async setCurrent(userId: string, payload: QueueSetCurrentRequest): Promise<QueueResponse> {
+  async setCurrent(userId: string, payload: QueueSetCurrentRequest, options?: { suppressSessionAlert?: boolean }): Promise<QueueResponse> {
     const res = await fetchWithAuth(`${PLAYBACK_BASE}/queue/${encodeURIComponent(userId)}/set_current`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      ...(options?.suppressSessionAlert ? { suppressSessionAlert: true } : {}),
     });
     if (!res.ok) throw new Error(`Playback set current failed: ${res.status}|${await res.text()}`);
     return res.json();

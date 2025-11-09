@@ -190,7 +190,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   const handlePlaySong = async (song: Song) => {
     try {
       if (player.isReady) {
-        await player.playSongById(song.id);
+        await player.playSongById(song.id, `artista ${user.username || ''}`.trim());
       } else {
         console.warn("ArtistMusicSection: PlayerManager not ready");
       }

@@ -1,4 +1,4 @@
-import { playbackService, QueueResponse, QueueWindowResponse, QueueSetCurrentRequest, QueueEnqueueRequest, QueueRemoveRequest } from '../../../services/playbackService';
+import { playbackService, QueueResponse, QueueWindowResponse } from '../../../services/playbackService';
 
 /**
  * BackendSyncManager - Handles all synchronization with the backend playback service
@@ -12,7 +12,7 @@ export class BackendSyncManager {
   }
 
   // Backend synchronization methods
-  async syncQueue(): Promise<{ queue: string[]; currentIndex: number; currentPositionMs: number }> {
+  async syncQueue(): Promise<{ queue: string[]; currentIndex: number; currentPositionMs: number; sources: string[] }> {
     try {
       const queueResponse = await playbackService.getQueue(this.userId);
       
@@ -20,6 +20,7 @@ export class BackendSyncManager {
         queue: queueResponse?.items || [],
         currentIndex: queueResponse?.current_index ?? 0,
         currentPositionMs: queueResponse?.current_position_ms ?? 0,
+        sources: queueResponse?.sources || []
       };
     } catch (error) {
       console.warn('BackendSyncManager: Failed to sync queue from backend', error);
@@ -36,18 +37,18 @@ export class BackendSyncManager {
     }
   }
 
-  async enqueue(songIds: string[]): Promise<QueueResponse> {
+  async enqueue(songIds: string[], source?: string): Promise<QueueResponse> {
     try {
-      return await playbackService.enqueue(this.userId, { items: songIds });
+      return await playbackService.enqueue(this.userId, { items: songIds, source });
     } catch (error) {
       console.warn('BackendSyncManager: Failed to enqueue items', error);
       throw error;
     }
   }
 
-  async enqueueFront(songIds: string[]): Promise<QueueResponse> {
+  async enqueueFront(songIds: string[], source?: string): Promise<QueueResponse> {
     try {
-      return await playbackService.enqueueFront(this.userId, { items: songIds });
+      return await playbackService.enqueueFront(this.userId, { items: songIds, source });
     } catch (error) {
       console.warn('BackendSyncManager: Failed to enqueue front', error);
       throw error;
@@ -63,18 +64,18 @@ export class BackendSyncManager {
     }
   }
 
-  async loadQueue(songIds: string[], index?: number): Promise<QueueResponse> {
+  async loadQueue(songIds: string[], index?: number, source?: string): Promise<QueueResponse> {
     try {
-      return await playbackService.load(this.userId, { items: songIds, index });
+      return await playbackService.load(this.userId, { items: songIds, index, source });
     } catch (error) {
       console.warn('BackendSyncManager: Failed to load queue', error);
       throw error;
     }
   }
 
-  async setCurrent(index?: number, positionMs?: number): Promise<QueueResponse> {
+  async setCurrent(index?: number, positionMs?: number, opts?: { suppressSessionAlert?: boolean }): Promise<QueueResponse> {
     try {
-      return await playbackService.setCurrent(this.userId, { index, position_ms: positionMs });
+      return await playbackService.setCurrent(this.userId, { index, position_ms: positionMs }, opts);
     } catch (error) {
       console.warn('BackendSyncManager: Failed to set current', error);
       throw error;
@@ -102,7 +103,7 @@ export class BackendSyncManager {
   // Position management through setCurrent (no separate updatePosition method exists)
   async updatePosition(positionMs: number): Promise<QueueResponse> {
     try {
-      return await this.setCurrent(undefined, positionMs);
+      return await this.setCurrent(undefined, positionMs, { suppressSessionAlert: true });
     } catch (error) {
       console.warn('BackendSyncManager: Failed to update position', error);
       throw error;
@@ -143,6 +144,13 @@ export class BackendSyncManager {
         try {
           await this.updatePosition(position);
         } catch (error) {
+          // If unauthorized, stop periodic sync to avoid spamming and allow login flow
+          const msg = (error as any)?.message || String(error);
+          if (msg.toLowerCase().includes('expirada') || msg.toLowerCase().includes('unauthorized')) {
+            console.debug('BackendSyncManager: Stopping position sync due to unauthorized');
+            clearInterval(intervalId);
+            return;
+          }
           // Position sync failures are not critical
           console.debug('BackendSyncManager: Position sync failed', error);
         }

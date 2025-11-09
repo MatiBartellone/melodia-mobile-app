@@ -8,9 +8,9 @@ import { StyleSheet } from "react-native";
 import { COLORS } from "@/constants/colors";
 
 
-export default function PlaylistSong({ song ,onSongOptionsPress}: { song: Song , onSongOptionsPress: (song: Song) => void}) {
+export default function PlaylistSong({ song, onSongOptionsPress, onSongPress }: { song: Song; onSongOptionsPress: (song: Song) => void; onSongPress?: (song: Song) => void }) {
   return (
-    <TouchableOpacity key={song.id} style={styles.songItem}>
+    <TouchableOpacity key={song.id} style={styles.songItem} onPress={() => onSongPress && onSongPress(song)}>
       {song.cover_url ? (
           <Image source={{ uri: song.cover_url }} style={styles.songIconImage} />
       )  : (

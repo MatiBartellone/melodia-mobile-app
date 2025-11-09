@@ -21,6 +21,7 @@ export interface PlayerState {
   currentIndex: number | null;
   currentSongId: string | null;
   repeatMode: RepeatMode;
+  currentSource: string | null;
 }
 
 /**
@@ -45,6 +46,7 @@ export class PlayerManager {
     currentIndex: null,
     currentSongId: null,
     repeatMode: 'none',
+    currentSource: null,
   };
 
   // Position sync
@@ -212,7 +214,7 @@ export class PlayerManager {
   }
 
   // Public API - Queue management
-  async loadQueue(songIds: string[], index: number = 0): Promise<void> {
+  async loadQueue(songIds: string[], index: number = 0, source?: string): Promise<void> {
     if (!this.backendSyncManager) {
       throw new Error('PlayerManager: Not initialized for user');
     }
@@ -224,8 +226,21 @@ export class PlayerManager {
         await playbackService.postSongIntoHistory(this.state.currentSongId!, this.state.positionMs, 'id_from', 'name_from');
       }
 
-      // Update backend
-      const response = await this.backendSyncManager.loadQueue(songIds, index);
+      // Provisional source assignment so UI reflects upcoming context immediately
+      if (source) {
+        this.state.currentSource = source;
+      } else {
+        this.state.currentSource = null;
+      }
+
+      // Siempre descargar audio anterior antes de cambiar la cola para evitar que quede pegado el track previo
+      if (this.audioManager.hasSound()) {
+        console.log('PlayerManager: Forced unload before queue switch');
+        try { await this.unload(); } catch (e) { console.warn('PlayerManager: Failed forced unload', e); }
+      }
+
+      // Update backend - load queue
+      const response = await this.backendSyncManager.loadQueue(songIds, index, source);
       
       // Update local state
       this.state.queueItems = response.items || [];
@@ -234,9 +249,23 @@ export class PlayerManager {
       
       this.notifyStateChange();
       
+      // Ensure backend current is explicitly set to the requested index and synced
+      try {
+        const setResp = await this.backendSyncManager.setCurrent(index, 0, { suppressSessionAlert: true });
+        this.state.queueItems = setResp.items || this.state.queueItems;
+        this.state.currentIndex = setResp.current_index ?? index;
+        this.state.currentSongId = this.state.queueItems[this.state.currentIndex] || null;
+        this.notifyStateChange();
+
+        // Wait until backend reports the same current index
+        await this.backendSyncManager.ensureBackendSync(this.state.currentIndex);
+      } catch (e) {
+        console.warn('PlayerManager: setCurrent/ensureBackendSync after loadQueue failed, continuing', e);
+      }
+
       // Load the current track if we have one
       if (this.state.currentSongId) {
-        await this.loadCurrentTrack();
+        await this.loadCurrentTrackWithRetry();
       }
     } catch (error) {
       console.warn('PlayerManager: Failed to load queue', error);
@@ -244,13 +273,35 @@ export class PlayerManager {
     }
   }
 
-  async addToQueue(songId: string): Promise<void> {
+  /**
+   * restoreQueue - Adopt an existing queue snapshot from the backend without mutating it.
+   * Used on app cold start after we fetch the persisted queue with sources.
+   * Avoids calling /load which would overwrite and drop per-item sources.
+   */
+  async restoreQueue(songIds: string[], index: number = 0, sources?: string[]): Promise<void> {
+    // Do not touch backend; just set local state and fetch playback URL for current song.
+    try {
+      this.state.queueItems = songIds || [];
+      this.state.currentIndex = index;
+      this.state.currentSongId = this.state.queueItems[this.state.currentIndex] || null;
+      this.state.currentSource = (sources && sources.length > index) ? (sources[index] || null) : null;
+      this.notifyStateChange();
+      if (this.state.currentSongId) {
+        await this.loadCurrentTrack();
+      }
+    } catch (e) {
+      console.warn('PlayerManager: Failed to restore queue', e);
+      throw e;
+    }
+  }
+
+  async addToQueue(songId: string, source?: string): Promise<void> {
     if (!this.backendSyncManager) {
       throw new Error('PlayerManager: Not initialized for user');
     }
 
     try {
-      const response = await this.backendSyncManager.enqueue([songId]);
+      const response = await this.backendSyncManager.enqueue([songId], source);
       
       // Update local state
       this.state.queueItems = response.items || [];
@@ -263,7 +314,7 @@ export class PlayerManager {
     }
   }
 
-  async playSongById(songId: string): Promise<boolean> {
+  async playSongById(songId: string, source?: string): Promise<boolean> {
     if (!this.backendSyncManager) {
       throw new Error('PlayerManager: Not initialized for user');
     }
@@ -272,7 +323,7 @@ export class PlayerManager {
       console.log('PlayerManager: Playing song by ID:', songId);
       
       // Create a single-song queue and play it
-      await this.loadQueue([songId], 0);
+  await this.loadQueue([songId], 0, source);
       
       // Start playback
       await this.play();
@@ -422,6 +473,8 @@ export class PlayerManager {
       this.state.currentSongId = null;
       this.state.isLoaded = false;
       this.state.isPlaying = false;
+      // Limpiar metadata para evitar que quede mostrándose la del álbum anterior
+      this.setMetadata({ title: null, artist: null, coverUrl: null });
       this.notifyStateChange();
     } catch (error) {
       console.warn('PlayerManager: Failed to unload', error);
@@ -458,21 +511,66 @@ export class PlayerManager {
       // Get queue state to restore position
       const { currentPositionMs } = await this.backendSyncManager.syncQueue();
       
-      // Try to get playback URL from backend
+      // Try to get playback URL from backend for the current item (prev/next window around current)
       const window = await this.backendSyncManager.getWindow(0, 1);
-      const currentItem = window.items.find(item => item.item_id === this.state.currentSongId);
+      let currentItem = window.items.find(item => item.item_id === this.state.currentSongId);
+
+      // Fallback: widen the window around the current item
+      if (!currentItem) {
+        const fallbackWindow = await this.backendSyncManager.getWindow(2, 2);
+        currentItem = fallbackWindow.items.find(item => item.item_id === this.state.currentSongId);
+        if (currentItem) {
+          console.log('PlayerManager: Found current item in fallback window');
+        } else {
+          console.warn('PlayerManager: Current item not found in window(s)');
+        }
+      }
       
       if (currentItem && currentItem.playback) {
         await this.loadTrack(this.state.currentSongId, currentItem.playback, false);
+        // capture source from window if available
+        this.state.currentSource = (currentItem as any).source ?? null;
         
         // Restore position if available
         if (currentPositionMs > 0) {
           console.log('PlayerManager: Restoring position to', currentPositionMs, 'ms');
           await this.setPosition(currentPositionMs);
         }
+        this.notifyStateChange();
       }
     } catch (error) {
       console.warn('PlayerManager: Failed to load current track', error);
+    }
+  }
+
+  // Wrapper con reintentos para mitigar ventana vacía / race conditions
+  private async loadCurrentTrackWithRetry(maxRetries: number = 2): Promise<void> {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      await this.loadCurrentTrack();
+      if (this.state.isLoaded && this.audioManager.hasSound()) {
+        return; // cargado
+      }
+      if (attempt < maxRetries) {
+        console.log('PlayerManager: Retry loadCurrentTrack attempt', attempt + 1);
+        await new Promise(r => setTimeout(r, 150 * (attempt + 1)));
+      }
+    }
+    // Si sigue sin cargar, intentar forzar setCurrent nuevamente y un último intento de ventana amplia
+    try {
+      if (this.backendSyncManager && typeof this.state.currentIndex === 'number') {
+        console.log('PlayerManager: Forcing setCurrent after retries');
+        const resp = await this.backendSyncManager.setCurrent(this.state.currentIndex, 0);
+        this.state.queueItems = resp.items || this.state.queueItems;
+        this.state.currentIndex = resp.current_index ?? this.state.currentIndex;
+        this.state.currentSongId = this.state.queueItems[this.state.currentIndex] || null;
+        const fallbackWindow = await this.backendSyncManager.getWindow(3, 3);
+        const item = fallbackWindow.items.find(i => i.item_id === this.state.currentSongId);
+        if (item?.playback) {
+          await this.loadTrack(this.state.currentSongId!, item.playback, false);
+        }
+      }
+    } catch (e) {
+      console.warn('PlayerManager: Forced setCurrent after retries failed', e);
     }
   }
 
@@ -482,11 +580,14 @@ export class PlayerManager {
     }
 
     try {
-      const { queue, currentIndex } = await this.backendSyncManager.syncQueue();
+      const { queue, currentIndex, sources } = await this.backendSyncManager.syncQueue();
       
       this.state.queueItems = queue;
       this.state.currentIndex = currentIndex;
       this.state.currentSongId = queue[currentIndex] || null;
+      this.state.currentSource = sources && sources.length > currentIndex ? (sources[currentIndex] || null) : null;
+
+      console.log('PlayerManager: Synced from backend', { size: queue.length, currentIndex, currentSongId: this.state.currentSongId, currentSource: this.state.currentSource });
       
       this.notifyStateChange();
     } catch (error) {

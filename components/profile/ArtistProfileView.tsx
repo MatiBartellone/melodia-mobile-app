@@ -230,8 +230,7 @@ export default function ArtistProfileView({
 
   const handlePlayPausePress = async () => {
     const songIds = popularSongs.map((s) => s.id);
-
-    await handlePlayPauseForQueue(player, songIds, isShuffleActive);
+    await handlePlayPauseForQueue(player, songIds, isShuffleActive, `artista ${user.username || ''}`.trim());
   };
 
   const handleShufflePress = async () => {
@@ -243,7 +242,8 @@ export default function ArtistProfileView({
       try {
         const success = await updateQueueToOriginalOrder(
           player,
-          originalSongIds
+          originalSongIds,
+          `artista ${user.username || ''}`.trim()
         );
         if (!success) {
           throw new Error("Re-order failed");

@@ -36,6 +36,7 @@ interface FullScreenPlayerProps {
   formatTime: (ms: number) => string;
   setPlaylistsVisible: (visible: boolean) => void;
   playlistsVisible: boolean;
+  source?: string | null;
 }
 
 export default function FullScreenPlayer({
@@ -58,6 +59,7 @@ export default function FullScreenPlayer({
   formatTime,
   setPlaylistsVisible,
   playlistsVisible,
+  source,
 }: FullScreenPlayerProps) {
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -132,9 +134,28 @@ export default function FullScreenPlayer({
             <Feather name="chevron-down" size={28} color="#fff" />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
-            <AppText style={styles.headerTitle}>
-              REPRODUCIENDO DESDE BIBLIOTECA
-            </AppText>
+            {(() => {
+              const s = source?.trim();
+              if (!s) {
+                return (
+                  <AppText style={styles.headerTitle}>REPRODUCIENDO</AppText>
+                );
+              }
+              // Parse "categoria nombre..." -> categoria upper, nombre en su forma original
+              const [first, ...rest] = s.split(' ');
+              const category = (first || '').toUpperCase();
+              const allowed = ['ARTISTA', 'PLAYLIST', 'COLECCION', 'ALBUM', 'BUSCADOR'];
+              const categoryUpper = allowed.includes(category) ? category : category;
+              const sourceName = rest.join(' ').trim();
+              return (
+                <View style={styles.headerTexts}>
+                  <AppText style={styles.headerTitle}>{`REPRODUCIENDO DESDE ${categoryUpper}`}</AppText>
+                  {sourceName ? (
+                    <AppText style={styles.headerSubtitle}>{sourceName}</AppText>
+                  ) : null}
+                </View>
+              );
+            })()}
           </View>
           <TouchableOpacity style={styles.headerButton} onPress={() => {
             // setPlaylistsVisible(true);
@@ -372,6 +393,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "#b3b3b3",
     textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  headerTexts: {
+    alignItems: 'center',
+  },
+  headerSubtitle: {
+    marginTop: 2,
+    fontSize: 12,
+    color: "#e6e6e6",
+    textTransform: 'none',
   },
   content: {
     flex: 1,
