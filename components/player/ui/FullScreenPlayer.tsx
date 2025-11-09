@@ -7,7 +7,7 @@ import AppText from "@/components/AppText";
 import SimpleToast from "@/components/toasts/SimpleToast";
 import LikeButton from "@/components/buttons/LikeButton";
 import RepeatButton from "@/components/buttons/RepeatButton";
-import QueueBottomSheet from "./QueueBottomSheet";
+
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePlaylists } from "@/context/playlist-context";
@@ -16,6 +16,7 @@ import { playlistService } from "@/services/playlistService";
 import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
 import { RepeatMode } from "@/components/player/core/PlayerManager";
 import { useRouter } from "expo-router";
+import QueueBottomSheetNew from "./QueueBottomSheetNew";
 import { catalogService } from "@/services/catalogService";
 
 interface FullScreenPlayerProps {
@@ -120,8 +121,6 @@ export default function FullScreenPlayer({
   }, [newPlayer]);
 
   const handleClose = () => {
-    // Close queue when closing full screen player
-    setQueueOpen(false);
     onClose();
   };
 
@@ -429,12 +428,7 @@ export default function FullScreenPlayer({
           <MaterialIcons name="playlist-add" size={24} color="#fff" />
         </TouchableOpacity>
 
-        <QueueBottomSheet
-          visible={queueOpen}
-          onClose={() => setQueueOpen(false)}
-        >
-          {/* Placeholder: later we will render queue items */}
-        </QueueBottomSheet>
+
       </LinearGradient>
       <PlaylistsSlidePanel 
         playlistsVisible={playlistsVisible} 
@@ -468,6 +462,12 @@ export default function FullScreenPlayer({
         newPlaylistName={newPlaylistName}
         setNewPlaylistName={setNewPlaylistName}
         handleCreatePlaylist={handleCreatePlaylist}
+      />
+      
+      {/* New Queue Bottom Sheet */}
+      <QueueBottomSheetNew
+        isVisible={queueOpen}
+        onClose={() => setQueueOpen(false)}
       />
     </Modal>
   );
