@@ -4,6 +4,8 @@ import AppText from "@/components/AppText";
 import { Song } from "@/types/song";
 import { COLORS } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
+import { isSongBlocked, getScheduledDisplayText } from "@/utils/songValidation";
+import { useUser } from "@/context/user-context";
 
 interface Props {
   song: Song;
@@ -20,10 +22,14 @@ const TrackItem: React.FC<Props> = ({
   onPress,
   onMore,
 }) => {
+  const { user } = useUser();
   const isAnticipated = Boolean((song as any).anticipated);
+  const isBlockedByRegionOrState = isSongBlocked(song, user.country);
+  const scheduledText = getScheduledDisplayText(song);
   const isDisabled =
     (collectionState === "programado" && !isAnticipated) ||
-    collectionState === "bloqueado-admin";
+    collectionState === "bloqueado-admin" ||
+    isBlockedByRegionOrState;
   const duration = (song as any).duration_ms
     ? formatDuration((song as any).duration_ms)
     : "";
@@ -35,29 +41,37 @@ const TrackItem: React.FC<Props> = ({
     >
       <View style={[styles.row, isDisabled && styles.disabled]}>
         <View style={styles.info}>
-          <AppText style={styles.title} numberOfLines={1}>
-            {song.title}
-          </AppText>
+          <View style={styles.titleContainer}>
+            <AppText style={[styles.title, isDisabled && styles.textDisabled]} numberOfLines={1}>
+              {song.title}
+            </AppText>
+            {scheduledText && (
+              <View style={[styles.statusBadge, song.anticipated ? styles.anticipatedBadge : styles.scheduledBadge]}>
+                <AppText style={styles.statusText}>{scheduledText}</AppText>
+              </View>
+            )}
+          </View>
 
           <View style={styles.metaRow}>
-            <AppText style={styles.sub} numberOfLines={1}>
+            <AppText style={[styles.sub, isDisabled && styles.textDisabled]} numberOfLines={1}>
               {(song as any).artists_names?.join(", ")}
             </AppText>
-            <AppText style={styles.dot}>·</AppText>
-            <AppText style={styles.durationInline}>{duration}</AppText>
+            <AppText style={[styles.dot, isDisabled && styles.textDisabled]}>·</AppText>
+            <AppText style={[styles.durationInline, isDisabled && styles.textDisabled]}>{duration}</AppText>
           </View>
         </View>
 
         <View style={styles.right}>
           <TouchableOpacity
-            onPress={() => onMore && onMore()}
+            onPress={() => !isDisabled && onMore && onMore()}
             style={styles.moreBtn}
             accessibilityRole="button"
+            disabled={isDisabled}
           >
             <Feather
               name="more-vertical"
               size={20}
-              color={COLORS.textSecondary}
+              color={isDisabled ? "#555" : COLORS.textSecondary}
             />
           </TouchableOpacity>
         </View>
@@ -108,11 +122,36 @@ const styles = StyleSheet.create({
   playText: { color: COLORS.primary },
   playDisabled: { color: "rgba(255,255,255,0.35)" },
   disabled: { opacity: 0.6 },
+  textDisabled: { color: "#555" },
   moreBtn: {
     width: 36,
     height: 36,
     alignItems: "center",
     justifyContent: "center",
+  },
+  
+  // Status badge styles
+  titleContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+  },
+  statusBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginLeft: 8,
+  },
+  scheduledBadge: {
+    backgroundColor: "#555",
+  },
+  anticipatedBadge: {
+    backgroundColor: COLORS.primary,
+  },
+  statusText: {
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "600",
   },
 });
 

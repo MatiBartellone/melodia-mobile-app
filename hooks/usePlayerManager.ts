@@ -29,11 +29,15 @@ export interface UsePlayerManagerReturn {
   unload: () => Promise<void>;
   
   // Queue management
-  loadQueue: (songIds: string[], index?: number) => Promise<void>;
-  addToQueue: (songId: string) => Promise<void>;
+  loadQueue: (songIds: string[], index?: number, source?: string) => Promise<void>;
+  addToQueue: (songId: string, source?: string) => Promise<void>;
   removeFromQueue: (index: number) => Promise<void>;
   setCurrent: (index: number, positionMs?: number) => Promise<void>;
-  playSongById: (songId: string) => Promise<boolean>;
+  playSongById: (songId: string, source?: string) => Promise<boolean>;
+  
+  // Non-disruptive queue operations
+  reorderQueueFromCurrent: (newOrderFromCurrent: string[]) => Promise<void>;
+  clearQueueFromCurrent: () => Promise<void>;
   
   // Metadata
   setMetadata: (metadata: Partial<PlayerMetadata>) => void;
@@ -108,16 +112,22 @@ export function usePlayerManager(): UsePlayerManagerReturn {
     unload: () => safeCall(() => effectiveManager!.unload()),
 
     // Queue management
-    loadQueue: (songIds: string[], index = 0) => 
-      safeCall(() => effectiveManager!.loadQueue(songIds, index)),
-    addToQueue: (songId: string) => 
-      safeCall(() => effectiveManager!.addToQueue(songId)),
+    loadQueue: (songIds: string[], index = 0, source?: string) => 
+      safeCall(() => effectiveManager!.loadQueue(songIds, index, source)),
+    addToQueue: (songId: string, source?: string) => 
+      safeCall(() => effectiveManager!.addToQueue(songId, source)),
     removeFromQueue: (index: number) => 
       safeCall(() => effectiveManager!.removeFromQueue(index)),
     setCurrent: (index: number, positionMs = 0) => 
       safeCall(() => effectiveManager!.setCurrent(index, positionMs)),
-    playSongById: (songId: string) => 
-      safeCall(() => effectiveManager!.playSongById(songId), false),
+    playSongById: (songId: string, source?: string) => 
+      safeCall(() => effectiveManager!.playSongById(songId, source), false),
+    
+    // Non-disruptive queue operations
+    reorderQueueFromCurrent: (newOrderFromCurrent: string[]) =>
+      safeCall(() => effectiveManager!.reorderQueueFromCurrent(newOrderFromCurrent)),
+    clearQueueFromCurrent: () =>
+      safeCall(() => effectiveManager!.clearQueueFromCurrent()),
 
     // Metadata
     setMetadata: (metadata: Partial<PlayerMetadata>) => {

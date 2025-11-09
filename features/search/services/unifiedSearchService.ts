@@ -1,5 +1,6 @@
 import fetchWithAuth from '@/utils/fetchWithAuth';
 import { SearchItem, SearchType } from '../types';
+import { isSongBlocked } from '@/utils/songValidation';
 
 const SEARCH_URL = process.env.EXPO_PUBLIC_SEARCH_SERVICE_URL + "/search" || 'https://api.melodia.com';
 
@@ -36,30 +37,49 @@ const typeMapping: Record<SearchType, string> = {
   catalog: 'all'
 };
 
-const mapApiItemToSearchItem = (item: ApiSearchItem): SearchItem => ({
-  id: item.id,
-  type: item.type as SearchType,
-  title: item.title,
-  subtitle: item.subtitle || undefined,
-  image: item.image_url || undefined,
-  cover_url: item.image_url || undefined,
-  duration_ms: item.duration_ms || undefined,
-  score: item.popularity || 0,
-  metadata: {
-    state: item.state || undefined,
-    anticipated: item.anticipated || false,
-    canPlay: item.type === 'song' || item.type === 'album' || item.type === 'playlist',
-    isScheduled: item.state === 'scheduled',
-    statusLabel: item.anticipated ? 'Anticipado' : item.state === 'scheduled' ? 'Programado' : null,
-    borderColor: item.anticipated ? '#FFD700' : item.state === 'scheduled' ? '#1DB954' : null,
-  },
-});
+const mapApiItemToSearchItem = (item: ApiSearchItem, userCountry: string): SearchItem => {
+  // Check if song is blocked based on state and region
+  let canPlay = item.type === 'song' || item.type === 'album' || item.type === 'playlist';
+  
+  if (item.type === 'song') {
+    // Create a minimal song object for validation
+    const songForValidation = {
+      id: item.id,
+      state: item.state,
+      regions: item.regions,
+      anticipated: item.anticipated,
+    } as any;
+    
+    canPlay = !isSongBlocked(songForValidation, userCountry);
+  }
+
+  return {
+    id: item.id,
+    type: item.type as SearchType,
+    title: item.title,
+    subtitle: item.subtitle || undefined,
+    image: item.image_url || undefined,
+    cover_url: item.image_url || undefined,
+    duration_ms: item.duration_ms || undefined,
+    score: item.popularity || 0,
+    metadata: {
+      state: item.state || undefined,
+      anticipated: item.anticipated || false,
+      canPlay,
+      isScheduled: item.state === 'scheduled',
+      statusLabel: item.anticipated ? 'Anticipada' : item.state === 'scheduled' ? 'Programado' : null,
+      borderColor: item.anticipated ? '#FFD700' : item.state === 'scheduled' ? '#1DB954' : null,
+      regions: item.regions || undefined,
+    },
+  };
+};
 
 interface UnifiedSearchOptions {
   type?: SearchType;
   page?: number;
   pageSize?: number;
   signal?: AbortSignal;
+  userCountry?: string;
 }
 
 export async function unifiedSearch(
@@ -71,6 +91,7 @@ export async function unifiedSearch(
     page = 1,
     pageSize = 10,
     signal,
+    userCountry = '',
   } = options;
 
   if (!query.trim()) {
@@ -105,9 +126,9 @@ export async function unifiedSearch(
     
     return {
       topResult: (data.top_result && !(queryIsShort && topResultHasLowRelevance)) 
-        ? mapApiItemToSearchItem(data.top_result) 
+        ? mapApiItemToSearchItem(data.top_result, userCountry) 
         : undefined,
-      results: data.results.map(mapApiItemToSearchItem),
+      results: data.results.map(item => mapApiItemToSearchItem(item, userCountry)),
       more: !!data.more,
       page: data.page,
     };

@@ -19,6 +19,7 @@ export default function PlaylistContent({
   onDelete,
   onAddSong,
   onSongOptionsPress,
+  onSongPress,
   onReproducePlaylist,
   onEditPlaylistData,
   shouldIEditPlaylist,
@@ -42,6 +43,7 @@ export default function PlaylistContent({
   onDelete: () => void;
   onAddSong: () => void;
   onSongOptionsPress: (song: Song) => void;
+  onSongPress: (song: Song, index: number) => void;
   onReproducePlaylist: () => void;
   onEditPlaylistData: () => void;
   shouldIEditPlaylist: () => boolean;
@@ -91,6 +93,7 @@ export default function PlaylistContent({
         cantSongs={playlist.cant_songs}
         onAddSong={onAddSong}
         onSongOptionsPress={onSongOptionsPress}
+        onSongPress={onSongPress}
         loadMorePlaylistSongs={loadMorePlaylistSongs}
         refreshPlaylistSongs={refreshPlaylistSongs}
         ListHeaderComponent={
