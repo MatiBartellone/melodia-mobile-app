@@ -13,14 +13,19 @@ import catalogService from "@/services/catalogService";
 import { Collection } from "@/types/collection";
 import { Song } from "@/types/song";
 import { COLORS } from "@/constants/colors";
+import { isSongBlocked } from "@/utils/songValidation";
+import { useUser } from "@/context/user-context";
 import AppText from "@/components/AppText";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CollectionHeaderScheduled from "@/components/collections/CollectionHeaderScheduled";
 import SimpleToast from "@/components/toasts/SimpleToast";
+import { usePlayerManager } from "@/hooks/usePlayerManager";
+// Nota: para el botón Play All de colección, cargamos determinísticamente la cola acá
 
 export default function CollectionScreen() {
   const router = useRouter();
+  const { user } = useUser();
   const params = useLocalSearchParams() as {
     collection_id?: string;
     is_scheduled?: string;
@@ -39,6 +44,7 @@ export default function CollectionScreen() {
   const [isShuffleActive, setIsShuffleActive] = useState(false);
   const [isInLibrary, setIsInLibrary] = useState(false);
   const [isPresaved, setIsPresaved] = useState(false);
+  const player = usePlayerManager();
 
   const [toastMessage, setToastMessage] = useState("");
   const [showToast, setShowToast] = useState(false);
@@ -105,22 +111,108 @@ export default function CollectionScreen() {
     }
   };
 
-  const handlePlayAll = useCallback(() => {
-    console.log(
-      "Play all:",
-      collection_id,
-      songs.map((s) => s.id)
-    );
-  }, [collection_id, songs]);
+  const handlePlayAll = useCallback(async () => {
+    if (!collection) return;
+    // SIEMPRE obtener la lista fresca de canciones de ESTA colección para evitar usar canciones del álbum anterior por estado viejo
+    let allSongs: Song[] = [];
+    try {
+      const res = await catalogService.listCollectionSongs(collection_id);
+      allSongs = Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : [];
+    } catch (e) {
+      console.warn('CollectionScreen: No se pudieron obtener canciones para Play All', e);
+      setToastMessage('No se pudo cargar la colección');
+      setShowToast(true);
+      return;
+    }
+    
+    // Filter out blocked songs
+    const availableSongs = allSongs.filter(song => !isSongBlocked(song, user.country));
+    const ids = availableSongs.map(s => s.id);
+    
+    if (ids.length === 0) {
+      setToastMessage('No hay canciones disponibles para reproducir');
+      setShowToast(true);
+      return;
+    }
+
+    // Orden final (respetar shuffle si está activo)
+    const ordered = isShuffleActive ? (() => {
+      const a = ids.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    })() : ids.slice(); // usar copia para asegurar que no mutamos accidentalmente estado global
+
+    const type = (collection.type || 'coleccion').toString().toLowerCase();
+    const source = `${type} ${collection.title || ''}`.trim();
+
+    // Implementación simple: reproducir el primer tema y encolar el resto
+    try {
+      const first = ordered[0];
+      const rest = ordered.slice(1);
+      if (!first) return;
+
+      // Reproduce el primero (esto arma una cola con ese único tema y hace play)
+      await player.playSongById(first, source);
+
+      // Encola el resto manteniendo el mismo contexto
+      for (const id of rest) {
+        try {
+          await player.addToQueue(id, source);
+        } catch (e) {
+          console.warn('CollectionScreen: enqueue failed', id, e);
+        }
+      }
+      console.log('CollectionScreen: Play All -> playSongById(first) + enqueue(rest)', { count: ordered.length, shuffle: isShuffleActive });
+    } catch (e) {
+      console.warn('CollectionScreen: Play All failed', e);
+      setToastMessage('No se pudo reproducir la colección');
+      setShowToast(true);
+    }
+  }, [collection, songs, isShuffleActive, player, collection_id]);
 
   const handleShuffleToggle = useCallback(() => {
     setIsShuffleActive((v) => !v);
     console.log("Shuffle toggle (screen)");
   }, []);
 
-  const handleTrackPress = useCallback((song: Song, index: number) => {
-    console.log("Track pressed:", song.id, "index:", index);
-  }, []);
+  const handleTrackPress = useCallback(async (song: Song, index: number) => {
+    if (!collection) return;
+    const type = (collection.type || 'coleccion').toString().toLowerCase();
+  const source = `${type} ${collection.title || ''}`.trim();
+    try {
+      const state = player.getState?.();
+      const currentSource = state?.currentSource || null;
+      if (currentSource === source) {
+        // Already in this collection context: jump within existing queue
+        const queue = state?.queueItems || [];
+        const idxInQueue = queue.indexOf(song.id);
+        if (idxInQueue >= 0) {
+          await player.setCurrent(idxInQueue, 0);
+          await player.play();
+          return;
+        }
+        // If not found (edge), fall through to load full collection
+      }
+      // Filter out blocked songs for the queue
+      const availableSongs = songs.filter(s => !isSongBlocked(s, user.country));
+      const songIds = availableSongs.map(s => s.id);
+      const targetIndex = songIds.indexOf(song.id);
+      if (targetIndex >= 0) {
+        await player.loadQueue(songIds, targetIndex, source);
+        await player.play();
+      } else {
+        await player.loadQueue([song.id], 0, source);
+        await player.play();
+      }
+    } catch (e) {
+      console.warn('CollectionScreen: Failed to handle track press', e);
+      setToastMessage('No se pudo reproducir la canción');
+      setShowToast(true);
+    }
+  }, [collection, songs, player]);
 
   const renderHeader = React.useMemo(() => {
     return (

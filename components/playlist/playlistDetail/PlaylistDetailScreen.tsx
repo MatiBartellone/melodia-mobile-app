@@ -40,6 +40,7 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         onDelete={state.handleDelete}
         onAddSong={state.handleAddSong}
         onSongOptionsPress={state.handleSongOptionsPress}
+        onSongPress={state.handleSongPress}
         onReproducePlaylist={state.handleReproducePlaylist}
         onEditPlaylistData={() => {
           state.setShowEditPlaylistData(true);
