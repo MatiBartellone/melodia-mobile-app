@@ -180,14 +180,38 @@ export class PlayerManager {
     if (!this.audioManager.hasSound()) {
       throw new Error('PlayerManager: No audio loaded');
     }
-    await this.audioManager.play();
+    
+    // Update state immediately for instant UI feedback
+    this.state.isPlaying = true;
+    this.notifyStateChange();
+    
+    try {
+      await this.audioManager.play();
+    } catch (error) {
+      // Revert state if audio manager fails
+      this.state.isPlaying = false;
+      this.notifyStateChange();
+      throw error;
+    }
   }
 
   async pause(): Promise<void> {
     if (!this.audioManager.hasSound()) {
       throw new Error('PlayerManager: No audio loaded');
     }
-    await this.audioManager.pause();
+    
+    // Update state immediately for instant UI feedback
+    this.state.isPlaying = false;
+    this.notifyStateChange();
+    
+    try {
+      await this.audioManager.pause();
+    } catch (error) {
+      // Revert state if audio manager fails
+      this.state.isPlaying = true;
+      this.notifyStateChange();
+      throw error;
+    }
   }
 
   async setPosition(positionMs: number): Promise<void> {
@@ -395,6 +419,56 @@ export class PlayerManager {
       }
     } catch (error) {
       console.warn('PlayerManager: Failed to set current', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Reorder queue from currentIndex+1 onwards without interrupting playback
+   * This method avoids using loadQueue which would restart the audio
+   */
+  async reorderQueueFromCurrent(newOrderFromCurrent: string[]): Promise<void> {
+    if (!this.backendSyncManager) {
+      throw new Error('PlayerManager: Not initialized for user');
+    }
+
+    try {
+      const currentIndex = this.state.currentIndex || 0;
+      console.log('PlayerManager: Reordering queue from current position:', currentIndex);
+      
+      await this.backendSyncManager.reorderQueueFromCurrent(newOrderFromCurrent, currentIndex);
+      
+      // Re-sync state from backend
+      await this.syncFromBackend();
+      
+      console.log('PlayerManager: Queue reordered successfully');
+    } catch (error) {
+      console.warn('PlayerManager: Failed to reorder queue from current', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Clear queue from currentIndex+1 onwards without interrupting playback
+   * This method avoids using loadQueue which would restart the audio
+   */
+  async clearQueueFromCurrent(): Promise<void> {
+    if (!this.backendSyncManager) {
+      throw new Error('PlayerManager: Not initialized for user');
+    }
+
+    try {
+      const currentIndex = this.state.currentIndex || 0;
+      console.log('PlayerManager: Clearing queue from current position:', currentIndex);
+      
+      await this.backendSyncManager.clearQueueFromCurrent(currentIndex);
+      
+      // Re-sync state from backend
+      await this.syncFromBackend();
+      
+      console.log('PlayerManager: Queue cleared successfully');
+    } catch (error) {
+      console.warn('PlayerManager: Failed to clear queue from current', error);
       throw error;
     }
   }

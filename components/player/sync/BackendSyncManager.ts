@@ -100,6 +100,43 @@ export class BackendSyncManager {
     }
   }
 
+  /**
+   * Reorder queue from currentIndex+1 onwards without interrupting playback
+   * Uses new reorder endpoint for instant atomic operation
+   */
+  async reorderQueueFromCurrent(newOrderFromCurrent: string[], currentIndex: number): Promise<void> {
+    try {
+      console.log('BackendSyncManager: Reordering queue from index', currentIndex + 1, '(instant reorder)');
+      console.log('BackendSyncManager: New order:', newOrderFromCurrent);
+      
+      // Use the new reorder endpoint for instant atomic operation
+      await playbackService.reorder(this.userId, { items: newOrderFromCurrent });
+      
+      console.log('BackendSyncManager: Queue reordered successfully (instant)');
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to reorder queue', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Clear queue from currentIndex+1 onwards without interrupting playback
+   * Uses new clear endpoint for instant operation
+   */
+  async clearQueueFromCurrent(currentIndex: number): Promise<void> {
+    try {
+      console.log('BackendSyncManager: Clearing queue from index', currentIndex + 1, '(instant clear)');
+      
+      // Use the new clear endpoint for instant operation
+      await playbackService.clear(this.userId);
+      
+      console.log('BackendSyncManager: Queue cleared successfully (instant)');
+    } catch (error) {
+      console.warn('BackendSyncManager: Failed to clear queue', error);
+      throw error;
+    }
+  }
+
   // Position management through setCurrent (no separate updatePosition method exists)
   async updatePosition(positionMs: number): Promise<QueueResponse> {
     try {

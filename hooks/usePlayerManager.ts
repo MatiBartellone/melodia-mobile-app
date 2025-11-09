@@ -35,6 +35,10 @@ export interface UsePlayerManagerReturn {
   setCurrent: (index: number, positionMs?: number) => Promise<void>;
   playSongById: (songId: string, source?: string) => Promise<boolean>;
   
+  // Non-disruptive queue operations
+  reorderQueueFromCurrent: (newOrderFromCurrent: string[]) => Promise<void>;
+  clearQueueFromCurrent: () => Promise<void>;
+  
   // Metadata
   setMetadata: (metadata: Partial<PlayerMetadata>) => void;
   
@@ -118,6 +122,12 @@ export function usePlayerManager(): UsePlayerManagerReturn {
       safeCall(() => effectiveManager!.setCurrent(index, positionMs)),
     playSongById: (songId: string, source?: string) => 
       safeCall(() => effectiveManager!.playSongById(songId, source), false),
+    
+    // Non-disruptive queue operations
+    reorderQueueFromCurrent: (newOrderFromCurrent: string[]) =>
+      safeCall(() => effectiveManager!.reorderQueueFromCurrent(newOrderFromCurrent)),
+    clearQueueFromCurrent: () =>
+      safeCall(() => effectiveManager!.clearQueueFromCurrent()),
 
     // Metadata
     setMetadata: (metadata: Partial<PlayerMetadata>) => {

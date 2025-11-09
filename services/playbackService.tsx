@@ -167,6 +167,25 @@ export const playbackService = {
     return res.json();
   },
 
+  async clear(userId: string): Promise<QueueResponse> {
+    const res = await fetchWithAuth(`${PLAYBACK_BASE}/queue/${encodeURIComponent(userId)}/clear`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+    if (!res.ok) throw new Error(`Playback clear failed: ${res.status}|${await res.text()}`);
+    return res.json();
+  },
+
+  async reorder(userId: string, request: QueueEnqueueRequest): Promise<QueueResponse> {
+    const res = await fetchWithAuth(`${PLAYBACK_BASE}/queue/${encodeURIComponent(userId)}/reorder`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request)
+    });
+    if (!res.ok) throw new Error(`Playback reorder failed: ${res.status}|${await res.text()}`);
+    return res.json();
+  },
+
 async getPlaybackHistory(
   filters: HistoryFilters = {} 
 ): Promise<HistoryItem[]> { 
