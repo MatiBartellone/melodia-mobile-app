@@ -504,6 +504,7 @@ export class PlayerManager {
   // Internal helper methods
   private async loadCurrentTrack(): Promise<void> {
     if (!this.state.currentSongId || !this.backendSyncManager) {
+      console.warn('PlayerManager: loadCurrentTrack called but missing songId or backendSyncManager');
       return;
     }
 
@@ -514,6 +515,8 @@ export class PlayerManager {
       // Try to get playback URL from backend for the current item (prev/next window around current)
       const window = await this.backendSyncManager.getWindow(0, 1);
       let currentItem = window.items.find(item => item.item_id === this.state.currentSongId);
+      
+      console.debug('PlayerManager: loadCurrentTrack window:', window.items.length, 'items, currentSongId:', this.state.currentSongId);
 
       // Fallback: widen the window around the current item
       if (!currentItem) {
@@ -537,6 +540,9 @@ export class PlayerManager {
           await this.setPosition(currentPositionMs);
         }
         this.notifyStateChange();
+      } else {
+        console.warn('PlayerManager: No playback URL found for current track', this.state.currentSongId);
+        // This will cause the retry logic to trigger
       }
     } catch (error) {
       console.warn('PlayerManager: Failed to load current track', error);
@@ -544,15 +550,22 @@ export class PlayerManager {
   }
 
   // Wrapper con reintentos para mitigar ventana vacía / race conditions
-  private async loadCurrentTrackWithRetry(maxRetries: number = 2): Promise<void> {
+  private async loadCurrentTrackWithRetry(maxRetries: number = 1): Promise<void> {
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       await this.loadCurrentTrack();
-      if (this.state.isLoaded && this.audioManager.hasSound()) {
-        return; // cargado
+      
+      // Give a moment for audio to initialize after loadTrack
+      await new Promise(r => setTimeout(r, 100));
+      
+      // Check if we successfully loaded a track (audio manager has sound)
+      if (this.audioManager.hasSound()) {
+        console.debug('PlayerManager: Track loaded successfully on attempt', attempt + 1);
+        return; // Track loaded successfully
       }
+      
       if (attempt < maxRetries) {
         console.log('PlayerManager: Retry loadCurrentTrack attempt', attempt + 1);
-        await new Promise(r => setTimeout(r, 150 * (attempt + 1)));
+        await new Promise(r => setTimeout(r, 500)); // Wait before retry
       }
     }
     // Si sigue sin cargar, intentar forzar setCurrent nuevamente y un último intento de ventana amplia
