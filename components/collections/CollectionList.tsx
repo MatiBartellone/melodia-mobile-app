@@ -56,8 +56,6 @@ const CollectionList: React.FC<CollectionListProps> = ({
                 <ScheduledReleasesBlock
                   releases={scheduledReleases[section.key]}
                   artistId={""}
-                  onPresavePress={onPresavePress}
-                  onPressCard={onPressCollection}
                 />
               )}
 

@@ -148,6 +148,10 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     fetchAllData();
   }, [fetchAllData]);
 
+  const latestPublishedId = discography.find(
+    (c) => c.state?.toLowerCase() === "publicado"
+  )?.id;
+
   const openOptionsModal = (song: Song) => {
     setSelectedSong(song);
     setIsOptionsModalVisible(true);
@@ -365,7 +369,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         </View>
         <View style={styles.albumInfo}>
           {/* Badge solo en el primer álbum */}
-          {index === 0 && !isScheduled && (
+          {!isScheduled && album.id === latestPublishedId && (
             <View style={styles.badge}>
               <AppText style={styles.badgeText}>Último lanzamiento</AppText>
             </View>
@@ -546,6 +550,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
                 params: {
                   collection_id: artistPick.id,
                   from: `/(tabs-alt)/user/${user.id}`,
+                  is_scheduled: artistPick.state.toLowerCase() === "programado" ? "true" : "false",
                 },
               })
             }
@@ -615,13 +620,18 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
                   <AppText style={styles.artistPickYear}>
                     · {new Date(artistPick.created_at).getFullYear()}
                   </AppText>
-                  {discography.length > 0 &&
-                    artistPick.id === discography[0].id && (
-                      <AppText style={styles.artistPickYear}>
-                        {" · "}
-                        <AppText>Último lanzamiento</AppText>
+                  {discography.length > 0 && (
+                    <AppText style={styles.artistPickYear}>
+                      {" · "}
+                      <AppText weight="medium">
+                        {artistPick.state?.toLowerCase() === "programado"
+                          ? "En camino"
+                          : artistPick.id === latestPublishedId
+                          ? "Último lanzamiento"
+                          : ""}
                       </AppText>
-                    )}
+                    </AppText>
+                  )}
                 </View>
               </View>
             </View>

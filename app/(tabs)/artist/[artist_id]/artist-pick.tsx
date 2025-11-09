@@ -55,7 +55,7 @@ export default function ChooseArtistPickScreen() {
     fetchPick();
     const fetchCollections = async () => {
       const id = Array.isArray(artist_id) ? artist_id[0] : artist_id;
-      const albums = await catalogService.getCollectionsByArtist(id, "Publicado");
+      const albums = await catalogService.getCollectionsByArtist(id, "Publicado|Programado");
       setCollections(albums || []);
       setLoading(false);
     };

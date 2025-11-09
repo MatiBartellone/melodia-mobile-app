@@ -206,7 +206,7 @@ export default function ArtistProfileView({
       case "musica":
         return (
           <ArtistMusicSection
-            user={user}
+            user={{ ...user, monthly_listeners: monthlyListeners }}
             isOwnProfile={isOwnProfile}
             onSeeMorePress={() => onTabChange("informacion")}
             popularSongs={popularSongs}
