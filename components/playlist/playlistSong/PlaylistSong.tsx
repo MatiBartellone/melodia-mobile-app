@@ -6,27 +6,50 @@ import { Image } from "react-native";
 import { MenuIcon } from "@/utils/icons";
 import { StyleSheet } from "react-native";
 import { COLORS } from "@/constants/colors";
+import { isSongBlocked, isSongScheduled, getScheduledDisplayText } from "@/utils/songValidation";
+import { useUser } from "@/context/user-context";
 
 
 export default function PlaylistSong({ song, onSongOptionsPress, onSongPress }: { song: Song; onSongOptionsPress: (song: Song) => void; onSongPress?: (song: Song) => void }) {
+  const { user } = useUser();
+  const isBlocked = isSongBlocked(song, user.country);
+  const isScheduled = isSongScheduled(song);
+  const scheduledText = getScheduledDisplayText(song);
+
   return (
-    <TouchableOpacity key={song.id} style={styles.songItem} onPress={() => onSongPress && onSongPress(song)}>
+    <TouchableOpacity 
+      key={song.id} 
+      style={[styles.songItem, isBlocked && styles.songItemBlocked]} 
+      onPress={() => !isBlocked && onSongPress && onSongPress(song)}
+      disabled={isBlocked}
+    >
       {song.cover_url ? (
-          <Image source={{ uri: song.cover_url }} style={styles.songIconImage} />
+          <Image source={{ uri: song.cover_url }} style={[styles.songIconImage, isBlocked && styles.imageBlocked]} />
       )  : (
-          <View style={styles.placeholder}>
-            <MusicalNoteIcon color="white" size={35} />
+          <View style={[styles.placeholder, isBlocked && styles.placeholderBlocked]}>
+            <MusicalNoteIcon color={isBlocked ? "#555" : "white"} size={35} />
           </View>
       )}
       <View style={styles.songInfo}>
-          <AppText style={styles.songTitle}>{song.title}</AppText>
-          <AppText style={styles.songArtist}>
+          <View style={styles.titleContainer}>
+            <AppText style={[styles.songTitle, isBlocked && styles.textBlocked]}>{song.title}</AppText>
+            {scheduledText && (
+              <View style={[styles.statusBadge, song.anticipated ? styles.anticipatedBadge : styles.scheduledBadge]}>
+                <AppText style={styles.statusText}>{scheduledText}</AppText>
+              </View>
+            )}
+          </View>
+          <AppText style={[styles.songArtist, isBlocked && styles.textBlocked]}>
             {song.artists_names?.join(", ") || "Artista desconocido"}
           </AppText>
       </View>
       
-      <TouchableOpacity style={styles.songOptionsButton} onPress={() => onSongOptionsPress(song)}>
-          <MenuIcon size={22} />
+      <TouchableOpacity 
+        style={styles.songOptionsButton} 
+        onPress={() => onSongOptionsPress(song)}
+        disabled={isBlocked}
+      >
+          <MenuIcon size={22} color={isBlocked ? "#555" : "white"} />
       </TouchableOpacity>
     </TouchableOpacity>
   );
@@ -104,5 +127,43 @@ const styles = StyleSheet.create({
       marginVertical: 15,
     },
     addButtonText: { color: "black", fontWeight: "600", fontSize: 16 },
+    
+    // Blocked styles
+    songItemBlocked: {
+      opacity: 0.5,
+    },
+    imageBlocked: {
+      opacity: 0.5,
+    },
+    placeholderBlocked: {
+      backgroundColor: "#333",
+    },
+    textBlocked: {
+      color: "#555",
+    },
+    
+    // Status badge styles
+    titleContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      flex: 1,
+    },
+    statusBadge: {
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 4,
+      marginLeft: 8,
+    },
+    scheduledBadge: {
+      backgroundColor: "#555",
+    },
+    anticipatedBadge: {
+      backgroundColor: COLORS.primary,
+    },
+    statusText: {
+      color: "#fff",
+      fontSize: 10,
+      fontWeight: "600",
+    },
   });
   

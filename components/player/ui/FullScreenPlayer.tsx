@@ -15,6 +15,8 @@ import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
 import { playlistService } from "@/services/playlistService";
 import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
 import { RepeatMode } from "@/components/player/core/PlayerManager";
+import { useRouter } from "expo-router";
+import { catalogService } from "@/services/catalogService";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -37,6 +39,7 @@ interface FullScreenPlayerProps {
   setPlaylistsVisible: (visible: boolean) => void;
   playlistsVisible: boolean;
   source?: string | null;
+  isSkippingUnavailable?: boolean;
 }
 
 export default function FullScreenPlayer({
@@ -60,6 +63,7 @@ export default function FullScreenPlayer({
   setPlaylistsVisible,
   playlistsVisible,
   source,
+  isSkippingUnavailable = false,
 }: FullScreenPlayerProps) {
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -69,6 +73,9 @@ export default function FullScreenPlayer({
   const [queueOpen, setQueueOpen] = React.useState(false);
   const { addPlaylist , updatePlaylist} = usePlaylists();
   const [repeatMode, setRepeatMode] = useState<RepeatMode>('none');
+  const [currentSongArtistIds, setCurrentSongArtistIds] = useState<string[] | null>(null);
+  const [currentSongArtistNames, setCurrentSongArtistNames] = useState<string[] | null>(null);
+  const router = useRouter();
 
   const progress = duration > 0 ? position / duration : 0;
   const state = newPlayer.getState();
@@ -93,10 +100,105 @@ export default function FullScreenPlayer({
     }
   }, [newPlayer]);
 
+  // Listen to metadata changes to get artist IDs and names
+  useEffect(() => {
+    if (newPlayer.addMetadataChangeListener) {
+      const unsubscribe = newPlayer.addMetadataChangeListener((metadata) => {
+        setCurrentSongArtistIds(metadata.artistIds);
+        setCurrentSongArtistNames(metadata.artistNames);
+      });
+
+      // Set initial state from current metadata
+      const currentMetadata = newPlayer.getMetadata();
+      if (currentMetadata) {
+        setCurrentSongArtistIds(currentMetadata.artistIds);
+        setCurrentSongArtistNames(currentMetadata.artistNames);
+      }
+
+      return unsubscribe;
+    }
+  }, [newPlayer]);
+
   const handleClose = () => {
     // Close queue when closing full screen player
     setQueueOpen(false);
     onClose();
+  };
+
+
+
+  const handleSpecificArtistPress = (artistIndex: number) => {
+    if (!currentSongArtistIds || artistIndex >= currentSongArtistIds.length) {
+      return;
+    }
+    
+    const artistId = currentSongArtistIds[artistIndex];
+    if (!artistId) {
+      return;
+    }
+    
+    // Close the full screen player first
+    handleClose();
+    
+    // Navigate to specific artist profile
+    router.push({
+      pathname: "/(tabs-alt)/user/[user_id]",
+      params: { user_id: artistId }
+    });
+  };
+
+  const renderArtistNames = () => {
+    if (isSkippingUnavailable) {
+      return (
+        <AppText style={styles.artistName} numberOfLines={1}>
+          Saltando canción no disponible
+        </AppText>
+      );
+    }
+    
+    if (!currentSongArtistNames || currentSongArtistNames.length === 0) {
+      return (
+        <AppText style={styles.artistName} numberOfLines={1}>
+          {artistName}
+        </AppText>
+      );
+    }
+
+    // For single artist
+    if (currentSongArtistNames.length === 1) {
+      return (
+        <AppText style={[
+          styles.artistName,
+          currentSongArtistIds && currentSongArtistIds.length > 0 && styles.artistNameClickable
+        ]} numberOfLines={1}>
+          {currentSongArtistNames[0]}
+        </AppText>
+      );
+    }
+
+    // For multiple artists, render each as clickable
+    return (
+      <View style={styles.multipleArtistsContainer}>
+        {currentSongArtistNames.map((artistName, index) => (
+          <View key={index} style={styles.artistItemContainer}>
+            <TouchableOpacity 
+              onPress={() => handleSpecificArtistPress(index)}
+              style={styles.individualArtistTouchable}
+            >
+              <AppText style={[
+                styles.artistName,
+                styles.artistNameClickable
+              ]} numberOfLines={1}>
+                {artistName}
+              </AppText>
+            </TouchableOpacity>
+            {index < currentSongArtistNames.length - 1 && (
+              <AppText style={styles.artistSeparator}>, </AppText>
+            )}
+          </View>
+        ))}
+      </View>
+    );
   };
 
   const handleCreatePlaylist = async (newPlaylistName: string) => {
@@ -183,11 +285,11 @@ export default function FullScreenPlayer({
           <View style={styles.songInfo}>
             <View style={styles.songTextContainer}>
               <AppText style={styles.songTitle} numberOfLines={2}>
-                {songTitle}
+                {isSkippingUnavailable ? "Buscando canción disponible..." : songTitle}
               </AppText>
-              <AppText style={styles.artistName} numberOfLines={1}>
-                {artistName}
-              </AppText>
+              <View style={styles.artistTouchable}>
+                {renderArtistNames()}
+              </View>
             </View>
             <View style={styles.likeButton}>
               <LikeButton
@@ -450,6 +552,16 @@ const styles = StyleSheet.create({
     color: "#b3b3b3",
     fontWeight: "600",
   },
+  artistTouchable: {
+    alignSelf: "flex-start",
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+    borderRadius: 4,
+  },
+  artistNameClickable: {
+    color: "#fff",
+    textDecorationLine: "underline",
+  },
   likeButton: {
     padding: 4,
     marginLeft: 16,
@@ -575,5 +687,24 @@ const styles = StyleSheet.create({
     height: 1.5,
     backgroundColor: "#fff",
     borderRadius: 1,
+  },
+  multipleArtistsContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+  },
+  artistItemContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  individualArtistTouchable: {
+    paddingVertical: 2,
+    paddingHorizontal: 1,
+    borderRadius: 2,
+  },
+  artistSeparator: {
+    fontSize: 14,
+    color: "#b3b3b3",
+    fontWeight: "600",
   },
 });

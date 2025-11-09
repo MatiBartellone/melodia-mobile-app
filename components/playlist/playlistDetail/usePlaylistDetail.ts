@@ -19,6 +19,7 @@ import {
   updateQueueToOriginalOrder,
 } from "@/utils/playback-helpers";
 import { usePaginatedPlaylistSongs } from "./usePaginatedPlaylistSongs";
+import { isSongBlocked } from "@/utils/songValidation";
 
 
 export function usePlaylistDetail(playlistId: string) {
@@ -188,7 +189,7 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handleReproducePlaylist = async () => {
-    if (!playlist) return;
+    if (!playlist || !user) return;
     // Obtener todos los IDs de la playlist (no solo los paginados actuales)
     let allSongIds: string[] = songs.map(s => s.id);
     try {
@@ -202,8 +203,18 @@ export function usePlaylistDetail(playlistId: string) {
     } catch (e) {
       console.warn('PlaylistDetail: No se pudieron recuperar todos los IDs, usando los cargados', e);
     }
+
+    // Filtrar canciones bloqueadas basándose en las canciones cargadas
+    const availableSongs = songs.filter(song => !isSongBlocked(song, user.country));
+    const availableSongIds = availableSongs.map(song => song.id);
+    
+    if (availableSongIds.length === 0) {
+      showToast("No hay canciones disponibles para reproducir en esta playlist", "error");
+      return;
+    }
+
     const source = `playlist ${playlist.name}`;
-    await handlePlayPauseForQueue(player, allSongIds, isShuffleActive, source);
+    await handlePlayPauseForQueue(player, availableSongIds, isShuffleActive, source);
   };
 
   const handleSharePlaylist = async () => {
@@ -226,9 +237,18 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handlePlayPause = async () => {
-    if (!playlist) return;
+    if (!playlist || !user) return;
+    
+    // Filtrar canciones bloqueadas
+    const availableSongs = songs.filter(song => !isSongBlocked(song, user.country));
+    
+    if (availableSongs.length === 0) {
+      showToast("No hay canciones disponibles para reproducir en esta playlist", "error");
+      return;
+    }
+
     const source = `playlist ${playlist.name}`;
-    await handlePlayPauseForQueue(player, songs.map(song => song.id), isShuffleActive, source);
+    await handlePlayPauseForQueue(player, availableSongs.map(song => song.id), isShuffleActive, source);
   };
 
   const handleShuffle = async () => {
@@ -242,7 +262,13 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handleSongPress = async (song: Song, indexInPage: number) => {
-    if (!playlist || !player) return;
+    if (!playlist || !player || !user) return;
+
+    // Verificar si la canción está bloqueada
+    if (isSongBlocked(song, user.country)) {
+      showToast("Esta canción no está disponible en tu región", "error");
+      return;
+    }
 
     const source = `playlist ${playlist.name}`;
     const state = player.getState?.();

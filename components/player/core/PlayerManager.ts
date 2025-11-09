@@ -9,6 +9,9 @@ export interface PlayerMetadata {
   title: string | null;
   artist: string | null;
   coverUrl: string | null;
+  artistId: string | null;
+  artistIds: string[] | null;
+  artistNames: string[] | null;
 }
 
 export interface PlayerState {
@@ -22,6 +25,7 @@ export interface PlayerState {
   currentSongId: string | null;
   repeatMode: RepeatMode;
   currentSource: string | null;
+  isSkippingUnavailable: boolean;
 }
 
 /**
@@ -41,12 +45,13 @@ export class PlayerManager {
     isLoaded: false,
     positionMs: 0,
     durationMs: 0,
-    metadata: { title: null, artist: null, coverUrl: null },
+    metadata: { title: null, artist: null, coverUrl: null, artistId: null, artistIds: null, artistNames: null },
     queueItems: [],
     currentIndex: null,
     currentSongId: null,
     repeatMode: 'none',
     currentSource: null,
+    isSkippingUnavailable: false,
   };
 
   // Position sync
@@ -471,15 +476,38 @@ export class PlayerManager {
       try {
         const metadata = await catalogService.getSongById(songId);
         
-        // Extract artist from artists_names array or fallback to artist field
-        const artist = metadata.artists_names && metadata.artists_names.length > 0 
-          ? metadata.artists_names.join(', ')
-          : metadata.artist || null;
+        // Extract artist names and IDs
+        const artistNames = metadata.artists_names && metadata.artists_names.length > 0 
+          ? metadata.artists_names 
+          : (metadata.artist ? [metadata.artist] : null);
+        
+        const artist = artistNames ? artistNames.join(', ') : null;
+
+        // Extract artist IDs - try different possible field names
+        let artistIds = null;
+        let artistId = null;
+        
+        if (metadata.artists_ids && metadata.artists_ids.length > 0) {
+          artistIds = metadata.artists_ids;
+          artistId = artistIds[0];
+        } else if (metadata.artist_id) {
+          artistId = metadata.artist_id;
+          artistIds = [artistId];
+        } else if (metadata.artistId) {
+          artistId = metadata.artistId;
+          artistIds = [artistId];
+        } else if (metadata.artists && metadata.artists.length > 0) {
+          artistIds = metadata.artists.map((a: any) => a.id || a).filter(Boolean);
+          artistId = artistIds.length > 0 ? artistIds[0] : null;
+        }
         
         this.setMetadata({
           title: metadata.title || null,
           artist: artist,
-          coverUrl: metadata.cover_url || null
+          coverUrl: metadata.cover_url || null,
+          artistId: artistId,
+          artistIds: artistIds,
+          artistNames: artistNames
         });
       } catch (metadataError) {
         console.warn('PlayerManager: Failed to load metadata for track', songId, metadataError);
@@ -498,7 +526,7 @@ export class PlayerManager {
       this.state.isLoaded = false;
       this.state.isPlaying = false;
       // Limpiar metadata para evitar que quede mostrándose la del álbum anterior
-      this.setMetadata({ title: null, artist: null, coverUrl: null });
+      this.setMetadata({ title: null, artist: null, coverUrl: null, artistId: null, artistIds: null, artistNames: null });
       this.notifyStateChange();
     } catch (error) {
       console.warn('PlayerManager: Failed to unload', error);
@@ -558,6 +586,9 @@ export class PlayerManager {
         // capture source from window if available
         this.state.currentSource = (currentItem as any).source ?? null;
         
+        // Reset skipping state if we successfully loaded
+        this.state.isSkippingUnavailable = false;
+        
         // Restore position if available
         if (currentPositionMs > 0) {
           console.log('PlayerManager: Restoring position to', currentPositionMs, 'ms');
@@ -566,7 +597,8 @@ export class PlayerManager {
         this.notifyStateChange();
       } else {
         console.warn('PlayerManager: No playback URL found for current track', this.state.currentSongId);
-        // This will cause the retry logic to trigger
+        // Song is not available (likely blocked), try to skip to next available song
+        await this.handleUnavailableSong();
       }
     } catch (error) {
       console.warn('PlayerManager: Failed to load current track', error);
@@ -577,6 +609,12 @@ export class PlayerManager {
   private async loadCurrentTrackWithRetry(maxRetries: number = 1): Promise<void> {
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       await this.loadCurrentTrack();
+      
+      // If we're already handling an unavailable song, let that process handle it
+      if (this.state.isSkippingUnavailable) {
+        console.debug('PlayerManager: Skipping retry as unavailable song handling is in progress');
+        return;
+      }
       
       // Give a moment for audio to initialize after loadTrack
       await new Promise(r => setTimeout(r, 100));
@@ -608,6 +646,76 @@ export class PlayerManager {
       }
     } catch (e) {
       console.warn('PlayerManager: Forced setCurrent after retries failed', e);
+    }
+  }
+
+  private async handleUnavailableSong(): Promise<void> {
+    console.log('PlayerManager: Handling unavailable song, attempting to skip to next available');
+    
+    // Set skipping state to show loading in UI
+    this.state.isSkippingUnavailable = true;
+    this.notifyStateChange();
+    
+    const maxSkips = 10; // Prevent infinite loops
+    let skipCount = 0;
+    
+    try {
+      while (skipCount < maxSkips) {
+        // Try to advance to next song
+        try {
+          await this.next();
+          
+          // Give a small delay for the backend to process
+          await new Promise(resolve => setTimeout(resolve, 300));
+          
+          // If next() succeeded, try to load the new current track
+          if (this.state.currentSongId) {
+            await this.loadCurrentTrack();
+            
+            // Check if it loaded successfully
+            if (this.audioManager.hasSound()) {
+              console.log('PlayerManager: Successfully skipped to next available song');
+              this.state.isSkippingUnavailable = false;
+              this.notifyStateChange();
+              return;
+            }
+          }
+        } catch (nextError) {
+          console.warn('PlayerManager: Failed to skip to next song', nextError);
+          
+          // If we're at the end of the queue and repeat is 'all', try to restart from beginning
+          if (this.state.repeatMode === 'all' && this.state.queueItems.length > 0) {
+            try {
+              console.log('PlayerManager: Trying to restart from beginning due to repeat all');
+              await this.setCurrent(0);
+              await this.loadCurrentTrack();
+              if (this.audioManager.hasSound()) {
+                this.state.isSkippingUnavailable = false;
+                this.notifyStateChange();
+                return;
+              }
+            } catch (restartError) {
+              console.warn('PlayerManager: Failed to restart from beginning', restartError);
+            }
+          }
+          break;
+        }
+        
+        skipCount++;
+        console.log(`PlayerManager: Skip attempt ${skipCount}, still looking for available song`);
+      }
+      
+      // If we couldn't find any available songs, stop trying
+      console.warn('PlayerManager: Could not find any available songs after', skipCount, 'attempts');
+      this.state.isSkippingUnavailable = false;
+      this.state.isPlaying = false;
+      this.notifyStateChange();
+      
+    } catch (error) {
+      console.error('PlayerManager: Error during unavailable song handling', error);
+      this.state.isSkippingUnavailable = false;
+      this.state.isPlaying = false;
+      this.notifyStateChange();
     }
   }
 

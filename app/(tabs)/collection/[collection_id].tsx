@@ -13,6 +13,8 @@ import catalogService from "@/services/catalogService";
 import { Collection } from "@/types/collection";
 import { Song } from "@/types/song";
 import { COLORS } from "@/constants/colors";
+import { isSongBlocked } from "@/utils/songValidation";
+import { useUser } from "@/context/user-context";
 import AppText from "@/components/AppText";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,6 +25,7 @@ import { usePlayerManager } from "@/hooks/usePlayerManager";
 
 export default function CollectionScreen() {
   const router = useRouter();
+  const { user } = useUser();
   const params = useLocalSearchParams() as {
     collection_id?: string;
     is_scheduled?: string;
@@ -111,18 +114,26 @@ export default function CollectionScreen() {
   const handlePlayAll = useCallback(async () => {
     if (!collection) return;
     // SIEMPRE obtener la lista fresca de canciones de ESTA colección para evitar usar canciones del álbum anterior por estado viejo
-    let ids: string[] = [];
+    let allSongs: Song[] = [];
     try {
       const res = await catalogService.listCollectionSongs(collection_id);
-      const items: Song[] = Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : [];
-      ids = items.map(s => s.id);
+      allSongs = Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : [];
     } catch (e) {
       console.warn('CollectionScreen: No se pudieron obtener canciones para Play All', e);
       setToastMessage('No se pudo cargar la colección');
       setShowToast(true);
       return;
     }
-    if (ids.length === 0) return;
+    
+    // Filter out blocked songs
+    const availableSongs = allSongs.filter(song => !isSongBlocked(song, user.country));
+    const ids = availableSongs.map(s => s.id);
+    
+    if (ids.length === 0) {
+      setToastMessage('No hay canciones disponibles para reproducir');
+      setShowToast(true);
+      return;
+    }
 
     // Orden final (respetar shuffle si está activo)
     const ordered = isShuffleActive ? (() => {
@@ -185,7 +196,9 @@ export default function CollectionScreen() {
         }
         // If not found (edge), fall through to load full collection
       }
-      const songIds = songs.map(s => s.id);
+      // Filter out blocked songs for the queue
+      const availableSongs = songs.filter(s => !isSongBlocked(s, user.country));
+      const songIds = availableSongs.map(s => s.id);
       const targetIndex = songIds.indexOf(song.id);
       if (targetIndex >= 0) {
         await player.loadQueue(songIds, targetIndex, source);

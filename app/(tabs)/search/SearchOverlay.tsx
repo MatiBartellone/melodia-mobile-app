@@ -25,6 +25,7 @@ import {
 import SearchTabs from "./SearchTabs";
 import { COLORS } from "@/constants/colors";
 import { router } from "expo-router";
+import { useUser } from "@/context/user-context";
 
 export default function SearchOverlay({
   visible,
@@ -33,6 +34,7 @@ export default function SearchOverlay({
   visible: boolean;
   onClose: () => void;
 }) {
+  const { user } = useUser();
   const {
     query,
     setQuery,
@@ -46,7 +48,7 @@ export default function SearchOverlay({
     error,
     results,
     topResult,
-  } = useSearch();
+  } = useSearch(1000, user.country);
   const insets = useSafeAreaInsets();
   const hasTrack = useHasTrack();
   const PLAYER_BAR_HEIGHT = 64;
