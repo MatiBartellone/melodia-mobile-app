@@ -223,7 +223,12 @@ export class PlayerManager {
       console.log('Current songId:', this.state.currentSongId, 'Current positionMs:', this.state.positionMs);
       if (this.state.currentSongId && this.state.positionMs > 0) {
         console.log('Posting in history on loadQueue');
-        await playbackService.postSongIntoHistory(this.state.currentSongId!, this.state.positionMs, 'id_from', 'name_from');
+        await playbackService.postSongIntoHistory(
+          this.state.currentSongId!, 
+          this.state.positionMs, 
+          this.state.currentSource || 'unknown_id', 
+          this.state.currentSource || 'Desconocido'
+        );
       }
 
       // Provisional source assignment so UI reflects upcoming context immediately
@@ -359,7 +364,12 @@ export class PlayerManager {
     try {
       if (this.state.currentSongId && this.state.positionMs > 0 && positionMs == 0) {
         console.debug('Posting in history on setCurrent');
-        await playbackService.postSongIntoHistory(this.state.currentSongId!, this.state.positionMs, 'id_from', 'name_from');
+        await playbackService.postSongIntoHistory(
+          this.state.currentSongId!, 
+          this.state.positionMs, 
+          this.state.currentSource || 'unknown_id', 
+          this.state.currentSource || 'Desconocido'
+        );
       }
       const response = await this.backendSyncManager.setCurrent(index, positionMs);
       
@@ -367,6 +377,10 @@ export class PlayerManager {
       this.state.queueItems = response.items || [];
       this.state.currentIndex = response.current_index;
       this.state.currentSongId = this.state.queueItems[this.state.currentIndex] || null;
+      
+      // Update current source based on the new index
+      const sources = response.sources || [];
+      this.state.currentSource = sources.length > this.state.currentIndex ? (sources[this.state.currentIndex] || null) : null;
       
       this.notifyStateChange();
       
@@ -388,7 +402,12 @@ export class PlayerManager {
     try {
       if (this.state.currentSongId && this.state.positionMs > 0) {
         console.debug('Posting in history on next');
-        await playbackService.postSongIntoHistory(this.state.currentSongId!, this.state.positionMs, 'id_from', 'name_from');
+        await playbackService.postSongIntoHistory(
+          this.state.currentSongId!, 
+          this.state.positionMs, 
+          this.state.currentSource || 'unknown_id', 
+          this.state.currentSource || 'Desconocido'
+        );
       }
 
       const response = await this.backendSyncManager.next();
@@ -416,7 +435,12 @@ export class PlayerManager {
     try {
       if (this.state.currentSongId && this.state.positionMs > 0) {
         console.debug('Posting in history on prev');
-        await playbackService.postSongIntoHistory(this.state.currentSongId!, this.state.positionMs, 'id_from', 'name_from');
+        await playbackService.postSongIntoHistory(
+          this.state.currentSongId!, 
+          this.state.positionMs, 
+          this.state.currentSource || 'unknown_id', 
+          this.state.currentSource || 'Desconocido'
+        );
       }
 
       const response = await this.backendSyncManager.prev();
