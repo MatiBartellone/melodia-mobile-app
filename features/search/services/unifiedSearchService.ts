@@ -2,7 +2,7 @@ import fetchWithAuth from '@/utils/fetchWithAuth';
 import { SearchItem, SearchType } from '../types';
 import { isSongBlocked } from '@/utils/songValidation';
 
-const SEARCH_URL = process.env.EXPO_PUBLIC_SEARCH_SERVICE_URL + "/search" || 'https://api.melodia.com';
+const SEARCH_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/search" || 'https://api.melodia.com';
 
 interface ApiSearchItem {
   id: string;

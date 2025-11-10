@@ -183,7 +183,7 @@ export default function AccountScreen() {
 
   async function updateUserProfile(form: any) {
     const API_USERS_URL =
-      process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+      process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
     const payload = {
       fullName: form.fullName,
       birthdate: form.birthdate,
@@ -260,7 +260,7 @@ export default function AccountScreen() {
 
   async function updateUserEmail(newEmail: string) {
     const API_AUTH_URL =
-      process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+      process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth" || "http://localhost:8001";
     let payload = { email: newEmail };
     if (form.password.trim() !== "") {
       Object.assign(payload, { password: form.password });
@@ -309,7 +309,7 @@ export default function AccountScreen() {
     setShowEmailModal(true);
     try {
       const API_AUTH_URL =
-        process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+        process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth" || "http://localhost:8001";
       const response = await fetch(
         `${API_AUTH_URL}/auth/request-email-verification`,
         {
@@ -330,7 +330,7 @@ export default function AccountScreen() {
     setVerifying(true);
     try {
       const API_AUTH_URL =
-        process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+        process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth" || "http://localhost:8001";
       console.log(code);
       const response = await fetch(`${API_AUTH_URL}/auth/verify-email`, {
         method: "POST",

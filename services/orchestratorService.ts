@@ -1,7 +1,7 @@
 import fetchWithAuth from "@/utils/fetchWithAuth";
 
-const ORCHESTRATOR_BASE = process.env.EXPO_PUBLIC_ORCHESTRATOR_SERVICE_URL + "/orchestrator";
-const CATALOG_SERVICE_URL = process.env.EXPO_PUBLIC_CATALOG_SERVICE_URL + "/catalog";
+const ORCHESTRATOR_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/orchestrator";
+const CATALOG_SERVICE_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/catalog";
 
 export interface ScheduledTaskRequest {
   endpoint: string;
