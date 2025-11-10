@@ -165,7 +165,7 @@ export default function AccountScreen() {
 
   async function updateUserProfile(form: any) {
     const API_USERS_URL =
-      process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+      process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
     const payload = {
       username: form.username,
       bio: form.bio,
@@ -189,7 +189,7 @@ export default function AccountScreen() {
 
   async function uploadPhoto(imageData: any) {
     const API_USERS_URL =
-      process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+      process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
 
     const formData = new FormData();
     formData.append("file", {
@@ -288,7 +288,7 @@ export default function AccountScreen() {
   // Funciones para aplicar los cambios al servidor
   async function applyPhotoChanges() {
     const API_USERS_URL =
-      process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+      process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
 
     try {
       // 1. Eliminar fotos marcadas para eliminar
@@ -366,7 +366,7 @@ export default function AccountScreen() {
       const validLinks = tempSocialLinks.filter((link) => link.trim() !== "");
 
       const API_USERS_URL =
-        process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+        process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
       const response = await fetchWithAuth(
         `${API_USERS_URL}/users/artist/social-links`,
         {

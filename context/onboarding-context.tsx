@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 
 const API_AUTH_URL =
-  process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+  process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
 
 type OnboardingData = {
   email: string;

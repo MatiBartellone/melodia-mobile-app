@@ -67,6 +67,16 @@ export default function SearchOverlay({
         router.push(`/(tabs-alt)/user/${item.id}`);
         break;
       case "song":
+        // Verificar si la canción está programada pero no anticipada (no debe reproducirse)
+        const isScheduledSong = rawState === "programado";
+        const isAnticipated = item.metadata?.anticipated || item.anticipated;
+        const canPlaySong = !isScheduledSong || isAnticipated;
+        
+        if (!canPlaySong) {
+          console.debug(`Song ${item.title} is scheduled but not anticipated, cannot play`);
+          return; // No hacer nada si no se puede reproducir
+        }
+        
         console.debug(`Playing song: ${item.title}`);
         try {
           if (newPlayer.isReady) {
@@ -88,8 +98,12 @@ export default function SearchOverlay({
       case "collection":
       default:
         // Tratamos álbum/colección/catálogo igual: abrimos la pantalla de colección.
-        const isScheduled = rawState === "programado" ? "true" : "false";
-        console.debug(`Opening collection/album: ${item.title || item.name || item.id}`);
+        // Verificamos si está programado usando metadatos primero, luego el estado raw
+        const itemMetadata = item.metadata || {};
+        const isScheduledFromMetadata = itemMetadata.isScheduled === true;
+        const isScheduledFromState = (rawState === "programado");
+        const isScheduled = (isScheduledFromMetadata || isScheduledFromState) ? "true" : "false";
+        console.debug(`Opening collection/album: ${item.title || item.name || item.id}, scheduled: ${isScheduled}`);
         router.push({
           pathname: "/(tabs)/collection/[collection_id]",
           params: {

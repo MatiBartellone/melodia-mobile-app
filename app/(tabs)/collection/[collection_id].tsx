@@ -137,6 +137,38 @@ export default function CollectionScreen() {
     }
   };
 
+  const handleCountdownComplete = async () => {
+    console.log("Countdown completed, reloading collection data...");
+    
+    // Recargar datos de la colección
+    try {
+      const col = await catalogService.getCollectionById(collection_id);
+      setCollection(col || null);
+      
+      // También recargar las canciones
+      const res = await catalogService.listCollectionSongs(collection_id);
+      const items: Song[] = Array.isArray(res)
+        ? res
+        : Array.isArray(res?.items)
+        ? res.items
+        : [];
+      setSongs(items);
+      
+      // Forzar una re-renderización completa navegando a la misma ruta
+      // pero sin el parámetro is_scheduled para que se evalúe como publicada
+      router.replace({
+        pathname: "/(tabs)/collection/[collection_id]",
+        params: {
+          collection_id: collection_id,
+          from: params.from,
+          // Omitir is_scheduled para que se re-evalúe basado en el estado actual
+        },
+      });
+    } catch (error) {
+      console.error("Error reloading collection after countdown:", error);
+    }
+  };
+
   const handlePlayAll = useCallback(async () => {
     if (!collection) return;
     // SIEMPRE obtener la lista fresca de canciones de ESTA colección para evitar usar canciones del álbum anterior por estado viejo
@@ -253,6 +285,7 @@ export default function CollectionScreen() {
               })
             }
             onBackPress={handleBack}
+            onCountdownComplete={handleCountdownComplete}
           />
         ) : (
           <CollectionHeader collection={collection} onBackPress={handleBack} />

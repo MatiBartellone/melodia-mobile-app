@@ -22,6 +22,7 @@ import ConfirmModal from "@/components/create/ConfirmModal";
 import CollectionCard from "@/components/create/CollectionCard";
 import { useUser } from "@/context/user-context";
 import catalogService from "@/services/catalogService";
+import { orchestratorService } from "../../../services/orchestratorService";
 
 
 export default function Schedule() {
@@ -101,13 +102,18 @@ export default function Schedule() {
     return true;
   };
 
-  // Programar colección: llama al endpoint y muestra modal solo si fue exitoso
+  // Programar colección: primero setea la fecha en el catálogo, luego programa la publicación
   const handleSchedule = async () => {
     if (!selectedAlbumId) return;
     if (!scheduleDate || scheduleDate <= new Date()) return Alert.alert("Fecha inválida", "Seleccioná una fecha futura para programar.");
     setScheduling(true);
     try {
+      // 1. Primero setear la fecha en el catálogo
       await catalogService.scheduleCollection(selectedAlbumId, scheduleDate.toISOString());
+      
+      // 2. Luego programar la publicación para que se ejecute en la fecha programada
+      await orchestratorService.scheduleCollectionPublication(selectedAlbumId, scheduleDate);
+      
       setSuccessModal(true);
     } catch (err: any) {
       console.error("Error scheduling collection", err);

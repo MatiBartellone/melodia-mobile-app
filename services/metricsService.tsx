@@ -1,7 +1,7 @@
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import { UserActivityResponse } from "@/types/activity";
 
-const METRICS_BASE = process.env.EXPO_PUBLIC_METRICS_SERVICE_URL + "/metrics"; // habría que cambiar esto
+const METRICS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics";
 
 export const metricsService = {
   async getSongPlays(songId: string) {

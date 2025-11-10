@@ -8,7 +8,7 @@ import { Feather } from "@expo/vector-icons";
 import AppText from "@/components/AppText";
 
 const API_AUTH_URL =
-  process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+  process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth" || "http://localhost:8001";
 
 export default function ForgotPassword() {
   const router = useRouter();

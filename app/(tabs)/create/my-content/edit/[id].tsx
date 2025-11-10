@@ -4,6 +4,7 @@ import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import catalogService from "@/services/catalogService";
+import { orchestratorService } from "../../../../../services/orchestratorService";
 import { Chip } from '@/components/create/Chip';
 import OptionsModal from '@/components/modals/OptionsModal';
 import CompactDateTimePicker from '@/components/CompactDateTimePicker';
@@ -245,10 +246,24 @@ export default function EditCollection() {
               if (regionsArr && regionsArr.length) payload.regions = regionsArr;
               if (genresArr && genresArr.length) payload.genres = genresArr;
               // include scheduled_date when user picked a publish date in the modal
+              const originalScheduledDate = collection?.scheduled_date;
+              const hasScheduleDateChanged = publishDate && publishDate.toISOString() !== originalScheduledDate;
+              
               if (publishDate) {
                 payload.scheduled_date = publishDate.toISOString();
               }
               await catalogService.updateCollection(id, payload);
+              
+              // If scheduled date changed, reprogram the orchestrator
+              if (hasScheduleDateChanged && publishDate) {
+                try {
+                  await orchestratorService.scheduleCollectionPublication(id, publishDate);
+                  console.log('Orchestrator reprogrammed for new date:', publishDate.toISOString());
+                } catch (orchestratorError) {
+                  console.warn('Failed to reprogram orchestrator:', orchestratorError);
+                  // Don't fail the entire save operation, but log the warning
+                }
+              }
               // if user selected a new cover in the modal, upload it after updating metadata
               if (coverEdit && coverEdit.uri) {
                 try {

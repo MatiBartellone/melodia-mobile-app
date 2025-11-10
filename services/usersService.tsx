@@ -1,7 +1,7 @@
 import { PublicUser, User } from "@/types/user";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 
-const USERS_BASE = process.env.EXPO_PUBLIC_USERS_SERVICE_URL + "/users";
+const USERS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users";
 type Opts = { signal?: AbortSignal };
 
 export const usersService = {
