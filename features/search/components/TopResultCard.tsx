@@ -10,8 +10,14 @@ export default function TopResultCard({
   item: SearchItem;
   onPress: (item: SearchItem) => void;
 }) {
+  const isDisabled = item.type === 'song' && item.metadata?.statusLabel === 'Programada';
+  
   return (
-    <Pressable onPress={() => onPress(item)} style={styles.container}>
+    <Pressable 
+      onPress={isDisabled ? undefined : () => onPress(item)} 
+      style={[styles.container, isDisabled && { opacity: 0.6 }]}
+      disabled={isDisabled}
+    >
       <ImageBackground
         source={require('@/assets/images/background-tab.jpg')}
         imageStyle={styles.bgImage}
