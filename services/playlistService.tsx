@@ -227,4 +227,39 @@ export const playlistService = {
     return data;
   },
 
-};
+  async reorderPlaylistSongs(
+    playlistId: string,
+    songsIdsBeforeChanges: string[],
+    sortedSongs: Song[]
+  ): Promise<boolean> {
+    const updates = sortedSongs.map((song, newIndex) => {
+      const oldIndex = songsIdsBeforeChanges.indexOf(song.id);
+      if (oldIndex !== newIndex) {
+        return {
+          song_id: song.id,
+          position: newIndex
+        };
+      }
+      return null;
+    }).filter((update): update is { song_id: string; position: number } => update !== null);
+
+    if (updates.length === 0) {
+      return true;
+    }
+
+    const response = await fetchWithAuth(
+      `${PLAYLISTS_BASE}/songs/${playlistId}/reorder`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ updates }),
+      }
+    );
+
+    if (!response.ok) {
+      await formatError(response, "Error al reordenar las canciones");
+    }
+
+    return true;
+  },
+}

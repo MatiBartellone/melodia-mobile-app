@@ -6,8 +6,8 @@ import { GripVerticalIcon } from "lucide-react-native";
 import { MusicalNoteIcon } from "@/utils/icons";
 type Props = {
   song: Song;
-  onLongPress: () => void; // llamado con `drag`
-  isActive: boolean; // indica si se está arrastrando
+  onLongPress: () => void;
+  isActive: boolean;
 };
 
 export function SortablePlaylistSong({ song, onLongPress, isActive }: Props) {

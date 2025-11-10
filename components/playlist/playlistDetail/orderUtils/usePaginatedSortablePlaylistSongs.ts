@@ -74,7 +74,6 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string) => {
       newIds: songs.map(s => s.id)
     });
     setSortableSongs([...songs]);
-    //setSongsIdsOrder(songs.map(s => s.id));
   }, [sortableSongs]);
 
   
@@ -94,9 +93,16 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string) => {
     setSortingMode(false);
   }, []);
 
-  const saveOrder = useCallback(() => {
-    //aqui se debería comparar la lista de ids y la lista sorteable y los que sean diferentes enviarse a back
-  }, []);
+  const saveOrder = useCallback(async () => {
+    try {
+      await playlistService.reorderPlaylistSongs(playlistId, songsIdsBeforeChanges, sortableSongs);
+      endSortingMode();
+      await fetchSortableSongs(true);
+    } catch (error) {
+      console.error("Error saving playlist order:", error);
+      throw error;
+    }
+  }, [playlistId, songsIdsBeforeChanges, sortableSongs, endSortingMode, fetchSortableSongs]);
 
   const cancelOrder = useCallback(async () => {
     await fetchSortableSongs(true);
@@ -105,7 +111,7 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string) => {
 
   return {
     sortableSongs,
-    songsIdsOrder: songsIdsBeforeChanges,
+    songsIdsBeforeChanges,
     loading,
     loadingMore,  
     hasMore,
