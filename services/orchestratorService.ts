@@ -55,8 +55,9 @@ class OrchestratorService {
     collectionId: string,
     executeAt: Date
   ): Promise<ScheduledTaskResponse> {
-    // El orchestrator programa la PUBLICACIÓN (/publish) para que se ejecute en la fecha programada
-    const endpoint = `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionId)}/publish`;
+    // El orchestrator programa el TRY-PUBLISH para que se ejecute en la fecha programada
+    // try-publish verifica si es el momento correcto basándose en scheduled_date
+    const endpoint = `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionId)}/try-publish`;
     
     const taskRequest: ScheduledTaskRequest = {
       endpoint,
@@ -64,7 +65,9 @@ class OrchestratorService {
       headers: {
         'Content-Type': 'application/json',
       },
-      payload: {}, // publishCollection se ejecuta sin payload adicional
+      payload: {
+        publish_date: executeAt.toISOString() // Enviamos la fecha actual para la comparación
+      },
       execute_at: executeAt.toISOString(),
       max_attempts: 3,
       timeout: 30,
