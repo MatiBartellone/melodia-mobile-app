@@ -2,7 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import { AuthInfo } from "@/types/user";
 
-const AUTH_BASE = process.env.EXPO_PUBLIC_AUTH_SERVICE_URL + "/auth";
+const AUTH_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth";
 
 interface LoginRequest {
   email: string;

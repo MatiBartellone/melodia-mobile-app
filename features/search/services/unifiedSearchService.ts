@@ -2,7 +2,7 @@ import fetchWithAuth from '@/utils/fetchWithAuth';
 import { SearchItem, SearchType } from '../types';
 import { isSongBlocked } from '@/utils/songValidation';
 
-const SEARCH_URL = process.env.EXPO_PUBLIC_SEARCH_SERVICE_URL + "/search" || 'https://api.melodia.com';
+const SEARCH_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/search" || 'https://api.melodia.com';
 
 interface ApiSearchItem {
   id: string;
@@ -53,6 +53,18 @@ const mapApiItemToSearchItem = (item: ApiSearchItem, userCountry: string): Searc
     canPlay = !isSongBlocked(songForValidation, userCountry);
   }
 
+  // Determine status label based on type
+  let statusLabel = null;
+  const isScheduled = item.state === 'Programado';
+  
+  if (item.type === 'song') {
+    // Songs can be either "Anticipada" (if anticipated) or "Programada" (if scheduled but not anticipated)
+    statusLabel = item.anticipated ? 'Anticipada' : (isScheduled ? 'Programada' : null);
+  } else if (item.type === 'album' && isScheduled) {
+    // Albums/collections can only be "Programada", never "Anticipada"
+    statusLabel = 'Programada';
+  }
+
   return {
     id: item.id,
     type: item.type as SearchType,
@@ -66,9 +78,9 @@ const mapApiItemToSearchItem = (item: ApiSearchItem, userCountry: string): Searc
       state: item.state || undefined,
       anticipated: item.anticipated || false,
       canPlay,
-      isScheduled: item.state === 'scheduled',
-      statusLabel: item.anticipated ? 'Anticipada' : item.state === 'scheduled' ? 'Programado' : null,
-      borderColor: item.anticipated ? '#FFD700' : item.state === 'scheduled' ? '#1DB954' : null,
+      isScheduled: isScheduled,
+      statusLabel,
+
       regions: item.regions || undefined,
     },
   };

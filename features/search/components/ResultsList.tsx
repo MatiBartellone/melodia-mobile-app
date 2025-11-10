@@ -72,19 +72,17 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
 
     // If the item cannot be added to queue, render a plain row without swipe
     if (!canAdd) {
-      const hasStatus = item.metadata?.statusLabel && item.metadata?.borderColor;
+      const hasStatus = item.metadata?.statusLabel;
+      // Solo las canciones programadas (no anticipadas) deben verse deshabilitadas
+      const isScheduledSong = item.type === 'song' && !canPlay && item.metadata?.statusLabel === 'Programada';
+      const isAnticipated = canPlay && item.metadata?.statusLabel === 'Anticipada';
       
       return (
         <TouchableOpacity 
           style={[
             s.row,
-            !canPlay && {
-              opacity: 0.6, // Solo reducir opacidad para deshabilitado
-            },
-            hasStatus && item.metadata?.borderColor && { 
-              borderLeftWidth: 3, 
-              borderLeftColor: item.metadata.borderColor,
-              paddingLeft: 12 // Compensar por el borde
+            isScheduledSong && {
+              opacity: 0.6, // Solo reducir opacidad para canciones programadas no anticipadas
             }
           ]} 
           onPress={canPlay ? () => onPress?.(item) : undefined}
@@ -105,25 +103,24 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
             </View>
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.title}>{item.title ?? '—'}</Text>
-                <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
-              </View>
-              {hasStatus && item.metadata?.borderColor && (
-                <View style={{
-                  backgroundColor: item.metadata.borderColor,
-                  paddingHorizontal: 8,
-                  paddingVertical: 4,
-                  borderRadius: 12,
-                  marginLeft: 8
-                }}>
-                  <Text style={{ color: 'white', fontSize: 10, fontWeight: '600' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+              <Text style={[s.title, isScheduledSong && { color: '#555' }]} numberOfLines={1}>
+                {item.title ?? '—'}
+              </Text>
+              {hasStatus && (
+                <View style={[
+                  s.statusBadge,
+                  isAnticipated ? s.anticipatedBadge : s.scheduledBadge
+                ]}>
+                  <Text style={s.statusText}>
                     {item.metadata?.statusLabel}
                   </Text>
                 </View>
               )}
             </View>
+            <Text style={[s.sub, isScheduledSong && { color: '#555' }]} numberOfLines={1}>
+              {item.subtitle ?? '—'}
+            </Text>
           </View>
           {renderRight ? <View style={s.rightContainer}>{renderRight(item)}</View> : null}
         </TouchableOpacity>
@@ -187,11 +184,6 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
             s.row,
             !canPlay && {
               opacity: 0.6, // Solo reducir opacidad para deshabilitado
-            },
-            item.metadata?.statusLabel && item.metadata?.borderColor && { 
-              borderLeftWidth: 3, 
-              borderLeftColor: item.metadata.borderColor,
-              paddingLeft: 12 // Compensar por el borde
             }
           ]} 
           onPress={canPlay ? () => onPress?.(item) : undefined}
@@ -212,25 +204,24 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
             </View>
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.title}>{item.title ?? '—'}</Text>
-                <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
-              </View>
-              {item.metadata?.statusLabel && item.metadata?.borderColor && (
-                <View style={{
-                  backgroundColor: item.metadata.borderColor,
-                  paddingHorizontal: 8,
-                  paddingVertical: 4,
-                  borderRadius: 12,
-                  marginLeft: 8
-                }}>
-                  <Text style={{ color: 'white', fontSize: 10, fontWeight: '600' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+              <Text style={[s.title, (item.type === 'song' && !canPlay) && { color: '#555' }]} numberOfLines={1}>
+                {item.title ?? '—'}
+              </Text>
+              {item.metadata?.statusLabel && (
+                <View style={[
+                  s.statusBadge,
+                  item.metadata?.statusLabel === 'Anticipada' ? s.anticipatedBadge : s.scheduledBadge
+                ]}>
+                  <Text style={s.statusText}>
                     {item.metadata.statusLabel}
                   </Text>
                 </View>
               )}
             </View>
+            <Text style={[s.sub, (item.type === 'song' && !canPlay) && { color: '#555' }]} numberOfLines={1}>
+              {item.subtitle ?? '—'}
+            </Text>
           </View>
         </TouchableOpacity>
       </Swipeable>
@@ -310,5 +301,24 @@ const s = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
     flex: 1,
+  },
+  
+  // Status badge styles (matching TrackItem design)
+  statusBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginLeft: 8,
+  },
+  scheduledBadge: {
+    backgroundColor: "#555",
+  },
+  anticipatedBadge: {
+    backgroundColor: COLORS.primary,
+  },
+  statusText: {
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "600",
   },
 });

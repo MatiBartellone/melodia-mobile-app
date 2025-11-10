@@ -168,7 +168,7 @@ export function isSongAnticipated(song: Song): boolean {
  */
 export function getScheduledDisplayText(song: Song): string | null {
   if (song.state === "Programado") {
-    return song.anticipated ? "Anticipada" : "Programado";
+    return song.anticipated ? "Anticipada" : "Programada";
   }
   return null;
 }
