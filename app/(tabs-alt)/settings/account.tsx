@@ -192,7 +192,7 @@ export default function AccountScreen() {
       address: form.address,
     };
 
-    const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
+    const response = await fetchWithAuth(`${API_USERS_URL}/me`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -265,7 +265,7 @@ export default function AccountScreen() {
     if (form.password.trim() !== "") {
       Object.assign(payload, { password: form.password });
     }
-    const response = await fetchWithAuth(`${API_AUTH_URL}/auth/me/email`, {
+    const response = await fetchWithAuth(`${API_AUTH_URL}/me/email`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -311,7 +311,7 @@ export default function AccountScreen() {
       const API_AUTH_URL =
         process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth" || "http://localhost:8001";
       const response = await fetch(
-        `${API_AUTH_URL}/auth/request-email-verification`,
+        `${API_AUTH_URL}/request-email-verification`,
         {
           method: "POST",
           headers: {
@@ -332,7 +332,7 @@ export default function AccountScreen() {
       const API_AUTH_URL =
         process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth" || "http://localhost:8001";
       console.log(code);
-      const response = await fetch(`${API_AUTH_URL}/auth/verify-email`, {
+      const response = await fetch(`${API_AUTH_URL}/verify-email`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

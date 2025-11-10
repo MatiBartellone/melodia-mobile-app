@@ -171,7 +171,7 @@ export default function AccountScreen() {
       bio: form.bio,
     };
 
-    const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
+    const response = await fetchWithAuth(`${API_USERS_URL}/me`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -199,7 +199,7 @@ export default function AccountScreen() {
     } as any);
 
     const response = await fetchWithAuth(
-      `${API_USERS_URL}/users/me/profile-photo`,
+      `${API_USERS_URL}/me/profile-photo`,
       {
         method: "PATCH",
         body: formData,
@@ -294,7 +294,7 @@ export default function AccountScreen() {
       // 1. Eliminar fotos marcadas para eliminar
       for (const photoUrl of photosToDelete) {
         const response = await fetchWithAuth(
-          `${API_USERS_URL}/users/artist/photos`,
+          `${API_USERS_URL}/artist/photos`,
           {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },
@@ -318,7 +318,7 @@ export default function AccountScreen() {
         } as any);
 
         const response = await fetchWithAuth(
-          `${API_USERS_URL}/users/artist/photos`,
+          `${API_USERS_URL}/artist/photos`,
           {
             method: "PUT",
             body: formData,
@@ -342,7 +342,7 @@ export default function AccountScreen() {
 
         if (validPhotos.length > 0) {
           const response = await fetchWithAuth(
-            `${API_USERS_URL}/users/artist/photos/reorder`,
+            `${API_USERS_URL}/artist/photos/reorder`,
             {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
@@ -368,7 +368,7 @@ export default function AccountScreen() {
       const API_USERS_URL =
         process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
       const response = await fetchWithAuth(
-        `${API_USERS_URL}/users/artist/social-links`,
+        `${API_USERS_URL}/artist/social-links`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
