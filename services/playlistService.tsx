@@ -232,10 +232,8 @@ export const playlistService = {
     songsIdsBeforeChanges: string[],
     sortedSongs: Song[]
   ): Promise<boolean> {
-    // Calcular los cambios de posición
     const updates = sortedSongs.map((song, newIndex) => {
       const oldIndex = songsIdsBeforeChanges.indexOf(song.id);
-      // Solo incluir canciones que cambiaron de posición
       if (oldIndex !== newIndex) {
         return {
           song_id: song.id,
@@ -245,7 +243,6 @@ export const playlistService = {
       return null;
     }).filter((update): update is { song_id: string; position: number } => update !== null);
 
-    // Si no hay cambios, retornar true sin hacer llamada
     if (updates.length === 0) {
       return true;
     }
