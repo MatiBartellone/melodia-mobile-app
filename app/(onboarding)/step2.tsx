@@ -45,7 +45,7 @@ export default function OnboardingStep2() {
         buttonText="Siguiente"
         keyboardType="default"
         onNext={(value) => {
-          setData({ password: value });
+          setData({ password: value, provider: "local" });
           router.push("/(onboarding)/step3");
         }}
       />

@@ -1,14 +1,17 @@
 import React from "react";
 import { Image, View } from "react-native";
 import { useRouter } from "expo-router";
-import AuthBaseLayout from "../../components/AuthBaseLayout";
-import AppText from "../../components/AppText";
-import AccentBtn from "@/components/buttons/AccentBtn";
-import GhostBtn from "@/components/buttons/GhostBtn";
-import { commonAuthStyles } from "../../assets/styles/auth.styles";
 import { AntDesign } from "@expo/vector-icons";
 
+import AuthBaseLayout from "@/components/AuthBaseLayout";
+import AppText from "@/components/AppText";
+import AccentBtn from "@/components/buttons/AccentBtn";
+import GhostBtn from "@/components/buttons/GhostBtn";
+import { commonAuthStyles } from "@/assets/styles/auth.styles";
+import { useGoogleSignIn } from "@/features/auth/hooks/useGoogleSignIn";
+
 export default function RegisterScreen() {
+  const { handleGoogleSignIn } = useGoogleSignIn();
   const router = useRouter();
 
   return (
@@ -21,11 +24,11 @@ export default function RegisterScreen() {
             Continuar con email
           </AccentBtn>
           <GhostBtn
-            onPress={() => router.replace("/(auth)/login")}
+            onPress={handleGoogleSignIn}
             leftIcon={<AntDesign name="google" size={20} color="#fff" />}
           >
-            Continuar con Google
-          </GhostBtn>
+              Continuar con Google
+            </GhostBtn>
         </>
       }
       footer={

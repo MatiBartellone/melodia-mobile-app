@@ -1,11 +1,10 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   TextInput,
   StyleSheet,
   TouchableOpacity,
   Dimensions,
-  Pressable,
 } from "react-native";
 import { COLORS } from "@/constants/colors";
 import AppText from "../AppText";

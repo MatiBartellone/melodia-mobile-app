@@ -10,7 +10,7 @@ import type { Collection } from "@/types/collection";
 // replace 'localhost' with the host machine IP taken from the debuggerHost so
 // network calls reach your local backend.
 let CATALOG_SERVICE_URL =
-  process.env.EXPO_PUBLIC_CATALOG_SERVICE_URL || "http://localhost:8004";
+  process.env.EXPO_PUBLIC_CATALOG_SERVICE_URL + "/catalog" || "http://localhost:8004";
 
 function resolveForEmulator(url: string) {
   // Android emulator (AVD) uses 10.0.2.2 to reach host machine's localhost
@@ -70,6 +70,11 @@ export interface CollectionPublishRequest {
   publish_date?: string | null; // ISO 8601 e.g. "2020-01-01T00:00:00Z"
 }
 
+export interface ArtistPick {
+  collection_id: string;
+  message?: string;
+}
+
 const allowedAudioMimes = ["audio/mpeg", "audio/mp3"];
 
 const getAccessToken = async (): Promise<string | null> =>
@@ -106,7 +111,6 @@ export const catalogService = {
   // === Helpers ===
   async authHeaders(): Promise<Record<string, string>> {
     const token = await getAccessToken();
-    console.log("catalogService: base url =", CATALOG_SERVICE_URL);
     return token
       ? { Authorization: `Bearer ${token}`, Accept: "application/json" }
       : { Accept: "application/json" };
@@ -366,7 +370,6 @@ export const catalogService = {
     const url = `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(
       collectionID
     )}`;
-    console.log("catalogService GET", url);
     const res = await fetch(url, {
       method: "GET",
       headers,
@@ -386,7 +389,6 @@ export const catalogService = {
     const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(
       songID
     )}/playback${qs}`;
-    console.log("catalogService GET", url);
     const res = await fetch(url, {
       method: "GET",
       headers,
@@ -399,7 +401,7 @@ export const catalogService = {
     // Check cache first
     try {
       const cached = this._songCache.get(songID);
-      if (cached && (Date.now() - cached.ts) < this.CACHE_TTL_MS) {
+      if (cached && Date.now() - cached.ts < this.CACHE_TTL_MS) {
         return cached.data;
       }
     } catch (e) {
@@ -413,7 +415,6 @@ export const catalogService = {
     const fetchPromise = (async () => {
       const headers = await this.authHeaders();
       const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songID)}`;
-      console.log("catalogService GET", url);
       const res = await fetch(url, { method: "GET", headers });
       const json = await handleJsonResponse(res);
       try {
@@ -467,10 +468,21 @@ export const catalogService = {
   async searchCatalog(
     query: string,
     type?: string,
-    opts?: { signal?: AbortSignal }
+    opts?: { signal?: AbortSignal },
+    filters?: { state?: string; [key: string]: any }
   ) {
-    let url = `${CATALOG_SERVICE_URL}/catalog?q=${encodeURIComponent(query)}`;
+  let url = `${CATALOG_SERVICE_URL}/items?q=${encodeURIComponent(query)}`;
     if (type) url += `&type=${encodeURIComponent(type)}`;
+    
+    // Add additional filters
+    if (filters) {
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          url += `&${key}=${encodeURIComponent(String(value))}`;
+        }
+      });
+    }
+    
     const res = await fetchWithAuth(url, { signal: opts?.signal });
     if (!res.ok) {
       console.error("Error searching catalog", await res.text());
@@ -533,16 +545,83 @@ export const catalogService = {
     return true;
   },
 
-  async getAlbumsByArtist(artistId: string): Promise<Collection[]> {
+  async getCollectionsByArtist(
+    artistId: string,
+    state?: string
+  ): Promise<Collection[]> {
     try {
       const collections = await catalogService.listCollectionsByArtist(
-        artistId
+        artistId,
+        state
       );
 
       return collections.items;
     } catch (error) {
       console.error("Error fetching albums by artist:", error);
       throw error;
+    }
+  },
+
+  async setArtistPick(
+    artistId: string,
+    collectionId: string,
+    message?: string
+  ): Promise<ArtistPick> {
+    const headers = await this.authHeaders();
+    const response = await fetch(
+      `${CATALOG_SERVICE_URL}/artist-picks/${artistId}`,
+      {
+        method: "POST",
+        headers: headers,
+        body: JSON.stringify({
+          collection_id: collectionId,
+          message: message ?? "",
+        }),
+      }
+    );
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        `Error al actualizar la selección del artista: ${errorText}`
+      );
+    }
+    return {
+      collection_id: collectionId,
+      message: message,
+    };
+  },
+
+  async getArtistPick(artistId: string): Promise<ArtistPick | null> {
+    const headers = await this.authHeaders();
+    const response = await fetch(
+      `${CATALOG_SERVICE_URL}/artist-picks/${artistId}`,
+      {
+        method: "GET",
+        headers: headers,
+      }
+    );
+    if (!response.ok) {
+      return null;
+    }
+    const res = await response.json();
+    return {
+      collection_id: res.collection_id,
+      message: res.message,
+    };
+  },
+
+  async deleteArtistPick(artistId: string): Promise<void> {
+    const response = await fetch(
+      `${CATALOG_SERVICE_URL}/artist-picks/${artistId}`,
+      {
+        method: "DELETE",
+      }
+    );
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        `Error al eliminar la selección del artista: ${errorText}`
+      );
     }
   },
 };

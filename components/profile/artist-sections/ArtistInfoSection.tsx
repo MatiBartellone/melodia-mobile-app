@@ -11,6 +11,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
+import { router } from "expo-router";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PHOTO_SIZE = SCREEN_WIDTH * 0.8;
@@ -23,6 +24,7 @@ interface ArtistInfoSectionProps {
     photos?: string[];
     links?: string[];
   };
+  isOwnProfile?: boolean;
 }
 
 // Mapeo de URLs a redes sociales
@@ -45,12 +47,14 @@ const getSocialMediaInfo = (url: string) => {
 
 export default function ArtistInformationSection({
   user,
+  isOwnProfile = false,
 }: ArtistInfoSectionProps) {
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
 
   // Datos temporales
-  const monthlyListeners = user.monthly_listeners || 0;
+  const monthlyListeners =
+    typeof user.monthly_listeners === "number" ? user.monthly_listeners : 200;
   const bio = user.bio || "";
   const photos = user.photos || [];
   const socialLinks = user.links || [];
@@ -94,6 +98,49 @@ export default function ArtistInformationSection({
 
     return { scale, opacity };
   };
+
+  function renderEmptyInfoBox(isOwnProfile: boolean) {
+    return (
+      <View style={styles.emptyContainer}>
+        <View style={styles.emptyContent}>
+          <AppText style={styles.emptyTitle}>
+            {isOwnProfile
+              ? "Agrega información sobre ti"
+              : "Este artista aún no ha agregado información sobre sí mismo"}
+          </AppText>
+          <AppText style={styles.emptySubtitle}>
+            {isOwnProfile
+              ? "Completa tu perfil para que tus fans te conozcan mejor"
+              : "Vuelve más tarde para ver si hay información disponible"}
+          </AppText>
+          {isOwnProfile && (
+            <TouchableOpacity
+              style={styles.addInfoButton}
+              onPress={() =>
+                router.push("/(tabs-alt)/settings/profile?from=profile")
+              }
+            >
+              <AppText style={styles.addInfoButtonText}>
+                Agregar información
+              </AppText>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  const shouldShowEmptyInfo =
+    !bio &&
+    photos.length === 0 &&
+    socialLinks.length === 0 &&
+    monthlyListeners === 0;
+
+  if (shouldShowEmptyInfo) {
+    return (
+      <View style={styles.container}>{renderEmptyInfoBox(isOwnProfile)}</View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -159,10 +206,14 @@ export default function ArtistInformationSection({
 
       {/* Estadísticas de oyentes */}
       <View style={styles.statsContainer}>
-        <AppText weight="bold" style={styles.listenersNumber}>
-          {monthlyListeners.toLocaleString()}
-        </AppText>
-        <AppText style={styles.listenersLabel}>OYENTES MENSUALES</AppText>
+        {monthlyListeners > 0 && (
+          <View>
+            <AppText weight="bold" style={styles.listenersNumber}>
+              {monthlyListeners.toLocaleString()}
+            </AppText>
+            <AppText style={styles.listenersLabel}>OYENTES MENSUALES</AppText>
+          </View>
+        )}
       </View>
 
       {/* Biografía/Descripción */}
@@ -307,5 +358,44 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.textPrimary,
     marginLeft: 12,
+  },
+
+  // Empty section
+  emptyContainer: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    marginHorizontal: 0,
+    marginBottom: 24,
+    padding: 24,
+  },
+  emptyContent: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 120,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    color: COLORS.textPrimary,
+    textAlign: "center",
+    marginBottom: 8,
+    fontWeight: "600",
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  addInfoButton: {
+    marginTop: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    backgroundColor: COLORS.secondary,
+    borderRadius: 20,
+  },
+  addInfoButtonText: {
+    fontSize: 14,
+    color: "#fff",
+    fontWeight: "600",
   },
 });

@@ -4,9 +4,6 @@ import { AuthInfo } from "@/types/user";
 
 const AUTH_BASE = process.env.EXPO_PUBLIC_AUTH_SERVICE_URL + "/auth";
 
-const AUTH_SERVICE_URL =
-  process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
-
 interface LoginRequest {
   email: string;
   password: string;
@@ -43,7 +40,99 @@ export const authService = {
     return !!token;
   },
 
-  // Auth operations
+  async register(email: string, password: string, country: string, role: string) {
+    try {
+      const res = await fetch(`${AUTH_BASE}/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({ email, password, country, role }),
+      });
+
+      if (!res.ok) {
+        let errorMessage = "Error en el registro";
+        try {
+          const errorData = await res.json();
+          errorMessage = errorData.detail || errorData.message || errorMessage;
+        } catch (e) {
+          errorMessage = `Error ${res.status}: ${res.statusText}`;
+        }
+
+        throw new Error(`${res.status}|${errorMessage}`);
+      }
+
+      const data = await res.json();
+      await this.setTokens(data.access_token, data.refresh_token);
+      return data;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("Failed to fetch")) {
+        throw error;
+      }
+      throw error;
+    }
+  },
+
+  async googleRegister(email: string, country: string, role: string, accessToken: string, refreshToken: string) {
+    try {
+      const res = await fetch(`${AUTH_BASE}/google/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({ email, country, role, accessToken, refreshToken }),
+      });
+
+      if (!res.ok) {
+        let errorMessage = "Error en el registro con Google";
+        try {
+          const errorData = await res.json();
+          errorMessage = errorData.detail || errorData.message || errorMessage;
+        } catch (e) {
+          errorMessage = `Error ${res.status}: ${res.statusText}`;
+        }
+
+        throw new Error(`${res.status}|${errorMessage}`);
+      }
+
+      const data = await res.json();
+      await this.setTokens(data.access_token, data.refresh_token);
+      return data;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("Failed to fetch")) {
+        throw error;
+      }
+      throw error;
+    }
+  },
+
+  async googleLogin(email: string, accessToken: string, refreshToken: string) {
+    try {
+      const res = await fetch(`${AUTH_BASE}/google/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({ email, accessToken, refreshToken }),
+      });
+
+      if (!res.ok) {
+        const errorResponse = await res.json();
+        throw new Error(errorResponse.detail || "Error en el login con Google");
+      }
+
+      const data = await res.json();
+      await this.setTokens(data.access_token, data.refresh_token);
+      return data;
+    } catch (error) {
+      console.log("Google login error:", error);
+      throw error;
+    }
+  },
+
   async login(email: string, password: string): Promise<LoginResponse> {
     try {
       const response = await fetch(`${AUTH_BASE}/login`, {
@@ -152,5 +241,95 @@ export const authService = {
       );
     const authData = await authRes.json();
     return authData;
+  },
+
+  async googleLinkStatus() {
+    try {
+      const res = await fetchWithAuth(`${AUTH_BASE}/google/linked`);
+      const data = await res.json();
+      return data.linked as boolean;
+    } catch (error) {
+      console.error("Error fetching Google link status:", error);
+      throw error;
+    }
+  },
+
+  async linkGoogle(email: string, accessToken: string, refreshToken: string) {
+    console.log("Linking Google account for email:", email, accessToken, refreshToken);
+    try {
+      const auth_token = await this.getAccessToken();
+      const payload = {
+        "email": email,
+        "accessToken": accessToken,
+        "refreshToken": refreshToken
+      }
+      const res = await fetchWithAuth(`${AUTH_BASE}/google/link`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+          Authorization: `Bearer ${auth_token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const errorResponse = await res.json();
+        const errorMessage = errorResponse.detail || "Error al vincular la cuenta de Google";
+        throw new Error(errorMessage);
+      }
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error("Error linking Google account:", error.message);
+      } else {
+        console.error("Unknown error linking Google account:", error);
+      }
+      throw error;
+    }
+  },
+
+  async unlinkGoogle() {
+    try {
+      const res = await fetchWithAuth(`${AUTH_BASE}/google/unlink`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        throw new Error("Error al desvincular la cuenta de Google");
+      }
+    } catch (error) {
+      console.error("Error unlinking Google account:", error);
+      throw error;
+    }
+  },
+
+  async AddPassword(email: string, password: string) {
+    try {
+      const auth_token = await this.getAccessToken();
+      const payload = {
+        "email": email,
+        "password": password
+      }
+      const res = await fetchWithAuth(`${AUTH_BASE}/add-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+          Authorization: `Bearer ${auth_token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      
+      if (!res.ok) {
+        const errorResponse = await res.json();
+        const errorMessage = errorResponse.detail || "Error al agregar la contraseña";
+        throw new Error(errorMessage);
+      }
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error("Error adding password:", error.message);
+      } else {
+        console.error("Unknown error adding password:", error);
+      }
+      throw error;
+    }
   },
 };

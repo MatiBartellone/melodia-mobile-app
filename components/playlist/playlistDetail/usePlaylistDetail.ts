@@ -12,6 +12,14 @@ import { PublicUser } from "@/types/user";
 import usersService from "@/services/usersService";
 import * as Clipboard from "expo-clipboard";
 import { useUser } from "@/context/user-context";
+import { usePlayerManager } from "@/hooks/usePlayerManager";
+import {
+  handlePlayPauseForQueue,
+  handleToggleShuffle,
+  updateQueueToOriginalOrder,
+} from "@/utils/playback-helpers";
+import { usePaginatedPlaylistSongs } from "./usePaginatedPlaylistSongs";
+import { isSongBlocked } from "@/utils/songValidation";
 
 
 export function usePlaylistDetail(playlistId: string) {
@@ -19,7 +27,6 @@ export function usePlaylistDetail(playlistId: string) {
   const { removePlaylist, updatePlaylist, likedSongsPlaylistId, addLikedSong, removeLikedSong } = 
     usePlaylists();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
-  const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [slidePanelVisible, setSlidePanelVisible] = useState(false);
   const [showSearchView, setShowSearchView] = useState(false);
@@ -31,6 +38,20 @@ export function usePlaylistDetail(playlistId: string) {
   const [ownerUser, setOwnerUser] = useState<PublicUser | null>(null);
   const { likedSongPressed, showToast } = usePlaylists();
   const { user } = useUser();
+  const player = usePlayerManager();
+  const [isShuffleActive, setIsShuffleActive] = useState(false);
+  const [isPlaying,setIsPlaying] = useState(false);
+  const {
+    songs,
+    loading: loadingSongs,
+    loadingMore: loadingMorePlaylistSongs,
+    fetchPlaylistSongs,
+    loadMore:loadMorePlaylistSongs,
+    refresh:refreshPlaylistSongs,
+    addSong,
+    removeSong,
+    reset:resetPlaylistSongs
+  } = usePaginatedPlaylistSongs(playlistId);
 
   useEffect(() => {
     if (!playlistId) {
@@ -40,15 +61,12 @@ export function usePlaylistDetail(playlistId: string) {
     const fetchData = async () => {
       try {
         const data = await playlistService.getPlaylistById(playlistId);
-        const songIdsResponse = await playlistService.getPlaylistSongs(
-          playlistId
-        );
+        fetchPlaylistSongs();
         const ownerUserResponse = await usersService.fetchUserById(
           data.owner_id
         );
         setOwnerUser(ownerUserResponse);
         setPlaylist(data);
-        setSongs(songIdsResponse);
       } catch (error: any) {
         showToast(
           error.message || "Error al cargar el detalle de la playlist",
@@ -71,6 +89,7 @@ export function usePlaylistDetail(playlistId: string) {
           try {
             await playlistService.deletePlaylist(playlistId);
             removePlaylist(playlistId);
+            resetPlaylistSongs();
             router.back();
           } catch (error: any) {
             showToast(error.message || "Error al eliminar playlist", "error");
@@ -137,13 +156,20 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handleResultPress = async (item: SearchItem) => {
+    console.log("entra a resultado presionado")
     if (item.type !== "song" || !playlist) return;
     try {
       let addedSongId;
       if (playlist.id === likedSongsPlaylistId){
-        await addLikedSong(item.id);
-        addedSongId = item.id;
+        console.log("justo a punto de agregar la cancion a favoritos")
+        if (await addLikedSong(item.id)){
+          console.log("lo termina agregando a favoritos sin excepciones")
+          addedSongId = item.id;
+        }else{
+          throw new Error("La cancion ya está en favoritos");
+        }
       }else{
+        console.log("justo a punto de agregar la cancion a la playlist")
         addedSongId = (await playlistService.addSongToPlaylist(
           playlist.id,
           item.id
@@ -157,13 +183,38 @@ export function usePlaylistDetail(playlistId: string) {
       showToast(`Canción "${item.title}" agregada`, "success");
         
     } catch (error: any) {
+      console.log("error al agregar la cancion a la playlist, mostrando error en toast")
       showToast(error.message || "Error al agregar canción", "error");
     }
   };
 
-  const handleReproducePlaylist = () => {
-    if (!playlist) return;
-    showToast(`Reproducir "${playlist.name}" aún no implementado`, "error");
+  const handleReproducePlaylist = async () => {
+    if (!playlist || !user) return;
+    // Obtener todos los IDs de la playlist (no solo los paginados actuales)
+    let allSongIds: string[] = songs.map(s => s.id);
+    try {
+      if (playlist.cant_songs && playlist.cant_songs > allSongIds.length) {
+        // Intentar traer todos los IDs en una sola llamada (si el backend lo soporta)
+        const fullIds = await playlistService.getPlaylistSongsIds(playlist.id, 0, playlist.cant_songs);
+        if (Array.isArray(fullIds) && fullIds.length) {
+          allSongIds = fullIds;
+        }
+      }
+    } catch (e) {
+      console.warn('PlaylistDetail: No se pudieron recuperar todos los IDs, usando los cargados', e);
+    }
+
+    // Filtrar canciones bloqueadas basándose en las canciones cargadas
+    const availableSongs = songs.filter(song => !isSongBlocked(song, user.country));
+    const availableSongIds = availableSongs.map(song => song.id);
+    
+    if (availableSongIds.length === 0) {
+      showToast("No hay canciones disponibles para reproducir en esta playlist", "error");
+      return;
+    }
+
+    const source = `playlist ${playlist.name}`;
+    await handlePlayPauseForQueue(player, availableSongIds, isShuffleActive, source);
   };
 
   const handleSharePlaylist = async () => {
@@ -185,6 +236,97 @@ export function usePlaylistDetail(playlistId: string) {
     return playlist.public;
   };
 
+  const handlePlayPause = async () => {
+    if (!playlist || !user) return;
+    
+    // Filtrar canciones bloqueadas
+    const availableSongs = songs.filter(song => !isSongBlocked(song, user.country));
+    
+    if (availableSongs.length === 0) {
+      showToast("No hay canciones disponibles para reproducir en esta playlist", "error");
+      return;
+    }
+
+    const source = `playlist ${playlist.name}`;
+    await handlePlayPauseForQueue(player, availableSongs.map(song => song.id), isShuffleActive, source);
+  };
+
+  const handleShuffle = async () => {
+    const newShuffleState = handleToggleShuffle(isShuffleActive);
+    setIsShuffleActive(newShuffleState);
+
+    if (!newShuffleState) {
+      const source = playlist ? `playlist ${playlist.name}` : undefined;
+      await updateQueueToOriginalOrder(player, songs.map(song => song.id), source);
+    }
+  };
+
+  const handleSongPress = async (song: Song, indexInPage: number) => {
+    if (!playlist || !player || !user) return;
+
+    // Verificar si la canción está bloqueada
+    if (isSongBlocked(song, user.country)) {
+      showToast("Esta canción no está disponible en tu región", "error");
+      return;
+    }
+
+    const source = `playlist ${playlist.name}`;
+    const state = player.getState?.();
+    const currentSource = state?.currentSource || null;
+
+    try {
+      if (currentSource === source) {
+        // Already in this playlist context: set current to the tapped song within existing queue
+        const queue = state?.queueItems || [];
+        const idxInQueue = queue.indexOf(song.id);
+        if (idxInQueue >= 0) {
+          await player.setCurrent(idxInQueue, 0);
+          await player.play();
+          return;
+        }
+        // Fallback if not found in queue: load full playlist and jump to song
+      }
+
+      // Not in this playlist context (or song not in current queue): load full playlist and start from this song
+      let allSongIds: string[] = songs.map(s => s.id);
+      try {
+        if (playlist.cant_songs && playlist.cant_songs > allSongIds.length) {
+          const fullIds = await playlistService.getPlaylistSongsIds(playlist.id, 0, playlist.cant_songs);
+          if (Array.isArray(fullIds) && fullIds.length) {
+            allSongIds = fullIds;
+          }
+        }
+      } catch (e) {
+        console.warn('PlaylistDetail: No se pudieron recuperar todos los IDs, usando los cargados', e);
+      }
+
+      const targetIndex = allSongIds.indexOf(song.id);
+      if (targetIndex >= 0) {
+        await player.loadQueue(allSongIds, targetIndex, source);
+        await player.play();
+      } else {
+        // Last-resort: play single song in its own queue with correct source
+        await player.loadQueue([song.id], 0, source);
+        await player.play();
+      }
+    } catch (error) {
+      console.warn('PlaylistDetail: Failed to handle song press', error);
+      showToast('No se pudo reproducir la canción seleccionada', 'error');
+    }
+  };
+
+  // const handleSort = () => {
+  //   if (!playlist) return;
+  //   showToast("Ordenar no implementado", "error");
+  // };
+
+  useEffect(() => {
+    if (!player) return;
+    const unsubscribe = player.addStateChangeListener?.((state) => {
+      setIsPlaying(state.isPlaying);
+    });
+    return unsubscribe;
+  }, [player]);
 
   //======= AUXILIARS =======
   const updateCurrentPlaylistFromAddition = (
@@ -197,16 +339,14 @@ export function usePlaylistDetail(playlistId: string) {
     };
     setPlaylist(updatedPlaylist);
     updatePlaylist(updatedPlaylist);
-    if (!songs.some(song => song.id === addedSong.id)){
-      setSongs((prev) => [...prev, addedSong]);
-    }
+    addSong(addedSong,playlist.cant_songs === songs.length);
   };
 
   const updateCurrentPlaylistFromDeletion = (
     playlist: Playlist,
     songId: string
   ) => {
-    setSongs((prev) => prev.filter((song) => song.id !== songId));
+    removeSong(songId);
     const updatedPlaylist = {
       ...playlist,
       cant_songs: playlist.cant_songs - 1,
@@ -230,17 +370,17 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
 
-
-
   const resetState = () => {
     setPlaylist(null);
-    setSongs([]);
+    resetPlaylistSongs();
     setSlidePanelVisible(false);
     setShowSearchView(false);
     setQuery("");
     setShowOptions(false);
     setSelectedSong(null);
     setOwnerUser(null);
+    setIsPlaying(false);
+    setIsShuffleActive(false);
   };
 
   return {
@@ -271,9 +411,21 @@ export function usePlaylistDetail(playlistId: string) {
     handleSongOptionsPress,
     handleReproducePlaylist,
     handleSharePlaylist,
+  handleSongPress,
     setShowEditPlaylistData,
     resetState,
     shouldIEditPlaylist,
     isPublicPlaylist,
+    isPlaying,
+    setIsPlaying,
+    isShuffleActive,
+    setIsShuffleActive,
+    handlePlayPause,
+    handleShuffle,
+    loadMorePlaylistSongs,
+    loadingSongs,
+    loadingMorePlaylistSongs,
+    refreshPlaylistSongs,
+    // handleSort,
   };
 }

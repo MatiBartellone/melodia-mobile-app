@@ -13,7 +13,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#121212",
-          "image": "./assets/images/melodia-logo-white.png",
+          "image": "./assets/images/melodia-splash.png",
           "resizeMode": "contain",
           "imageWidth": 300
         }
@@ -24,12 +24,12 @@
       "expo-web-browser"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.melodia.is2.app"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/melodia-logo-white.png",
-        "backgroundColor": "#121212"
+        "foregroundImage": "./assets/images/melodia-adaptive-icon.png"
       },
       "edgeToEdgeEnabled": true,
       "package": "com.melodia.is2.app",
@@ -39,11 +39,13 @@
           "data": {
             "scheme": "com.melodia.is2.app"
           },
-          "category":["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
-
     "experiments": {
       "typedRoutes": true
     },
@@ -51,7 +53,17 @@
       "router": {},
       "eas": {
         "projectId": "36ae1375-e97c-496e-bf14-9756d382a057"
-      }
+      },
+      "GOOGLE_ANDROID_CLIENT_ID": "586560493283-4887fqqs8dsia8fpeq27fi4mli56blkp.apps.googleusercontent.com",
+      "API_BASE_URL": "http://localhost:8001",
+      "AUTH_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "USERS_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "CATALOG_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "PLAYLIST_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "SEARCH_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "METRICS_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "PLAYBACK_SERVICE_URL": "https://traefik-proxy-dsiygjgpnq-uc.a.run.app",
+      "VERIFY_EMAIL": true
     }
   }
 }

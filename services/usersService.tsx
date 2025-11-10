@@ -1,6 +1,6 @@
 import { PublicUser, User } from "@/types/user";
 import fetchWithAuth from "@/utils/fetchWithAuth";
-// import { PublicUser } from "@/types/user";
+
 const USERS_BASE = process.env.EXPO_PUBLIC_USERS_SERVICE_URL + "/users";
 type Opts = { signal?: AbortSignal };
 
@@ -21,8 +21,8 @@ export const usersService = {
   },
 
   async followUser(userId: string): Promise<string | null> {
-    const url = `${USERS_BASE}/${userId}/follow`;
-    const res = await fetchWithAuth(url, { method: "POST" });
+    const url = `${USERS_BASE}/me/following/${userId}`;
+    const res = await fetchWithAuth(url, { method: "PUT" });
     if (!res.ok) {
       console.error("Error following user:", res.status, await res.text());
       return null;
@@ -33,7 +33,7 @@ export const usersService = {
     },
 
   async getPublicUser(userId: string) : Promise<PublicUser> {
-      const res = await fetchWithAuth(`${USERS_BASE}/${userId}/profile`);
+      const res = await fetchWithAuth(`${USERS_BASE}/${userId}`);
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw { status: res.status, ...err };
@@ -64,8 +64,13 @@ export const usersService = {
     return await res.json();
   },
 
-  async getFollowing(userId: string) {
-    const url = `${USERS_BASE}/${userId}/following`;
+  async getFollowing(userId: string, type?: string) {
+    const params = new URLSearchParams();
+    if (type) {
+      params.append('type', type);
+    }
+    const queryString = params.toString();
+    const url = `${USERS_BASE}/${userId}/following${queryString ? `?${queryString}` : ''}`;
     const res = await fetchWithAuth(url);
     if (!res.ok) {
       console.error('Error fetching following:', res.status, await res.text());
@@ -74,10 +79,29 @@ export const usersService = {
     return await res.json();
   },
 
+  async listArtists(page = 1, pageSize = 10, opts?: Opts) {
+    try {
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: String(pageSize),
+      });
+      const url = `${USERS_BASE}/artist?${params.toString()}`;
+      const res = await fetchWithAuth(url, { signal: opts?.signal });
+      if (!res.ok) {
+        console.error("Error fetching artists:", res.status, await res.text());
+        return null;
+      }
+      return await res.json();
+    } catch (error) {
+      console.error("Error in listArtists:", error);
+      return null;
+    }
+  },
+
   async fetchUserById(userId: string) {
     try {
       // Intentar como artista
-      const url = `${USERS_BASE}/artist/${userId}`;
+      const url = `${USERS_BASE}/${userId}`;
       const res = await fetchWithAuth(url);
       const text = await res.text().catch(() => null);
 
@@ -92,34 +116,141 @@ export const usersService = {
         return {
           ...parsed,
           id: userId,
-          role: "artist",
         };
-      } else {
-        // Intentar como listener
-        const listenerUrl = `${USERS_BASE}/${userId}/profile`;
-        const listenerRes = await fetchWithAuth(listenerUrl);
-        const listenerText = await listenerRes.text().catch(() => null);
-
-        if (listenerRes.ok) {
-          let parsed: any = null;
-          try {
-            parsed = listenerText ? JSON.parse(listenerText) : {};
-          } catch (e) {
-            parsed = {};
-          }
-
-          return {
-            ...parsed,
-            id: userId,
-            role: "listener",
-          };
-        }
       }
       throw new Error("Usuario no encontrado");
     } catch (error) {
       throw error;
     }
   },
-}
+
+  async patchUserPreferenceHistory() {
+    try {
+      const url = `${USERS_BASE}/preferences/history`;
+      const res = await fetchWithAuth(url, { method: "PATCH" });
+      if (!res.ok) {
+        console.error("Error patching user preference history:", res.status, await res.text());
+        return null;
+      }
+      const data = await res.json();
+      return data;
+    } catch (error) {
+      console.error("Error in patchUserPreferenceHistory:", error);
+      return null;
+    }
+  },
+
+  async getNotificationPreferences(): Promise<Record<string, boolean> | null> {
+    try {
+      const url = `${USERS_BASE}/preferences/notifications`;
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+      });
+      
+      if (!res.ok) {
+        console.error("Error fetching notification preferences:", await res.text());
+        return null;
+      }
+      
+      const data = await res.json();
+      return data;
+    } catch (error) {
+      console.error("Error in getNotificationPreferences:", error);
+      return null;
+    }
+  },
+
+  async updateNotificationPreferences(preferences: Record<string, boolean>): Promise<boolean> {
+    try {
+      const url = `${USERS_BASE}/preferences/notifications`;
+      const res = await fetchWithAuth(url, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(preferences),
+      });
+      
+      if (!res.ok) {
+        console.error("Error updating notification preferences:", res.status, await res.text());
+        return false;
+      }
+      
+      return true;
+    } catch (error) {
+      console.error("Error in updateNotificationPreferences:", error);
+      return false;
+    }
+  },
+
+  async getMutedArtists(): Promise<string[]> {
+    try {
+      const url = `${USERS_BASE}/preferences/notifications/muted-artists`;
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+      });
+      
+      if (!res.ok) {
+        console.error("Error fetching muted artists:", await res.text());
+        return [];
+      }
+      
+      const data = await res.json();
+      return data.mutedArtists || [];
+    } catch (error) {
+      console.error("Error in getMutedArtists:", error);
+      return [];
+    }
+  },
+
+  async muteArtist(artistId: string): Promise<boolean> {
+    try {
+      const url = `${USERS_BASE}/preferences/notifications/muted-artists/${artistId}`;
+      const res = await fetchWithAuth(url, {
+        method: "PUT",
+      });
+      
+      if (!res.ok) {
+        console.error("Error muting artist:", res.status, await res.text());
+        return false;
+      }
+      
+      return true;
+    } catch (error) {
+      console.error("Error in muteArtist:", error);
+      return false;
+    }
+  },
+
+  async unmuteArtist(artistId: string): Promise<boolean> {
+    try {
+      const url = `${USERS_BASE}/preferences/notifications/muted-artists/${artistId}`;
+      const res = await fetchWithAuth(url, {
+        method: "DELETE",
+      });
+      
+      if (!res.ok) {
+        console.error("Error unmuting artist:", res.status, await res.text());
+        return false;
+      }
+      
+      return true;
+    } catch (error) {
+      console.error("Error in unmuteArtist:", error);
+      return false;
+    }
+  },
+
+  async updatePreferredGenres(genres: string[]): Promise<boolean> {
+    try {
+      const url = `${USERS_BASE}/preferences/genres`;
+      console.log("updatePreferredGenres called with:", genres);
+      return true;
+    } catch (error) {
+      console.error("Error in updatePreferredGenres:", error);
+      return false;
+    }
+  },
+};
 
 export default usersService;

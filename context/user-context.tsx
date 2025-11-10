@@ -19,6 +19,7 @@ const defaultUser: User = {
   fullName: "",
   username: "",
   email: "",
+  emailProvider: "",
   role: "",
   birthdate: "",
   gender: "",
@@ -28,9 +29,11 @@ const defaultUser: User = {
   bio: "",
   photos: undefined,
   links: undefined,
+  country: "",
   followingCount: 0,
   followersCount: 0,
   isFollowing: false,
+  preferences: 1,
 };
 
 const UserContext = createContext<UserContextType>({
@@ -57,18 +60,18 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       }
       // Obtener email desde AUTH
       const authData: AuthInfo = await authService.getMe();
-      console.log(" la data de auth de mi perfil",authData);
 
       // Obtener datos de usuario desde USERS
       const usersData : User = await usersService.getMyProfile();
-      console.log(" la data de users de mi perfil",usersData);
 
       const userData: User = {
         id: usersData.id || "",
         fullName: usersData.fullName || "-",
         username: usersData.username || "",
         email: authData.email || "",
+        emailProvider: authData.emailProvider || "",
         role: authData.role || "",
+        country: authData.country || "",
         birthdate: usersData.birthdate || "",
         gender: usersData.gender || "",
         phoneNumber: usersData.phoneNumber || "",
@@ -78,6 +81,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         followingCount: usersData.followingCount || 0,
         followersCount: usersData.followersCount || 0,
         isFollowing: usersData.isFollowing || false,
+        preferences: usersData.preferences,
       };
 
       if (usersData.photos !== undefined) {

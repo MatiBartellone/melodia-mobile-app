@@ -5,6 +5,7 @@ import { COLORS } from '@/constants/colors';
 import { Swipeable } from 'react-native-gesture-handler';
 import { Feather } from '@expo/vector-icons';
 import type { SearchItem } from '../types';
+import { MusicalNoteIcon } from '@/utils/icons';
 
 type ResultsListProps = {
   items: SearchItem[];
@@ -58,7 +59,7 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
   };
 
   const getImageBorderRadius = (type: string) => {
-    if (type === 'profile' || type === 'artist') return 50;
+    if (type === 'listener' || type === 'artist') return 50;
     return 5;
   };
 
@@ -66,23 +67,63 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
   function RowItem({ item }: { item: SearchItem }) {
     const swipeRef = React.useRef<Swipeable | null>(null);
     const borderRadius = getImageBorderRadius(item.type ?? '');
-    const canAdd = (item?.type === 'song');
+    const canPlay = item.type !== 'song' || (item.type === 'song' && item.metadata?.canPlay);
+    const canAdd = (item?.type === 'song') && canPlay;
 
     // If the item cannot be added to queue, render a plain row without swipe
     if (!canAdd) {
+      const hasStatus = item.metadata?.statusLabel && item.metadata?.borderColor;
+      
       return (
-        <TouchableOpacity style={s.row} onPress={() => onPress?.(item)}>
+        <TouchableOpacity 
+          style={[
+            s.row,
+            !canPlay && {
+              opacity: 0.6, // Solo reducir opacidad para deshabilitado
+            },
+            hasStatus && item.metadata?.borderColor && { 
+              borderLeftWidth: 3, 
+              borderLeftColor: item.metadata.borderColor,
+              paddingLeft: 12 // Compensar por el borde
+            }
+          ]} 
+          onPress={canPlay ? () => onPress?.(item) : undefined}
+          disabled={!canPlay}
+        >
           {item.image ? (
             <Image
               source={{ uri: item.image }}
               style={[s.img, { borderRadius }]}
             />
           ) : (
-            <View style={[s.placeholder, { borderRadius }]} />
+            <View style={[s.placeholder, { borderRadius }]}> 
+              {item.type === 'playlist' ? (
+                <MusicalNoteIcon size={28} color="#fff" />
+              ) : (
+                <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
+              )}
+            </View>
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
-            <Text style={s.title}>{item.title ?? '—'}</Text>
-            <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.title}>{item.title ?? '—'}</Text>
+                <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+              </View>
+              {hasStatus && item.metadata?.borderColor && (
+                <View style={{
+                  backgroundColor: item.metadata.borderColor,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  borderRadius: 12,
+                  marginLeft: 8
+                }}>
+                  <Text style={{ color: 'white', fontSize: 10, fontWeight: '600' }}>
+                    {item.metadata?.statusLabel}
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
           {renderRight ? <View style={s.rightContainer}>{renderRight(item)}</View> : null}
         </TouchableOpacity>
@@ -131,7 +172,7 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
                 style={[
                   s.leftAction,
                   {
-                    transform: [{ translateX }, { scale }],
+                    transform: [{ translateX }],
                   }
                 ]}
               >
@@ -141,18 +182,55 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
           );
         }}
       >
-        <TouchableOpacity style={s.row} onPress={() => onPress?.(item)}>
+        <TouchableOpacity 
+          style={[
+            s.row,
+            !canPlay && {
+              opacity: 0.6, // Solo reducir opacidad para deshabilitado
+            },
+            item.metadata?.statusLabel && item.metadata?.borderColor && { 
+              borderLeftWidth: 3, 
+              borderLeftColor: item.metadata.borderColor,
+              paddingLeft: 12 // Compensar por el borde
+            }
+          ]} 
+          onPress={canPlay ? () => onPress?.(item) : undefined}
+          disabled={!canPlay}
+        >
           {item.image ? (
             <Image
               source={{ uri: item.image }}
               style={[s.img, { borderRadius }]}
             />
           ) : (
-            <View style={[s.placeholder, { borderRadius }]} />
+            <View style={[s.placeholder, { borderRadius }]}> 
+              {item.type === 'playlist' ? (
+                <Feather name="music" size={20} color="#fff" />
+              ) : (
+                <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
+              )}
+            </View>
           )}
           <View style={{ marginLeft: 10, flex: 1 }}>
-            <Text style={s.title}>{item.title ?? '—'}</Text>
-            <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.title}>{item.title ?? '—'}</Text>
+                <Text style={s.sub}>{item.subtitle ?? '—'}</Text>
+              </View>
+              {item.metadata?.statusLabel && item.metadata?.borderColor && (
+                <View style={{
+                  backgroundColor: item.metadata.borderColor,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  borderRadius: 12,
+                  marginLeft: 8
+                }}>
+                  <Text style={{ color: 'white', fontSize: 10, fontWeight: '600' }}>
+                    {item.metadata.statusLabel}
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
         </TouchableOpacity>
       </Swipeable>
@@ -190,7 +268,8 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   img: { width: 50, height: 50 },
-  placeholder: { width: 50, height: 50, backgroundColor: '#222' },
+  placeholder: { width: 50, height: 50, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center' },
+  placeholderLetter: { color: '#fff', fontSize: 24, fontWeight: '400' },
   title: { color: '#fff', fontSize: 16, marginTop: -1 },
   sub: { color: '#bbb', fontSize: 13, marginBottom: -1 },
   rightContainer: { marginLeft: 12, justifyContent: 'center', alignItems: 'center' },

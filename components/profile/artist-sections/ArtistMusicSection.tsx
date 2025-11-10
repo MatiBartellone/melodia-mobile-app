@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   StyleSheet,
@@ -20,12 +20,15 @@ import { router } from "expo-router";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { usePlaylists } from "@/context/playlist-context";
 import LikeButton from "@/components/buttons/LikeButton";
+import { isSongBlocked } from "@/utils/songValidation";
+import { useUser } from "@/context/user-context";
 
-interface Song2 {
-  id: string;
-  title: string;
-  artist: string;
-  plays: number;
+function formatDuration(ms: number) {
+  if (!ms || isNaN(ms)) return "0:00";
+  const totalSeconds = Math.floor(ms / 1000);
+  const min = Math.floor(totalSeconds / 60);
+  const sec = (totalSeconds % 60).toString().padStart(2, "0");
+  return `${min}:${sec}`;
 }
 
 export interface ArtistMusicSectionProps {
@@ -33,6 +36,7 @@ export interface ArtistMusicSectionProps {
   isOwnProfile?: boolean;
   onSeeMorePress?: () => void;
   popularSongs?: Song[];
+  playCountMap?: Record<string, number>;
 }
 
 export function ArtistMusicSection(props: ArtistMusicSectionProps) {
@@ -42,6 +46,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     onSeeMorePress,
     popularSongs: popularSongsProp,
   } = props;
+  const { user: currentUser } = useUser();
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
   const { addLikedSong, removeLikedSong, isLikedSong, refreshLikedSongs } =
     usePlaylists();
@@ -52,38 +57,103 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     popularSongsProp || []
   );
   const [discography, setDiscography] = useState<Collection[]>([]);
+  const [collabs, setCollabs] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Player manager para reproducir canciones
+  const [artistPick, setArtistPick] = useState<Collection | null>(null);
+  const [artistPickMsg, setArtistPickMsg] = useState<string | null>(null);
   const player = usePlayerManager();
 
   useEffect(() => {
     setPopularSongs(popularSongsProp || []);
   }, [popularSongsProp]);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        // Solo cargar discografía y likedSongs, no canciones populares
-        const albums = (await catalogService.getAlbumsByArtist(user.id)) || [];
-        const publishedAlbums = albums.filter(
-          (album: Collection) => album.state?.toLowerCase() === "publicado"
-        );
-        setDiscography(publishedAlbums);
+  const sortByPublishedDesc = (arr: Collection[]) =>
+    [...arr].sort((a, b) => {
+      const ta = Date.parse(a.published_at ?? "") || 0;
+      const tb = Date.parse(b.published_at ?? "") || 0;
+      return tb - ta;
+    });
 
-        // Obtener canciones "Me gusta" del artista para mostrar el contador
-        const likedSongs = await playlistService.getLikedSongsByArtist(user.id);
-        setLikedSongsByArtist(likedSongs);
-      } catch (error) {
-        console.error("Error fetching artist data:", error);
-      } finally {
-        setLoading(false);
+  const fetchAllData = useCallback(async () => {
+    setLoading(true);
+
+    try {
+      // Lanzar todos los requests en paralelo
+      const [collectionsResult, likedSongs, pickData] = await Promise.all([
+        (async () => {
+          const result = await catalogService.getCollectionsByArtist(
+            user.id,
+            "Publicado|Programado"
+          );
+          return result || [];
+        })(),
+        (async () => {
+          const result = await playlistService.getLikedSongsByArtist(user.id);
+          return result;
+        })(),
+        (async () => {
+          const result = await catalogService.getArtistPick(user.id);
+          return result;
+        })(),
+      ]);
+
+      const own: Collection[] = [];
+      const collabsList: Collection[] = [];
+
+      for (const col of collectionsResult) {
+        if (Array.isArray(col.artists_ids) && col.artists_ids[0] === user.id) {
+          own.push(col);
+        } else {
+          collabsList.push(col);
+        }
       }
-    };
 
-    fetchData();
+      // Separar programadas y publicadas
+      const scheduledSorted = sortByPublishedDesc(
+        own.filter((c) => c.state?.toLowerCase() === "programado")
+      );
+      const publishedSorted = sortByPublishedDesc(
+        own.filter((c) => c.state?.toLowerCase() === "publicado")
+      );
+
+      // Mezclar programadas primero
+      setDiscography([...scheduledSorted, ...publishedSorted]);
+      setCollabs(sortByPublishedDesc(collabsList));
+      setLikedSongsByArtist(likedSongs);
+
+      if (pickData?.collection_id) {
+        try {
+          const collection = await catalogService.getCollectionById(
+            pickData.collection_id
+          );
+          setArtistPick(collection);
+          setArtistPickMsg(pickData.message ?? null);
+        } catch (err) {
+          setArtistPick(null);
+          setArtistPickMsg(null);
+        }
+      } else {
+        setArtistPick(null);
+        setArtistPickMsg(null);
+      }
+    } catch (error) {
+      setDiscography([]);
+      setCollabs([]);
+      setLikedSongsByArtist([]);
+      setArtistPick(null);
+      setArtistPickMsg(null);
+    } finally {
+      setLoading(false);
+    }
   }, [user.id]);
+
+  useEffect(() => {
+    fetchAllData();
+  }, [fetchAllData]);
+
+  const latestPublishedId = discography.find(
+    (c) => c.state?.toLowerCase() === "publicado"
+  )?.id;
 
   const openOptionsModal = (song: Song) => {
     setSelectedSong(song);
@@ -98,12 +168,12 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   const handleLikeToggle = async (song: Song) => {
     try {
       if (isLikedSong(song.id)) {
-        await removeLikedSong(song.id);
+        removeLikedSong(song.id);
       } else {
-        await addLikedSong(song.id);
+        addLikedSong(song.id);
       }
 
-      // ⭐Forzar la actualización del estado global.
+      // Forzar la actualización del estado global.
       await refreshLikedSongs();
 
       const likedSongs = await playlistService.getLikedSongsByArtist(user.id);
@@ -117,31 +187,6 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     return <ActivityIndicator size="large" color={COLORS.secondary} />;
   }
 
-  const artistPick: Song2 | null = null;
-
-  const appearsOn: Collection[] = [
-    {
-      id: "4",
-      title: "Colaboración Vol. 1",
-      artist_names: ["artista distinto 4"],
-      type: "album",
-      cover_url: "",
-      created_at: new Date().toISOString(),
-      artist_ids: [],
-      state: "published",
-    },
-    {
-      id: "5",
-      title: "Remix Collection",
-      artist_names: ["artista distinto 5"],
-      type: "album",
-      cover_url: "",
-      created_at: new Date().toISOString(),
-      artist_ids: [],
-      state: "published",
-    },
-  ];
-
   const similarArtists = [
     { id: "1", name: "Similar 1" },
     { id: "2", name: "Similar 2" },
@@ -152,7 +197,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   const handlePlaySong = async (song: Song) => {
     try {
       if (player.isReady) {
-        await player.playSongById(song.id);
+        await player.playSongById(song.id, `artista ${user.username || ''}`.trim());
       } else {
         console.warn("ArtistMusicSection: PlayerManager not ready");
       }
@@ -167,41 +212,89 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     index: number,
     showIndex: boolean = true,
     isLastVisible: boolean = false
-  ) => (
-    <TouchableOpacity
-      key={song.id || index}
-      onPress={() => handlePlaySong(song)}
-      style={[styles.songItem, isLastVisible && styles.songItemFading]}
-    >
-      {showIndex && <AppText style={styles.songIndex}>{index + 1}</AppText>}
-      <View style={styles.songCover}>
-        {song.cover_url ? (
-          <Image source={{ uri: song.cover_url }} style={styles.coverImage} />
-        ) : (
-          <View style={styles.placeholderCover} />
-        )}
-      </View>
-      <View style={styles.songInfo}>
-        <AppText weight="medium" style={styles.songTitle}>
-          {song.title}
-        </AppText>
-      </View>
-      {isLikedSong(song.id) && (
-        <Octicons
-          name="check-circle-fill"
-          size={20}
-          color={COLORS.textPrimary}
-          style={{ marginRight: 8 }}
-        />
-      )}
+  ) => {
+    const isBlocked = isSongBlocked(song, currentUser.country);
+    
+    return (
       <TouchableOpacity
-        style={styles.moreButton}
-        onPress={() => openOptionsModal(song)}
+        key={song.id || index}
+        onPress={() => !isBlocked && handlePlaySong(song)}
+        style={[
+          styles.songItem, 
+          isLastVisible && styles.songItemFading,
+          isBlocked && styles.songItemBlocked
+        ]}
+        disabled={isBlocked}
       >
-        <Feather name="more-vertical" size={20} color={COLORS.textSecondary} />
+        {showIndex && (
+          <AppText style={[styles.songIndex, isBlocked && styles.textBlocked]}>
+            {index + 1}
+          </AppText>
+        )}
+        <View style={styles.songCover}>
+          {song.cover_url ? (
+            <Image 
+              source={{ uri: song.cover_url }} 
+              style={[styles.coverImage, isBlocked && styles.imageBlocked]} 
+            />
+          ) : (
+            <View style={[styles.placeholderCover, isBlocked && styles.placeholderBlocked]} />
+          )}
+        </View>
+        <View style={styles.songInfo}>
+          <AppText 
+            weight="medium" 
+            style={[styles.songTitle, isBlocked && styles.textBlocked]}
+          >
+            {song.title}
+          </AppText>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            {props.playCountMap && props.playCountMap[song.id] !== undefined && (
+              <AppText style={[styles.songPlays, isBlocked && styles.textBlocked]}>
+                {props.playCountMap[song.id].toLocaleString()} reproducciones
+              </AppText>
+            )}
+            {/* Separador punto si hay ambos */}
+            {props.playCountMap &&
+              props.playCountMap[song.id] !== undefined &&
+              song.duration_ms && (
+                <AppText style={[styles.songPlays, isBlocked && styles.textBlocked]}> · </AppText>
+              )}
+            {song.duration_ms && (
+              <AppText style={[styles.songPlays, isBlocked && styles.textBlocked]}>
+                {formatDuration(song.duration_ms)}
+              </AppText>
+            )}
+          </View>
+        </View>
+        {isLikedSong(song.id) && (
+          <Octicons
+            name="check-circle-fill"
+            size={20}
+            color={isBlocked ? "#555" : COLORS.textPrimary}
+            style={{ marginRight: 8 }}
+          />
+        )}
+        <TouchableOpacity
+          style={styles.moreButton}
+          onPress={() => !isBlocked && openOptionsModal(song)}
+          disabled={isBlocked}
+        >
+          <Feather 
+            name="more-vertical" 
+            size={20} 
+            color={isBlocked ? "#555" : COLORS.textSecondary} 
+          />
+        </TouchableOpacity>
       </TouchableOpacity>
-    </TouchableOpacity>
-  );
+    );
+  };
+
+  const artistPickSection = () => {
+    setArtistPick(null);
+    setArtistPickMsg(null);
+    router.push(`/artist/${user.id}/artist-pick`);
+  };
 
   const togglePopularSongs = () => {
     setIsPopularExpanded(!isPopularExpanded);
@@ -209,7 +302,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
 
   const getVisiblePopularSongs = () => {
     if (isPopularExpanded) {
-      return popularSongs;
+      return popularSongs.slice(0, 10);
     }
     return popularSongs.slice(0, 5);
   };
@@ -265,39 +358,102 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     </TouchableOpacity>
   );
 
-  const renderAlbumItem = (album: Collection) => (
-    <TouchableOpacity key={album.id} style={styles.albumItem}>
-      <View style={styles.albumCover}>
-        {album.cover_url ? (
-          <Image source={{ uri: album.cover_url }} style={styles.coverImage} />
-        ) : (
-          <View style={styles.placeholderCover} />
-        )}
-      </View>
-      <View style={styles.albumInfo}>
-        <AppText weight="medium" style={styles.albumTitle}>
-          {album.title}
-        </AppText>
-        <View style={styles.albumDetailsRow}>
-          <AppText style={styles.albumType}>
-            {album.type.charAt(0).toUpperCase() + album.type.slice(1)}
-          </AppText>
-          <AppText style={styles.albumYear}>
-            · {new Date(album.created_at).getFullYear()}
-          </AppText>
+  const renderAlbumItem = (album: Collection, index: number) => {
+    const isScheduled = album.state?.toLowerCase() === "programado";
+    let launchLabel = "";
+    if (isScheduled && album.scheduled_date) {
+      const dt = new Date(album.scheduled_date);
+      const day = dt.getDate().toString().padStart(2, "0");
+      const month = dt.toLocaleString("es-ES", { month: "short" });
+      launchLabel = `Lanzamiento ${day} ${
+        month.charAt(0).toUpperCase() + month.slice(1)
+      }`;
+    }
+
+    return (
+      <TouchableOpacity
+        key={album.id}
+        style={styles.albumItem}
+        onPress={() =>
+          router.push({
+            pathname: "/(tabs)/collection/[collection_id]",
+            params: {
+              collection_id: album.id,
+              from: `/(tabs-alt)/user/${user.id}`,
+              is_scheduled:
+                album.state?.toLowerCase() === "programado" ? "true" : "false",
+            },
+          })
+        }
+      >
+        <View style={styles.albumCover}>
+          {album.cover_url ? (
+            <Image
+              source={{ uri: album.cover_url }}
+              style={styles.coverImage}
+            />
+          ) : (
+            <View style={styles.placeholderCover} />
+          )}
         </View>
-      </View>
-    </TouchableOpacity>
-  );
+        <View style={styles.albumInfo}>
+          {/* Badge solo en el primer álbum */}
+          {!isScheduled && album.id === latestPublishedId && (
+            <View style={styles.badge}>
+              <AppText style={styles.badgeText}>Último lanzamiento</AppText>
+            </View>
+          )}
+          {/* Badge de lanzamiento programado */}
+          {isScheduled && (
+            <View style={styles.scheduledBadgeRow}>
+              <Feather
+                name="calendar"
+                size={16}
+                color={COLORS.textSecondary}
+                style={{ marginRight: 4 }}
+              />
+              <AppText style={styles.badgeText}>{launchLabel}</AppText>
+            </View>
+          )}
+          <AppText weight="medium" style={styles.albumTitle}>
+            {album.title}
+          </AppText>
+          <View style={styles.albumDetailsRow}>
+            <AppText style={styles.albumType}>
+              {album.type.charAt(0).toUpperCase() + album.type.slice(1)}
+            </AppText>
+            <AppText style={styles.albumYear}>
+              ·{" "}
+              {new Date(
+                album.published_at ?? album.scheduled_date ?? ""
+              ).getFullYear()}
+            </AppText>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   const getVisibleDiscography = () => {
     return discography.slice(0, 4);
   };
 
-  const hasMoreDiscography = discography.length > 4;
-
-  const renderAppearsOnItem = (album: Collection) => (
-    <TouchableOpacity key={album.id} style={styles.appearsOnItem}>
+  const renderAppearsOnItem = (album: any) => (
+    <TouchableOpacity
+      key={album.id}
+      style={styles.appearsOnItem}
+      onPress={() =>
+        router.push({
+          pathname: "/(tabs)/collection/[collection_id]",
+          params: {
+            collection_id: album.id,
+            is_scheduled:
+              album.state.toLowerCase() === "programado" ? "true" : "false",
+            from: `/(tabs-alt)/user/${user.id}`,
+          },
+        })
+      }
+    >
       <View style={styles.appearsOnCover}>
         {album.cover_url ? (
           <Image
@@ -311,8 +467,17 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       <AppText weight="bold" style={styles.appearsOnTitle} numberOfLines={2}>
         {album.title}
       </AppText>
+      <AppText
+        style={{ fontSize: 14, color: COLORS.textSecondary, marginBottom: 4 }}
+        numberOfLines={2}
+      >
+        {album.type} ·
+        {album.published_at
+          ? ` ${new Date(album.published_at).getFullYear()}`
+          : ""}
+      </AppText>
       <AppText style={styles.appearsOnArtist} numberOfLines={1}>
-        {album.artist_names.join(", ")}
+        {album.artists_names[0]}
       </AppText>
     </TouchableOpacity>
   );
@@ -340,21 +505,6 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   );
 
   const hasMorePopularSongs = popularSongs.length > 5;
-
-  // Reproducir todas las canciones populares
-  const handlePlayPopularSongs = async () => {
-    try {
-      if (player.isReady) {
-        const songIds = popularSongs.map((s) => s.id);
-        await player.loadQueue(songIds, 0);
-        await player.play();
-      } else {
-        console.warn("ArtistMusicSection: PlayerManager not ready");
-      }
-    } catch (err) {
-      console.warn("Play playlist failed", err);
-    }
-  };
 
   return (
     <View style={styles.container}>
@@ -385,35 +535,154 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           )}
         </View>
       )}
-
       {/* Liked Songs */}
       {likedSongsByArtist.length > 0 && (
         <View style={styles.section}>{renderLikedSongsSection()}</View>
       )}
-
       {/* Artist Pick */}
       {artistPick && (
         <View style={styles.section}>
-          <View style={styles.artistPickContainer}>
-            <View style={styles.sectionHeader}>
-              <AppText weight="bold" style={styles.sectionTitle}>
-                Selección del artista
-              </AppText>
-            </View>
-            {renderSongItem(artistPick, 0, false)}
-            <AppText weight="bookItalic" style={styles.artistPickDescription}>
-              Selección especial del artista para sus fans
+          <View style={styles.sectionHeader}>
+            <AppText weight="bold" style={styles.artistPickTitle}>
+              Selección del artista
             </AppText>
+            {isOwnProfile && (
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <TouchableOpacity
+                  style={styles.artistPickUpdateButton}
+                  onPress={() => artistPickSection()}
+                >
+                  <Feather name="edit" size={18} color="#fff" />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.artistPickDeleteButton}
+                  onPress={async () => {
+                    try {
+                      await catalogService.deleteArtistPick(user.id);
+                      setArtistPick(null);
+                      setArtistPickMsg(null);
+                    } catch (err) {
+                      console.error("Error deleting artist pick:", err);
+                    }
+                  }}
+                >
+                  <Feather name="x" size={18} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
+
+          <TouchableOpacity
+            onPress={() =>
+              router.push({
+                pathname: "/(tabs)/collection/[collection_id]",
+                params: {
+                  collection_id: artistPick.id,
+                  from: `/(tabs-alt)/user/${user.id}`,
+                  is_scheduled: artistPick.state.toLowerCase() === "programado" ? "true" : "false",
+                },
+              })
+            }
+          >
+            <View style={styles.artistPickRow}>
+              {/* Cover de la colección */}
+              <View style={styles.artistPickCover}>
+                {artistPick.cover_url ? (
+                  <Image
+                    source={{ uri: artistPick.cover_url }}
+                    style={styles.coverImage}
+                  />
+                ) : (
+                  <View style={styles.placeholderCover} />
+                )}
+              </View>
+              {/* Icono del artista y mensaje */}
+              <View style={styles.artistPickInfo}>
+                <View style={styles.artistPickMessageRow}>
+                  <View
+                    style={[
+                      styles.artistPickMessageBox,
+                      {
+                        backgroundColor: artistPickMsg ? "#fff" : "transparent",
+                      },
+                    ]}
+                  >
+                    <View style={styles.artistPickAvatarInline}>
+                      {user.profilePhoto ? (
+                        <Image
+                          source={{ uri: user.profilePhoto }}
+                          style={styles.artistPickAvatarImage}
+                        />
+                      ) : (
+                        <View style={styles.artistPickAvatarPlaceholder} />
+                      )}
+                    </View>
+                    <AppText
+                      style={[
+                        styles.artistPickMessage,
+                        {
+                          color: artistPickMsg
+                            ? COLORS.background
+                            : COLORS.textPrimary,
+                        },
+                      ]}
+                    >
+                      {artistPickMsg
+                        ? artistPickMsg
+                        : `Publicado por ${user.username}`}
+                    </AppText>
+                  </View>
+                </View>
+                {/* Nombre de la colección */}
+                <AppText
+                  weight="medium"
+                  style={styles.artistPickCollectionTitle}
+                >
+                  {artistPick.title}
+                </AppText>
+                {/* Tipo, año y último lanzamiento (si corresponde) */}
+                <View style={styles.artistPickDetailsRow}>
+                  <AppText style={styles.artistPickType}>
+                    {artistPick.type.charAt(0).toUpperCase() +
+                      artistPick.type.slice(1)}
+                  </AppText>
+                  <AppText style={styles.artistPickYear}>
+                    · {new Date(artistPick.created_at).getFullYear()}
+                  </AppText>
+                  {discography.length > 0 && (
+                    <AppText style={styles.artistPickYear}>
+                      {" · "}
+                      <AppText weight="medium">
+                        {artistPick.state?.toLowerCase() === "programado"
+                          ? "En camino"
+                          : artistPick.id === latestPublishedId
+                          ? "Último lanzamiento"
+                          : ""}
+                      </AppText>
+                    </AppText>
+                  )}
+                </View>
+              </View>
+            </View>
+          </TouchableOpacity>
         </View>
       )}
-
       {/* Discography */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <AppText weight="bold" style={styles.sectionTitle}>
             Discografía
           </AppText>
+          {isOwnProfile && discography.length > 0 && !artistPick && (
+            <TouchableOpacity
+              style={styles.chooseFeaturedButton}
+              onPress={() => artistPickSection()}
+            >
+              <AppText style={styles.chooseFeaturedButtonText}>
+                Elegir destacado
+              </AppText>
+            </TouchableOpacity>
+          )}
         </View>
 
         {discography.length === 0 && (
@@ -445,17 +714,34 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           </View>
         )}
 
-        {getVisibleDiscography().map(renderAlbumItem)}
+        {getVisibleDiscography().map((album, idx) =>
+          renderAlbumItem(album, idx)
+        )}
 
-        {hasMoreDiscography && (
-          <TouchableOpacity style={styles.discographyButton}>
+        {discography.length > 0 && (
+          <TouchableOpacity
+            style={styles.discographyButton}
+            onPress={() =>
+              router.push({
+                pathname: "/artist/[artist_id]/discography",
+                params: {
+                  artist_id: user.id,
+                  publishedDiscography: JSON.stringify(
+                    discography.filter(
+                      (c) => c.state?.toLowerCase() === "publicado"
+                    )
+                  ),
+                  isOwnProfile: isOwnProfile ? "true" : "false",
+                },
+              })
+            }
+          >
             <AppText style={styles.discographyButtonText}>
               Ver discografía
             </AppText>
           </TouchableOpacity>
         )}
       </View>
-
       {/* About */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
@@ -469,9 +755,8 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           onSeeMorePress={onSeeMorePress}
         />
       </View>
-
       {/* Appears On */}
-      {appearsOn.length > 0 && (
+      {collabs.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <AppText weight="bold" style={styles.sectionTitle}>
@@ -485,11 +770,10 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
             contentContainerStyle={styles.appearsOnScrollContainer}
             style={styles.appearsOnScroll}
           >
-            {appearsOn.map(renderAppearsOnItem)}
+            {collabs.map(renderAppearsOnItem)}
           </ScrollView>
         </View>
       )}
-
       {/* Similar Artists */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
@@ -507,7 +791,6 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           {similarArtists.map(renderSimilarArtistItem)}
         </ScrollView>
       </View>
-
       <BottomSheetModal
         visible={isOptionsModalVisible}
         onClose={closeOptionsModal}
@@ -580,7 +863,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingBottom: 20,
+    paddingBottom: 60,
   },
   section: {
     marginBottom: 32,
@@ -738,6 +1021,21 @@ const styles = StyleSheet.create({
   },
 
   // Album items - Discografía
+  chooseFeaturedButton: {
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#fff",
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    marginLeft: 8,
+    alignSelf: "center",
+  },
+  chooseFeaturedButtonText: {
+    color: "#fff",
+    fontSize: 13,
+    letterSpacing: 0.2,
+  },
   albumItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -768,6 +1066,11 @@ const styles = StyleSheet.create({
   albumYear: {
     fontSize: 14,
     color: COLORS.textSecondary,
+  },
+  scheduledBadgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 2,
   },
 
   // Botón Ver discografía
@@ -948,5 +1251,149 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#fff",
     fontWeight: "600",
+  },
+  artistPickButton: {
+    marginTop: 12,
+    alignSelf: "center",
+    backgroundColor: COLORS.secondary,
+    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 24,
+  },
+  artistPickButtonText: {
+    color: "#fff",
+    fontSize: 16,
+  },
+  artistPickTitle: {
+    fontSize: 22,
+    color: COLORS.textPrimary,
+    marginBottom: 16,
+  },
+  artistPickRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+  artistPickCover: {
+    width: 80,
+    height: 80,
+    marginRight: 14,
+  },
+  artistPickInfo: {
+    flex: 1,
+    justifyContent: "flex-start",
+  },
+  artistPickMessageRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  artistPickAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    overflow: "hidden",
+    marginRight: 8,
+    backgroundColor: COLORS.surface,
+  },
+  artistPickAvatarImage: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
+  },
+
+  artistPickAvatarPlaceholder: {
+    width: "100%",
+    height: "100%",
+    backgroundColor: COLORS.textSecondary,
+  },
+  artistPickMessageBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    minHeight: 28,
+    height: 28,
+    paddingRight: 8,
+    // El alto y radio igual al avatar
+    // No padding vertical para que no haya espacio extra
+    shadowColor: "#000",
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  artistPickAvatarInline: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: COLORS.surface,
+    marginRight: 8,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  artistPickMessage: {
+    fontSize: 14,
+    color: COLORS.background,
+    flexShrink: 1,
+    alignSelf: "center",
+  },
+  artistPickCollectionTitle: {
+    fontSize: 18,
+    color: COLORS.textPrimary,
+    marginBottom: 2,
+  },
+  artistPickDetailsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  artistPickType: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    marginRight: 3,
+  },
+  artistPickYear: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+  },
+  artistPickUpdateButton: {
+    marginBottom: 16,
+    paddingHorizontal: 16,
+  },
+  artistPickUpdateButtonText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "bold",
+  },
+  artistPickDeleteButton: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 4,
+    alignSelf: "center",
+    marginBottom: 14,
+  },
+
+  // Último lanzamiento
+  badge: {
+    paddingVertical: 4,
+    alignSelf: "flex-start",
+    marginBottom: 2,
+  },
+  badgeText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+  },
+  
+  // Blocked song styles
+  songItemBlocked: {
+    opacity: 0.5,
+  },
+  textBlocked: {
+    color: "#555",
+  },
+  imageBlocked: {
+    opacity: 0.5,
+  },
+  placeholderBlocked: {
+    backgroundColor: "#222",
   },
 });

@@ -1,7 +1,7 @@
 import React from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import ActionButton from "./ActionButton";
-import { LockIcon, GlobalIcon, EditIcon, DeleteIcon, CreateIcon } from "@/utils/icons";
+import { LockIcon, GlobalIcon, EditIcon, DeleteIcon, CreateIcon, DragHandleIcon } from "@/utils/icons";
 import { Playlist } from "@/types/playlist";
 
 interface PlaylistActionsProps {
@@ -10,9 +10,10 @@ interface PlaylistActionsProps {
   onEdit: () => void;
   onDelete: () => void;
   onCreate: () => void;
+  onSort: () => void;
 }
 
-export default function PlaylistActions({ playlist, onTogglePrivacy, onEdit, onDelete, onCreate}: PlaylistActionsProps) {
+export default function PlaylistActions({ playlist, onTogglePrivacy, onEdit, onDelete, onCreate, onSort}: PlaylistActionsProps) {
   return (
     <ScrollView
       horizontal
@@ -20,6 +21,7 @@ export default function PlaylistActions({ playlist, onTogglePrivacy, onEdit, onD
       contentContainerStyle={styles.container}
     >
       <ActionButton icon={<CreateIcon color="#fff" />} text="Agregar canción" onPress={onCreate} />
+      <ActionButton icon={<DragHandleIcon color="#fff" size={25} />} text="Ordenar" onPress={onSort} />
       <ActionButton
         icon={playlist.public ? <LockIcon color="#fff" size={20} /> : <GlobalIcon color="#fff" size={20} />}
         text={playlist.public ? "Hacer privada" : "Hacer pública"}
@@ -27,6 +29,7 @@ export default function PlaylistActions({ playlist, onTogglePrivacy, onEdit, onD
       />
       <ActionButton icon={<EditIcon color="#fff" size={20} />} text="Editar" onPress={onEdit} />
       <ActionButton icon={<DeleteIcon color="#fff" size={20} />} text="Eliminar" onPress={onDelete} />
+      
     </ScrollView>
   );
 }
