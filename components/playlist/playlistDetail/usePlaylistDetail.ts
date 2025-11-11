@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Share } from "react-native";
 import { useRouter } from "expo-router";
 import { playlistService } from "@/services/playlistService";
 import { catalogService } from "@/services/catalogService";
@@ -23,7 +23,8 @@ import { isSongBlocked } from "@/utils/songValidation";
 
 
 export function usePlaylistDetail(playlistId: string) {
-  const MELODIA_PLAYLIST_REDIRECTION_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL + "/open/playlist/" || "https://melodia-is2.vercel.app/open/playlist/";
+  const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL  || "https://melodia-is2.vercel.app";
+  const MELODIA_PLAYLIST_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/playlist/";
   const router = useRouter();
   const { removePlaylist, updatePlaylist, likedSongsPlaylistId, addLikedSong, removeLikedSong } = 
     usePlaylists();
@@ -218,8 +219,22 @@ export function usePlaylistDetail(playlistId: string) {
   const handleSharePlaylist = async () => {
     if (!playlist) return;
     const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
-    await Clipboard.setStringAsync(link);
-    showToast("Enlace copiado al portapapeles", "success");
+    
+    try {
+      const result = await Share.share({
+        message: `Escuchá esta playlist: ${playlist.name}\n${link}`,
+        title: playlist.name
+      });
+
+      if (result.action === Share.sharedAction) {
+        showToast("Playlist compartida", "success");
+      } else if (result.action === Share.dismissedAction) {
+        console.log("Share dismissed");
+      }
+    } catch (error: any) {
+      await Clipboard.setStringAsync(link);
+      showToast("Enlace copiado al portapapeles", "success");
+    }
   };
 
   const shouldIEditPlaylist = () => {
