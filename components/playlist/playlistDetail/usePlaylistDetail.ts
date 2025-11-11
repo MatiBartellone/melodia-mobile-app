@@ -219,8 +219,8 @@ export function usePlaylistDetail(playlistId: string) {
 
   const handleSharePlaylist = async () => {
     if (!playlist) return;
-    // const link = "https://playlist-842114925426.us-central1.run.app/playlist/share/" + playlist.id;
-    const link = "melodia.is2.app://playlist/" + playlist.id;
+    
+    const link = "https://melodia-is2.vercel.app/open/playlist/" + playlist.id;
     console.log("link para compartir la playlist actual: " + link);
     await Clipboard.setStringAsync(link);
     showToast("Enlace copiado al portapapeles", "success");
