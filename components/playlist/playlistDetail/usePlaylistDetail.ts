@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Share } from "react-native";
 import { useRouter } from "expo-router";
 import { playlistService } from "@/services/playlistService";
 import { catalogService } from "@/services/catalogService";
@@ -23,6 +23,8 @@ import { isSongBlocked } from "@/utils/songValidation";
 
 
 export function usePlaylistDetail(playlistId: string) {
+  const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL  || "https://melodia-is2.vercel.app";
+  const MELODIA_PLAYLIST_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/playlist/";
   const router = useRouter();
   const { removePlaylist, updatePlaylist, likedSongsPlaylistId, addLikedSong, removeLikedSong } = 
     usePlaylists();
@@ -190,11 +192,9 @@ export function usePlaylistDetail(playlistId: string) {
 
   const handleReproducePlaylist = async () => {
     if (!playlist || !user) return;
-    // Obtener todos los IDs de la playlist (no solo los paginados actuales)
     let allSongIds: string[] = songs.map(s => s.id);
     try {
       if (playlist.cant_songs && playlist.cant_songs > allSongIds.length) {
-        // Intentar traer todos los IDs en una sola llamada (si el backend lo soporta)
         const fullIds = await playlistService.getPlaylistSongsIds(playlist.id, 0, playlist.cant_songs);
         if (Array.isArray(fullIds) && fullIds.length) {
           allSongIds = fullIds;
@@ -204,7 +204,6 @@ export function usePlaylistDetail(playlistId: string) {
       console.warn('PlaylistDetail: No se pudieron recuperar todos los IDs, usando los cargados', e);
     }
 
-    // Filtrar canciones bloqueadas basándose en las canciones cargadas
     const availableSongs = songs.filter(song => !isSongBlocked(song, user.country));
     const availableSongIds = availableSongs.map(song => song.id);
     
@@ -219,11 +218,23 @@ export function usePlaylistDetail(playlistId: string) {
 
   const handleSharePlaylist = async () => {
     if (!playlist) return;
-    // const link = "https://playlist-842114925426.us-central1.run.app/playlist/share/" + playlist.id;
-    const link = "melodia.is2.app://playlist/" + playlist.id;
-    console.log("link para compartir la playlist actual: " + link);
-    await Clipboard.setStringAsync(link);
-    showToast("Enlace copiado al portapapeles", "success");
+    const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
+    
+    try {
+      const result = await Share.share({
+        message: `Escuchá esta playlist: ${playlist.name}\n${link}`,
+        title: playlist.name
+      });
+
+      if (result.action === Share.sharedAction) {
+        showToast("Playlist compartida", "success");
+      } else if (result.action === Share.dismissedAction) {
+        console.log("Share dismissed");
+      }
+    } catch (error: any) {
+      await Clipboard.setStringAsync(link);
+      showToast("Enlace copiado al portapapeles", "success");
+    }
   };
 
   const shouldIEditPlaylist = () => {
@@ -239,7 +250,6 @@ export function usePlaylistDetail(playlistId: string) {
   const handlePlayPause = async () => {
     if (!playlist || !user) return;
     
-    // Filtrar canciones bloqueadas
     const availableSongs = songs.filter(song => !isSongBlocked(song, user.country));
     
     if (availableSongs.length === 0) {
@@ -264,7 +274,6 @@ export function usePlaylistDetail(playlistId: string) {
   const handleSongPress = async (song: Song, indexInPage: number) => {
     if (!playlist || !player || !user) return;
 
-    // Verificar si la canción está bloqueada
     if (isSongBlocked(song, user.country)) {
       showToast("Esta canción no está disponible en tu región", "error");
       return;
@@ -276,7 +285,6 @@ export function usePlaylistDetail(playlistId: string) {
 
     try {
       if (currentSource === source) {
-        // Already in this playlist context: set current to the tapped song within existing queue
         const queue = state?.queueItems || [];
         const idxInQueue = queue.indexOf(song.id);
         if (idxInQueue >= 0) {
@@ -284,10 +292,8 @@ export function usePlaylistDetail(playlistId: string) {
           await player.play();
           return;
         }
-        // Fallback if not found in queue: load full playlist and jump to song
       }
 
-      // Not in this playlist context (or song not in current queue): load full playlist and start from this song
       let allSongIds: string[] = songs.map(s => s.id);
       try {
         if (playlist.cant_songs && playlist.cant_songs > allSongIds.length) {
@@ -305,7 +311,6 @@ export function usePlaylistDetail(playlistId: string) {
         await player.loadQueue(allSongIds, targetIndex, source);
         await player.play();
       } else {
-        // Last-resort: play single song in its own queue with correct source
         await player.loadQueue([song.id], 0, source);
         await player.play();
       }
@@ -315,10 +320,6 @@ export function usePlaylistDetail(playlistId: string) {
     }
   };
 
-  // const handleSort = () => {
-  //   if (!playlist) return;
-  //   showToast("Ordenar no implementado", "error");
-  // };
 
   useEffect(() => {
     if (!player) return;
