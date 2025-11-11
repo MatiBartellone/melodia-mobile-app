@@ -22,6 +22,7 @@ interface Props {
   onArtistPress?: (artistId: string) => void;
   onCoverPress?: () => void;
   onBackPress?: () => void;
+  onCountdownComplete?: () => void;
 }
 
 const COVER_SIZE = 230;
@@ -30,7 +31,8 @@ const CollectionHeaderScheduled: React.FC<Props> = ({
   collection,
   onArtistPress,
   onCoverPress,
-  onBackPress,
+  onBackPress,  
+  onCountdownComplete,
 }) => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -111,6 +113,7 @@ const CollectionHeaderScheduled: React.FC<Props> = ({
               coverUrl={coverForCountdown}
               targetTimestamp={publishedTs}
               widthPercent={0.9}
+              onComplete={onCountdownComplete}
             />
           </View>
         </View>
