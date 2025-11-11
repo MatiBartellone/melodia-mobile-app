@@ -26,7 +26,6 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
   if (!state.playlist)
     return (
       <View style={styles.loadingContainer}>
-        {/* Fondo tipo esqueleto */}
         <View style={styles.skeletonWrapper}>
           <View style={styles.skeletonHeader} />
           <View style={styles.skeletonList}>
@@ -39,7 +38,6 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
           </View>
         </View>
 
-        {/* Modal oscuro informando que la playlist no está disponible */}
         <Modal visible transparent animationType="fade" onRequestClose={() => router.replace("/(tabs)")}>
           <Pressable style={styles.modalOverlay} onPress={() => router.replace("/(tabs)")}>
             <Pressable style={styles.modalCard} onPress={() => {}}>
@@ -128,28 +126,23 @@ const styles = StyleSheet.create({
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#0B0B0B" },
   loading: { color: COLORS.textPrimary, fontSize: 16, marginTop: 40, textAlign: "center" },
   skeletonWrapper: { width: "100%", alignItems: "center", paddingTop: 24 },
-  // cuadrado superior: reducir a la mitad aproximadamente y bajar el desplazamiento
   skeletonHeader: { width: "43%", aspectRatio: 1, backgroundColor: "#1E1E1E", marginBottom: 12, alignSelf: "center", marginTop: -20, borderRadius: 8 },
   skeletonList: { width: "100%", paddingHorizontal: 16, marginTop: 12 },
   skeletonItem: { width: "86%", height: 48, backgroundColor: "#232323", borderRadius: 8, marginBottom: 20, alignSelf: "center" },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", alignItems: "center", paddingHorizontal: 20 },
-  // fixed modal size (less vertical): keep a compact card with fixed height and proper centering
   modalCard: { width: "100%", maxWidth: 320, height: 240, backgroundColor: "transparent", padding: 0, borderRadius: 12, alignItems: "center", justifyContent: "center", overflow: 'hidden' },
-  // container for the image background to ensure proper positioning
   modalImageContainer: { 
     width: "100%", 
     height: "100%", 
     justifyContent: "center", 
     alignItems: "center" 
   },
-  // fixed height so image can be cropped inside modalCard (which has overflow hidden)
   modalBg: { 
     width: "100%", 
     height: "100%", 
     justifyContent: "center", 
     alignItems: "center"
   },
-  // content container inside the image background
   modalContent: {
     width: "100%",
     paddingHorizontal: 24,
