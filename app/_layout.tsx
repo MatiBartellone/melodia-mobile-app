@@ -10,6 +10,7 @@ import { UserProvider } from "@/context/user-context";
 import { PlayerProvider } from "@/context/player-context";
 import { PlaylistsProvider } from "@/context/playlist-context";
 import * as Linking from "expo-linking";
+import * as Notifications from 'expo-notifications';
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { LoadingProvider, useLoading } from "@/contexts/LoadingContext";
@@ -23,8 +24,25 @@ export default function RootLayout() {
   const router = useRouter();
 
   useEffect(() => {
+    const subscription = Notifications.addNotificationResponseReceivedListener(response => {
+      const deepLink = response.notification.request.content.data.deep_link;
+      console.log('[NOTIFICATIONS] User interacted with notification:', deepLink);
+    });
+
+    const receivedSubscription = Notifications.addNotificationReceivedListener(notification => {
+      const deepLink = notification.request.content.data.deep_link;
+      console.log('[NOTIFICATIONS] Notification received in foreground:', deepLink);
+    });
+
+    return () => {
+      subscription.remove();
+      receivedSubscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     const handleDeepLink = ({ url }: { url: string }) => {
-      console.log("\n\n\n\n\n\nDeep link recibido:", url);
+      console.log("Deep link recibido:", url);
       const { path, queryParams } = Linking.parse(url);
       console.log("Parsed ->", path, queryParams);
 
