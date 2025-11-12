@@ -63,9 +63,8 @@ export function OnboardingProvider({
         birthdate: source.birthdate,
         gender: source.gender,
       };
-      console.log("Payload enviado a POST /users/me:", payload);
       const accessToken = await SecureStore.getItemAsync("access_token");
-      const response = await fetch(`${API_AUTH_URL}/users/me`, {
+      const response = await fetch(`${API_AUTH_URL}/me`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

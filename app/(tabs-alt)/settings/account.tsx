@@ -192,7 +192,7 @@ export default function AccountScreen() {
       address: form.address,
     };
 
-    const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
+    const response = await fetchWithAuth(`${API_USERS_URL}/me`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
