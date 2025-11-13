@@ -20,7 +20,9 @@ import {
 } from "@/utils/playback-helpers";
 import { usePaginatedPlaylistSongs } from "./usePaginatedPlaylistSongs";
 import { isSongBlocked } from "@/utils/songValidation";
+import { orchestratorService } from "@/services/orchestratorService";
 
+const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
 
 export function usePlaylistDetail(playlistId: string) {
   const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL  || "https://melodia-is2.vercel.app";
@@ -131,6 +133,7 @@ export function usePlaylistDetail(playlistId: string) {
       return;
     }
     likedSongPressed(
+      user,
       selectedSong.id,
       selectedSong,
       visitorDislike,
@@ -164,7 +167,7 @@ export function usePlaylistDetail(playlistId: string) {
       let addedSongId;
       if (playlist.id === likedSongsPlaylistId){
         console.log("justo a punto de agregar la cancion a favoritos")
-        if (await addLikedSong(item.id)){
+        if (await addLikedSong(item.id, user)){
           console.log("lo termina agregando a favoritos sin excepciones")
           addedSongId = item.id;
         }else{
@@ -174,7 +177,8 @@ export function usePlaylistDetail(playlistId: string) {
         console.log("justo a punto de agregar la cancion a la playlist")
         addedSongId = (await playlistService.addSongToPlaylist(
           playlist.id,
-          item.id
+          item.id,
+          user
         )).song_id;
       }
 
@@ -214,6 +218,24 @@ export function usePlaylistDetail(playlistId: string) {
 
     const source = `playlist ${playlist.name}`;
     await handlePlayPauseForQueue(player, availableSongIds, isShuffleActive, source);
+  
+    const taskPayload = {
+      endpoint: `${METRICS_URL}/play-playlist`,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      payload: {
+        user_id: user.id,
+        playlist_id: playlist.id,
+        region: user.country || 'AR',
+      },
+      max_attempts: 3,
+      timeout: 30,
+    };
+
+    console.log('Enqueuing play-playlist task:', taskPayload);
+    await orchestratorService.enqueueTask(taskPayload);
   };
 
   const handleSharePlaylist = async () => {
