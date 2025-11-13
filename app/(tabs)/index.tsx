@@ -9,6 +9,9 @@ import { usePlaylists } from "@/context/playlist-context";
 import { HistoryIcon } from "@/utils/icons";
 import HomePage from "@/features/home";
 import { router } from "expo-router";
+import { orchestratorService } from "@/services/orchestratorService";
+
+const METRICS_SERVICE_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics" || "http://localhost:8007";
 
 export default function HomeScreen() {
   const { refreshLikedSongs} = usePlaylists();
@@ -34,6 +37,33 @@ export default function HomeScreen() {
     setShowWelcomeModal(false);
     setIsNewUser(false);
   };
+
+  React.useEffect(() => {
+    const registerNewUser = async () => {
+      if (isNewUser && user?.id) {
+        try {
+          const taskPayload = {
+            endpoint: `${METRICS_SERVICE_URL}/register-user`,
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            payload: {
+              user_id: user.id,
+              region: user.country,
+            },
+            max_attempts: 3,
+            timeout: 30,
+          };
+          await orchestratorService.enqueueTask(taskPayload);
+        } catch (error) {
+          console.error("Error enqueuing task for register-user:", error);
+        }
+      }
+    };
+
+    registerNewUser();
+  }, [isNewUser, user?.id]);
 
   return (
     <View style={styles.container}>

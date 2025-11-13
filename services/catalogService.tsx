@@ -126,7 +126,7 @@ export const catalogService = {
       ...(await this.authHeaders()),
     };
 
-    const res = await fetch(`${CATALOG_SERVICE_URL}/collection/`, {
+    const res = await fetchWithAuth(`${CATALOG_SERVICE_URL}/collection/`, {
       method: "POST",
       headers,
       body: JSON.stringify(payload),
@@ -155,7 +155,7 @@ export const catalogService = {
       ? { publish_date: publishDate }
       : {};
 
-    const res = await fetch(
+    const res = await fetchWithAuth(
       `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(id)}/publish`,
       {
         method: "POST",
@@ -182,7 +182,7 @@ export const catalogService = {
 
     const body = publishDateIso ? { publish_date: publishDateIso } : {};
 
-    const res = await fetch(
+    const res = await fetchWithAuth(
       `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(id)}/schedule`,
       {
         method: "POST",
@@ -232,7 +232,7 @@ export const catalogService = {
       Accept: "application/json",
     };
 
-    const res = await fetch(`${CATALOG_SERVICE_URL}/songs/`, {
+    const res = await fetchWithAuth(`${CATALOG_SERVICE_URL}/songs/`, {
       method: "POST",
       headers,
       body: form as any,
@@ -290,7 +290,7 @@ export const catalogService = {
       Accept: "application/json",
     };
 
-    const res = await fetch(
+    const res = await fetchWithAuth(
       `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(
         collectionId
       )}/cover`,
@@ -307,7 +307,7 @@ export const catalogService = {
   // === Regions & Genres ===
   async availableRegions(): Promise<any> {
     const headers = await this.authHeaders();
-    const res = await fetch(`${CATALOG_SERVICE_URL}/available-regions`, {
+    const res = await fetchWithAuth(`${CATALOG_SERVICE_URL}/available-regions`, {
       method: "GET",
       headers,
     });
@@ -316,7 +316,7 @@ export const catalogService = {
 
   async availableGenres(): Promise<any> {
     const headers = await this.authHeaders();
-    const res = await fetch(`${CATALOG_SERVICE_URL}/available-genres`, {
+    const res = await fetchWithAuth(`${CATALOG_SERVICE_URL}/available-genres`, {
       method: "GET",
       headers,
     });
@@ -330,7 +330,7 @@ export const catalogService = {
   ): Promise<any> {
     const headers = await this.authHeaders();
     const qs = state ? `?state=${encodeURIComponent(state)}` : "";
-    const res = await fetch(
+    const res = await fetchWithAuth(
       `${CATALOG_SERVICE_URL}/collection/artist/${encodeURIComponent(
         artistID
       )}${qs}`,
@@ -353,7 +353,7 @@ export const catalogService = {
   // List songs for a collection
   async listCollectionSongs(collectionID: string): Promise<any> {
     const headers = await this.authHeaders();
-    const res = await fetch(
+    const res = await fetchWithAuth(
       `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(
         collectionID
       )}/songs`,
@@ -371,7 +371,7 @@ export const catalogService = {
     const url = `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(
       collectionID
     )}`;
-    const res = await fetch(url, {
+    const res = await fetchWithAuth(url, {
       method: "GET",
       headers,
     });
@@ -390,7 +390,7 @@ export const catalogService = {
     const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(
       songID
     )}/playback${qs}`;
-    const res = await fetch(url, {
+    const res = await fetchWithAuth(url, {
       method: "GET",
       headers,
     });
@@ -416,7 +416,7 @@ export const catalogService = {
     const fetchPromise = (async () => {
       const headers = await this.authHeaders();
       const url = `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songID)}`;
-      const res = await fetch(url, { method: "GET", headers });
+      const res = await fetchWithAuth(url, { method: "GET", headers });
       const json = await handleJsonResponse(res);
       try {
         this._songCache.set(songID, { ts: Date.now(), data: json });
@@ -437,7 +437,7 @@ export const catalogService = {
       "Content-Type": "application/json",
       ...(await this.authHeaders()),
     };
-    const res = await fetch(
+    const res = await fetchWithAuth(
       `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songId)}`,
       {
         method: "PUT",
@@ -455,7 +455,7 @@ export const catalogService = {
       ...(await this.authHeaders()),
     };
 
-    const res = await fetch(
+    const res = await fetchWithAuth(
       `${CATALOG_SERVICE_URL}/collection/${encodeURIComponent(collectionId)}`,
       {
         method: "PUT",
@@ -569,7 +569,7 @@ export const catalogService = {
     message?: string
   ): Promise<ArtistPick> {
     const headers = await this.authHeaders();
-    const response = await fetch(
+    const response = await fetchWithAuth(
       `${CATALOG_SERVICE_URL}/artist-picks/${artistId}`,
       {
         method: "POST",
@@ -594,7 +594,7 @@ export const catalogService = {
 
   async getArtistPick(artistId: string): Promise<ArtistPick | null> {
     const headers = await this.authHeaders();
-    const response = await fetch(
+    const response = await fetchWithAuth(
       `${CATALOG_SERVICE_URL}/artist-picks/${artistId}`,
       {
         method: "GET",
@@ -612,7 +612,7 @@ export const catalogService = {
   },
 
   async deleteArtistPick(artistId: string): Promise<void> {
-    const response = await fetch(
+    const response = await fetchWithAuth(
       `${CATALOG_SERVICE_URL}/artist-picks/${artistId}`,
       {
         method: "DELETE",

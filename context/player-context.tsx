@@ -3,8 +3,8 @@ import { Audio } from 'expo-av';
 import { PlayerManager } from '@/components/player/core/PlayerManager';
 import { useUser } from './user-context';
 import playbackService from '@/services/playbackService';
-import catalogService from '@/services/catalogService';
 import { authService } from '@/services/authService';
+import { PlaybackProgressTracker } from '@/components/player/utils/PlaybackProgressTracker';
 
 interface PlayerContextValue {
   playerManager: PlayerManager | null;
@@ -60,6 +60,21 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
       // PlayerManager cleanup if needed
     };
   }, [user?.id]);
+
+  useEffect(() => {
+    if (!playerManager || !isPlayerReady) {
+      console.log('PlayerProvider: Tracker not initialized - PlayerManager not ready');
+      return;
+    }
+
+    // Initialize tracker when player is set up
+    const tracker = new PlaybackProgressTracker(playerManager, user);
+
+    return () => {
+      // Cleanup tracker
+      tracker.destroy();
+    };
+  }, [playerManager, isPlayerReady]);
 
   useEffect(() => {
     let mounted = true;

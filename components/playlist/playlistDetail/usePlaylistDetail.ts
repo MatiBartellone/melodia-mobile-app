@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Share } from "react-native";
 import { useRouter } from "expo-router";
 import { playlistService } from "@/services/playlistService";
 import { catalogService } from "@/services/catalogService";
@@ -20,9 +20,13 @@ import {
 } from "@/utils/playback-helpers";
 import { usePaginatedPlaylistSongs } from "./usePaginatedPlaylistSongs";
 import { isSongBlocked } from "@/utils/songValidation";
+import { orchestratorService } from "@/services/orchestratorService";
 
+const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
 
 export function usePlaylistDetail(playlistId: string) {
+  const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL  || "https://melodia-is2.vercel.app";
+  const MELODIA_PLAYLIST_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/playlist/";
   const router = useRouter();
   const { removePlaylist, updatePlaylist, likedSongsPlaylistId, addLikedSong, removeLikedSong } = 
     usePlaylists();
@@ -52,7 +56,7 @@ export function usePlaylistDetail(playlistId: string) {
     removeSong,
     reset:resetPlaylistSongs
   } = usePaginatedPlaylistSongs(playlistId);
-
+  const [showSharePanel, setShowSharePanel] = useState(false);
   useEffect(() => {
     if (!playlistId) {
       setLoading(false);
@@ -78,6 +82,7 @@ export function usePlaylistDetail(playlistId: string) {
     };
     fetchData();
   }, [playlistId]);
+
 
   const handleDelete = () => {
     Alert.alert("Eliminar playlist", "¿Estás segura?", [
@@ -129,6 +134,7 @@ export function usePlaylistDetail(playlistId: string) {
       return;
     }
     likedSongPressed(
+      user,
       selectedSong.id,
       selectedSong,
       visitorDislike,
@@ -162,7 +168,7 @@ export function usePlaylistDetail(playlistId: string) {
       let addedSongId;
       if (playlist.id === likedSongsPlaylistId){
         console.log("justo a punto de agregar la cancion a favoritos")
-        if (await addLikedSong(item.id)){
+        if (await addLikedSong(item.id, user)){
           console.log("lo termina agregando a favoritos sin excepciones")
           addedSongId = item.id;
         }else{
@@ -172,7 +178,8 @@ export function usePlaylistDetail(playlistId: string) {
         console.log("justo a punto de agregar la cancion a la playlist")
         addedSongId = (await playlistService.addSongToPlaylist(
           playlist.id,
-          item.id
+          item.id,
+          user
         )).song_id;
       }
 
@@ -190,11 +197,9 @@ export function usePlaylistDetail(playlistId: string) {
 
   const handleReproducePlaylist = async () => {
     if (!playlist || !user) return;
-    // Obtener todos los IDs de la playlist (no solo los paginados actuales)
     let allSongIds: string[] = songs.map(s => s.id);
     try {
       if (playlist.cant_songs && playlist.cant_songs > allSongIds.length) {
-        // Intentar traer todos los IDs en una sola llamada (si el backend lo soporta)
         const fullIds = await playlistService.getPlaylistSongsIds(playlist.id, 0, playlist.cant_songs);
         if (Array.isArray(fullIds) && fullIds.length) {
           allSongIds = fullIds;
@@ -204,7 +209,6 @@ export function usePlaylistDetail(playlistId: string) {
       console.warn('PlaylistDetail: No se pudieron recuperar todos los IDs, usando los cargados', e);
     }
 
-    // Filtrar canciones bloqueadas basándose en las canciones cargadas
     const availableSongs = songs.filter(song => !isSongBlocked(song, user.country));
     const availableSongIds = availableSongs.map(song => song.id);
     
@@ -215,16 +219,65 @@ export function usePlaylistDetail(playlistId: string) {
 
     const source = `playlist ${playlist.name}`;
     await handlePlayPauseForQueue(player, availableSongIds, isShuffleActive, source);
+  
+    const taskPayload = {
+      endpoint: `${METRICS_URL}/play-playlist`,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      payload: {
+        user_id: user.id,
+        playlist_id: playlist.id,
+        region: user.country || 'AR',
+      },
+      max_attempts: 3,
+      timeout: 30,
+    };
+
+    console.log('Enqueuing play-playlist task:', taskPayload);
+    await orchestratorService.enqueueTask(taskPayload);
   };
 
   const handleSharePlaylist = async () => {
     if (!playlist) return;
-    // const link = "https://playlist-842114925426.us-central1.run.app/playlist/share/" + playlist.id;
-    const link = "melodia.is2.app://playlist/" + playlist.id;
-    console.log("link para compartir la playlist actual: " + link);
+    setShowSharePanel(true);
+
+  };
+
+  const handleSharePlaylistCopyLink = async () => {
+    if (!playlist) return;
+    const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
     await Clipboard.setStringAsync(link);
     showToast("Enlace copiado al portapapeles", "success");
   };
+
+  const handleSharePlaylistOnExternalApp = async () => {
+    if (!playlist) return;
+    const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
+    
+    try {
+      const result = await Share.share({
+        message: `Escuchá esta playlist: ${playlist.name}\n${link}`,
+        title: playlist.name
+      });
+
+      if (result.action === Share.sharedAction) {
+        showToast("Playlist compartida", "success");
+      } else if (result.action === Share.dismissedAction) {
+        console.log("Share dismissed");
+      }
+    } catch (error: any) {
+      await Clipboard.setStringAsync(link);
+      showToast("Enlace copiado al portapapeles", "success");
+    }
+  };
+
+  const handleShareWithFriend = async (friendId: string) => {
+    if (!playlist) return;
+    console.log("compartiendo con un amigo: ", friendId);
+    showToast("Funcionalidad en desarrollo", "error");
+  }
 
   const shouldIEditPlaylist = () => {
     if (!playlist || !user) return false;
@@ -239,7 +292,6 @@ export function usePlaylistDetail(playlistId: string) {
   const handlePlayPause = async () => {
     if (!playlist || !user) return;
     
-    // Filtrar canciones bloqueadas
     const availableSongs = songs.filter(song => !isSongBlocked(song, user.country));
     
     if (availableSongs.length === 0) {
@@ -264,7 +316,6 @@ export function usePlaylistDetail(playlistId: string) {
   const handleSongPress = async (song: Song, indexInPage: number) => {
     if (!playlist || !player || !user) return;
 
-    // Verificar si la canción está bloqueada
     if (isSongBlocked(song, user.country)) {
       showToast("Esta canción no está disponible en tu región", "error");
       return;
@@ -276,7 +327,6 @@ export function usePlaylistDetail(playlistId: string) {
 
     try {
       if (currentSource === source) {
-        // Already in this playlist context: set current to the tapped song within existing queue
         const queue = state?.queueItems || [];
         const idxInQueue = queue.indexOf(song.id);
         if (idxInQueue >= 0) {
@@ -284,10 +334,8 @@ export function usePlaylistDetail(playlistId: string) {
           await player.play();
           return;
         }
-        // Fallback if not found in queue: load full playlist and jump to song
       }
 
-      // Not in this playlist context (or song not in current queue): load full playlist and start from this song
       let allSongIds: string[] = songs.map(s => s.id);
       try {
         if (playlist.cant_songs && playlist.cant_songs > allSongIds.length) {
@@ -305,7 +353,6 @@ export function usePlaylistDetail(playlistId: string) {
         await player.loadQueue(allSongIds, targetIndex, source);
         await player.play();
       } else {
-        // Last-resort: play single song in its own queue with correct source
         await player.loadQueue([song.id], 0, source);
         await player.play();
       }
@@ -315,10 +362,6 @@ export function usePlaylistDetail(playlistId: string) {
     }
   };
 
-  // const handleSort = () => {
-  //   if (!playlist) return;
-  //   showToast("Ordenar no implementado", "error");
-  // };
 
   useEffect(() => {
     if (!player) return;
@@ -411,7 +454,7 @@ export function usePlaylistDetail(playlistId: string) {
     handleSongOptionsPress,
     handleReproducePlaylist,
     handleSharePlaylist,
-  handleSongPress,
+    handleSongPress,
     setShowEditPlaylistData,
     resetState,
     shouldIEditPlaylist,
@@ -426,6 +469,10 @@ export function usePlaylistDetail(playlistId: string) {
     loadingSongs,
     loadingMorePlaylistSongs,
     refreshPlaylistSongs,
-    // handleSort,
+    showSharePanel,
+    setShowSharePanel,
+    handleSharePlaylistOnExternalApp,
+    handleSharePlaylistCopyLink,
+    handleShareWithFriend,
   };
 }

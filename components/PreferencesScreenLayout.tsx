@@ -45,7 +45,7 @@ export default function PreferencesScreenLayout({
       <View style={styles.overlay} />
       
       <View style={styles.header}>
-        <AppText style={styles.title}>{title}</AppText>
+        <AppText weight="bold" style={styles.title}>{title}</AppText>
       </View>
 
       <View style={styles.contentHeader}>
@@ -108,7 +108,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 32,
-    fontWeight: "bold",
     color: "#fff",
     lineHeight: 40,
   },
