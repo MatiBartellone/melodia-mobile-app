@@ -4,8 +4,9 @@ import SlidePanel from "@/components/SlidePanel";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import { usersService } from "@/services/usersService";
-import { TouchableOpacity, View, StyleSheet } from "react-native";
+import { TouchableOpacity, View, StyleSheet, ScrollView, Image } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
+import { MusicalNoteIcon } from "@/utils/icons";
 
 interface ShareSlidePanelProps {
   visible: boolean;
@@ -13,7 +14,9 @@ interface ShareSlidePanelProps {
   onShareWithFriend: (friendId: string) => void;
   onShareExternally: () => void;
   onCopyLink: () => void;
+  itemPhotoUrl: string | null;
 }
+type Friend = { id: string; username: string; profilePhoto: string | null };
 
 export default function ShareSlidePanel({
   visible,
@@ -21,9 +24,9 @@ export default function ShareSlidePanel({
   onShareWithFriend,
   onShareExternally,
   onCopyLink,
+  itemPhotoUrl,
 }: ShareSlidePanelProps) {
   const { user } = useUser();
-  type Friend = { id: string; username: string };
   const [friends, setFriends] = useState<Friend[]>([]);
   const [loadingFriends, setLoadingFriends] = useState(false);
 
@@ -49,9 +52,19 @@ export default function ShareSlidePanel({
 
   return (
     <SlidePanel visible={visible} onClose={() => setSlidePanelVisible(false)} direction="bottom" panelHeight={680}>
-      <AppText weight="bold" style={{ color: COLORS.textPrimary, padding: 16 }}>
+      <AppText weight="bold" style={{ color: COLORS.textPrimary, padding: 16, fontSize: 20, textAlign: "center" }}>
         Compartir con amigos
       </AppText>
+
+      <View style={styles.itemPhotoContainer}>
+        {itemPhotoUrl ? (
+          <Image source={{ uri: itemPhotoUrl }} style={styles.itemPhoto} />
+        ) : (
+          <View style={styles.itemPhotoPlaceholder}>
+            <MusicalNoteIcon color={COLORS.textSecondary} size={48} />
+          </View>
+        )}
+      </View>
 
       {loadingFriends ? (
         <AppText style={{ color: COLORS.textPrimary, paddingHorizontal: 16 }}>Cargando amigos...</AppText>
@@ -60,13 +73,24 @@ export default function ShareSlidePanel({
       ) : friends.length === 0 ? (
         <AppText style={{ color: COLORS.textPrimary, paddingHorizontal: 16 }}>No tienes amigos para compartir</AppText>
       ) : (
-        <React.Fragment>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.friendsCarousel} contentContainerStyle={styles.friendsCarouselContent}>
           {friends.map((f) => (
-            <AppText key={f.id} style={{ color: COLORS.textPrimary, paddingHorizontal: 16, paddingVertical: 6 }}>
-              {f.username}
-            </AppText>
+            <TouchableOpacity key={f.id} style={styles.friendItem} onPress={() => onShareWithFriend(f.id)}>
+              <View style={styles.friendPhotoContainer}>
+                {f.profilePhoto ? (
+                  <Image source={{ uri: f.profilePhoto }} style={styles.friendPhoto} />
+                ) : (
+                  <View style={styles.friendPhotoPlaceholder}>
+                    <MaterialIcons name="person" size={32} color={COLORS.textSecondary} />
+                  </View>
+                )}
+              </View>
+              <AppText style={styles.friendName} numberOfLines={1}>
+                {f.username}
+              </AppText>
+            </TouchableOpacity>
           ))}
-        </React.Fragment>
+        </ScrollView>
       )}
 
       <View style={styles.buttonContainer}>
@@ -84,6 +108,41 @@ export default function ShareSlidePanel({
 }
 
 const styles = StyleSheet.create({
+  friendsCarousel: {
+    maxHeight: 100,
+    marginBottom: 16,
+  },
+  friendsCarouselContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  friendItem: {
+    alignItems: "center",
+    marginRight: 16,
+    width: 80,
+  },
+  friendPhotoContainer: {
+    marginBottom: 8,
+  },
+  friendPhoto: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: COLORS.background,
+  },
+  friendPhotoPlaceholder: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: COLORS.background,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  friendName: {
+    color: COLORS.textPrimary,
+    fontSize: 12,
+    textAlign: "center",
+  },
   buttonContainer: {
     flexDirection: "row",
     justifyContent: "space-around",
@@ -99,5 +158,23 @@ const styles = StyleSheet.create({
   buttonText: {
     marginLeft: 8,
     color: COLORS.textPrimary,
+  },
+  itemPhotoContainer: {
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  itemPhoto: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: COLORS.background,
+  },
+  itemPhotoPlaceholder: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: COLORS.background,
+    justifyContent: "center",
+    alignItems: "center",
   },
 });

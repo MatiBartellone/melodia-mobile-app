@@ -124,6 +124,7 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         onCopyLink={state.handleSharePlaylistCopyLink}
         onShareExternally={state.handleSharePlaylistOnExternalApp}
         onShareWithFriend={state.handleShareWithFriend}
+        itemPhotoUrl={state.playlist.frontpage_image_url}
       />
     </View>
   );

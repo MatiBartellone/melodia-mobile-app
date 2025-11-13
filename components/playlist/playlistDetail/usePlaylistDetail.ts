@@ -432,7 +432,7 @@ export function usePlaylistDetail(playlistId: string) {
     handleSongOptionsPress,
     handleReproducePlaylist,
     handleSharePlaylist,
-  handleSongPress,
+    handleSongPress,
     setShowEditPlaylistData,
     resetState,
     shouldIEditPlaylist,
