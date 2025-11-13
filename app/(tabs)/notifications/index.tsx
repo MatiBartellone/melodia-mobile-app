@@ -26,6 +26,7 @@ export default function NotificationsScreen() {
   const [menuMounted, setMenuMounted] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const deletedCountRef = useRef(0);
+  const menuStateRef = useRef({ mounted: false, visible: false });
 
   const slideY = useRef(new Animated.Value(-220)).current;
   const dragY = useRef(new Animated.Value(0)).current;
@@ -97,13 +98,18 @@ export default function NotificationsScreen() {
     setIsRefreshing(false);
   };
 
+  // Sync ref with state
+  useEffect(() => {
+    menuStateRef.current = { mounted: menuMounted, visible: menuVisible };
+  }, [menuMounted, menuVisible]);
+
   useFocusEffect(
     React.useCallback(() => {
       loadNotifications();
 
       return () => {
         // Cleanup when screen loses focus
-        if (menuMounted || menuVisible) {
+        if (menuStateRef.current.mounted || menuStateRef.current.visible) {
           setMenuVisible(false);
           setMenuMounted(false);
           slideY.setValue(-panelHeightRef.current);
@@ -111,7 +117,7 @@ export default function NotificationsScreen() {
           backdropOpacity.setValue(0);
         }
       };
-    }, [menuMounted, menuVisible])
+    }, [])
   );
 
   const handleNotificationPress = async (notification: Notification) => {
