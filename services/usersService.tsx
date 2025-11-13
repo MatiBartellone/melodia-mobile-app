@@ -251,6 +251,26 @@ export const usersService = {
       return false;
     }
   },
-};
 
+  async getFriends(userId: string) {
+    try {
+      const [followers, following] = await Promise.all([
+        usersService.getFollowers(userId),
+        usersService.getFollowing(userId),
+      ]);
+
+      if (!Array.isArray(followers) || !Array.isArray(following)) return [];
+
+      // Construir un set con los ids de los seguidores y filtrar los que también sigo
+      const followerIds = new Set(followers.map((u: any) => u.id));
+      const mutuals = following.filter((u: any) => followerIds.has(u.id));
+
+      return mutuals;
+    } catch (error) {
+      console.error("Error fetching friends:", error);
+      return [];
+    }
+  }
+};
+  
 export default usersService;
