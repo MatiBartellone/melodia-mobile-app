@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import Constants from "expo-constants";
 import { createUnknownSong, Song } from "@/types/song";
 import type { Collection } from "@/types/collection";
+import { NewReleasesFromArtistsResponse } from "@/types/home";
 
 // Resolve catalog service URL for emulator/device. If env var is provided use it,
 // otherwise default to localhost:8004. When running in Expo on a device/emulator,
@@ -623,6 +624,20 @@ export const catalogService = {
         `Error al eliminar la selección del artista: ${errorText}`
       );
     }
+  },
+
+  async listNewReleasesFromArtists(artistIds: string[], page?: number, limit?: number): Promise<[NewReleasesFromArtistsResponse]> {
+    var endpoint = `${CATALOG_SERVICE_URL}/collection/new-releases-from-artists`;
+    if (page !== undefined && limit !== undefined) {
+      endpoint += `?page=${page}&limit=${limit}`;
+    }
+    const res = await fetchWithAuth(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(artistIds),
+    });
+    if (!res.ok) throw new Error("Error fetching new releases from artists");
+    return await res.json(); // NewReleasesFromArtistsResponse[]
   },
 };
 

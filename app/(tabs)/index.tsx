@@ -1,15 +1,15 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import Header from "@/components/tabs/Header";
-import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/toasts/Toast";
 import WelcomeModal from "@/components/modals/WelcomeModal";
 import { usePlaylists } from "@/context/playlist-context";
 import { HistoryIcon } from "@/utils/icons";
-
+import HomePage from "@/features/home";
 import { router } from "expo-router";
+
 export default function HomeScreen() {
   const { refreshLikedSongs} = usePlaylists();
   const { user, isNewUser, setIsNewUser } = useUser();
@@ -47,17 +47,7 @@ export default function HomeScreen() {
           </TouchableOpacity>
         }
       />
-      <ScrollView 
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
-          <AppText weight="bold" style={styles.title}>
-            HomePage
-          </AppText>
-        </View>
-      </ScrollView>
+      <HomePage />
 
       <WelcomeModal
         visible={showWelcomeModal}
@@ -78,26 +68,5 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: 20, // Espacio al final
-  },
-  content: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  title: {
-    fontSize: 28,
-    color: COLORS.textPrimary,
-    marginBottom: 24,
-    marginTop: 32,
-  },
-  historyButton: {
-    padding: 8,
   },
 });
