@@ -8,7 +8,6 @@ import {
 } from "react-native";
 import AppText from "@/components/AppText";
 import { Feather } from "@expo/vector-icons";
-import { COLORS } from "@/constants/colors";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Collection } from "@/types/collection";

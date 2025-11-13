@@ -16,7 +16,7 @@ export type SearchItem = {
     anticipated?: boolean;
     canPlay?: boolean;
     isScheduled?: boolean;
-    statusLabel?: string | null; // "Anticipado" | "Programado" | null
+    statusLabel?: string | null; // "Anticipada" | "Programada" | null
     borderColor?: string | null; // Color hex del borde para estados especiales
     [key: string]: any;
   };

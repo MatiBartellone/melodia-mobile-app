@@ -26,6 +26,7 @@ import {
   updateQueueToOriginalOrder,
 } from "@/utils/playback-helpers";
 import metricsService from "@/services/metricsService";
+import { isSongBlocked } from "@/utils/songValidation";
 
 type TopSongByArtistResponse = {
   song_id: string;
@@ -62,6 +63,7 @@ export default function ArtistProfileView({
   navBarOriginalOpacity,
   isOwnProfile,
 }: ArtistProfileViewProps) {
+  const { user: currentUser } = useUser();
   const bannerHeight = BANNER_HEIGHT + insets.top;
   const [isShuffleActive, setIsShuffleActive] = useState(false);
   const [originalSongIds, setOriginalSongIds] = useState<string[]>([]);
@@ -191,8 +193,11 @@ export default function ArtistProfileView({
   }, [player, popularSongs]);
 
   useEffect(() => {
-    setOriginalSongIds(popularSongs.map((s) => s.id));
-  }, [popularSongs]);
+    if (!currentUser) return;
+    // Filtrar canciones bloqueadas desde el inicio para originalSongIds
+    const availableSongs = popularSongs.filter(song => !isSongBlocked(song, currentUser.country));
+    setOriginalSongIds(availableSongs.map((s) => s.id));
+  }, [popularSongs, currentUser]);
 
   useEffect(() => {
     if (toastVisible) {
@@ -206,7 +211,7 @@ export default function ArtistProfileView({
       case "musica":
         return (
           <ArtistMusicSection
-            user={user}
+            user={{ ...user, monthly_listeners: monthlyListeners }}
             isOwnProfile={isOwnProfile}
             onSeeMorePress={() => onTabChange("informacion")}
             popularSongs={popularSongs}
@@ -229,21 +234,49 @@ export default function ArtistProfileView({
   };
 
   const handlePlayPausePress = async () => {
-    const songIds = popularSongs.map((s) => s.id);
-
-    await handlePlayPauseForQueue(player, songIds, isShuffleActive);
+    if (!currentUser) return;
+    
+    // Filtrar canciones bloqueadas
+    const availableSongs = popularSongs.filter(song => !isSongBlocked(song, currentUser.country));
+    
+    if (availableSongs.length === 0) {
+      setToastMessage("No hay canciones disponibles para reproducir de este artista");
+      setToastVisible(true);
+      return;
+    }
+    
+    const songIds = availableSongs.map((s) => s.id);
+    await handlePlayPauseForQueue(player, songIds, isShuffleActive, `artista ${user.username || ''}`.trim());
   };
 
   const handleShufflePress = async () => {
+    if (!currentUser) return;
+    
+    // Filtrar canciones bloqueadas para shuffle
+    const availableSongs = popularSongs.filter(song => !isSongBlocked(song, currentUser.country));
+    
+    if (availableSongs.length === 0) {
+      setToastMessage("No hay canciones disponibles para reproducir de este artista");
+      setToastVisible(true);
+      return;
+    }
+    
     const prevShuffle = isShuffleActive;
     const newShuffleState = handleToggleShuffle(prevShuffle, onShuffle);
     setIsShuffleActive(newShuffleState);
 
     if (prevShuffle && player.getState?.()?.currentSongId) {
       try {
+        // Filtrar los originalSongIds también
+        const availableOriginalIds = originalSongIds.filter(songId => {
+          const song = popularSongs.find(s => s.id === songId);
+          return song && !isSongBlocked(song, currentUser.country);
+        });
+        
         const success = await updateQueueToOriginalOrder(
           player,
-          originalSongIds
+          availableOriginalIds,
+          `artista ${user.username || ''}`.trim()
         );
         if (!success) {
           throw new Error("Re-order failed");

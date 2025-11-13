@@ -9,7 +9,7 @@ import { useOnboarding } from "@/context/onboarding-context";
 import { View } from "react-native";
 
 const API_AUTH_URL =
-  process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+  process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth" || "http://localhost:8001";
 
 export default function OnboardingVerifyCode() {
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function OnboardingVerifyCode() {
     }
     setError("");
     try {
-      const response = await fetch(`${API_AUTH_URL}/auth/verify-email`, {
+      const response = await fetch(`${API_AUTH_URL}/verify-email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

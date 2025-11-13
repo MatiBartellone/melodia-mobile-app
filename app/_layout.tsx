@@ -16,6 +16,7 @@ import * as WebBrowser from "expo-web-browser";
 import { LoadingProvider, useLoading } from "@/contexts/LoadingContext";
 import { NotificationPreferencesProvider } from "@/context/notification-preferences-context";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -96,12 +97,14 @@ export default function RootLayout() {
             <PlayerProvider>
               <SafeAreaProvider>
                 <GestureHandlerRootView style={{ flex: 1 }}>
-                  <NotificationPreferencesProvider>
-                    <View style={{ flex: 1 }}>
-                      <LoadingSpinnerWrapper />
-                      <Slot />
-                    </View>
-                  </NotificationPreferencesProvider>
+                  <BottomSheetModalProvider>
+                    <NotificationPreferencesProvider>
+                      <View style={{ flex: 1 }}>
+                        <LoadingSpinnerWrapper />
+                        <Slot />
+                      </View>
+                    </NotificationPreferencesProvider>
+                  </BottomSheetModalProvider>
                 </GestureHandlerRootView>
               </SafeAreaProvider>
             </PlayerProvider>

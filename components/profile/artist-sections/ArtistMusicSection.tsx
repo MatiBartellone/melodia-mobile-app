@@ -20,6 +20,8 @@ import { router } from "expo-router";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { usePlaylists } from "@/context/playlist-context";
 import LikeButton from "@/components/buttons/LikeButton";
+import { isSongBlocked } from "@/utils/songValidation";
+import { useUser } from "@/context/user-context";
 
 function formatDuration(ms: number) {
   if (!ms || isNaN(ms)) return "0:00";
@@ -44,6 +46,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     onSeeMorePress,
     popularSongs: popularSongsProp,
   } = props;
+  const { user: currentUser } = useUser();
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
   const { addLikedSong, removeLikedSong, isLikedSong, refreshLikedSongs } =
     usePlaylists();
@@ -148,6 +151,10 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     fetchAllData();
   }, [fetchAllData]);
 
+  const latestPublishedId = discography.find(
+    (c) => c.state?.toLowerCase() === "publicado"
+  )?.id;
+
   const openOptionsModal = (song: Song) => {
     setSelectedSong(song);
     setIsOptionsModalVisible(true);
@@ -190,7 +197,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   const handlePlaySong = async (song: Song) => {
     try {
       if (player.isReady) {
-        await player.playSongById(song.id);
+        await player.playSongById(song.id, `artista ${user.username || ''}`.trim());
       } else {
         console.warn("ArtistMusicSection: PlayerManager not ready");
       }
@@ -205,57 +212,83 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     index: number,
     showIndex: boolean = true,
     isLastVisible: boolean = false
-  ) => (
-    <TouchableOpacity
-      key={song.id || index}
-      onPress={() => handlePlaySong(song)}
-      style={[styles.songItem, isLastVisible && styles.songItemFading]}
-    >
-      {showIndex && <AppText style={styles.songIndex}>{index + 1}</AppText>}
-      <View style={styles.songCover}>
-        {song.cover_url ? (
-          <Image source={{ uri: song.cover_url }} style={styles.coverImage} />
-        ) : (
-          <View style={styles.placeholderCover} />
+  ) => {
+    const isBlocked = isSongBlocked(song, currentUser.country);
+    
+    return (
+      <TouchableOpacity
+        key={song.id || index}
+        onPress={() => !isBlocked && handlePlaySong(song)}
+        style={[
+          styles.songItem, 
+          isLastVisible && styles.songItemFading,
+          isBlocked && styles.songItemBlocked
+        ]}
+        disabled={isBlocked}
+      >
+        {showIndex && (
+          <AppText style={[styles.songIndex, isBlocked && styles.textBlocked]}>
+            {index + 1}
+          </AppText>
         )}
-      </View>
-      <View style={styles.songInfo}>
-        <AppText weight="medium" style={styles.songTitle}>
-          {song.title}
-        </AppText>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          {props.playCountMap && props.playCountMap[song.id] !== undefined && (
-            <AppText style={styles.songPlays}>
-              {props.playCountMap[song.id].toLocaleString()} reproducciones
-            </AppText>
-          )}
-          {/* Separador punto si hay ambos */}
-          {props.playCountMap &&
-            props.playCountMap[song.id] !== undefined &&
-            song.duration_ms && <AppText style={styles.songPlays}> · </AppText>}
-          {song.duration_ms && (
-            <AppText style={styles.songPlays}>
-              {formatDuration(song.duration_ms)}
-            </AppText>
+        <View style={styles.songCover}>
+          {song.cover_url ? (
+            <Image 
+              source={{ uri: song.cover_url }} 
+              style={[styles.coverImage, isBlocked && styles.imageBlocked]} 
+            />
+          ) : (
+            <View style={[styles.placeholderCover, isBlocked && styles.placeholderBlocked]} />
           )}
         </View>
-      </View>
-      {isLikedSong(song.id) && (
-        <Octicons
-          name="check-circle-fill"
-          size={20}
-          color={COLORS.textPrimary}
-          style={{ marginRight: 8 }}
-        />
-      )}
-      <TouchableOpacity
-        style={styles.moreButton}
-        onPress={() => openOptionsModal(song)}
-      >
-        <Feather name="more-vertical" size={20} color={COLORS.textSecondary} />
+        <View style={styles.songInfo}>
+          <AppText 
+            weight="medium" 
+            style={[styles.songTitle, isBlocked && styles.textBlocked]}
+          >
+            {song.title}
+          </AppText>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            {props.playCountMap && props.playCountMap[song.id] !== undefined && (
+              <AppText style={[styles.songPlays, isBlocked && styles.textBlocked]}>
+                {props.playCountMap[song.id].toLocaleString()} reproducciones
+              </AppText>
+            )}
+            {/* Separador punto si hay ambos */}
+            {props.playCountMap &&
+              props.playCountMap[song.id] !== undefined &&
+              song.duration_ms && (
+                <AppText style={[styles.songPlays, isBlocked && styles.textBlocked]}> · </AppText>
+              )}
+            {song.duration_ms && (
+              <AppText style={[styles.songPlays, isBlocked && styles.textBlocked]}>
+                {formatDuration(song.duration_ms)}
+              </AppText>
+            )}
+          </View>
+        </View>
+        {isLikedSong(song.id) && (
+          <Octicons
+            name="check-circle-fill"
+            size={20}
+            color={isBlocked ? "#555" : COLORS.textPrimary}
+            style={{ marginRight: 8 }}
+          />
+        )}
+        <TouchableOpacity
+          style={styles.moreButton}
+          onPress={() => !isBlocked && openOptionsModal(song)}
+          disabled={isBlocked}
+        >
+          <Feather 
+            name="more-vertical" 
+            size={20} 
+            color={isBlocked ? "#555" : COLORS.textSecondary} 
+          />
+        </TouchableOpacity>
       </TouchableOpacity>
-    </TouchableOpacity>
-  );
+    );
+  };
 
   const artistPickSection = () => {
     setArtistPick(null);
@@ -365,7 +398,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         </View>
         <View style={styles.albumInfo}>
           {/* Badge solo en el primer álbum */}
-          {index === 0 && !isScheduled && (
+          {!isScheduled && album.id === latestPublishedId && (
             <View style={styles.badge}>
               <AppText style={styles.badgeText}>Último lanzamiento</AppText>
             </View>
@@ -546,6 +579,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
                 params: {
                   collection_id: artistPick.id,
                   from: `/(tabs-alt)/user/${user.id}`,
+                  is_scheduled: artistPick.state.toLowerCase() === "programado" ? "true" : "false",
                 },
               })
             }
@@ -615,13 +649,18 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
                   <AppText style={styles.artistPickYear}>
                     · {new Date(artistPick.created_at).getFullYear()}
                   </AppText>
-                  {discography.length > 0 &&
-                    artistPick.id === discography[0].id && (
-                      <AppText style={styles.artistPickYear}>
-                        {" · "}
-                        <AppText>Último lanzamiento</AppText>
+                  {discography.length > 0 && (
+                    <AppText style={styles.artistPickYear}>
+                      {" · "}
+                      <AppText weight="medium">
+                        {artistPick.state?.toLowerCase() === "programado"
+                          ? "En camino"
+                          : artistPick.id === latestPublishedId
+                          ? "Último lanzamiento"
+                          : ""}
                       </AppText>
-                    )}
+                    </AppText>
+                  )}
                 </View>
               </View>
             </View>
@@ -1342,5 +1381,19 @@ const styles = StyleSheet.create({
   badgeText: {
     color: COLORS.textSecondary,
     fontSize: 14,
+  },
+  
+  // Blocked song styles
+  songItemBlocked: {
+    opacity: 0.5,
+  },
+  textBlocked: {
+    color: "#555",
+  },
+  imageBlocked: {
+    opacity: 0.5,
+  },
+  placeholderBlocked: {
+    backgroundColor: "#222",
   },
 });

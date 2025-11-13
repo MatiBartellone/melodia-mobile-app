@@ -8,17 +8,18 @@ import SongSkeleton from "../playlistSong/SongSkeleton";
 
 
 interface SongListProps {
-    songs: Song[];
-    onAddSong?: () => void;
-    cantSongs: number;
-    onSongOptionsPress: (song: Song) => void;
-    loadMorePlaylistSongs: () => void;
-    refreshPlaylistSongs: () => void;
-    ListHeaderComponent?: ReactNode;    
-    loadingMore?: boolean;
-  }
+  songs: Song[];
+  onAddSong?: () => void;
+  cantSongs: number;
+  onSongOptionsPress: (song: Song) => void;
+  onSongPress?: (song: Song, index: number) => void;
+  loadMorePlaylistSongs: () => void;
+  refreshPlaylistSongs: () => void;
+  ListHeaderComponent?: ReactNode;    
+  loadingMore?: boolean;
+}
   
-  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent, loadingMore }: SongListProps) {
+  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, onSongPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent, loadingMore }: SongListProps) {
     if (cantSongs === 0) {
       return (
         <View style={styles.emptyWrapper}>
@@ -32,13 +33,14 @@ interface SongListProps {
       );
     }
   const renderSong: ListRenderItem<Song> = useCallback(
-    ({ item }) => (
+    ({ item, index }) => (
       <PlaylistSong
         song={item}
         onSongOptionsPress={onSongOptionsPress}
+        onSongPress={onSongPress ? (s) => onSongPress(s, index) : undefined}
       />
     ),
-    [onSongOptionsPress]
+    [onSongOptionsPress, onSongPress]
   );
 
   return (
