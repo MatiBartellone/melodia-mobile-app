@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import AppText from "@/components/AppText";
 import SlidePanel from "@/components/SlidePanel";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
+import { usersService } from "@/services/usersService";
 import { TouchableOpacity, View, StyleSheet } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 
@@ -21,7 +22,30 @@ export default function ShareSlidePanel({
   onShareExternally,
   onCopyLink,
 }: ShareSlidePanelProps) {
-  const { user, friends, loadingFriends } = useUser();
+  const { user } = useUser();
+  type Friend = { id: string; username: string };
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [loadingFriends, setLoadingFriends] = useState(false);
+
+  useEffect(() => {
+    const loadFriends = async () => {
+      if (!user?.id) return;
+
+      setLoadingFriends(true);
+      try {
+        const fetchedFriends = (await usersService.getFriends(user.id)) as Friend[];
+        setFriends(fetchedFriends);
+      } catch (error) {
+        console.error("Error fetching friends:", error);
+      } finally {
+        setLoadingFriends(false);
+      }
+    };
+
+    if (visible) {
+      loadFriends();
+    }
+  }, [visible, user?.id]);
 
   return (
     <SlidePanel visible={visible} onClose={() => setSlidePanelVisible(false)} direction="bottom" panelHeight={680}>
@@ -65,7 +89,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-around",
     padding: 16,
     borderTopWidth: 1,
-    borderTopColor: COLORS.textSecondary, // Changed to a valid color property
+    borderTopColor: COLORS.textSecondary,
   },
   button: {
     flexDirection: "row",
