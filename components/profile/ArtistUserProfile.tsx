@@ -83,7 +83,7 @@ export default function ArtistUserProfile({
   });
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { marginBottom: 60 }]}>
       {/* Header animado principal */}
       <Animated.View
         style={[

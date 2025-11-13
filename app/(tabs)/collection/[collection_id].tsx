@@ -1,11 +1,14 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   View,
   ActivityIndicator,
   StyleSheet,
   TouchableOpacity,
   FlatList,
+  Animated,
+  StatusBar,
 } from "react-native";
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from "expo-router";
 import CollectionHeader from "@/components/collections/CollectionHeader";
 import TrackItem from "@/components/collections/TrackItem";
@@ -65,13 +68,33 @@ export default function CollectionScreen() {
   const player = usePlayerManager();
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentSource, setCurrentSource] = useState<string | null>(null);
+  const [currentSongId, setCurrentSongId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
   const [showToast, setShowToast] = useState(false);
+  
+  // Estados y referencias para el header sticky
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [stickyHeaderVisible, setStickyHeaderVisible] = useState(false);
+  const HEADER_THRESHOLD = 200; // Altura mínima de scroll para mostrar header sticky
   React.useEffect(() => {
     if (!showToast) return;
     const t = setTimeout(() => setShowToast(false), 1400);
     return () => clearTimeout(t);
   }, [showToast]);
+
+  // Listener para el scroll y el header sticky
+  useEffect(() => {
+    const listener = scrollY.addListener(({ value }) => {
+      const shouldShow = value > HEADER_THRESHOLD;
+      if (shouldShow !== stickyHeaderVisible) {
+        setStickyHeaderVisible(shouldShow);
+      }
+    });
+
+    return () => {
+      scrollY.removeListener(listener);
+    };
+  }, [scrollY, stickyHeaderVisible, HEADER_THRESHOLD]);
 
   useEffect(() => {
     if (!collection_id) return;
@@ -127,10 +150,14 @@ export default function CollectionScreen() {
       const state = player.getState?.();
       setIsPlaying(state?.isPlaying || false);
       setCurrentSource(state?.currentSource || null);
+      setCurrentSongId(state?.currentSongId || null);
     };
 
     // Escucha los cambios de estado del reproductor
     const removeListener = player.addStateChangeListener?.(updatePlayerState);
+
+    // Actualiza el estado inicial
+    updatePlayerState();
 
     // Limpia el listener al desmontar el componente
     return () => {
@@ -375,7 +402,12 @@ export default function CollectionScreen() {
             onCountdownComplete={handleCountdownComplete}
           />
         ) : (
-          <CollectionHeader collection={collection} onBackPress={handleBack} />
+          <CollectionHeader collection={collection} onBackPress={handleBack} onArtistPress={(id) =>
+              router.push({
+                pathname: "/user/[user_id]",
+                params: { user_id: id },
+              })
+            }/>
         )}
 
         <View style={styles.tracksHeader}>
@@ -518,6 +550,7 @@ export default function CollectionScreen() {
     isShuffleActive,
     isPlaying,
     currentSource,
+    currentSongId,
     collection_id,
     router,
     handlePlayPause,
@@ -549,22 +582,82 @@ export default function CollectionScreen() {
 
   return (
     <View style={styles.container}>
+      {/* Header sticky que aparece al hacer scroll (gradient) */}
+      {stickyHeaderVisible && (() => {
+        const AnimatedLinearGradient = Animated.createAnimatedComponent(LinearGradient as any);
+        return (
+          <AnimatedLinearGradient
+            colors={[COLORS.background, COLORS.secondary]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={[
+              styles.stickyHeader,
+              {
+                opacity: scrollY.interpolate({
+                  inputRange: [HEADER_THRESHOLD - 50, HEADER_THRESHOLD + 50],
+                  outputRange: [0, 1],
+                  extrapolate: 'clamp',
+                }),
+              },
+            ]}
+          >
+            <TouchableOpacity
+              style={styles.stickyBackButton}
+              onPress={handleBack}
+              accessibilityRole="button"
+            >
+              <Feather
+                name="arrow-left"
+                size={20}
+                color={COLORS.textPrimary}
+              />
+            </TouchableOpacity>
+
+            <View style={styles.stickyTitleContainer}>
+              <AppText
+                style={styles.stickyTitle}
+                numberOfLines={1}
+              >
+                {collection?.title || ""}
+              </AppText>
+            </View>
+
+            <View style={styles.stickyPlaceholder} />
+          </AnimatedLinearGradient>
+        );
+      })()}
+
       <FlatList
+        style={{ flex: 1, marginBottom: 100 }}
         data={songs}
         keyExtractor={(t) => t.id}
-        renderItem={({ item, index }) => (
-          <TrackItem
-            song={item}
-            index={index}
-            collectionState={(collection.state ?? "").toLowerCase()}
-            onPress={() => handleTrackPress(item, index)}
-            onMore={
-              (collection.state ?? "").toLowerCase() === "programado"
-                ? undefined
-                : () => handleMorePress(item)
-            }
-          />
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
         )}
+        scrollEventThrottle={16}
+        renderItem={({ item, index }) => {
+          const type = (collection?.type || "coleccion").toString().toLowerCase();
+          const expectedSource = `${type} ${collection?.title || ""}`.trim();
+          const isFromThisCollection = currentSource === expectedSource;
+          const isCurrentlyPlaying = isFromThisCollection && currentSongId === item.id;
+          
+          return (
+            <TrackItem
+              song={item}
+              index={index}
+              collectionState={(collection.state ?? "").toLowerCase()}
+              onPress={() => handleTrackPress(item, index)}
+              onMore={
+                (collection.state ?? "").toLowerCase() === "programado"
+                  ? undefined
+                  : () => handleMorePress(item)
+              }
+              isCurrentlyPlaying={isCurrentlyPlaying}
+              isPlaying={isPlaying}
+            />
+          );
+        }}
         ListEmptyComponent={
           loadingSongs ? (
             <ActivityIndicator size="small" color={COLORS.secondary} />
@@ -698,6 +791,51 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  stickyHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 90,
+    backgroundColor: 'transparent',
+    zIndex: 1000,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    paddingBottom: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 0.5,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  stickyBackButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stickyTitleContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 16,
+    marginBottom: 10
+  },
+  stickyTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+    textAlign: 'center',
+  },
+  stickyPlaceholder: {
+    width: 40,
   },
   center: {
     flex: 1,

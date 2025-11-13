@@ -6,6 +6,7 @@ import { COLORS } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 import { isSongBlocked, getScheduledDisplayText } from "@/utils/songValidation";
 import { useUser } from "@/context/user-context";
+import EqualizerBars from "@/components/ui/EqualizerBars";
 
 interface Props {
   song: Song;
@@ -13,6 +14,8 @@ interface Props {
   collectionState?: string; // "publicado" | "programado" | "bloqueado-admin"
   onPress?: () => void;
   onMore?: () => void;
+  isCurrentlyPlaying?: boolean;
+  isPlaying?: boolean;
 }
 
 const TrackItem: React.FC<Props> = ({
@@ -21,6 +24,8 @@ const TrackItem: React.FC<Props> = ({
   collectionState,
   onPress,
   onMore,
+  isCurrentlyPlaying,
+  isPlaying,
 }) => {
   const { user } = useUser();
   const isAnticipated = Boolean((song as any).anticipated);
@@ -39,10 +44,38 @@ const TrackItem: React.FC<Props> = ({
       onPress={() => !isDisabled && onPress && onPress()}
       activeOpacity={isDisabled ? 1 : 0.7}
     >
-      <View style={[styles.row, isDisabled && styles.disabled]}>
+      <View style={[styles.row, isDisabled && styles.disabled, isCurrentlyPlaying && styles.currentlyPlaying]}>
+        <View style={styles.leftSection}>
+          {isCurrentlyPlaying ? (
+            <View style={styles.playingIndicator}>
+              {isPlaying ? (
+                <EqualizerBars 
+                  isPlaying={true} 
+                  color={COLORS.secondary} 
+                  size={16} 
+                />
+              ) : (
+                <Feather
+                  name="pause"
+                  size={14}
+                  color={COLORS.secondary}
+                />
+              )}
+            </View>
+          ) : (
+            <AppText style={[styles.trackNumber, isDisabled && styles.textDisabled]}>
+              {(index + 1).toString().padStart(2, '0')}
+            </AppText>
+          )}
+        </View>
+        
         <View style={styles.info}>
           <View style={styles.titleContainer}>
-            <AppText style={[styles.title, isDisabled && styles.textDisabled]} numberOfLines={1}>
+            <AppText style={[
+              styles.title, 
+              isDisabled && styles.textDisabled,
+              isCurrentlyPlaying && styles.currentlyPlayingText
+            ]} numberOfLines={1}>
               {song.title}
             </AppText>
             {scheduledText && (
@@ -53,7 +86,11 @@ const TrackItem: React.FC<Props> = ({
           </View>
 
           <View style={styles.metaRow}>
-            <AppText style={[styles.sub, isDisabled && styles.textDisabled]} numberOfLines={1}>
+            <AppText style={[
+              styles.sub, 
+              isDisabled && styles.textDisabled,
+              isCurrentlyPlaying && styles.currentlyPlayingSubtext
+            ]} numberOfLines={1}>
               {(song as any).artists_names?.join(", ")}
             </AppText>
             <AppText style={[styles.dot, isDisabled && styles.textDisabled]}>·</AppText>
@@ -92,11 +129,46 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    marginHorizontal: 8,
+    marginVertical: 2,
+  },
+  leftSection: {
+    width: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  trackNumber: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  playingIndicator: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    marginLeft: 8,
+  },
+  currentlyPlaying: {
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    borderRadius: 8,
+    marginHorizontal: 4,
   },
   info: { flex: 1, paddingRight: 8 },
   title: { color: COLORS.textPrimary, fontSize: 16 },
+  currentlyPlayingText: {
+    color: COLORS.secondary,
+    fontWeight: "600",
+  },
   sub: { color: COLORS.textSecondary, fontSize: 13 },
+  currentlyPlayingSubtext: {
+    color: COLORS.textPrimary,
+    opacity: 0.8,
+  },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",

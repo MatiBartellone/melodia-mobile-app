@@ -158,7 +158,7 @@ export default function FullScreenPlayer({
     
     if (!currentSongArtistNames || currentSongArtistNames.length === 0) {
       return (
-        <AppText style={styles.artistName} numberOfLines={1}>
+        <AppText weight="bold" style={styles.artistName} numberOfLines={1}>
           {artistName}
         </AppText>
       );
@@ -167,7 +167,7 @@ export default function FullScreenPlayer({
     // For single artist
     if (currentSongArtistNames.length === 1) {
       return (
-        <AppText style={[
+        <AppText weight="medium" style={[
           styles.artistName,
           currentSongArtistIds && currentSongArtistIds.length > 0 && styles.artistNameClickable
         ]} numberOfLines={1}>
@@ -185,7 +185,7 @@ export default function FullScreenPlayer({
               onPress={() => handleSpecificArtistPress(index)}
               style={styles.individualArtistTouchable}
             >
-              <AppText style={[
+              <AppText weight="medium" style={[
                 styles.artistName,
                 styles.artistNameClickable
               ]} numberOfLines={1}>
@@ -193,7 +193,7 @@ export default function FullScreenPlayer({
               </AppText>
             </TouchableOpacity>
             {index < currentSongArtistNames.length - 1 && (
-              <AppText style={styles.artistSeparator}>, </AppText>
+              <AppText weight="medium" style={styles.artistSeparator}>, </AppText>
             )}
           </View>
         ))}
@@ -284,7 +284,7 @@ export default function FullScreenPlayer({
           {/* Información de la canción */}
           <View style={styles.songInfo}>
             <View style={styles.songTextContainer}>
-              <AppText style={styles.songTitle} numberOfLines={2}>
+              <AppText weight="bold" style={styles.songTitle} numberOfLines={2}>
                 {isSkippingUnavailable ? "Buscando canción disponible..." : songTitle}
               </AppText>
               <View style={styles.artistTouchable}>
@@ -344,10 +344,10 @@ export default function FullScreenPlayer({
 
               {/* Tiempos */}
               <View style={styles.timeContainer}>
-                <AppText style={styles.timeText}>
+                <AppText weight="medium" style={styles.timeText}>
                   {formatTime(position)}
                 </AppText>
-                <AppText style={styles.timeText}>
+                <AppText weight="medium" style={styles.timeText}>
                   {formatTime(duration)}
                 </AppText>
               </View>
@@ -544,14 +544,12 @@ const styles = StyleSheet.create({
   },
   songTitle: {
     fontSize: 22,
-    fontWeight: "bold",
     color: "#fff",
     marginBottom: 6,
   },
   artistName: {
     fontSize: 14,
     color: "#b3b3b3",
-    fontWeight: "600",
   },
   artistTouchable: {
     alignSelf: "flex-start",
@@ -561,7 +559,7 @@ const styles = StyleSheet.create({
   },
   artistNameClickable: {
     color: "#fff",
-    textDecorationLine: "underline",
+    // textDecorationLine: "underline",
   },
   likeButton: {
     padding: 4,
@@ -610,7 +608,6 @@ const styles = StyleSheet.create({
   timeText: {
     fontSize: 11,
     color: "#b3b3b3",
-    fontWeight: "400",
   },
   controls: {
     flexDirection: "row",
@@ -706,6 +703,5 @@ const styles = StyleSheet.create({
   artistSeparator: {
     fontSize: 14,
     color: "#b3b3b3",
-    fontWeight: "600",
   },
 });
