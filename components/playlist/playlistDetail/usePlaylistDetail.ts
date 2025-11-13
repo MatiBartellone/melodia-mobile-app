@@ -54,7 +54,7 @@ export function usePlaylistDetail(playlistId: string) {
     removeSong,
     reset:resetPlaylistSongs
   } = usePaginatedPlaylistSongs(playlistId);
-
+  const [showSharePanel, setShowSharePanel] = useState(false);
   useEffect(() => {
     if (!playlistId) {
       setLoading(false);
@@ -80,6 +80,7 @@ export function usePlaylistDetail(playlistId: string) {
     };
     fetchData();
   }, [playlistId]);
+
 
   const handleDelete = () => {
     Alert.alert("Eliminar playlist", "¿Estás segura?", [
@@ -218,23 +219,24 @@ export function usePlaylistDetail(playlistId: string) {
 
   const handleSharePlaylist = async () => {
     if (!playlist) return;
-    const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
+    setShowSharePanel(true);
+    // const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
     
-    try {
-      const result = await Share.share({
-        message: `Escuchá esta playlist: ${playlist.name}\n${link}`,
-        title: playlist.name
-      });
+    // try {
+    //   const result = await Share.share({
+    //     message: `Escuchá esta playlist: ${playlist.name}\n${link}`,
+    //     title: playlist.name
+    //   });
 
-      if (result.action === Share.sharedAction) {
-        showToast("Playlist compartida", "success");
-      } else if (result.action === Share.dismissedAction) {
-        console.log("Share dismissed");
-      }
-    } catch (error: any) {
-      await Clipboard.setStringAsync(link);
-      showToast("Enlace copiado al portapapeles", "success");
-    }
+    //   if (result.action === Share.sharedAction) {
+    //     showToast("Playlist compartida", "success");
+    //   } else if (result.action === Share.dismissedAction) {
+    //     console.log("Share dismissed");
+    //   }
+    // } catch (error: any) {
+    //   await Clipboard.setStringAsync(link);
+    //   showToast("Enlace copiado al portapapeles", "success");
+    // }
   };
 
   const shouldIEditPlaylist = () => {
@@ -427,6 +429,7 @@ export function usePlaylistDetail(playlistId: string) {
     loadingSongs,
     loadingMorePlaylistSongs,
     refreshPlaylistSongs,
-    // handleSort,
+    showSharePanel,
+    setShowSharePanel,
   };
 }

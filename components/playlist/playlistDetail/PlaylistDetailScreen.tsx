@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, ActivityIndicator, Modal, Pressable, TouchableOpacity, ImageBackground } from "react-native";
+import { View, StyleSheet, ActivityIndicator, Modal, Pressable, TouchableOpacity, ImageBackground, Share } from "react-native";
 import AppText from "@/components/AppText";
 import { useRouter } from "expo-router";
 import { COLORS } from "@/constants/colors";
@@ -10,6 +10,7 @@ import {SongOptionsSlidePanel} from "../playlistSong/SongOptionsSlidePanel";
 import { usePlaylists } from "@/context/playlist-context";
 import EditPlaylistDataSlidePanel from "./customSlidePanel/EditPlaylistDataSlidePanel";
 import { usePaginatedSortablePlaylistSongs } from "./orderUtils/usePaginatedSortablePlaylistSongs";
+import ShareSlidePanel from "./customSlidePanel/ShareSlidePanel";
 
 export default function PlaylistDetailScreen({playlistId}: {playlistId: string}) {
   const state = usePlaylistDetail(playlistId);
@@ -117,6 +118,11 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         setSlidePanelVisible={state.setShowEditPlaylistData} 
         playlist={state.playlist}
         />
+      <ShareSlidePanel 
+        visible={state.showSharePanel}
+        setSlidePanelVisible={state.setShowSharePanel}
+        friends={[]}
+      />
     </View>
   );
 }

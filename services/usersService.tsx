@@ -259,9 +259,11 @@ export const usersService = {
         usersService.getFollowing(userId),
       ]);
 
-      if (!Array.isArray(followers) || !Array.isArray(following)) return [];
+      if (!Array.isArray(followers) || !Array.isArray(following)) {
+        console.log("alguno no tenía nada");
+        return [];
+      }
 
-      // Construir un set con los ids de los seguidores y filtrar los que también sigo
       const followerIds = new Set(followers.map((u: any) => u.id));
       const mutuals = following.filter((u: any) => followerIds.has(u.id));
 
