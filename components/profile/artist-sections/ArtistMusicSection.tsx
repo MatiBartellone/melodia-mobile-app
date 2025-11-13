@@ -37,6 +37,8 @@ export interface ArtistMusicSectionProps {
   onSeeMorePress?: () => void;
   popularSongs?: Song[];
   playCountMap?: Record<string, number>;
+  artistRanking?: number | undefined;
+  onFollowPress?: () => void;
 }
 
 export function ArtistMusicSection(props: ArtistMusicSectionProps) {
@@ -45,6 +47,8 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     isOwnProfile = false,
     onSeeMorePress,
     popularSongs: popularSongsProp,
+    artistRanking,
+    onFollowPress,
   } = props;
   const { user: currentUser } = useUser();
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
@@ -749,10 +753,12 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           </AppText>
         </View>
         <ArtistSummaryCard
-          user={user}
-          isOwnProfile={isOwnProfile}
-          onSeeMorePress={onSeeMorePress}
-        />
+            user={user}
+            isOwnProfile={isOwnProfile}
+            onSeeMorePress={onSeeMorePress}
+            artistRanking={artistRanking ?? undefined}
+            onFollowPress={onFollowPress ?? (() => {})}
+          />
       </View>
       {/* Appears On */}
       {collabs.length > 0 && (

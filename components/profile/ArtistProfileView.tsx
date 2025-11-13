@@ -68,6 +68,7 @@ export default function ArtistProfileView({
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [monthlyListeners, setMonthlyListeners] = useState<number>(0);
+  const [artistRanking, setArtistRanking] = useState<number | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const player = usePlayerManager();
@@ -174,6 +175,20 @@ export default function ArtistProfileView({
   }, [user.id]);
 
   useEffect(() => {
+    const fetchArtistRanking = async () => {
+      try {
+        if (!user.id) return;
+        const data = await metricsService.getArtistRanking(String(user.id));
+        setArtistRanking(data.position); // Guardar la posición en el estado
+      } catch (err) {
+        setArtistRanking(null); // Si falla, no mostrar ranking
+      }
+    };
+
+    fetchArtistRanking();
+  }, [user.id]);
+
+  useEffect(() => {
     if (!player.addStateChangeListener) return;
     const unsubscribe = player.addStateChangeListener((state) => {
       setIsPlaying(state.isPlaying);
@@ -223,6 +238,8 @@ export default function ArtistProfileView({
             onSeeMorePress={() => onTabChange("informacion")}
             popularSongs={popularSongs}
             playCountMap={playCountMap}
+            artistRanking={artistRanking ?? undefined}
+            onFollowPress={onAction}
           />
         );
       case "informacion":
@@ -233,6 +250,7 @@ export default function ArtistProfileView({
               ...user,
               monthly_listeners: monthlyListeners,
             }}
+            artistRanking={artistRanking ?? undefined}
           />
         );
       default:

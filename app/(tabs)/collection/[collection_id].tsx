@@ -19,7 +19,7 @@ import { COLORS } from "@/constants/colors";
 import { isSongBlocked } from "@/utils/songValidation";
 import { useUser } from "@/context/user-context";
 import AppText from "@/components/AppText";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import CollectionHeaderScheduled from "@/components/collections/CollectionHeaderScheduled";
 import SimpleToast from "@/components/toasts/SimpleToast";
 import BottomSheetModal from "@/components/modals/BottomSheetModal";
@@ -510,9 +510,9 @@ export default function CollectionScreen() {
                 onPress={handleShuffleToggle}
                 style={styles.shuffleBtn}
               >
-                <Feather
+                <Ionicons
                   name="shuffle"
-                  size={18}
+                  size={28}
                   color={
                     isShuffleActive ? COLORS.secondary : COLORS.textSecondary
                   }
