@@ -17,7 +17,7 @@ import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
 import { RepeatMode } from "@/components/player/core/PlayerManager";
 import { useRouter } from "expo-router";
 import QueueBottomSheetNew from "./QueueBottomSheetNew";
-import { catalogService } from "@/services/catalogService";
+import { useUser } from "@/context/user-context";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -66,6 +66,7 @@ export default function FullScreenPlayer({
   source,
   isSkippingUnavailable = false,
 }: FullScreenPlayerProps) {
+  const { user: currentUser } = useUser();
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const insets = useSafeAreaInsets();
@@ -296,7 +297,7 @@ export default function FullScreenPlayer({
                 size={24}
                 color={COLORS.textPrimary}
                 onPress={() => {
-                  likedSongPressed(state?.currentSongId ?? "");
+                  likedSongPressed(currentUser, state?.currentSongId ?? "");
                 }}
               />
             </View>
@@ -439,7 +440,7 @@ export default function FullScreenPlayer({
         setSlidePanelPlaylistCreateVisible={setSlidePanelVisiblePlaylistCreate}
         onPlaylistPress={async (playlist) => {
           try{
-            await playlistService.addSongToPlaylist(playlist.id, state?.currentSongId ?? "");
+            await playlistService.addSongToPlaylist(playlist.id, state?.currentSongId ?? "", currentUser);
             const updatedPlaylist = {...playlist, cant_songs: playlist.cant_songs+1};
             setToastMessage("Canción agregada a playlist");
             setToastVisible(true);

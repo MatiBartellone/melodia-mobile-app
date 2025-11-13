@@ -2,9 +2,12 @@ import { PlaylistList, Playlist, PlaylistSong } from "@/types/playlist";
 import { Song } from "@/types/song";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import catalogService from "./catalogService";
+import { orchestratorService } from "./orchestratorService";
+import { User } from "@/types/user";
 
 type Opts = { signal?: AbortSignal };
 const PLAYLISTS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/playlists";
+const METRICS_SERVICE_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics";
 
 
 const formatError = async (response: Response, errorMessage: string) => {
@@ -95,7 +98,9 @@ export const playlistService = {
 
   async addSongToPlaylist(
     playlistId: string,
-    songId: string
+    songId: string,
+    currentUser: User,
+    isLikeSong: boolean = false,
   ): Promise<PlaylistSong> {
     const response = await fetchWithAuth(
       `${PLAYLISTS_BASE}/songs/${playlistId}/${songId}`,
@@ -110,6 +115,35 @@ export const playlistService = {
     }
 
     const data = await response.json();
+
+    try {
+      let endpoint = `${METRICS_SERVICE_URL}/save-song`;
+
+      if (isLikeSong) {
+        endpoint = `${METRICS_SERVICE_URL}/like-song`
+      }
+
+      const taskPayload = {
+        endpoint: endpoint,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        payload: {
+          user_id: currentUser?.id,
+          song_id: songId,
+          region: currentUser?.country,
+          playlist_id: playlistId
+        },
+        max_attempts: 3,
+        timeout: 30,
+      };
+
+      await orchestratorService.enqueueTask(taskPayload);
+    } catch (error) {
+      console.error("Error enqueuing task for save-song:", error);
+    }
+
     return data;
   },
 

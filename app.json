@@ -23,10 +23,6 @@
       "expo-router",
       "expo-web-browser"
     ],
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.melodia.is2.app"
-    },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/melodia-adaptive-icon.png"
@@ -44,7 +40,8 @@
             "DEFAULT"
           ]
         }
-      ]
+      ],
+      "googleServicesFile": "./android/app/google-services.json"
     },
     "experiments": {
       "typedRoutes": true
