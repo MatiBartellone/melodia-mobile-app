@@ -136,13 +136,13 @@ export default function FullScreenPlayer({
     if (!artistId) {
       return;
     }
-    
+
     // Close the full screen player first
     handleClose();
     
     // Navigate to specific artist profile
     router.push({
-      pathname: "/(tabs-alt)/user/[user_id]",
+      pathname: "/user/[user_id]",
       params: { user_id: artistId }
     });
   };
@@ -167,12 +167,21 @@ export default function FullScreenPlayer({
     // For single artist
     if (currentSongArtistNames.length === 1) {
       return (
-        <AppText weight="medium" style={[
-          styles.artistName,
-          currentSongArtistIds && currentSongArtistIds.length > 0 && styles.artistNameClickable
-        ]} numberOfLines={1}>
-          {currentSongArtistNames[0]}
-        </AppText>
+        <TouchableOpacity
+          onPress={() => handleSpecificArtistPress(0)} // Llama al método con el índice 0
+          style={styles.individualArtistTouchable}
+        >
+          <AppText
+            weight="medium"
+            style={[
+              styles.artistName,
+              currentSongArtistIds && currentSongArtistIds.length > 0 && styles.artistNameClickable,
+            ]}
+            numberOfLines={1}
+          >
+            {currentSongArtistNames[0]}
+          </AppText>
+        </TouchableOpacity>
       );
     }
 
