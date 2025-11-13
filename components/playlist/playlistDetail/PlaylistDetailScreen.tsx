@@ -121,6 +121,9 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
       <ShareSlidePanel 
         visible={state.showSharePanel}
         setSlidePanelVisible={state.setShowSharePanel}
+        onCopyLink={state.handleSharePlaylistCopyLink}
+        onShareExternally={state.handleSharePlaylistOnExternalApp}
+        onShareWithFriend={state.handleShareWithFriend}
       />
     </View>
   );

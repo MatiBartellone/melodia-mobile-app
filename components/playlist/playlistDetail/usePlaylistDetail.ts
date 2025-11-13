@@ -220,24 +220,42 @@ export function usePlaylistDetail(playlistId: string) {
   const handleSharePlaylist = async () => {
     if (!playlist) return;
     setShowSharePanel(true);
-    // const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
-    
-    // try {
-    //   const result = await Share.share({
-    //     message: `Escuchá esta playlist: ${playlist.name}\n${link}`,
-    //     title: playlist.name
-    //   });
 
-    //   if (result.action === Share.sharedAction) {
-    //     showToast("Playlist compartida", "success");
-    //   } else if (result.action === Share.dismissedAction) {
-    //     console.log("Share dismissed");
-    //   }
-    // } catch (error: any) {
-    //   await Clipboard.setStringAsync(link);
-    //   showToast("Enlace copiado al portapapeles", "success");
-    // }
   };
+
+  const handleSharePlaylistCopyLink = async () => {
+    if (!playlist) return;
+    const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
+    await Clipboard.setStringAsync(link);
+    showToast("Enlace copiado al portapapeles", "success");
+  };
+
+  const handleSharePlaylistOnExternalApp = async () => {
+    if (!playlist) return;
+    const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
+    
+    try {
+      const result = await Share.share({
+        message: `Escuchá esta playlist: ${playlist.name}\n${link}`,
+        title: playlist.name
+      });
+
+      if (result.action === Share.sharedAction) {
+        showToast("Playlist compartida", "success");
+      } else if (result.action === Share.dismissedAction) {
+        console.log("Share dismissed");
+      }
+    } catch (error: any) {
+      await Clipboard.setStringAsync(link);
+      showToast("Enlace copiado al portapapeles", "success");
+    }
+  };
+
+  const handleShareWithFriend = async (friendId: string) => {
+    if (!playlist) return;
+    console.log("compartiendo con un amigo: ", friendId);
+    showToast("Funcionalidad en desarrollo", "error");
+  }
 
   const shouldIEditPlaylist = () => {
     if (!playlist || !user) return false;
@@ -431,5 +449,8 @@ export function usePlaylistDetail(playlistId: string) {
     refreshPlaylistSongs,
     showSharePanel,
     setShowSharePanel,
+    handleSharePlaylistOnExternalApp,
+    handleSharePlaylistCopyLink,
+    handleShareWithFriend,
   };
 }
