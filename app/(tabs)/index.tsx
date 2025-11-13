@@ -8,8 +8,9 @@ import Toast from "@/components/toasts/Toast";
 import WelcomeModal from "@/components/modals/WelcomeModal";
 import { usePlaylists } from "@/context/playlist-context";
 import { HistoryIcon, BellIcon } from "@/utils/icons";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { orchestratorService } from "@/services/orchestratorService";
+import { notificationsService } from "@/services/notificationsService";
 
 const METRICS_SERVICE_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics" || "http://localhost:8007";
 
@@ -22,6 +23,7 @@ export default function HomeScreen() {
     type: "error" | "success";
   }>({ visible: false, message: "", type: "error" });
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   React.useEffect(() => {
     const fetchUser = async () => {
@@ -32,6 +34,16 @@ export default function HomeScreen() {
     fetchUser();
     refreshLikedSongs();
   }, [isNewUser]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      const loadUnreadCount = async () => {
+        const count = await notificationsService.getUnreadCount();
+        setUnreadCount(count);
+      };
+      loadUnreadCount();
+    }, [])
+  );
 
   const handleCloseWelcomeModal = () => {
     setShowWelcomeModal(false);
@@ -75,7 +87,7 @@ export default function HomeScreen() {
             onPress={() => router.push("/(tabs)/notifications")}
             style={styles.iconButton}
           >
-            <BellIcon size={24} />
+            <BellIcon size={24} unreadCount={unreadCount} />
           </TouchableOpacity>
         }
         secondRightCorner={

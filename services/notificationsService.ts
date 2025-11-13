@@ -97,7 +97,7 @@ export const notificationsService = {
         return 0;
       }
       const data = await res.json();
-      return data.unread_count || 0;
+      return data.count || 0;
     } catch (error) {
       console.error("Error in getUnreadCount:", error);
       return 0;
