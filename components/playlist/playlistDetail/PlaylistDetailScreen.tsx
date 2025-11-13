@@ -121,7 +121,6 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
       <ShareSlidePanel 
         visible={state.showSharePanel}
         setSlidePanelVisible={state.setShowSharePanel}
-        friends={[]}
       />
     </View>
   );
