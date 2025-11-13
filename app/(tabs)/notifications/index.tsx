@@ -138,21 +138,21 @@ export default function NotificationsScreen() {
     try {
       switch (type) {
         case "new_release":
-          if (data.collectionId) router.push(`/collection/${data.collectionId}`);
-          else if (data.artistId) router.push(`/user/${data.artistId}`);
+          if (data.collectionId) router.push(`/collection/${data.collectionId}?from=/(tabs)/notifications` as any);
+          else if (data.artistId) router.push(`/(tabs-alt)/user/${data.artistId}` as any);
           break;
         case "playlist_published":
-          if (data.playlistId) router.push(`/playlist/${data.playlistId}`);
+          if (data.playlistId) router.push(`/(tabs-alt)/playlist/${data.playlistId}` as any);
           break;
         case "content_shared":
-          if (data.playlistId) router.push(`/playlist/${data.playlistId}`);
-          else if (data.collectionId) router.push(`/collection/${data.collectionId}`);
+          if (data.playlistId) router.push(`/(tabs-alt)/playlist/${data.playlistId}` as any);
+          else if (data.collectionId) router.push(`/collection/${data.collectionId}?from=/(tabs)/notifications` as any);
           break;
         case "new_follower":
-          if (data.followerId) router.push(`/user/${data.followerId}`);
+          if (data.followerId) router.push(`/(tabs-alt)/user/${data.followerId}` as any);
           break;
         case "playlist_liked":
-          if (data.playlistId) router.push(`/playlist/${data.playlistId}`);
+          if (data.playlistId) router.push(`/(tabs-alt)/playlist/${data.playlistId}` as any);
           break;
       }
     } catch (e) {
