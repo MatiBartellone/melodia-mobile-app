@@ -143,7 +143,7 @@ export default function ArtistInformationSection({
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, {marginBottom: 60}]}>
       {/* Carousel de fotos */}
       {photos.length > 0 && (
         <View style={styles.photoCarouselContainer}>
@@ -312,12 +312,14 @@ const styles = StyleSheet.create({
   // Estadísticas
   statsContainer: {
     alignItems: "center",
+    justifyContent: "center",
     marginBottom: 30,
   },
   listenersNumber: {
     fontSize: 48,
     color: COLORS.textPrimary,
     marginBottom: 4,
+    textAlign: "center", // Asegura que el texto esté centrado
   },
   listenersLabel: {
     fontSize: 12,

@@ -170,7 +170,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       if (isLikedSong(song.id)) {
         removeLikedSong(song.id);
       } else {
-        addLikedSong(song.id);
+        addLikedSong(song.id, user);
       }
 
       // Forzar la actualización del estado global.
@@ -651,12 +651,11 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
                   </AppText>
                   {discography.length > 0 && (
                     <AppText style={styles.artistPickYear}>
-                      {" · "}
                       <AppText weight="medium">
                         {artistPick.state?.toLowerCase() === "programado"
-                          ? "En camino"
+                          ? " · En camino"
                           : artistPick.id === latestPublishedId
-                          ? "Último lanzamiento"
+                          ? " · Último lanzamiento"
                           : ""}
                       </AppText>
                     </AppText>
