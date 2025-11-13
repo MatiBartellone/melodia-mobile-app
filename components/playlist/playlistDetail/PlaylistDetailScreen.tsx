@@ -10,7 +10,7 @@ import {SongOptionsSlidePanel} from "../playlistSong/SongOptionsSlidePanel";
 import { usePlaylists } from "@/context/playlist-context";
 import EditPlaylistDataSlidePanel from "./customSlidePanel/EditPlaylistDataSlidePanel";
 import { usePaginatedSortablePlaylistSongs } from "./orderUtils/usePaginatedSortablePlaylistSongs";
-import ShareSlidePanel from "./customSlidePanel/ShareSlidePanel";
+import ShareSlidePanel from "@/components/ShareSlidePanel";
 
 export default function PlaylistDetailScreen({playlistId}: {playlistId: string}) {
   const state = usePlaylistDetail(playlistId);

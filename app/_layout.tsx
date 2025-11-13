@@ -49,12 +49,13 @@ export default function RootLayout() {
 
       if (path) {
         const [maybeTabs, target, id] = path.split("/");
+
         if (target === "playlist" && id) {
           router.replace(
             ("/(tabs-alt)/playlist/" + id) as `/(tabs-alt)/playlist/${string}`
           );
-        } else if (target === "search") {
-          router.replace("/(tabs)/search");
+        } else if (target === "collection" && id) {
+          router.replace("/(tabs)/collection/" + id as `/(tabs)/collection/${string}`);
         }
       }
     };

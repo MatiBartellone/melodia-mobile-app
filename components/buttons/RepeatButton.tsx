@@ -133,7 +133,7 @@ export default function RepeatButton({
   style 
 }: RepeatButtonProps) {
   const getIconColor = () => {
-    return repeatMode === 'none' ? '#b3b3b3' : '#1DB954';
+    return repeatMode === 'none' ? '#ffffffff' : '#1DB954';
   };
 
   return (
