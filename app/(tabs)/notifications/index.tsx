@@ -166,12 +166,13 @@ export default function NotificationsScreen() {
   };
 
   const handleDeleteNotification = async (id: string) => {
-    // Eliminar de la lista inmediatamente para UX
     setNotifications((prev) => prev.filter((n) => n.id !== id));
-    // Incrementar contador de eliminaciones para ajustar el offset en el próximo fetch
     deletedCountRef.current += 1;
-    // Aquí podrías llamar a un servicio para eliminar del backend
-    // await notificationsService.deleteNotification(id);
+    try {
+      await notificationsService.deleteNotification(id);
+    } catch (e) {
+      console.error("Error deleting notification:", e);
+    }
   };
 
   const handleMarkNotificationAsRead = async (id: string) => {
