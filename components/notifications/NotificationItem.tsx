@@ -145,7 +145,7 @@ export default function NotificationItem({
             {title} 
           </AppText>
           <AppText style={styles.timestamp}>
-            {formatDistanceToNow(new Date(notification.createdAt), {
+            {formatDistanceToNow(new Date(notification.createdAt + 'Z'), {
               addSuffix: true,
               locale: es,
             })}
