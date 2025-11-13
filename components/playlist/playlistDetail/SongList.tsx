@@ -23,6 +23,7 @@ interface SongListProps {
     if (cantSongs === 0) {
       return (
         <View style={styles.emptyWrapper}>
+          {ListHeaderComponent}
           {onAddSong && (
             <TouchableOpacity style={styles.addButton} onPress={onAddSong}>
               <AppText style={styles.addButtonText}>+ Agregar a esta playlist</AppText>

@@ -54,7 +54,7 @@ export function usePlaylistDetail(playlistId: string) {
     removeSong,
     reset:resetPlaylistSongs
   } = usePaginatedPlaylistSongs(playlistId);
-
+  const [showSharePanel, setShowSharePanel] = useState(false);
   useEffect(() => {
     if (!playlistId) {
       setLoading(false);
@@ -80,6 +80,7 @@ export function usePlaylistDetail(playlistId: string) {
     };
     fetchData();
   }, [playlistId]);
+
 
   const handleDelete = () => {
     Alert.alert("Eliminar playlist", "¿Estás segura?", [
@@ -218,6 +219,19 @@ export function usePlaylistDetail(playlistId: string) {
 
   const handleSharePlaylist = async () => {
     if (!playlist) return;
+    setShowSharePanel(true);
+
+  };
+
+  const handleSharePlaylistCopyLink = async () => {
+    if (!playlist) return;
+    const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
+    await Clipboard.setStringAsync(link);
+    showToast("Enlace copiado al portapapeles", "success");
+  };
+
+  const handleSharePlaylistOnExternalApp = async () => {
+    if (!playlist) return;
     const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
     
     try {
@@ -236,6 +250,12 @@ export function usePlaylistDetail(playlistId: string) {
       showToast("Enlace copiado al portapapeles", "success");
     }
   };
+
+  const handleShareWithFriend = async (friendId: string) => {
+    if (!playlist) return;
+    console.log("compartiendo con un amigo: ", friendId);
+    showToast("Funcionalidad en desarrollo", "error");
+  }
 
   const shouldIEditPlaylist = () => {
     if (!playlist || !user) return false;
@@ -427,6 +447,10 @@ export function usePlaylistDetail(playlistId: string) {
     loadingSongs,
     loadingMorePlaylistSongs,
     refreshPlaylistSongs,
-    // handleSort,
+    showSharePanel,
+    setShowSharePanel,
+    handleSharePlaylistOnExternalApp,
+    handleSharePlaylistCopyLink,
+    handleShareWithFriend,
   };
 }
