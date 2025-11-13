@@ -23,6 +23,7 @@ import BottomSheetModal from "@/components/modals/BottomSheetModal";
 import LikeButton from "@/components/buttons/LikeButton";
 import { usePlaylists } from "@/context/playlist-context";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
+import { useLibraryContext } from "@/context/library-context";
 // Nota: para el botón Play All de colección, cargamos determinísticamente la cola acá
 
 export default function CollectionScreen() {
@@ -44,8 +45,12 @@ export default function CollectionScreen() {
   const [loadingSongs, setLoadingSongs] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isShuffleActive, setIsShuffleActive] = useState(false);
-  const [isInLibrary, setIsInLibrary] = useState(false);
   const [isPresaved, setIsPresaved] = useState(false);
+  const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
+  
+  const { isInLibrary, addToLibrary, removeFromLibrary } = useLibraryContext();
+  const inLibrary = isInLibrary(collection_id);
+  
   const { addLikedSong, removeLikedSong, isLikedSong, refreshLikedSongs } =
     usePlaylists();
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -311,25 +316,41 @@ export default function CollectionScreen() {
             ) : (
               // Si no es programado, mostrar botón de agregar/check
               <TouchableOpacity
-                style={[styles.addBtn, isInLibrary && styles.addBtnActive]}
-                onPress={() => {
-                  if (!isInLibrary) {
-                    setIsInLibrary(true);
+                style={[styles.addBtn, inLibrary && styles.addBtnActive]}
+                onPress={async () => {
+                  if (isLoadingLibrary) return;
+                  
+                  setIsLoadingLibrary(true);
+                  try {
+                    if (!inLibrary) {
+                      await addToLibrary(collection_id);
+                      setShowToast(true);
+                      setToastMessage("Colección agregada a tu biblioteca");
+                    } else {
+                      await removeFromLibrary(collection_id);
+                      setShowToast(true);
+                      setToastMessage("Colección eliminada de tu biblioteca");
+                    }
+                  } catch (error) {
+                    console.error("Error toggling library status:", error);
                     setShowToast(true);
-                    setToastMessage("Colección agregada a tu biblioteca");
-                  } else {
-                    setIsInLibrary(false);
-                    setShowToast(true);
-                    setToastMessage("Colección eliminada de tu biblioteca");
+                    setToastMessage("Error al actualizar la biblioteca");
+                  } finally {
+                    setIsLoadingLibrary(false);
                   }
                 }}
                 accessibilityRole="button"
+                disabled={isLoadingLibrary}
               >
-                <Feather
-                  name={isInLibrary ? "check" : "plus"}
-                  size={18}
-                  color={isInLibrary ? "#fff" : COLORS.textPrimary}
-                />
+                {isLoadingLibrary ? (
+                  <ActivityIndicator size="small" color={COLORS.textPrimary} />
+                ) : (
+                  <Feather
+                    name={inLibrary ? "check" : "plus"}
+                    size={18}
+                    color={inLibrary ? "#fff" : COLORS.textPrimary}
+                  />
+                )}
               </TouchableOpacity>
             )}
 
@@ -487,7 +508,7 @@ export default function CollectionScreen() {
       />
       {/* <View style={{ height: 40 }}></View> */}
 
-      <SimpleToast message={toastMessage} visible={showToast} bottom={85} />
+      <SimpleToast message={toastMessage} visible={showToast} bottom={150} />
 
       <BottomSheetModal
         visible={isModalVisible}

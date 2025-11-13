@@ -262,4 +262,40 @@ export const playlistService = {
 
     return true;
   },
-}
+
+  async getMyLibraryPlaylists(skip?: number, limit?: number): Promise<string[]> {
+    var endpoint = `${PLAYLISTS_BASE}/library/`;
+    if (skip !== undefined && limit !== undefined) {
+      endpoint += `?skip=${skip}&limit=${limit}`;
+    }
+    const response = await fetchWithAuth(endpoint, {
+      method: "GET",
+    });
+    if (!response.ok) {
+      await formatError(response, "Error al obtener las playlists de mi biblioteca");
+    }
+    const data = await response.json();
+    return data || [];
+  },
+
+  async addItemToMyLibrary(itemId: string): Promise<void> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/library/${itemId}`, {
+      method: "POST",
+    });
+    if (!response.ok) {
+      await formatError(response, "Error al agregar la playlist a mi biblioteca");
+    }
+    return;
+  },
+  
+  async removeItemFromMyLibrary(itemId: string): Promise<void> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/library/${itemId}`, {
+      method: "DELETE",
+    });
+    if (!response.ok) {
+      await formatError(response, "Error al eliminar la playlist de mi biblioteca");
+    }
+    return;
+  },
+
+};
