@@ -42,6 +42,7 @@ export default function CollectionScreen() {
     collection_id?: string;
     is_scheduled?: string;
     from?: string;
+    track?: string; // Optional track ID
   };
   const collection_id = params.collection_id ?? "";
   const isScheduledString = (params.is_scheduled ?? "false")
@@ -555,6 +556,17 @@ export default function CollectionScreen() {
     router,
     handlePlayPause,
   ]);
+
+  const trackId = params.track ?? null; // Extract the optional track ID
+
+  useEffect(() => {
+    if (trackId && songs.length > 0) {
+      const trackToPlay = songs.find((song) => song.id === trackId);
+      if (trackToPlay) {
+        handleTrackPress(trackToPlay, songs.indexOf(trackToPlay));
+      }
+    }
+  }, [trackId, songs]);
 
   if (loading) {
     return (
