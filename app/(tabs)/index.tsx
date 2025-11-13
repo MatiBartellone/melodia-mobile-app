@@ -7,7 +7,7 @@ import { useUser } from "@/context/user-context";
 import Toast from "@/components/toasts/Toast";
 import WelcomeModal from "@/components/modals/WelcomeModal";
 import { usePlaylists } from "@/context/playlist-context";
-import { HistoryIcon } from "@/utils/icons";
+import { HistoryIcon, BellIcon } from "@/utils/icons";
 import { router } from "expo-router";
 import { orchestratorService } from "@/services/orchestratorService";
 
@@ -70,9 +70,19 @@ export default function HomeScreen() {
       <Header 
         username={user.username} 
         photo={user.profilePhoto}
+        firstRightCorner={
+          <TouchableOpacity 
+            onPress={() => router.push("/(tabs)/notifications")}
+            style={styles.iconButton}
+          >
+            <BellIcon size={24} />
+          </TouchableOpacity>
+        }
         secondRightCorner={
           <TouchableOpacity 
-            onPress={() => router.push("/(tabs)/history")}>
+            onPress={() => router.push("/(tabs)/history")}
+            style={styles.iconButton}
+          >
             <HistoryIcon size={24} />
           </TouchableOpacity>
         }
@@ -114,7 +124,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 20, // Espacio al final
+    paddingBottom: 20,
   },
   content: {
     flex: 1,
@@ -127,7 +137,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     marginTop: 32,
   },
-  historyButton: {
+  iconButton: {
     padding: 8,
   },
 });
