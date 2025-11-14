@@ -632,7 +632,6 @@ const styles = StyleSheet.create({
   },
   filterTextActive: {
     color: "#fff",
-    fontWeight: "600",
   },
   activitiesContainer: {},
   activitiesContent: {
