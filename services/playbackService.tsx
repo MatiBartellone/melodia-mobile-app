@@ -191,17 +191,20 @@ async getPlaybackHistory(
 ): Promise<HistoryItem[]> { 
 
   const params = new URLSearchParams();
-
+  // Solo usar los nombres esperados por el backend
+  const allowedKeys = ["search", "title", "artist", "collection", "listened_from", "skip"];
   Object.entries(filters).forEach(([key, value]) => {
-    if (value !== undefined && value !== null) {
-      params.append(key, value.toString());
-    }
+    if (!allowedKeys.includes(key)) return;
+    if (value === undefined || value === null) return;
+    // Evitar enviar strings vacíos
+    if (typeof value === 'string' && value.trim() === '') return;
+    params.append(key, value.toString());
   });
 
   const queryString = params.toString();
   const url = `${PLAYBACK_BASE}/history`;
   const finalUrl = queryString ? `${url}?${queryString}` : url;
-  
+  console.debug("Fetching playback history with URL:", finalUrl);
   const response = await fetchWithAuth(finalUrl);
 
   if (!response.ok) {

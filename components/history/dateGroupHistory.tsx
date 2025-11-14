@@ -36,9 +36,9 @@ export default function DateGroupHistory({ items, onSongHistoryPress, onSongHist
 				<View style={styles.group} key={date}>
 					<AppText style={styles.date}>{formatDate(date)}</AppText>
 					<View>
-						{grouped[date].map(item => (
+						{grouped[date].map((item, idx) => (
 							<HistoryCard
-								key={item.played_at + item.song.song_id}
+								key={`${item.song.song_id}-${item.played_at}-${idx}`}
 								item={item}
 								onSongHistoryPress={onSongHistoryPress}
 								onSongHistoryOptionsPress={onSongHistoryOptionsPress}
