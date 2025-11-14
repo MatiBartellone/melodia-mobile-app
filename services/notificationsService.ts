@@ -1,5 +1,6 @@
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import { NotificationsResponse } from "@/types/notification";
+import { th } from "date-fns/locale";
 
 const NOTIFICATIONS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users/notifications" || "http://localhost:8008";
 
@@ -103,6 +104,76 @@ export const notificationsService = {
       return 0;
     }
   },
+
+  
+  async sendNotificationForPlaylistShared(
+    actorId: string,
+    actorName: string,
+    playlistName: string,
+    targetUserId: string,
+    imageUrl: string|null,
+    playlistId: string
+  ): Promise<void> {
+    
+    const contentType: string = "playlist";
+    const title:string=`Escuchá ${playlistName} en Melodia!`;
+    const body:string=`${actorName} te compartió su playlist ${playlistName}. ¡Escuchala ahora!`;
+    const metadata = {
+      sender_id: actorId,
+      senderName: actorName,
+      playlistId: playlistId,
+      content_type: contentType,
+    };
+    const response =await this.sendSharingNotification(
+      actorId,
+      targetUserId,
+      imageUrl,
+      metadata,
+      title,
+      body
+    );
+    if (!response || !response.ok){
+      console.error("Error sending notification for playlist share:", response?.status, await response?.text());
+      throw new Error("¡Uy! Parece que hubo un problema al compartir la playlist.");
+    }
+  },
+
+  async sendSharingNotification(
+    actorId: string,
+    targetUserId: string,
+    imageUrl: string|null,
+    metadata: Record<string, any>,
+    title: string,
+    body: string,
+
+  ): Promise<Response|null> {
+
+    const bodyContent = {
+      event_type: "content_shared",
+      actorId: actorId,
+      targetUserIds: [targetUserId],
+      title: title,
+      body: body,
+      image_url: imageUrl,
+      metadata: metadata,
+    };
+
+    try {
+      const response = await fetch(NOTIFICATIONS_BASE, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-service-token": "melodia-s2s",
+        },
+        body: JSON.stringify(bodyContent),
+      });
+      return response;
+    } catch (error) {
+      return null;
+    }
+  }
+
+
 };
 
 export default notificationsService;
