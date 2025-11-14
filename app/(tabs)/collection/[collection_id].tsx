@@ -203,10 +203,36 @@ export default function CollectionScreen() {
 
   const handleLikeToggle = async (song: Song) => {
     try {
-      if (isLikedSong(song.id)) {
+      const isCurrentlyLiked = isLikedSong(song.id);
+      
+      if (isCurrentlyLiked) {
         removeLikedSong(song.id);
       } else {
         addLikedSong(song.id, user);
+        
+        // Encolar tarea de métrica de like solo cuando se hace like (no unlike)
+        try {
+          const taskPayload = {
+            endpoint: `${METRICS_URL}/like-song`,
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            payload: {
+              user_id: user.id,
+              song_id: song.id,
+              region: user.country || "AR",
+            },
+            max_attempts: 3,
+            timeout: 30,
+          };
+          
+          console.log("Enqueuing like-song task:", taskPayload);
+          await orchestratorService.enqueueTask(taskPayload);
+        } catch (metricsError) {
+          console.warn("Failed to enqueue like-song metric:", metricsError);
+          // No fallar la operación principal si falla la métrica
+        }
       }
 
       // Forzar la actualización del estado global.
