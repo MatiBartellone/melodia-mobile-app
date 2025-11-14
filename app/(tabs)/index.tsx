@@ -1,14 +1,15 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import Header from "@/components/tabs/Header";
-import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/toasts/Toast";
 import WelcomeModal from "@/components/modals/WelcomeModal";
 import { usePlaylists } from "@/context/playlist-context";
 import { HistoryIcon, BellIcon } from "@/utils/icons";
+import HomePage from "@/features/home";
 import { router, useFocusEffect } from "expo-router";
+
 import { orchestratorService } from "@/services/orchestratorService";
 import { notificationsService } from "@/services/notificationsService";
 
@@ -99,17 +100,7 @@ export default function HomeScreen() {
           </TouchableOpacity>
         }
       />
-      <ScrollView 
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
-          <AppText weight="bold" style={styles.title}>
-            HomePage
-          </AppText>
-        </View>
-      </ScrollView>
+      <HomePage />
 
       <WelcomeModal
         visible={showWelcomeModal}
@@ -131,6 +122,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+
   scrollView: {
     flex: 1,
   },
