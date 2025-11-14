@@ -16,6 +16,7 @@ export type Theme = {
   cardBackground: string;
   placeholderBackground: string;
   melodiaPrimary?: string;
+  melodiaSecondary?: string;
 };
 
 const purpleTheme: Theme = {
@@ -54,7 +55,8 @@ const galaxyTheme: Theme = {
   surface: "#1d1c1eff",
   cardBackground: "#1e1e1e",
   placeholderBackground: "#0004",
-  melodiaPrimary: "#7b48d2ff",
+  melodiaPrimary: "#7b48d2",
+  melodiaSecondary: "#8a47ff",
 };
 
 export const THEMES: Record<"purple" | "galaxy", Theme> = {

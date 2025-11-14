@@ -100,25 +100,25 @@ export const usersService = {
 
   async fetchUserById(userId: string) {
     try {
-      // Intentar como artista
       const url = `${USERS_BASE}/${userId}`;
       const res = await fetchWithAuth(url);
       const text = await res.text().catch(() => null);
 
-      if (res.ok) {
-        let parsed: any = null;
-        try {
-          parsed = text ? JSON.parse(text) : {};
-        } catch (e) {
-          parsed = {};
-        }
-
-        return {
-          ...parsed,
-          id: userId,
-        };
+      if (!res.ok) {
+        throw new Error(`Usuario ${userId} no encontrado`);
       }
-      throw new Error("Usuario no encontrado");
+
+      let parsed: any = null;
+      try {
+        parsed = text ? JSON.parse(text) : {};
+      } catch (e) {
+        parsed = {};
+      }
+
+      return {
+        ...parsed,
+        id: userId,
+      };
     } catch (error) {
       throw error;
     }

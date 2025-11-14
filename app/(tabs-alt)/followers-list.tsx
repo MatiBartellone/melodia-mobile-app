@@ -56,7 +56,7 @@ export default function FollowersListScreen() {
     image: user.profilePhoto,
     title: user.username,
     subtitle: `${user.followersCount} ${user.followersCount === 1 ? 'seguidor' : 'seguidores'}`,
-    type: "profile",
+    type: "listener",
     score: 0
   }));
 
