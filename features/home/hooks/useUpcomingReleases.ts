@@ -18,6 +18,16 @@ export function useUpcomingReleases() {
   const lastOffsetRef = useRef(0);
   const loadingRef = useRef(false);
 
+  const buildSkeletonCards = useCallback((count: number = 6): HomeCard[] => {
+    return Array.from({ length: count }, (_, i) => ({
+      id: `upcoming-release-skeleton-${i}`,
+      title: "",
+      imageUrl: "",
+      subtitle: "",
+      isUpcomingRelease: true,
+    }));
+  }, []);
+
   const mapReleaseToCard = useCallback((rel: NewReleasesFromArtistsResponse): HomeCard => (
     {
     id: `upcoming-release-${rel.collection_id}`,
@@ -66,6 +76,10 @@ export function useUpcomingReleases() {
     loadingRef.current = true;
     setIsLoading(true);
     setError(null);
+    
+    // Forzar esqueletos por un momento para que se vean
+    setItems([]);
+    
     try {
       let artists = followingArtistsRef.current;
       if (artists.length === 0) {
@@ -87,6 +101,10 @@ export function useUpcomingReleases() {
       );
       
       const releasesArray = Array.isArray(data) ? data : [];
+      
+      // Pequeño delay para mostrar esqueletos
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
       setItems(releasesArray);
       setHasMore(releasesArray.length >= ITEMS_PER_PAGE);
       setCurrentPage(0);
@@ -152,7 +170,7 @@ export function useUpcomingReleases() {
 
   const resetState = useCallback(() => {
     setItems([]);
-    setIsLoading(false);
+    setIsLoading(true); // Mostrar como cargando para que aparezcan esqueletos
     setIsFetchingMore(false);
     setError(null);
     setHasMore(true);
@@ -167,10 +185,14 @@ export function useUpcomingReleases() {
     };
   }, [loadInitialReleases, resetState]);
 
-  const section: HomeSection | null = items.length > 0 ? {
-    title: "Próximos Lanzamientos",
-    cards: items.map(mapReleaseToCard),
-  } : null;
+  const section: HomeSection | null = 
+    isLoading && items.length === 0 ? {
+      title: "Próximos Lanzamientos",
+      cards: buildSkeletonCards(),
+    } : items.length > 0 ? {
+      title: "Próximos Lanzamientos",
+      cards: items.map(mapReleaseToCard),
+    } : null;
 
   return {
     section,

@@ -117,11 +117,9 @@ const HomePage: React.FC = () => {
 
   useFocusEffect(
     React.useCallback(() => {
-      // Only refresh on subsequent focus events, not initial load
+      // Always refresh shortcuts on focus, but cache other sections
       if (hasInitiallyLoaded.current) {
-        refreshAllSections.current.recentRefresh?.();
-        refreshAllSections.current.newReleasesRefresh?.();
-        refreshAllSections.current.upcomingReleasesRefresh?.();
+        // Solo refrescamos atajos en cada focus, las otras secciones se mantienen en cache
         refreshAllSections.current.shortcutsRefresh?.();
       } else {
         hasInitiallyLoaded.current = true;
@@ -129,19 +127,7 @@ const HomePage: React.FC = () => {
     }, []) // No dependencies - stable callback
   );
 
-  const isInitialLoading =
-    recentLoading ||
-    newReleasesLoading ||
-    upcomingReleasesLoading ||
-    shortcutsLoading;
-  
-  if (isInitialLoading) {
-    return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
-      </View>
-    );
-  }
+  // Ya no mostramos spinner general, las secciones manejan sus propios esqueletos
 
   const composedSections = [
     ...(shortcutsSection ? [shortcutsSection] : []),

@@ -11,6 +11,7 @@ import {
 import AppText from "@/components/AppText";
 import { MusicalNoteIcon } from "@/utils/icons";
 import { COLORS } from "@/constants/colors";
+import { Skeleton } from "moti/skeleton";
 import { HomeCard as HomeCardType } from "../types";
 import { Feather } from "@expo/vector-icons";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
@@ -29,6 +30,8 @@ const NewReleaseCard: React.FC<NewReleaseCardProps> = ({ card, onPress, style, o
   const { isReady } = player;
   const [isLoadingPlay, setIsLoadingPlay] = useState(false);
   const [isLoadingAdd, setIsLoadingAdd] = useState(false);
+  
+  const isSkeleton = (!card.imageUrl || card.imageUrl === "") && (!card.title || card.title === "");
   
   const { isInLibrary, addToLibrary, removeFromLibrary } = useLibraryContext();
   
@@ -91,6 +94,48 @@ const NewReleaseCard: React.FC<NewReleaseCardProps> = ({ card, onPress, style, o
       setIsLoadingAdd(false);
     }
   };
+  
+  if (isSkeleton) {
+    return (
+      <View style={[styles.container, style]}>
+        {/* Contenedor horizontal: imagen + botones */}
+        <View style={styles.cardContent}>
+          {/* Imagen esqueleto */}
+          <View style={styles.image}>
+            <Skeleton colorMode="light" height="100%" width="100%" radius={10}>
+              <View style={styles.imagePlaceholder} />
+            </Skeleton>
+          </View>
+          
+          {/* Esqueleto de botones */}
+          <View style={styles.buttonsContainer}>
+            <View style={styles.button}>
+              <Skeleton colorMode="light" height="100%" width="100%" radius={16}>
+                <View style={styles.buttonPlaceholder} />
+              </Skeleton>
+            </View>
+            <View style={styles.button}>
+              <Skeleton colorMode="light" height="100%" width="100%" radius={16}>
+                <View style={styles.buttonPlaceholder} />
+              </Skeleton>
+            </View>
+          </View>
+        </View>
+        
+        {/* Esqueleto de texto */}
+        <View style={styles.textContainer}>
+          <Skeleton colorMode="light" height={14} width="100%" radius={4}>
+            <View style={styles.textPlaceholder} />
+          </Skeleton>
+          <View style={{ marginTop: 4 }}>
+            <Skeleton colorMode="light" height={12} width="70%" radius={4}>
+              <View style={styles.textPlaceholder} />
+            </Skeleton>
+          </View>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, style]}>
@@ -226,6 +271,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.textSecondary,
     marginTop: 4,
+  },
+  // Estilos para el esqueleto
+  imagePlaceholder: {
+    backgroundColor: COLORS.cardBackground,
+    width: '100%',
+    height: '100%',
+  },
+  buttonPlaceholder: {
+    backgroundColor: COLORS.cardBackground,
+    width: '100%',
+    height: '100%',
+  },
+  textPlaceholder: {
+    backgroundColor: COLORS.cardBackground,
+    width: '100%',
+    height: '100%',
   },
 });
 

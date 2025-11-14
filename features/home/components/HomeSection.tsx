@@ -79,7 +79,7 @@ const HomeSection: React.FC<HomeSectionProps> = ({
 
   // Renderizado horizontal para el resto de secciones
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { maxHeight: 240 }]}>
       <AppText weight="bold" style={styles.sectionTitle}>
         {section.title}
       </AppText>
@@ -100,7 +100,8 @@ const HomeSection: React.FC<HomeSectionProps> = ({
           )
         )}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={{ paddingLeft: 16 }}
+        style={{ paddingRight: 16, height: 190 }}
         onEndReached={onEndReached ? handleEndReached : undefined}
         onEndReachedThreshold={0.5}
         onScroll={onEndReached ? handleScroll : undefined}
@@ -119,7 +120,7 @@ const HomeSection: React.FC<HomeSectionProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 24,
+    marginBottom: 32,
   },
   sectionTitle: {
     fontSize: 20,

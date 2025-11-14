@@ -25,9 +25,9 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
   const buildSkeletonCards = useCallback((count: number): HomeCard[] => {
     return Array.from({ length: count }, (_, i) => ({
       id: `shortcut-skeleton-${i}`,
-      title: undefined,
-      imageUrl: undefined,
-      subtitle: undefined,
+      title: "",
+      imageUrl: "",
+      subtitle: "",
     }));
   }, []);
 
@@ -89,7 +89,8 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
     abortRef.current = ac;
     setLoading(true);
     setError(null);
-    setSection(null);
+    // Mostrar número estimado de esqueletos desde el inicio
+    setSection({ title: "Tus Atajos", cards: buildSkeletonCards(8) });
     try {
       const [shortcutsResp, likedIdResp] = await Promise.allSettled([
         metricsService.getShortcutsByUser(),
@@ -115,6 +116,7 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
 
       setRawShortcuts(list);
 
+      // Mostrar esqueletos con el número correcto desde el inicio
       setSection({ title: "Tus Atajos", cards: buildSkeletonCards(list.length) });
 
       const settled = await Promise.allSettled(

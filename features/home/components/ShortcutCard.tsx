@@ -8,6 +8,7 @@ import {
 import AppText from "@/components/AppText";
 import { FavoriteIcon, MusicalNoteIcon } from "@/utils/icons";
 import { COLORS } from "@/constants/colors";
+import { Skeleton } from "moti/skeleton";
 import { HomeCard as HomeCardType } from "../types";
 
 interface ShortcutCardProps {
@@ -21,10 +22,32 @@ const ShortcutCard: React.FC<ShortcutCardProps> = ({ card, onPress }) => {
   if (isSkeleton) {
     return (
       <View style={styles.container}>
-        <View style={[styles.image, styles.skeletonBlock]} />
+        <View style={styles.image}>
+          <Skeleton
+            colorMode="dark"
+            height="100%"
+            width="100%"
+            radius={0}
+            backgroundColor="rgba(255,255,255,0.08)"
+          />
+        </View>
         <View style={styles.textContainer}>
-          <View style={[styles.skeletonLine, { width: '80%' }]} />
-          <View style={[styles.skeletonLine, { width: '50%', marginTop: 4 }]} />
+          <View style={{ marginBottom: 4 }}>
+            <Skeleton
+              colorMode="dark"
+              width="80%"
+              height={13}
+              radius={4}
+              backgroundColor="rgba(255,255,255,0.08)"
+            />
+          </View>
+          <Skeleton
+            colorMode="dark"
+            width="50%"
+            height={11}
+            radius={4}
+            backgroundColor="rgba(255,255,255,0.05)"
+          />
         </View>
       </View>
     );

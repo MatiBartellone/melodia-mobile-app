@@ -17,6 +17,15 @@ export function useRecentHistory(filters: HistoryFilters = DEFAULT_FILTERS) {
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
 
+  const buildSkeletonCards = useCallback((count: number = 6): HomeCard[] => {
+    return Array.from({ length: count }, (_, i) => ({
+      id: `recent-history-skeleton-${i}`,
+      title: "",
+      imageUrl: "",
+      subtitle: "",
+    }));
+  }, []);
+
   const mapHistoryToCard = useCallback((item: HistoryItem): HomeCard => ({
     id: `${item.song.song_id}-${item.played_at}`,
     title: item.song.title,
@@ -34,8 +43,16 @@ export function useRecentHistory(filters: HistoryFilters = DEFAULT_FILTERS) {
     loadingRef.current = true;
     setIsLoading(true);
     setError(null);
+    
+    // Forzar esqueletos por un momento para que se vean
+    setItems([]);
+    
     try {
       const data = await playbackService.getPlaybackHistory(filtersRef.current);
+      
+      // Pequeño delay para mostrar esqueletos
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
       setItems(data);
       setHasMore(data.length > 0);
     } catch (e) {
@@ -82,7 +99,7 @@ export function useRecentHistory(filters: HistoryFilters = DEFAULT_FILTERS) {
 
   const resetState = useCallback(() => {
     setItems([]);
-    setIsLoading(false);
+    setIsLoading(true); // Mostrar como cargando para que aparezcan esqueletos
     setIsFetchingMore(false);
     setError(null);
     setHasMore(true);
@@ -100,10 +117,14 @@ export function useRecentHistory(filters: HistoryFilters = DEFAULT_FILTERS) {
   const uniqueItems = items.filter((item, index, self) =>
     self.findIndex(i => i.song.song_id === item.song.song_id) === index
   );
-  const section: HomeSection | null = uniqueItems.length > 0 ? {
-    title: "Escuchado recientemente",
-    cards: uniqueItems.map(mapHistoryToCard),
-  } : null;
+  const section: HomeSection | null = 
+    isLoading && uniqueItems.length === 0 ? {
+      title: "Escuchado recientemente",
+      cards: buildSkeletonCards(),
+    } : uniqueItems.length > 0 ? {
+      title: "Escuchado recientemente",
+      cards: uniqueItems.map(mapHistoryToCard),
+    } : null;
 
   return {
     section,
