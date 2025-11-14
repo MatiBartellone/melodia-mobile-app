@@ -39,11 +39,13 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
       <Pressable style={styles.modalOverlay} onPress={handleOverlayPress}>
         <Pressable style={styles.modalView} onPress={() => {}}>
           <View style={styles.infoRow}>
-            <Image
-              source={{ uri: coverUrl }}
-              style={styles.cover}
-              resizeMode="cover"
-            />
+            {coverUrl ? (
+              <Image
+                source={{ uri: coverUrl }}
+                style={styles.cover}
+                resizeMode="cover"
+              />
+            ) : null}
             <View style={styles.infoTextCol}>
               <AppText weight="bold" style={styles.songTitle}>{songTitle}</AppText>
               <AppText style={styles.artistName}>{artistName}</AppText>

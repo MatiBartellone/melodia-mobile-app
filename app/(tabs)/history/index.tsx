@@ -29,6 +29,7 @@ export default function HistoryScreen() {
   const [selectedItem, setSelectedItem] = React.useState<HistoryItem | null>(null);
   const [showSongDetail, setShowSongDetail] = React.useState(false);
   const [selectedSong, setSelectedSong] = React.useState<Song | null>(null);
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false);
   // Filtros que coinciden con el backend: search | title | artist | collection | listened_from | skip
   const [searchFilters, setSearchFilters] = React.useState<HistoryFilters>({});
   const [lastSearchType, setLastSearchType] = React.useState<'initial' | 'search'>('initial');
@@ -91,6 +92,24 @@ export default function HistoryScreen() {
   const handleSongHistoryOptionsClose = () => {
     setShowSongDetail(false);
     setSelectedSong(null);
+  };
+
+  const handleDeleteHistoryClick = () => {
+    setShowDeleteConfirmation(true);
+  };
+
+  const handleConfirmDeleteHistory = () => {
+    deleteHistory();
+    setLastSearchType('initial');
+    setSearchFilters({});
+    setShowDeleteConfirmation(false);
+    setTimeout(() => {
+      loadInitialHistory();
+    }, 100);
+  };
+
+  const handleCancelDeleteHistory = () => {
+    setShowDeleteConfirmation(false);
   };
 
   const [isFetchingMore, setIsFetchingMore] = React.useState(false);
@@ -168,15 +187,7 @@ export default function HistoryScreen() {
         <AppText weight="bold" style={styles.headerTitle}>Historial</AppText>
         <View style={styles.headerActions}>
           <TouchableOpacity
-            onPress={() => {
-              deleteHistory();
-              setLastSearchType('initial');
-              setSearchFilters({});
-              setTimeout(() => {
-                loadInitialHistory();
-              }, 100);
-            }}
-            style={styles.menuButton}
+            onPress={handleDeleteHistoryClick}
           >
             <DeleteHistoryIcon size={24} />
           </TouchableOpacity>
@@ -208,6 +219,17 @@ export default function HistoryScreen() {
           cancelText="Empezar"
         />
       )}
+      <ConfirmationModal
+        visible={showDeleteConfirmation}
+        coverUrl=""
+        songTitle="¿Borrar historial?"
+        artistName="Esta acción no se puede deshacer"
+        onConfirm={handleConfirmDeleteHistory}
+        onCancel={handleCancelDeleteHistory}
+        onRequestClose={handleCancelDeleteHistory}
+        confirmText="Confirmar"
+        cancelText="Cancelar"
+      />
       <HistorySongDetail
         showOptions={showSongDetail}
         selectedSong={selectedSong}
