@@ -32,13 +32,8 @@
       "intentFilters": [
         {
           "action": "VIEW",
-          "data": {
-            "scheme": "com.melodia.is2.app"
-          },
-          "category": [
-            "BROWSABLE",
-            "DEFAULT"
-          ]
+          "data": { "scheme": "com.melodia.is2.app" },
+          "category": ["BROWSABLE", "DEFAULT"]
         }
       ],
       "googleServicesFile": "./android/app/google-services.json"

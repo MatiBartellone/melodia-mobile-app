@@ -24,10 +24,53 @@ export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
   const router = useRouter();
 
+  const routeFromUrl = (url?: string) => {
+    if (!url) return;
+    try {
+      console.log("[DEEPLINK] Routing from URL:", url);
+      const withoutScheme = url.replace(/^[^:]+:\/\//, "");
+      const segments = withoutScheme.split("/").filter(Boolean);
+
+      let target: string | undefined;
+      let id: string | undefined;
+
+      if (segments.length >= 2) {
+        target = segments[0];
+        id = segments[1];
+      } else {
+        const parsed = Linking.parse(url);
+        if (parsed.hostname && ["playlist", "user", "collection"].includes(parsed.hostname) && parsed.path) {
+          target = parsed.hostname;
+          id = parsed.path.replace(/^\//, "");
+        }
+      }
+
+      console.log("[DEEPLINK] Resolved target/id:", target, id);
+      if (!target || !id) return;
+
+      switch (target) {
+        case "collection":
+          router.push({ pathname: "/(tabs)/collection/[collection_id]", params: { collection_id: id } });
+          break;
+        case "playlist":
+          router.push({ pathname: "/(tabs-alt)/playlist/[playlistId]", params: { playlistId: id } });
+          break;
+        case "user":
+          router.push({ pathname: "/(tabs-alt)/user/[user_id]", params: { user_id: id } });
+          break;
+        default:
+          console.log("[DEEPLINK] Unknown target:", target);
+      }
+    } catch (e) {
+      console.warn("[DEEPLINK] Failed to route from URL", url, e);
+    }
+  };
+
   useEffect(() => {
     const subscription = Notifications.addNotificationResponseReceivedListener(response => {
-      const deepLink = response.notification.request.content.data.deep_link;
+      const deepLink = response.notification.request.content.data.deep_link as string | undefined;
       console.log('[NOTIFICATIONS] User interacted with notification:', deepLink);
+      if (deepLink) routeFromUrl(deepLink);
     });
 
     const receivedSubscription = Notifications.addNotificationReceivedListener(notification => {
