@@ -15,7 +15,7 @@ export default function HistorySongItem({
 }) {
   return (
     <TouchableOpacity
-      key={item.song.song_id}
+      key={`${item.song.song_id}-${item.played_at}`}
       onPress={() => onSongHistoryPress(item)}
       style={styles.songItem}
     >

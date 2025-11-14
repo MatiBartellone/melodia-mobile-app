@@ -12,7 +12,8 @@ import {
 import Header from '@/components/tabs/Header';
 import useHistory from '@/hooks/useHistory';
 import { useFocusEffect } from 'expo-router';
-import { HistoryItem } from '@/services/playbackService';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HistoryFilters, HistoryItem } from '@/services/playbackService';
 import { Song } from '@/types/song';
 import DateGroupHistory from '@/components/history/dateGroupHistory';
 import { HistorySongDetail } from '@/components/history/historySongDetail';
@@ -23,11 +24,13 @@ import AppText from '@/components/AppText';
 
 export default function HistoryScreen() {
   const { user } = useUser();
+  const insets = useSafeAreaInsets();
   const [modalVisible, setModalVisible] = React.useState(false);
   const [selectedItem, setSelectedItem] = React.useState<HistoryItem | null>(null);
   const [showSongDetail, setShowSongDetail] = React.useState(false);
   const [selectedSong, setSelectedSong] = React.useState<Song | null>(null);
-  const [searchFilters, setSearchFilters] = React.useState<Record<string, string>>({ query: '', type: 'all' });
+  // Filtros que coinciden con el backend: search | title | artist | collection | listened_from | skip
+  const [searchFilters, setSearchFilters] = React.useState<HistoryFilters>({});
   const [lastSearchType, setLastSearchType] = React.useState<'initial' | 'search'>('initial');
 
   const {
@@ -136,7 +139,17 @@ export default function HistoryScreen() {
           />
         )}
         keyExtractor={() => 'history-grouped'}
-        contentContainerStyle={styles.listContainer}
+        contentContainerStyle={[
+          styles.listContainer,
+          {
+            paddingBottom:
+              insets.bottom +
+              48 /* TAB_BAR_HEIGHT */ +
+              8 /* PLAYER_BAR_OFFSET */ +
+              56 /* PLAYER_BAR_HEIGHT */ +
+              24 /* EXTRA_SPACE */,
+          },
+        ]}
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.5}
         onScroll={handleScroll}
@@ -161,6 +174,7 @@ export default function HistoryScreen() {
             onPress={() => {
               deleteHistory();
               setLastSearchType('initial');
+              setSearchFilters({});
               setTimeout(() => {
                 loadInitialHistory();
               }, 100);
@@ -172,7 +186,9 @@ export default function HistoryScreen() {
       />
       <SearchViewHistory onSearch={(filters: Record<string, string>) => {
         setLastSearchType('search');
-        loadHistory(filters);
+        // Guardar filtros válidos y ejecutar búsqueda
+        setSearchFilters(filters as HistoryFilters);
+        loadHistory(filters as HistoryFilters);
       }} />
       {renderContent()}
       {selectedItem && (

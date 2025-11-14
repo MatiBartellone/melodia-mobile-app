@@ -78,9 +78,13 @@ export function useRecentHistory(filters: HistoryFilters = {}) {
     };
   }, [loadInitialHistory, resetState]);
 
-  const section: HomeSection | null = items.length > 0 ? {
+  // Filtrar items para que no haya repetidos por song_id
+  const uniqueItems = items.filter((item, index, self) =>
+    self.findIndex(i => i.song.song_id === item.song.song_id) === index
+  );
+  const section: HomeSection | null = uniqueItems.length > 0 ? {
     title: "Escuchado recientemente",
-    cards: items.map(mapHistoryToCard),
+    cards: uniqueItems.map(mapHistoryToCard),
   } : null;
 
   return {
