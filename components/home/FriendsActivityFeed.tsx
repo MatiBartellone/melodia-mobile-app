@@ -285,12 +285,14 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
         style={styles.filtersContainer}
         contentContainerStyle={styles.filtersContent}
       >
-        {ACTIVITY_FILTERS.map((filter) => (
+        {ACTIVITY_FILTERS.map((filter, index) => (
           <TouchableOpacity
             key={filter.key}
             style={[
               styles.filterChip,
               activeFilter === filter.key && styles.filterChipActive,
+              index === 0 && { marginLeft: 16 }, // Solo el primer filtro tiene margen izquierdo
+              index === ACTIVITY_FILTERS.length - 1 && { marginRight: 16 } // El último filtro tiene margen derecho
             ]}
             onPress={() => setActiveFilter(filter.key)}
           >
@@ -316,7 +318,11 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
         {filteredActivities.map((activity, index) => (
           <TouchableOpacity
             key={`${activity.user.id}-${activity.timestamp}-${index}`}
-            style={styles.activityCard}
+            style={[
+              styles.activityCard,
+              index === 0 && { marginLeft: 16 }, // Solo la primera card tiene margen izquierdo
+              index === filteredActivities.length - 1 && { marginRight: 16 } // La última card tiene margen derecho
+            ]}
             onPress={() => handleActivityPress(activity)}
           >
             <View style={styles.activityHeader}>
@@ -428,7 +434,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   filtersContent: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 0,
   },
   filterChip: {
     paddingHorizontal: 16,
@@ -450,15 +456,15 @@ const styles = StyleSheet.create({
   },
   activitiesContainer: {},
   activitiesContent: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 0,
   },
   activityCard: {
     width: 220,
+    height: 160, // Altura fija para todas las cards
     backgroundColor: COLORS.surface,
     borderRadius: 12,
     padding: 16,
     marginRight: 12,
-    minHeight: 140,
   },
   activityHeader: {
     marginBottom: 12,

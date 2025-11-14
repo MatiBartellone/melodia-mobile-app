@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import Header from "@/components/tabs/Header";
-import AppText from "@/components/AppText";
 import FriendsActivityFeed from "@/components/home/FriendsActivityFeed";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
@@ -9,7 +8,10 @@ import Toast from "@/components/toasts/Toast";
 import WelcomeModal from "@/components/modals/WelcomeModal";
 import { usePlaylists } from "@/context/playlist-context";
 import { HistoryIcon, BellIcon } from "@/utils/icons";
+import HomePage from "@/features/home";
 import { router, useFocusEffect } from "expo-router";
+import AppText from "@/components/AppText";
+import { ScrollView } from "react-native-gesture-handler";
 import { orchestratorService } from "@/services/orchestratorService";
 import { notificationsService } from "@/services/notificationsService";
 
@@ -100,6 +102,8 @@ export default function HomeScreen() {
           </TouchableOpacity>
         }
       />
+      <HomePage />
+      
       <ScrollView 
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -140,6 +144,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+
   scrollView: {
     flex: 1,
   },

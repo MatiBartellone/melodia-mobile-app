@@ -1,5 +1,6 @@
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import { UserActivityResponse } from "@/types/activity";
+import { TopShortcutsResponse } from "@/types/home";
 
 const METRICS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics";
 
@@ -92,6 +93,12 @@ export const metricsService = {
     const res = await fetchWithAuth(url);
     if (!res.ok) throw new Error("Error fetching user activity");
     return await res.json();
-  }
+  },
+
+  async getShortcutsByUser(): Promise<TopShortcutsResponse> {
+    const res = await fetchWithAuth(`${METRICS_BASE}/me/top-shortcuts`);
+    if (!res.ok) throw new Error("Error fetching shortcuts by user");
+    return await res.json();
+  },
 };
 export default metricsService;

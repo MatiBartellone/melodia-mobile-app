@@ -9,6 +9,7 @@ import { ActivityIndicator } from "react-native";
 import { UserProvider } from "@/context/user-context";
 import { PlayerProvider } from "@/context/player-context";
 import { PlaylistsProvider } from "@/context/playlist-context";
+import { LibraryProvider } from "@/context/library-context";
 import * as Linking from "expo-linking";
 import * as Notifications from 'expo-notifications';
 import { useRouter } from "expo-router";
@@ -156,24 +157,26 @@ export default function RootLayout() {
   return (
     <LoadingProvider>
       <PlaylistsProvider>
-        <UserProvider>
-          <AuthProvider>
-            <PlayerProvider>
-              <SafeAreaProvider>
-                <GestureHandlerRootView style={{ flex: 1 }}>
-                  <BottomSheetModalProvider>
-                    <NotificationPreferencesProvider>
-                      <View style={{ flex: 1 }}>
-                        <LoadingSpinnerWrapper />
-                        <Slot />
-                      </View>
-                    </NotificationPreferencesProvider>
-                  </BottomSheetModalProvider>
-                </GestureHandlerRootView>
-              </SafeAreaProvider>
-            </PlayerProvider>
-          </AuthProvider>
-        </UserProvider>
+        <LibraryProvider>
+          <UserProvider>
+            <AuthProvider>
+              <PlayerProvider>
+                <SafeAreaProvider>
+                  <GestureHandlerRootView style={{ flex: 1 }}>
+                    <BottomSheetModalProvider>
+                      <NotificationPreferencesProvider>
+                        <View style={{ flex: 1 }}>
+                          <LoadingSpinnerWrapper />
+                          <Slot />
+                        </View>
+                      </NotificationPreferencesProvider>
+                    </BottomSheetModalProvider>
+                  </GestureHandlerRootView>
+                </SafeAreaProvider>
+              </PlayerProvider>
+            </AuthProvider>
+          </UserProvider>
+        </LibraryProvider>
       </PlaylistsProvider>
     </LoadingProvider>
   );

@@ -10,12 +10,14 @@ import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import SlidePanel from "@/components/SlidePanel";
 import InputContainer from "@/components/InputContainer";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { playlistService } from "@/services/playlistService";
 import { usePlaylists } from "@/context/playlist-context";
-import { Playlist } from "@/types/playlist";
-import PlaylistsManager from "@/components/playlist/PlaylistsManager";
 import { SearchIcon } from "@/utils/icons";
+import { useLibrary } from "@/features/library/hooks/useLibrary";
+import LibraryContent from "@/features/library/components/LibraryContent";
+import { LibraryItem } from "@/features/library/types";
+import { useLibraryContext } from "@/context/library-context";
 
 export default function LibraryScreen() {
   const { user } = useUser();
@@ -24,32 +26,66 @@ export default function LibraryScreen() {
     addPlaylist,
     showToast,
   } = usePlaylists();
+  const { refreshLibraryIds } = useLibraryContext();
   const [newPlaylistName, setNewPlaylistName] = useState("");
+  const [slidePanelVisiblePlaylistCreate, setSlidePanelPlaylistCreateVisible] = useState(false);
 
-  const handlePlaylistPress = (playlist: Playlist) => {
-    router.push({
-      pathname: "/(tabs)/library/[playlistId]",
-      params: { playlistId: playlist.id },
-    });
+  // Hook de biblioteca
+  const {
+    items,
+    isLoading,
+    isFetchingMore,
+    hasMore,
+    loadMore,
+    refresh,
+    lastOffsetRef,
+  } = useLibrary();
+
+  // Refrescar biblioteca al entrar a la página
+  useFocusEffect(
+    React.useCallback(() => {
+      refresh();
+      refreshLibraryIds();
+    }, [refresh, refreshLibraryIds])
+  );
+
+  const handleItemPress = (item: LibraryItem) => {
+    if (item.type === "playlist") {
+      // Navegar a playlist detail
+      router.push({
+        pathname: "/(tabs)/library/[playlistId]",
+        params: { playlistId: item.id },
+      });
+    } else {
+      // Navegar a colección
+      router.push({
+        pathname: "/(tabs)/collection/[collection_id]",
+        params: {
+          collection_id: item.id,
+          from: "/(tabs)/library",
+        },
+      });
+    }
   };
 
   const handleCreatePlaylist = async (newPlaylistName: string) => {
-      try {
-        const newPlaylist = await playlistService.createPlaylist(newPlaylistName);
-        addPlaylist(newPlaylist);
-        setNewPlaylistName("");
-        setSlidePanelPlaylistCreateVisible(false);
-        router.push({
-          pathname: "/(tabs)/library/[playlistId]",
-          params: { playlistId: newPlaylist.id },
-        });
-      } catch (error: any) {
-        console.error("Error creando playlist:", error);
-        showToast(error.message || "Error al crear playlist", "error");
-      }
-    };
-  
-  const [slidePanelVisiblePlaylistCreate,setSlidePanelPlaylistCreateVisible] = useState(false);
+    try {
+      const newPlaylist = await playlistService.createPlaylist(newPlaylistName);
+      addPlaylist(newPlaylist);
+      setNewPlaylistName("");
+      setSlidePanelPlaylistCreateVisible(false);
+      // Refrescar biblioteca para incluir la nueva playlist
+      await refresh();
+      // Navegar a la nueva playlist
+      router.push({
+        pathname: "/(tabs)/library/[playlistId]",
+        params: { playlistId: newPlaylist.id },
+      });
+    } catch (error: any) {
+      console.error("Error creando playlist:", error);
+      showToast(error.message || "Error al crear playlist", "error");
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -91,10 +127,15 @@ export default function LibraryScreen() {
         }
       />
 
-      <PlaylistsManager
-        setSlidePanelPlaylistCreateVisible={setSlidePanelPlaylistCreateVisible}
-        handlePlaylistPress={handlePlaylistPress}
-        canRefresh={true}
+      <LibraryContent
+        items={items}
+        isLoading={isLoading}
+        isFetchingMore={isFetchingMore}
+        hasMore={hasMore}
+        onItemPress={handleItemPress}
+        onEndReached={loadMore}
+        onRefresh={refresh}
+        lastOffsetRef={lastOffsetRef}
       />
 
       {/* SlidePanel para crear playlist */}
