@@ -9,7 +9,9 @@ export interface HomeCard {
   likedSongsPlaylist?: boolean;
 
   isNewRelease?: boolean;
+  isUpcomingRelease?: boolean;
   songsIds?: string[];
+  scheduled_date?: string; // Para la cuenta regresiva
 }
 
 export interface HomeSection {

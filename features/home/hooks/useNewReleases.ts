@@ -17,6 +17,8 @@ export function useNewReleases() {
   const [currentPage, setCurrentPage] = useState(0);
   
   const lastOffsetRef = useRef(0);
+  const followingArtistsRef = useRef<string[]>([]);
+  const loadingRef = useRef(false);
 
   const mapReleaseToCard = useCallback((rel: NewReleasesFromArtistsResponse): HomeCard => (
     {
@@ -34,8 +36,10 @@ export function useNewReleases() {
       const me = await usersService.getMyProfile();
       const myId = me.id || "";
       if (!myId) {
-        setFollowingArtists([]);
-        return [];
+        const emptyArtists: string[] = [];
+        setFollowingArtists(emptyArtists);
+        followingArtistsRef.current = emptyArtists;
+        return emptyArtists;
       }
       
       const followingRaw = await usersService.getFollowing(myId, "artist");
@@ -44,19 +48,26 @@ export function useNewReleases() {
         : [];
       
       setFollowingArtists(artists);
+      followingArtistsRef.current = artists;
       return artists;
     } catch (e) {
       console.error("useNewReleases: Error loading following artists", e);
-      setFollowingArtists([]);
-      return [];
+      const emptyArtists: string[] = [];
+      setFollowingArtists(emptyArtists);
+      followingArtistsRef.current = emptyArtists;
+      return emptyArtists;
     }
   }, []);
 
   const loadInitialReleases = useCallback(async () => {
+    if (loadingRef.current) return;
+    
+    loadingRef.current = true;
     setIsLoading(true);
     setError(null);
+    
     try {
-      let artists = followingArtists;
+      let artists = followingArtistsRef.current;
       if (artists.length === 0) {
         artists = await loadFollowingArtists();
       }
@@ -65,6 +76,7 @@ export function useNewReleases() {
         setItems([]);
         setHasMore(false);
         setIsLoading(false);
+        loadingRef.current = false;
         return;
       }
 
@@ -83,17 +95,18 @@ export function useNewReleases() {
       console.error("useNewReleases: loadInitialReleases error", e);
     } finally {
       setIsLoading(false);
+      loadingRef.current = false;
     }
-  }, [followingArtists, loadFollowingArtists]);
+  }, [loadFollowingArtists]);
 
   const loadMore = useCallback(async () => {
-    if (!hasMore || isFetchingMore || followingArtists.length === 0) return;
+    if (!hasMore || isFetchingMore || followingArtistsRef.current.length === 0) return;
     
     setIsFetchingMore(true);
     try {
       const nextPage = currentPage + 1;
       const more = await catalogService.listNewReleasesFromArtists(
-        followingArtists,
+        followingArtistsRef.current,
         nextPage,
         ITEMS_PER_PAGE
       );
@@ -107,11 +120,11 @@ export function useNewReleases() {
     } finally {
       setIsFetchingMore(false);
     }
-  }, [hasMore, isFetchingMore, followingArtists, currentPage]);
+  }, [hasMore, isFetchingMore, currentPage]);
 
   const refresh = useCallback(async () => {
     try {
-      let artists = followingArtists;
+      let artists = followingArtistsRef.current;
       if (artists.length === 0) {
         artists = await loadFollowingArtists();
       }
@@ -135,7 +148,7 @@ export function useNewReleases() {
     } catch (e) {
       console.error("useNewReleases: refresh error", e);
     }
-  }, [followingArtists, loadFollowingArtists]);
+  }, [loadFollowingArtists]);
 
   const resetState = useCallback(() => {
     setItems([]);
@@ -149,10 +162,7 @@ export function useNewReleases() {
 
   useEffect(() => {
     loadInitialReleases();
-    return () => {
-      resetState();
-    };
-  }, [loadInitialReleases, resetState]);
+  }, []);
 
   const section: HomeSection | null = items.length > 0 ? {
     title: "Nuevos Lanzamientos",

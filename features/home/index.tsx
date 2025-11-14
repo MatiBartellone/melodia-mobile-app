@@ -5,6 +5,7 @@ import { COLORS } from "@/constants/colors";
 import HomeContent from "./components/HomeContent";
 import { useRecentHistory } from "./hooks/useRecentHistory";
 import { useNewReleases } from "./hooks/useNewReleases";
+import { useUpcomingReleases } from "./hooks/useUpcomingReleases";
 import useShortcutsSection from "./hooks/useShortcutsSection";
 import { HomeCard } from "./types";;
 import { useFocusEffect, router } from "expo-router";
@@ -59,6 +60,16 @@ const HomePage: React.FC = () => {
     lastOffsetRef: newReleasesOffsetRef,
   } = useNewReleases();
 
+  const {
+    section: upcomingReleasesSection,
+    isLoading: upcomingReleasesLoading,
+    isFetchingMore: upcomingReleasesFetchingMore,
+    hasMore: upcomingReleasesHasMore,
+    loadMore: upcomingReleasesLoadMore,
+    refresh: upcomingReleasesRefresh,
+    lastOffsetRef: upcomingReleasesOffsetRef,
+  } = useUpcomingReleases();
+
   const { section: shortcutsSection, loading: shortcutsLoading, refresh: shortcutsRefresh } = useShortcutsSection();
 
   const handleCardPress = (card: HomeCard) => {
@@ -89,18 +100,40 @@ const HomePage: React.FC = () => {
     }
   };
 
+  const refreshAllSections = React.useRef<{
+    recentRefresh?: () => void;
+    newReleasesRefresh?: () => void;
+    upcomingReleasesRefresh?: () => void;
+    shortcutsRefresh?: () => void;
+  }>({});
+
+  const hasInitiallyLoaded = React.useRef(false);
+
+  // Update refs
+  refreshAllSections.current.recentRefresh = recentRefresh;
+  refreshAllSections.current.newReleasesRefresh = newReleasesRefresh;
+  refreshAllSections.current.upcomingReleasesRefresh = upcomingReleasesRefresh;
+  refreshAllSections.current.shortcutsRefresh = shortcutsRefresh;
+
   useFocusEffect(
     React.useCallback(() => {
-      recentRefresh();
-      newReleasesRefresh();
-      shortcutsRefresh();
-    }, [recentRefresh, newReleasesRefresh, shortcutsRefresh])
+      // Only refresh on subsequent focus events, not initial load
+      if (hasInitiallyLoaded.current) {
+        refreshAllSections.current.recentRefresh?.();
+        refreshAllSections.current.newReleasesRefresh?.();
+        refreshAllSections.current.upcomingReleasesRefresh?.();
+        refreshAllSections.current.shortcutsRefresh?.();
+      } else {
+        hasInitiallyLoaded.current = true;
+      }
+    }, []) // No dependencies - stable callback
   );
 
   const isInitialLoading =
-    (recentLoading && !recentSection) ||
-    (newReleasesLoading && !newReleasesSection) ||
-    (shortcutsLoading && !shortcutsSection);
+    recentLoading ||
+    newReleasesLoading ||
+    upcomingReleasesLoading ||
+    shortcutsLoading;
   
   if (isInitialLoading) {
     return (
@@ -113,6 +146,7 @@ const HomePage: React.FC = () => {
   const composedSections = [
     ...(shortcutsSection ? [shortcutsSection] : []),
     ...(newReleasesSection ? [newReleasesSection] : []),
+    ...(upcomingReleasesSection ? [upcomingReleasesSection] : []),
     ...(recentSection ? [recentSection] : []),
   ];
 
@@ -133,6 +167,15 @@ const HomePage: React.FC = () => {
       isFetchingMore: newReleasesFetchingMore,
       hasMore: newReleasesHasMore,
       lastOffsetRef: newReleasesOffsetRef,
+    };
+  }
+  
+  if (upcomingReleasesSection) {
+    paginatedSections[upcomingReleasesSection.title] = {
+      onEndReached: upcomingReleasesLoadMore,
+      isFetchingMore: upcomingReleasesFetchingMore,
+      hasMore: upcomingReleasesHasMore,
+      lastOffsetRef: upcomingReleasesOffsetRef,
     };
   }
 

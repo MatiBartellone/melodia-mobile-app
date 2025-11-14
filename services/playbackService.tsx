@@ -204,7 +204,6 @@ async getPlaybackHistory(
   const queryString = params.toString();
   const url = `${PLAYBACK_BASE}/history`;
   const finalUrl = queryString ? `${url}?${queryString}` : url;
-  console.debug("Fetching playback history with URL:", finalUrl);
   const response = await fetchWithAuth(finalUrl);
 
   if (!response.ok) {

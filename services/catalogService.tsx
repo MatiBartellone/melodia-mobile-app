@@ -639,6 +639,20 @@ export const catalogService = {
     if (!res.ok) throw new Error("Error fetching new releases from artists");
     return await res.json(); // NewReleasesFromArtistsResponse[]
   },
+
+  async listUpcomingReleasesFromArtists(artistIds: string[], page?: number, limit?: number): Promise<[NewReleasesFromArtistsResponse]> {
+    var endpoint = `${CATALOG_SERVICE_URL}/collection/upcoming-releases-from-artists`;
+    if (page !== undefined && limit !== undefined) {
+      endpoint += `?page=${page}&limit=${limit}`;
+    }
+    const res = await fetchWithAuth(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(artistIds),
+    });
+    if (!res.ok) throw new Error("Error fetching upcoming releases from artists");
+    return await res.json(); // NewReleasesFromArtistsResponse[]
+  },
 };
 
 export default catalogService;

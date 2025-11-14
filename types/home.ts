@@ -11,4 +11,5 @@ export interface NewReleasesFromArtistsResponse {
   artists_names: string[];
   cover_url: string;
   songs_id: string[];
+  scheduled_date?: string; // Para próximos lanzamientos
 }

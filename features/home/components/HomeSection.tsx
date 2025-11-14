@@ -5,6 +5,7 @@ import { COLORS } from "@/constants/colors";
 import { HomeSection as HomeSectionType, HomeCard as HomeCardType } from "../types";
 import HomeCard from "./HomeCard";
 import NewReleaseCard from "./NewReleaseCard";
+import UpcomingReleaseCard from "./UpcomingReleaseCard";
 
 interface HomeSectionProps {
   section: HomeSectionType;
@@ -57,6 +58,8 @@ const HomeSection: React.FC<HomeSectionProps> = ({
         renderItem={({ item }) => (
           item.isNewRelease ? (
             <NewReleaseCard card={item} onPress={onCardPress} onToast={onToast} />
+          ) : item.isUpcomingRelease ? (
+            <UpcomingReleaseCard card={item} onPress={onCardPress} />
           ) : (
             <HomeCard card={item} onPress={onCardPress} />
           )

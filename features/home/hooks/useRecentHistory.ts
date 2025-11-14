@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import playbackService, { HistoryFilters, HistoryItem } from "@/services/playbackService";
 import { HomeCard, HomeSection } from "../types";
 
+// Create a stable empty filters object outside the component
+const DEFAULT_FILTERS: HistoryFilters = {};
 
-export function useRecentHistory(filters: HistoryFilters = {}) {
+export function useRecentHistory(filters: HistoryFilters = DEFAULT_FILTERS) {
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
@@ -11,6 +13,9 @@ export function useRecentHistory(filters: HistoryFilters = {}) {
   const [hasMore, setHasMore] = useState(true);
   
   const lastOffsetRef = useRef(0);
+  const loadingRef = useRef(false);
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
 
   const mapHistoryToCard = useCallback((item: HistoryItem): HomeCard => ({
     id: `${item.song.song_id}-${item.played_at}`,
@@ -22,10 +27,15 @@ export function useRecentHistory(filters: HistoryFilters = {}) {
   }), []);
 
   const loadInitialHistory = useCallback(async () => {
+    if (loadingRef.current) {
+      return;
+    }
+    
+    loadingRef.current = true;
     setIsLoading(true);
     setError(null);
     try {
-      const data = await playbackService.getPlaybackHistory(filters);
+      const data = await playbackService.getPlaybackHistory(filtersRef.current);
       setItems(data);
       setHasMore(data.length > 0);
     } catch (e) {
@@ -33,8 +43,9 @@ export function useRecentHistory(filters: HistoryFilters = {}) {
       console.error("useRecentHistory loadInitialHistory error", e);
     } finally {
       setIsLoading(false);
+      loadingRef.current = false;
     }
-  }, [JSON.stringify(filters)]);
+  }, []);
 
   const loadMore = useCallback(async () => {
     if (!hasMore || isFetchingMore) return;
@@ -42,7 +53,7 @@ export function useRecentHistory(filters: HistoryFilters = {}) {
     setIsFetchingMore(true);
     try {
       const skip = items.length;
-      const more = await playbackService.getPlaybackHistory({ ...filters, skip });
+      const more = await playbackService.getPlaybackHistory({ ...filtersRef.current, skip });
       setItems((prev) => [...prev, ...more]);
       setHasMore(more.length > 0);
     } catch (e) {
@@ -50,17 +61,24 @@ export function useRecentHistory(filters: HistoryFilters = {}) {
     } finally {
       setIsFetchingMore(false);
     }
-  }, [hasMore, isFetchingMore, items.length, JSON.stringify(filters)]);
-
+  }, [hasMore, isFetchingMore, items.length]);
+  
   const refresh = useCallback(async () => {
+    if (loadingRef.current) {
+      return;
+    }
+    
+    loadingRef.current = true;
     try {
-      const data = await playbackService.getPlaybackHistory(filters);
+      const data = await playbackService.getPlaybackHistory(filtersRef.current);
       setItems(data);
       setHasMore(data.length > 0);
     } catch (e) {
       console.error("useRecentHistory refresh error", e);
+    } finally {
+      loadingRef.current = false;
     }
-  }, [JSON.stringify(filters)]);
+  }, []);
 
   const resetState = useCallback(() => {
     setItems([]);

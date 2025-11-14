@@ -162,18 +162,15 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
     } finally {
       setLoading(false);
     }
-  }, [buildSkeletonCards]);
+  }, []);
 
   useEffect(() => {
     loadShortcuts();
-    return () => {
-      abortRef.current?.abort();
-    };
-  }, [loadShortcuts]);
+  }, []);
 
   const refresh = useCallback(() => {
     loadShortcuts();
-  }, [loadShortcuts]);
+  }, []);
 
   return {
     section,

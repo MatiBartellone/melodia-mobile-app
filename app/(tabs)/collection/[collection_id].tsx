@@ -392,10 +392,13 @@ export default function CollectionScreen() {
     [collection, songs, player]
   );
 
+  // Check if the collection is scheduled either by URL parameter or by collection state
+  const isCollectionScheduled = isScheduled || (collection?.state ?? "").toLowerCase() === "programado";
+
   const renderHeader = React.useMemo(() => {
     return (
       <View>
-        {isScheduled ? (
+        {isCollectionScheduled ? (
           <CollectionHeaderScheduled
             collection={collection}
             onArtistPress={(id) =>
@@ -419,7 +422,7 @@ export default function CollectionScreen() {
         <View style={styles.tracksHeader}>
           {/* Left: add / check button + more-vertical */}
           <View style={styles.leftHeader}>
-            {isScheduled ? (
+            {isCollectionScheduled ? (
               // Si es programado, mostrar icono de compartir
               <TouchableOpacity
                 style={{ marginRight: 15 }}
@@ -491,7 +494,7 @@ export default function CollectionScreen() {
           </View>
 
           {/* Right: si es lanzamiento programado mostrar pre-guardar, si no mantener shuffle+play */}
-          {isScheduled ? (
+          {isCollectionScheduled ? (
             <View style={styles.headerButtons}>
               <TouchableOpacity
                 onPress={() => {
@@ -567,6 +570,7 @@ export default function CollectionScreen() {
   }, [
     collection,
     isScheduled,
+    isCollectionScheduled,
     isInLibrary,
     isPresaved,
     isShuffleActive,
@@ -704,7 +708,7 @@ export default function CollectionScreen() {
         ListHeaderComponent={
           <>
             {renderHeader}
-            {isScheduled && (
+            {isCollectionScheduled && (
               <View style={{ paddingHorizontal: 16, marginVertical: 8 }}>
                 <AppText
                   weight="bold"
