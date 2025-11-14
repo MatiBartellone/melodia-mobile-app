@@ -81,9 +81,9 @@ export default function NotificationItem({
 
       case "content_shared":
         if (data.playlistId) {
-          title = `${data.senderName} te compartió una playlist`;
+          title = `${data.senderName} te compartió la playlist ${data.playlistName}`;
         } else {
-          title = `${data.senderName} te compartió ${data.albumName}`;
+          title = `${data.senderName} te compartió la canción ${data.albumName}`;
         }
         break;
 

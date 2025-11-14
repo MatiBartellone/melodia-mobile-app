@@ -17,7 +17,8 @@ export const PublicPlaylistsSection = ({
   isLoading = true,
   onViewAll 
 }: PublicPlaylistsSectionProps) => {
-  const router = useRouter();
+  const router = useRouter();  
+  const publicPlaylists = (playlists || []).filter((p: any) => p?.public === true);
   
   const handlePlaylistPress = (playlist: any) => {
     router.push({
@@ -64,14 +65,14 @@ export const PublicPlaylistsSection = ({
     <View style={styles.sectionContainer}>
       <View style={styles.sectionHeader}>
         <AppText weight="bold" style={styles.sectionTitle}>Playlists públicas</AppText>
-        { playlists.length > 0 && onViewAll && (
+        { publicPlaylists.length > 0 && onViewAll && (
           <TouchableOpacity onPress={onViewAll}>
             <AppText style={styles.seeAllText}>Ver todo</AppText>
           </TouchableOpacity>
         )}
       </View>
       <FlatList
-        data={isLoading ? [1, 2, 3, 4, 5] : playlists}
+        data={isLoading ? [1, 2, 3, 4, 5] : publicPlaylists}
         // data={playlists.length > 0 ? playlists : [1, 2, 3, 4, 5]}
         renderItem={isLoading ? renderSkeleton : renderPlaylist}
         keyExtractor={(item, index) => `playlist-${index}`}
@@ -81,7 +82,7 @@ export const PublicPlaylistsSection = ({
         snapToInterval={160}
         decelerationRate="fast"
       />
-      { playlists.length === 0 && !isLoading && (
+      { publicPlaylists.length === 0 && !isLoading && (
         <View style={{ paddingHorizontal: 16 }}>
           <AppText style={{ color: COLORS.textSecondary, fontSize: 14 }}>
             Este usuario no ha hecho públicas sus playlists.
