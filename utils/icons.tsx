@@ -1,5 +1,7 @@
 import Svg, {Rect, Path, Polyline, Line, Defs, ClipPath,Image as SvgImage,G, Circle} from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
+import { COLORS } from "@/constants/colors";
+import { Text, View } from "react-native";
 
 // SVGs de los iconos de Spotify
 function HomeIcon({ color, active }: { color: string; active?: boolean }) {
@@ -563,5 +565,61 @@ function DragHandleIcon({
   );
 }
 
+function BellIcon({ size = 24, color = ICON_PLAYLIST_COLOR, unreadCount = 0 }: { size?: number; color?: string; unreadCount?: number }) {
+  const hasUnread = unreadCount > 0;
+  const displayCount = unreadCount > 9 ? "9+" : String(unreadCount);
+  
+  return (
+    <View style={{ position: 'relative' }}>
+      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <Path
+          d="M18 8C18 6.4087 17.3679 4.88258 16.2426 3.75736C15.1174 2.63214 13.5913 2 12 2C10.4087 2 8.88258 2.63214 7.75736 3.75736C6.63214 4.88258 6 6.4087 6 8C6 15 3 17 3 17H21C21 17 18 15 18 8Z"
+          stroke={ hasUnread ? "#fff" : color }
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill={ hasUnread ? "#fff" : "none" }
+        />
+        <Path
+          d="M13.73 21C13.5542 21.3031 13.3019 21.5547 12.9982 21.7295C12.6946 21.9044 12.3504 21.9965 12 21.9965C11.6496 21.9965 11.3054 21.9044 11.0018 21.7295C10.6982 21.5547 10.4458 21.3031 10.27 21"
+          stroke={ hasUnread ? "#fff" : color }
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+      {hasUnread && (
+        <View
+          style={{
+            position: 'absolute',
+            top: -6,
+            right: -8,
+            backgroundColor: COLORS.melodiaSecondary,
+            borderRadius: 12,
+            minWidth: 20,
+            height: 20,
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingHorizontal: 0,
+            borderWidth: 1.5,
+            borderColor: COLORS.background,
+          }}
+        >
+          <Text
+            style={{
+              color: '#fff',
+              fontSize: 10,
+              fontWeight: 'bold',
+              textAlign: 'center',
+              lineHeight: 10,
+            }}
+          >
+            {displayCount}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
 
-export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon, HistoryIcon, DeleteHistoryIcon, ArtistIcon, UncheckedIcon, CheckedIcon, DragHandleIcon };
+export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon, HistoryIcon, DeleteHistoryIcon, ArtistIcon, UncheckedIcon, CheckedIcon, DragHandleIcon, BellIcon };
