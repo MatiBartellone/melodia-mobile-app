@@ -71,6 +71,11 @@ export default function CollectionScreen() {
   const { isInLibrary, addToLibrary, removeFromLibrary } = useLibraryContext();
   const inLibrary = isInLibrary(collection_id);
   
+  // Sincronizar isPresaved con inLibrary
+  useEffect(() => {
+    setIsPresaved(inLibrary);
+  }, [inLibrary]);
+  
   const { addLikedSong, removeLikedSong, isLikedSong, refreshLikedSongs, addPlaylist, updatePlaylist } =
     usePlaylists();
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -437,24 +442,17 @@ export default function CollectionScreen() {
         )}
 
         <View style={styles.tracksHeader}>
-          {/* Left: add / check button + more-vertical */}
+          {/* Left: Tracklist preview text */}
           <View style={styles.leftHeader}>
-            {isCollectionScheduled ? (
-              // Si es programado, mostrar icono de compartir
-              <TouchableOpacity
-                style={{ marginRight: 15 }}
-                onPress={() => {
-                  console.log(
-                    "Compartir lanzamiento programado",
-                    collection_id
-                  );
-                }}
-                accessibilityRole="button"
+            {isCollectionScheduled && (
+              <AppText
+                weight="bold"
+                style={{ fontSize: 20, color: COLORS.textPrimary }}
               >
-                <Feather name="share-2" size={20} color={COLORS.textPrimary} />
-              </TouchableOpacity>
-            ) : (
-              // Si no es programado, mostrar botón de agregar/check
+                Tracklist preview
+              </AppText>
+            )}
+            {!isCollectionScheduled && (
               <TouchableOpacity
                 style={[styles.addBtn, inLibrary && styles.addBtnActive]}
                 onPress={async () => {
@@ -493,56 +491,58 @@ export default function CollectionScreen() {
                 )}
               </TouchableOpacity>
             )}
-
-            <TouchableOpacity
-              style={styles.moreBtn}
-              onPress={() => {
-                // abrir menu de opciones (placeholder)
-                console.log("More pressed for collection", collection_id);
-              }}
-              accessibilityRole="button"
-            >
-              <Feather
-                name="more-vertical"
-                size={18}
-                color={COLORS.textSecondary}
-              />
-            </TouchableOpacity>
           </View>
 
           {/* Right: si es lanzamiento programado mostrar pre-guardar, si no mantener shuffle+play */}
           {isCollectionScheduled ? (
             <View style={styles.headerButtons}>
               <TouchableOpacity
-                onPress={() => {
-                  // toggle pre-save state (placeholder: aquí llamar a servicio)
-                  if (!isPresaved) {
-                    setIsPresaved(true);
+                onPress={async () => {
+                  if (isLoadingLibrary) return;
+                  
+                  setIsLoadingLibrary(true);
+                  try {
+                    if (!inLibrary) {
+                      await addToLibrary(collection_id);
+                      setIsPresaved(true);
+                      setShowToast(true);
+                      setToastMessage("¡Pre-guardado para lanzamiento!");
+                    } else {
+                      await removeFromLibrary(collection_id);
+                      setIsPresaved(false);
+                      setShowToast(true);
+                      setToastMessage("Pre-guardado eliminado");
+                    }
+                  } catch (error) {
+                    console.error("Error toggling presave status:", error);
                     setShowToast(true);
-                    setToastMessage("Pre-guardado para lanzamiento");
-                  } else {
-                    setIsPresaved(false);
-                    setShowToast(true);
-                    setToastMessage("Pre-guardado removido");
+                    setToastMessage("Error al actualizar pre-guardado");
+                  } finally {
+                    setIsLoadingLibrary(false);
                   }
                 }}
                 style={
-                  isPresaved
+                  inLibrary
                     ? styles.presaveBtnOutline
                     : styles.presaveBtnFilled
                 }
                 accessibilityRole="button"
+                disabled={isLoadingLibrary}
               >
-                <AppText
-                  weight="medium"
-                  style={
-                    isPresaved
-                      ? styles.presaveBtnTextOutline
-                      : styles.presaveBtnTextFilled
-                  }
-                >
-                  {isPresaved ? "Eliminar ×" : "Preguardar +"}
-                </AppText>
+                {isLoadingLibrary ? (
+                  <ActivityIndicator size="small" color={inLibrary ? COLORS.secondary : "#fff"} />
+                ) : (
+                  <AppText
+                    weight="medium"
+                    style={
+                      inLibrary
+                        ? styles.presaveBtnTextOutline
+                        : styles.presaveBtnTextFilled
+                    }
+                  >
+                    {inLibrary ? "Eliminar ×" : "Preguardar +"}
+                  </AppText>
+                )}
               </TouchableOpacity>
             </View>
           ) : (
@@ -761,16 +761,6 @@ export default function CollectionScreen() {
         ListHeaderComponent={
           <>
             {renderHeader}
-            {isCollectionScheduled && (
-              <View style={{ paddingHorizontal: 16, marginVertical: 8 }}>
-                <AppText
-                  weight="bold"
-                  style={{ fontSize: 20, color: COLORS.textPrimary }}
-                >
-                  Tracklist preview
-                </AppText>
-              </View>
-            )}
           </>
         }
         contentContainerStyle={{ paddingBottom: 40 }}
