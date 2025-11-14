@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Image } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { router } from "expo-router";
+import FollowButton from "@/components/buttons/FollowButton";
+import { is } from "date-fns/locale";
 
 interface ArtistSummaryCardProps {
   user: {
@@ -10,16 +12,22 @@ interface ArtistSummaryCardProps {
     bio?: string;
     monthly_listeners?: number;
     photos?: string[];
+    isFollowing?: boolean;
+    id?: number | string;
   };
   isOwnProfile: boolean;
   onSeeMorePress?: () => void;
+  artistRanking: number | undefined;
+  onFollowPress: () => void;
 }
 
 export default function ArtistSummaryCard({
   user,
   isOwnProfile,
   onSeeMorePress,
-}: ArtistSummaryCardProps) {
+  artistRanking,
+  onFollowPress,
+}: ArtistSummaryCardProps & { artistRanking?: number }) {
   const monthlyListeners = user.monthly_listeners || 0;
   const bio = user.bio || "";
   const firstPhoto =
@@ -32,6 +40,13 @@ export default function ArtistSummaryCard({
       console.log("Seguir usuario");
     }
   };
+
+  const [processingIds, setProcessingIds] = useState<string[]>([]);
+
+  const toggleProcessing = (id: string, on: boolean) => {
+    setProcessingIds(prev => on ? Array.from(new Set([...prev, id])) : prev.filter(x => x !== id));
+  };
+  
 
   if (!firstPhoto && !bio) {
     return (
@@ -104,6 +119,11 @@ export default function ArtistSummaryCard({
         {/* Fila superior: Nombre y botón */}
         <View style={styles.topRow}>
           <View style={styles.artistInfo}>
+            {artistRanking && (
+              <AppText style={styles.artistRanking}>
+                N° {artistRanking} en el mundo
+              </AppText>
+            )}
             <AppText weight="bold" style={styles.artistName}>
               {user.username}
             </AppText>
@@ -112,14 +132,11 @@ export default function ArtistSummaryCard({
             </AppText>
           </View>
 
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={handleActionPress}
-          >
-            <AppText style={styles.actionButtonText}>
-              {isOwnProfile ? "Editar" : "Seguir"}
-            </AppText>
-          </TouchableOpacity>
+          <FollowButton
+            isOwnProfile={isOwnProfile}
+            isFollowing={!!user.isFollowing}
+            onPress={onFollowPress}
+          />
         </View>
 
         {/* Biografía */}
@@ -238,6 +255,11 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 12,
   },
+  artistRanking: {
+    fontSize: 14,
+    color: "rgba(255, 255, 255, 0.9)",
+    marginBottom: 4,
+  },
   artistName: {
     fontSize: 18,
     color: COLORS.textPrimary,
@@ -245,7 +267,7 @@ const styles = StyleSheet.create({
   },
   monthlyListeners: {
     fontSize: 14,
-    color: COLORS.textSecondary,
+    color: "rgba(255, 255, 255, 0.9)",
   },
 
   // Botón de acción

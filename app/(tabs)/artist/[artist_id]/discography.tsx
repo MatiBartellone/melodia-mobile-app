@@ -96,21 +96,21 @@ export default function DiscographyScreen() {
   }, [publishedDiscography]);
 
   const classified = useMemo(
-    () => classifyDiscography(publishedDiscography, artist_id),
+    () => classifyDiscography(publishedDiscography || [], artist_id),
     [publishedDiscography, artist_id]
   );
 
   const sections = [
-    { key: "albums", title: "Álbumes", items: classified.albums },
+    { key: "albums", title: "Álbumes", items: classified.albums || [] },
     {
       key: "singles",
       title: "Sencillos y EP",
-      items: classified.singlesAndEPs,
+      items: classified.singlesAndEPs || [],
     },
     {
       key: "popular",
       title: "Lanzamientos Populares",
-      items: popularDiscography,
+      items: popularDiscography || [],
     },
   ];
 
@@ -119,17 +119,17 @@ export default function DiscographyScreen() {
   const getActiveCollections = (): Collection[] => {
     switch (activeTab) {
       case "albums":
-        return classified.albums;
+        return classified.albums || [];
       case "singles":
-        return classified.singlesAndEPs;
+        return classified.singlesAndEPs || [];
       case "popular":
-        return publishedDiscography;
+        return popularDiscography || [];
       default:
         // Si no hay filtro, muestra todas
         const all = [
-          ...classified.albums,
-          ...classified.singlesAndEPs,
-          ...publishedDiscography,
+          ...(classified.albums || []),
+          ...(classified.singlesAndEPs || []),
+          ...(popularDiscography || []),
         ];
         return all.filter(
           (col, idx, arr) => arr.findIndex((c) => c.id === col.id) === idx
@@ -140,10 +140,10 @@ export default function DiscographyScreen() {
   const selectedSection = DISC_TABS.find((t) => t.key === activeTab);
 
   const scheduledMap: Record<string, Collection[]> = {
-    albums: proxDiscography.filter(
+    albums: (proxDiscography || []).filter(
       (c) => (c.type?.toLowerCase?.() ?? "") === "album"
     ),
-    singles: proxDiscography.filter((c) => {
+    singles: (proxDiscography || []).filter((c) => {
       const t = c.type?.toLowerCase?.() ?? "";
       return t === "single" || t === "ep";
     }),

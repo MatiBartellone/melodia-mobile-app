@@ -22,6 +22,7 @@ import { usePlaylists } from "@/context/playlist-context";
 import LikeButton from "@/components/buttons/LikeButton";
 import { isSongBlocked } from "@/utils/songValidation";
 import { useUser } from "@/context/user-context";
+import EqualizerBars from "@/components/ui/EqualizerBars";
 
 function formatDuration(ms: number) {
   if (!ms || isNaN(ms)) return "0:00";
@@ -37,6 +38,10 @@ export interface ArtistMusicSectionProps {
   onSeeMorePress?: () => void;
   popularSongs?: Song[];
   playCountMap?: Record<string, number>;
+  artistRanking?: number | undefined;
+  onFollowPress?: () => void;
+  currentSongId?: string | null;
+  isPlaying?: boolean;
 }
 
 export function ArtistMusicSection(props: ArtistMusicSectionProps) {
@@ -45,6 +50,10 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     isOwnProfile = false,
     onSeeMorePress,
     popularSongs: popularSongsProp,
+    artistRanking,
+    onFollowPress,
+    currentSongId,
+    isPlaying = false,
   } = props;
   const { user: currentUser } = useUser();
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
@@ -170,7 +179,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       if (isLikedSong(song.id)) {
         removeLikedSong(song.id);
       } else {
-        addLikedSong(song.id);
+        addLikedSong(song.id, user);
       }
 
       // Forzar la actualización del estado global.
@@ -214,6 +223,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     isLastVisible: boolean = false
   ) => {
     const isBlocked = isSongBlocked(song, currentUser.country);
+    const isCurrentSong = currentSongId === song.id;
     
     return (
       <TouchableOpacity
@@ -227,9 +237,19 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         disabled={isBlocked}
       >
         {showIndex && (
-          <AppText style={[styles.songIndex, isBlocked && styles.textBlocked]}>
-            {index + 1}
-          </AppText>
+          <View style={styles.songIndexContainer}>
+            {isCurrentSong ? (
+              <EqualizerBars 
+                isPlaying={isPlaying} 
+                color={COLORS.secondary} 
+                size={16} 
+              />
+            ) : (
+              <AppText style={[styles.songIndex, isBlocked && styles.textBlocked]}>
+                {index + 1}
+              </AppText>
+            )}
+          </View>
         )}
         <View style={styles.songCover}>
           {song.cover_url ? (
@@ -244,7 +264,11 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         <View style={styles.songInfo}>
           <AppText 
             weight="medium" 
-            style={[styles.songTitle, isBlocked && styles.textBlocked]}
+            style={[
+              styles.songTitle, 
+              isBlocked && styles.textBlocked,
+              isCurrentSong && styles.songTitlePlaying
+            ]}
           >
             {song.title}
           </AppText>
@@ -651,12 +675,11 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
                   </AppText>
                   {discography.length > 0 && (
                     <AppText style={styles.artistPickYear}>
-                      {" · "}
                       <AppText weight="medium">
                         {artistPick.state?.toLowerCase() === "programado"
-                          ? "En camino"
+                          ? " · En camino"
                           : artistPick.id === latestPublishedId
-                          ? "Último lanzamiento"
+                          ? " · Último lanzamiento"
                           : ""}
                       </AppText>
                     </AppText>
@@ -750,10 +773,12 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           </AppText>
         </View>
         <ArtistSummaryCard
-          user={user}
-          isOwnProfile={isOwnProfile}
-          onSeeMorePress={onSeeMorePress}
-        />
+            user={user}
+            isOwnProfile={isOwnProfile}
+            onSeeMorePress={onSeeMorePress}
+            artistRanking={artistRanking ?? undefined}
+            onFollowPress={onFollowPress ?? (() => {})}
+          />
       </View>
       {/* Appears On */}
       {collabs.length > 0 && (
@@ -893,12 +918,16 @@ const styles = StyleSheet.create({
   songItemFading: {
     opacity: 0.5,
   },
-  songIndex: {
+  songIndexContainer: {
     width: 24,
+    marginRight: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  songIndex: {
     fontSize: 16,
     color: COLORS.textSecondary,
     textAlign: "center",
-    marginRight: 12,
   },
   songCover: {
     width: 48,
@@ -923,6 +952,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.textPrimary,
     marginBottom: 2,
+  },
+  songTitlePlaying: {
+    color: COLORS.secondary,
   },
   songArtist: {
     fontSize: 14,

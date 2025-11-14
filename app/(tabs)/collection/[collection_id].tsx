@@ -19,7 +19,7 @@ import { COLORS } from "@/constants/colors";
 import { isSongBlocked } from "@/utils/songValidation";
 import { useUser } from "@/context/user-context";
 import AppText from "@/components/AppText";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import CollectionHeaderScheduled from "@/components/collections/CollectionHeaderScheduled";
 import SimpleToast from "@/components/toasts/SimpleToast";
 import BottomSheetModal from "@/components/modals/BottomSheetModal";
@@ -43,6 +43,7 @@ export default function CollectionScreen() {
     collection_id?: string;
     is_scheduled?: string;
     from?: string;
+    track?: string; // Optional track ID
   };
   const collection_id = params.collection_id ?? "";
   const isScheduledString = (params.is_scheduled ?? "false")
@@ -530,9 +531,9 @@ export default function CollectionScreen() {
                 onPress={handleShuffleToggle}
                 style={styles.shuffleBtn}
               >
-                <Feather
+                <Ionicons
                   name="shuffle"
-                  size={18}
+                  size={28}
                   color={
                     isShuffleActive ? COLORS.secondary : COLORS.textSecondary
                   }
@@ -576,6 +577,17 @@ export default function CollectionScreen() {
     router,
     handlePlayPause,
   ]);
+
+  const trackId = params.track ?? null; // Extract the optional track ID
+
+  useEffect(() => {
+    if (trackId && songs.length > 0) {
+      const trackToPlay = songs.find((song) => song.id === trackId);
+      if (trackToPlay) {
+        handleTrackPress(trackToPlay, songs.indexOf(trackToPlay));
+      }
+    }
+  }, [trackId, songs]);
 
   if (loading) {
     return (
@@ -636,6 +648,7 @@ export default function CollectionScreen() {
 
             <View style={styles.stickyTitleContainer}>
               <AppText
+                weight="medium"
                 style={styles.stickyTitle}
                 numberOfLines={1}
               >

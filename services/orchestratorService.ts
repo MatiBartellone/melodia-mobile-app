@@ -96,11 +96,16 @@ class OrchestratorService {
         collectionId
       )}/try-publish`;
 
+      // Obtener el token de autenticación desde authService
+      const { authService } = await import("@/services/authService");
+      const token = await authService.getAccessToken();
+
       const taskRequest: ScheduledTaskRequest = {
         endpoint,
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(token && { Authorization: `Bearer ${token}` }),
         },
         payload: {
           publish_date: executeAt.toISOString(), // Enviamos la fecha actual para la comparación
