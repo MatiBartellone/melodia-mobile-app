@@ -60,7 +60,7 @@ export default function PlaylistMetadaHeader({
     ) : (
       <HeaderAlt transparent onPress={() => refresh()} />
     )}
-    <PlaylistHeader playlist={playlist} />
+    <PlaylistHeader playlist={playlist} isSortable={isSortable} />
     {user?.id === ownerUser?.id && (
       <PlaylistActions
         playlist={playlist}

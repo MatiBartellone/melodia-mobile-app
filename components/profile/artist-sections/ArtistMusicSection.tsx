@@ -7,7 +7,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
-import { Feather, Octicons, MaterialIcons } from "@expo/vector-icons";
+import { Feather, Octicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { Share } from "react-native";
 import AppText from "@/components/AppText";
@@ -16,17 +16,12 @@ import ArtistSummaryCard from "./ArtistSummaryCard";
 import { catalogService } from "@/services/catalogService";
 import type { Song } from "@/types/song";
 import type { Collection } from "@/types/collection";
-import BottomSheetModal from "@/components/modals/BottomSheetModal";
 import { playlistService } from "@/services/playlistService";
 import { router } from "expo-router";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { usePlaylists } from "@/context/playlist-context";
-import LikeButton from "@/components/buttons/LikeButton";
 import { isSongBlocked } from "@/utils/songValidation";
 import { orchestratorService } from "@/services/orchestratorService";
-import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
-import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
-import ShareSlidePanel from "@/components/ShareSlidePanel";
 import SimpleToast from "@/components/toasts/SimpleToast";
 import { useUser } from "@/context/user-context";
 import EqualizerBars from "@/components/ui/EqualizerBars";

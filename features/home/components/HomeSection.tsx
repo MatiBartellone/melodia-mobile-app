@@ -4,6 +4,7 @@ import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { HomeSection as HomeSectionType, HomeCard as HomeCardType } from "../types";
 import HomeCard from "./HomeCard";
+import ShortcutCard from "./ShortcutCard";
 import NewReleaseCard from "./NewReleaseCard";
 import UpcomingReleaseCard from "./UpcomingReleaseCard";
 
@@ -43,6 +44,40 @@ const HomeSection: React.FC<HomeSectionProps> = ({
     activeOffsetRef.current = offsetX;
   };
 
+  const isShortcutsSection = section.title === "Tus Atajos";
+
+  // Renderizado en grid para shortcuts (2 columnas)
+  if (isShortcutsSection) {
+    return (
+      <View style={styles.container}>
+        <AppText weight="bold" style={styles.sectionTitle}>
+          {section.title}
+        </AppText>
+        <View style={styles.gridContainer}>
+          <View style={styles.gridColumn}>
+            {section.cards.filter((_, index) => index % 2 === 0).map((item, index) => (
+              <ShortcutCard
+                key={`${section.title}:${item.id || item.collection_id || item.artist_id || 'item'}:${index * 2}`}
+                card={item}
+                onPress={onCardPress}
+              />
+            ))}
+          </View>
+          <View style={styles.gridColumn}>
+            {section.cards.filter((_, index) => index % 2 === 1).map((item, index) => (
+              <ShortcutCard
+                key={`${section.title}:${item.id || item.collection_id || item.artist_id || 'item'}:${index * 2 + 1}`}
+                card={item}
+                onPress={onCardPress}
+              />
+            ))}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  // Renderizado horizontal para el resto de secciones
   return (
     <View style={styles.container}>
       <AppText weight="bold" style={styles.sectionTitle}>
@@ -100,6 +135,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
+  },
+  gridContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  gridColumn: {
+    flex: 1,
   },
 });
 

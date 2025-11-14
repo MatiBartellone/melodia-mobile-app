@@ -138,12 +138,16 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
         if (likedCardIdx !== -1) {
           const [likedCard] = cards.splice(likedCardIdx, 1);
           const shuffledRest = shuffle(cards);
-          setSection({ title: "Tus Atajos", cards: [likedCard, ...shuffledRest] });
+          // Máximo 8 elementos: "Tus me gusta" + 7 más
+          const finalCards = [likedCard, ...shuffledRest].slice(0, 8);
+          setSection({ title: "Tus Atajos", cards: finalCards });
         } else {
-          setSection({ title: "Tus Atajos", cards: shuffle(cards) });
+          // Si no encontramos "Tus me gusta", mostrar máximo 8 elementos
+          setSection({ title: "Tus Atajos", cards: shuffle(cards).slice(0, 8) });
         }
       } else {
-        setSection({ title: "Tus Atajos", cards: shuffle(cards) });
+        // Sin "Tus me gusta", mostrar máximo 8 elementos
+        setSection({ title: "Tus Atajos", cards: shuffle(cards).slice(0, 8) });
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error cargando atajos");

@@ -18,6 +18,7 @@ import catalogService from "@/services/catalogService";
 import { playlistService } from "@/services/playlistService";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { getCurrentUserId } from "@/utils/currentUser";
 
 const ACTIVITY_FILTERS = [
   { key: "all" as ActivityFilter, label: "Todo" },
@@ -28,8 +29,7 @@ const ACTIVITY_FILTERS = [
 
 // Configuración del resumen
 const MAX_FRIENDS_TO_PROCESS = 10; // Máximo de amigos para procesar (performance)
-const ACTIVITIES_PER_PAGE = 10;  // Actividades por página
-const MAX_TOTAL_ACTIVITIES = 50;  // Máximo total de actividades
+const MAX_TOTAL_ACTIVITIES = 25;  // Máximo total de actividades a mostrar
 
 interface Props {
   userId: string;
@@ -37,14 +37,9 @@ interface Props {
 
 const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
   const [allActivities, setAllActivities] = useState<FriendActivity[]>([]);
-  const [displayedActivities, setDisplayedActivities] = useState<FriendActivity[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [activeFilter, setActiveFilter] = useState<ActivityFilter>("all");
   const [filteredActivities, setFilteredActivities] = useState<FriendActivity[]>([]);
-  const [currentPage, setCurrentPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
-  const [showEndMessage, setShowEndMessage] = useState(false);
   
   // Animación para el efecto shimmer
   const shimmerAnim = useRef(new Animated.Value(0)).current;
@@ -57,7 +52,7 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
 
   useEffect(() => {
     filterActivities();
-  }, [displayedActivities, activeFilter]);
+  }, [allActivities, activeFilter]);
 
   // Animación shimmer
   useEffect(() => {
@@ -123,12 +118,8 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
       // Enriquecer con información específica
       const enrichedActivities = await enrichActivitiesWithDetails(recentActivities);
       
-      // Establecer actividades y mostrar las primeras
+      // Establecer actividades (máximo 25)
       setAllActivities(enrichedActivities);
-      setDisplayedActivities(enrichedActivities.slice(0, ACTIVITIES_PER_PAGE));
-      setCurrentPage(0);
-      setHasMore(enrichedActivities.length > ACTIVITIES_PER_PAGE);
-      setShowEndMessage(false);
     } catch (error) {
       console.error("Error fetching friends activity:", error);
       setAllActivities([]);
@@ -198,50 +189,9 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
 
   const filterActivities = () => {
     if (activeFilter === "all") {
-      setFilteredActivities(displayedActivities);
+      setFilteredActivities(allActivities);
     } else {
-      setFilteredActivities(displayedActivities.filter(activity => activity.event_type === activeFilter));
-    }
-  };
-
-  const loadMoreActivities = () => {
-    if (!hasMore || loadingMore) return;
-    
-    setLoadingMore(true);
-    
-    setTimeout(() => {
-      const nextPage = currentPage + 1;
-      const startIndex = nextPage * ACTIVITIES_PER_PAGE;
-      const endIndex = startIndex + ACTIVITIES_PER_PAGE;
-      
-      const newActivities = allActivities.slice(0, endIndex);
-      setDisplayedActivities(newActivities);
-      setCurrentPage(nextPage);
-      
-      const hasMoreData = endIndex < allActivities.length;
-      setHasMore(hasMoreData);
-      
-      // Mostrar mensaje de fin si no hay más datos
-      if (!hasMoreData) {
-        setShowEndMessage(true);
-        // NO ocultar automáticamente - se mantiene visible
-      } else {
-        setShowEndMessage(false); // Ocultar si hay más datos
-      }
-      
-      setLoadingMore(false);
-    }, 800); // Simular delay de carga
-  };
-
-  const handleScroll = (event: any) => {
-    const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
-    const isCloseToEnd = layoutMeasurement.width + contentOffset.x >= contentSize.width - 50;
-    
-    if (isCloseToEnd && hasMore && !loadingMore) {
-      loadMoreActivities();
-    } else if (isCloseToEnd && !hasMore) {
-      // Mostrar mensaje de fin cuando está al final y no hay más datos
-      setShowEndMessage(true);
+      setFilteredActivities(allActivities.filter(activity => activity.event_type === activeFilter));
     }
   };
 
@@ -316,6 +266,10 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
         return `Le gustó una canción · ${timeAgo}`;
       case "follow_user":
         if (activity.targetUserInfo) {
+          const currentUserId = getCurrentUserId();
+          if (currentUserId && activity.target_id === currentUserId) {
+            return `Empezó a seguirte · ${timeAgo}`;
+          }
           return `Empezó a seguir a ${activity.targetUserInfo.username} · ${timeAgo}`;
         }
         return `Empezó a seguir a un artista · ${timeAgo}`;
@@ -326,7 +280,9 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
 
   const getTimeAgo = (timestamp: string): string => {
     const now = new Date();
-    const activityTime = new Date(timestamp);
+    // El timestamp viene en UTC sin la 'Z', agregársela para parseo correcto
+    const timestampUTC = timestamp.endsWith('Z') ? timestamp : timestamp + 'Z';
+    const activityTime = new Date(timestampUTC);
     const diffMs = now.getTime() - activityTime.getTime();
     const diffMinutes = Math.floor(diffMs / (1000 * 60));
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
@@ -474,14 +430,7 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
               index === 0 && { marginLeft: 16 }, // Solo el primer filtro tiene margen izquierdo
               index === ACTIVITY_FILTERS.length - 1 && { marginRight: 16 } // El último filtro tiene margen derecho
             ]}
-            onPress={() => {
-              setActiveFilter(filter.key);
-              // Resetear paginación cuando cambia el filtro
-              setCurrentPage(0);
-              setDisplayedActivities(allActivities.slice(0, ACTIVITIES_PER_PAGE));
-              setHasMore(allActivities.length > ACTIVITIES_PER_PAGE);
-              setShowEndMessage(false);
-            }}
+            onPress={() => setActiveFilter(filter.key)}
           >
             <AppText
               style={[
@@ -501,16 +450,14 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
         showsHorizontalScrollIndicator={false}
         style={styles.activitiesContainer}
         contentContainerStyle={styles.activitiesContent}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
       >
         {filteredActivities.map((activity, index) => (
           <TouchableOpacity
             key={`${activity.user.id}-${activity.timestamp}-${index}`}
             style={[
               styles.activityCard,
-              index === 0 && { marginLeft: 16 }, // Solo la primera card tiene margen izquierdo
-              index === filteredActivities.length - 1 && { marginRight: loadingMore ? 4 : 16 } // Ajustar margen si hay loading
+              index === 0 && { marginLeft: 16 },
+              index === filteredActivities.length - 1 && { marginRight: 16 }
             ]}
             onPress={() => handleActivityPress(activity)}
           >
@@ -594,19 +541,6 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
             )}
           </TouchableOpacity>
         ))}
-        
-        {/* Loading indicator al final o mensaje de fin */}
-        {loadingMore && (
-          <View style={styles.loadingMoreContainer}>
-            <ActivityIndicator size="small" color={COLORS.secondary} />
-          </View>
-        )}
-        
-        {showEndMessage && (
-          <View style={styles.endMessageContainer}>
-            <AppText style={styles.endMessageText}>¡Has visto toda la actividad!</AppText>
-          </View>
-        )}
       </ScrollView>
     </View>
   );
@@ -658,32 +592,6 @@ const styles = StyleSheet.create({
     height: 36,
     backgroundColor: COLORS.background,
     borderRadius: 8,
-  },
-  loadingMoreContainer: {
-    width: 60,
-    height: 160,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  endMessageContainer: {
-    width: 140,
-    height: 160,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.secondary,
-    borderStyle: 'dashed',
-  },
-  endMessageText: {
-    fontSize: 12,
-    color: COLORS.secondary,
-    textAlign: 'center',
-    paddingHorizontal: 8,
-    lineHeight: 16,
   },
   emptyContainer: {
     alignItems: "center",

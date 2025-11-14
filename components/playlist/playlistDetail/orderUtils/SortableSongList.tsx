@@ -74,10 +74,12 @@ export function SortableSongsList({ songs, loadMore, onOrderChange, loadingMore,
       }}
       ListFooterComponent={
         loadingMore ? (
-          <View style={{ paddingVertical: 20 }}>
+          <View style={{ paddingVertical: 20, paddingBottom: 200 }}>
             <ActivityIndicator size="large" color="#999" />
           </View>
-        ) : null
+        ) : (
+          <View style={{ paddingBottom: 200 }} />
+        )
       }
       activationDistance={20}
       ListEmptyComponent={() => {
@@ -104,7 +106,7 @@ export function SortableSongsList({ songs, loadMore, onOrderChange, loadingMore,
           isSortable={true}
           onSortCancel={onSortCancel}
           onSortSave={onSortSave}
-        />
+          currentSource={null}        />
       }
     />
   );

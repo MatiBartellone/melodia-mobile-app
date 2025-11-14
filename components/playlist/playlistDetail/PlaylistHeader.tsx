@@ -7,11 +7,12 @@ import { COLORS } from "@/constants/colors";
 
 interface PlaylistHeaderProps {
   playlist: Playlist;
+  isSortable?: boolean;
 }
 
-export default function PlaylistHeader({ playlist }: PlaylistHeaderProps) {
+export default function PlaylistHeader({ playlist, isSortable = false }: PlaylistHeaderProps) {
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isSortable && styles.containerSorting]}>
       {playlist.frontpage_image_url ? (
         <Image source={{ uri: playlist.frontpage_image_url }} style={styles.image} />
       ) : (
@@ -29,7 +30,8 @@ export default function PlaylistHeader({ playlist }: PlaylistHeaderProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: "center", marginTop: 40 },
+  container: { alignItems: "center", marginTop: -40 },
+  containerSorting: { marginTop: 40 },
   image: { width: 160, height: 160, borderRadius: 12, backgroundColor: "#222" },
   placeholder: { alignItems: "center", justifyContent: "center" },
   name: { color: COLORS.textPrimary, fontSize: 20, marginTop: 16 },

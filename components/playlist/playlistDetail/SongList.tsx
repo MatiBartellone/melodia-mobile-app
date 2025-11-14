@@ -17,9 +17,10 @@ interface SongListProps {
   refreshPlaylistSongs: () => void;
   ListHeaderComponent?: ReactNode;    
   loadingMore?: boolean;
+  isSortable?: boolean;
 }
   
-  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, onSongPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent, loadingMore }: SongListProps) {
+  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, onSongPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent, loadingMore, isSortable = false }: SongListProps) {
     if (cantSongs === 0) {
       return (
         <View style={styles.emptyWrapper}>
@@ -49,7 +50,7 @@ interface SongListProps {
       data={songs}
       keyExtractor={(item) => item.id.toString()}
       renderItem={renderSong}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[styles.container, isSortable && styles.containerSorting]}
       refreshing={false}
       onRefresh={refreshPlaylistSongs}
       onScroll={({ nativeEvent }) => {
@@ -76,7 +77,8 @@ interface SongListProps {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: 0, paddingTop: 19 },
+  container: { paddingHorizontal: 0, paddingTop: 19, paddingBottom: 140 },
+  containerSorting: { paddingBottom: 200 },
   emptyWrapper: {
     alignItems: "center",
     justifyContent: "flex-start",
