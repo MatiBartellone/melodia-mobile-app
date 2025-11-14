@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import DraggableFlatList, { RenderItemParams } from "react-native-draggable-flatlist";
 import {SortablePlaylistSong} from "./SortablePlaylistSong";
 import { Song } from "@/types/song";
@@ -34,18 +34,30 @@ interface SortableSongsListProps {
 }
 
 export function SortableSongsList({ songs, loadMore, onOrderChange, loadingMore, playlist, ownerUser, onShare, onSave, onTogglePrivacy, onDelete, onAddSong, onReproducePlaylist, onEditPlaylistData, shouldIEditPlaylist, isPublicPlaylist, isPlaying, onSortPress, refresh, user, onSortCancel, onSortSave }: SortableSongsListProps) {
-  const renderItem = useCallback(({ item, drag, isActive }: RenderItemParams<Song>) => (
-    <SortablePlaylistSong 
-      song={item} 
-      onLongPress={drag} 
-      isActive={isActive} 
-    />
-  ), []);
+  
+  useEffect(() => {
+    console.log('[SortableSongsList] Received songs:', songs.length, 'items');
+    console.log('[SortableSongsList] First 3 song IDs:', songs.slice(0, 3).map(s => s.id));
+  }, [songs]);
+
+  const renderItem = useCallback(({ item, drag, isActive }: RenderItemParams<Song>) => {
+    console.log('[SortableSongsList] Rendering item:', item.id, item.title);
+    return (
+      <SortablePlaylistSong 
+        song={item} 
+        onLongPress={drag} 
+        isActive={isActive} 
+      />
+    );
+  }, []);
 
   return (
     <DraggableFlatList
       data={songs}
-      keyExtractor={(item) => item.id}
+      keyExtractor={(item) => {
+        console.log('[SortableSongsList] KeyExtractor for:', item.id);
+        return item.id;
+      }}
       renderItem={renderItem}
       onDragEnd={({ data, from, to }) => {
         console.log('Drag ended:', { from, to, dataIds: data.map(s => s.id) });
@@ -67,10 +79,11 @@ export function SortableSongsList({ songs, loadMore, onOrderChange, loadingMore,
           </View>
         ) : null
       }
-      // animationConfig={{ damping: 20, mass: 0.8, stiffness: 150 }}
-
       activationDistance={20}
-      ListEmptyComponent={<SongSkeleton />}
+      ListEmptyComponent={() => {
+        console.log('[SortableSongsList] ListEmptyComponent rendered - songs.length:', songs.length);
+        return <SongSkeleton />;
+      }}
       ListHeaderComponent={
         <PlaylistMetadaHeader
           playlist={playlist}

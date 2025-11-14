@@ -21,6 +21,7 @@ import {
 import { usePaginatedPlaylistSongs } from "./usePaginatedPlaylistSongs";
 import { isSongBlocked } from "@/utils/songValidation";
 import { orchestratorService } from "@/services/orchestratorService";
+import notificationsService from "@/services/notificationsService";
 
 const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
 
@@ -291,9 +292,21 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handleShareWithFriend = async (friendId: string) => {
-    if (!playlist) return;
+    if (!playlist || !user) return;
     console.log("compartiendo con un amigo: ", friendId);
-    showToast("Funcionalidad en desarrollo", "error");
+    try{
+      await notificationsService.sendNotificationForPlaylistShared(
+        user?.id??"",
+        user?.username??"",
+        playlist.name,
+        friendId,
+        playlist.frontpage_image_url || null,
+        playlist.id
+      );
+      showToast("Playlist compartida con éxito", "success");
+    } catch (error: any) {
+      showToast(error.message || "Error al compartir la playlist", "error");
+    }
   }
 
   const shouldIEditPlaylist = () => {
