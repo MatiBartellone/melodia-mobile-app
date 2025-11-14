@@ -1,18 +1,32 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ActivityIndicator } from "react-native";
+import { View, StyleSheet, ActivityIndicator, ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS } from "@/constants/colors";
 import HomeContent from "./components/HomeContent";
 import { useRecentHistory } from "./hooks/useRecentHistory";
 import { useNewReleases } from "./hooks/useNewReleases";
 import useShortcutsSection from "./hooks/useShortcutsSection";
-import { HomeCard } from "./types";
-import AppText from "@/components/AppText";
+import { HomeCard } from "./types";;
 import { useFocusEffect, router } from "expo-router";
 import SimpleToast from "@/components/toasts/SimpleToast";
+import { getCurrentUserId } from "@/utils/currentUser";
+import FriendsActivityFeed from "@/components/home/FriendsActivityFeed";
 
 const HomePage: React.FC = () => {
   const [toastMessage, setToastMessage] = useState("");
   const [showToast, setShowToast] = useState(false);
+  const insets = useSafeAreaInsets();
+
+  // Obtener el ID del usuario actual
+  const currentUserId = getCurrentUserId();
+
+  // Calcular padding bottom para la barra de navegación y el reproductor
+  const TAB_BAR_HEIGHT = 48;
+  const PLAYER_BAR_HEIGHT = 56;
+  const PLAYER_BAR_OFFSET = 8;
+  const EXTRA_SPACE = 24;
+
+  const bottomPadding = insets.bottom + TAB_BAR_HEIGHT + PLAYER_BAR_OFFSET + PLAYER_BAR_HEIGHT + EXTRA_SPACE;
 
   React.useEffect(() => {
     if (!showToast) return;
@@ -48,6 +62,7 @@ const HomePage: React.FC = () => {
   const { section: shortcutsSection, loading: shortcutsLoading, refresh: shortcutsRefresh } = useShortcutsSection();
 
   const handleCardPress = (card: HomeCard) => {
+    // Lógica para navegar entre tarjetas
     if (card.collection_id) {
       const idLength = card.collection_id.length;
       
@@ -79,7 +94,7 @@ const HomePage: React.FC = () => {
       recentRefresh();
       newReleasesRefresh();
       shortcutsRefresh();
-    }, [ recentRefresh, newReleasesRefresh, shortcutsRefresh])
+    }, [recentRefresh, newReleasesRefresh, shortcutsRefresh])
   );
 
   const isInitialLoading =
@@ -122,15 +137,25 @@ const HomePage: React.FC = () => {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView 
+      style={styles.container} 
+      contentContainerStyle={{ paddingBottom: bottomPadding }}
+      showsVerticalScrollIndicator={false}
+    >
       <HomeContent
         sections={composedSections}
         onCardPress={handleCardPress}
         onToast={handleToast}
         paginatedSections={paginatedSections}
       />
+      
+      {/* Agregar FriendsActivityFeed como último componente si hay usuario */}
+      {currentUserId && (
+        <FriendsActivityFeed userId={currentUserId} />
+      )}
+      
       <SimpleToast message={toastMessage} visible={showToast} bottom={150} />
-    </View>
+    </ScrollView>
   );
 };
 

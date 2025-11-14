@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import Header from "@/components/tabs/Header";
-import FriendsActivityFeed from "@/components/home/FriendsActivityFeed";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/toasts/Toast";
@@ -103,26 +102,6 @@ export default function HomeScreen() {
         }
       />
       <HomePage />
-      
-      <ScrollView 
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
-          <AppText weight="bold" style={styles.title}>
-            HomePage
-          </AppText>
-          
-          {/* Feed de actividad de amigos */}
-          <View style={styles.section}>
-            <AppText weight="bold" style={styles.sectionTitle}>
-              Actividad de amigos
-            </AppText>
-            <FriendsActivityFeed userId={user.id || ""} />
-          </View>
-        </View>
-      </ScrollView>
 
       <WelcomeModal
         visible={showWelcomeModal}

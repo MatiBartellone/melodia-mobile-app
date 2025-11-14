@@ -31,42 +31,30 @@ const HomeContent: React.FC<HomeContentProps> = ({ sections, onCardPress, onToas
     insets.bottom + TAB_BAR_HEIGHT + PLAYER_BAR_OFFSET + PLAYER_BAR_HEIGHT + EXTRA_SPACE;
 
   return (
-    <ScrollView
-      style={styles.scrollView}
-      contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPadding }]}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.content}>
-        {sections.map((section) => {
-          const pagination = paginatedSections?.[section.title];
-          return (
-            <HomeSection
-              key={section.title}
-              section={section}
-              onCardPress={onCardPress}
-              onToast={onToast}
-              onEndReached={pagination?.onEndReached}
-              isFetchingMore={pagination?.isFetchingMore}
-              hasMore={pagination?.hasMore}
-              lastOffsetRef={pagination?.lastOffsetRef}
-            />
-          );
-        })}
-      </View>
-    </ScrollView>
+    <View style={styles.content}>
+      {sections.map((section) => {
+        const pagination = paginatedSections?.[section.title];
+        return (
+          <HomeSection
+            key={section.title}
+            section={section}
+            onCardPress={onCardPress}
+            onToast={onToast}
+            onEndReached={pagination?.onEndReached}
+            isFetchingMore={pagination?.isFetchingMore}
+            hasMore={pagination?.hasMore}
+            lastOffsetRef={pagination?.lastOffsetRef}
+          />
+        );
+      })}
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingTop: 16,
-  },
   content: {
     flex: 1,
+    paddingTop: 16,
   },
 });
 
