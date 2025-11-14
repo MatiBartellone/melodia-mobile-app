@@ -22,6 +22,7 @@ import ShareSlidePanel from "@/components/ShareSlidePanel";
 import * as Clipboard from "expo-clipboard";
 import catalogService from "@/services/catalogService";
 import { set } from "date-fns";
+import notificationsService from "@/services/notificationsService";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -177,9 +178,21 @@ export default function FullScreenPlayer({
   };
 
 
-  const handleShareWithFriend = (friendId: string) => {
-    console.log("Compartir canción con amigo ID:", friendId);
-    showToast("Funcionalidad de compartir con amigos próximamente");
+  const handleShareWithFriend = async (friendId: string) => {
+    if (!currentUser || !state?.currentSongId || !currentCollectionId) return;
+    try {
+      await notificationsService.sendNotificationForSharedSong(
+        currentUser.id??"",
+        currentUser.username,
+        state?.metadata?.title || "Canción en Melodía",
+        friendId,
+        state?.metadata?.coverUrl || null,
+      currentCollectionId
+      );
+      showToast("Canción compartida con éxito");
+    } catch (error: any) {
+      showToast(error.message || "Error al compartir la canción");
+    }
   }
 
   const handleSpecificArtistPress = (artistIndex: number) => {

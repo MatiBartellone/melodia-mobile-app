@@ -106,7 +106,7 @@ export const notificationsService = {
   },
 
   
-  async sendNotificationForPlaylistShared(
+  async sendNotificationForSharedPlaylist(
     actorId: string,
     actorName: string,
     playlistName: string,
@@ -123,6 +123,7 @@ export const notificationsService = {
       senderName: actorName,
       playlistId: playlistId,
       content_type: contentType,
+      playlistName: playlistName
     };
     const response =await this.sendSharingNotification(
       actorId,
@@ -135,6 +136,40 @@ export const notificationsService = {
     if (!response || !response.ok){
       console.error("Error sending notification for playlist share:", response?.status, await response?.text());
       throw new Error("¡Uy! Parece que hubo un problema al compartir la playlist.");
+    }
+  },
+
+  async sendNotificationForSharedSong(
+    actorId: string,
+    actorName: string,
+    songName: string,
+    targetUserId: string,
+    imageUrl: string|null,
+    collectionId: string,
+  ): Promise<void> {
+    
+    const contentType: string = "song";
+    const title:string=`Escuchá ${songName} en Melodia!`;
+    const body:string=`${actorName} te compartió la canción ${songName}. ¡Escuchala ahora!`;
+    const metadata = {
+      sender_id: actorId,
+      senderName: actorName,
+      collectionId: collectionId,
+      content_type: contentType,
+      albumName: songName
+    };
+    const response =await this.sendSharingNotification(
+      actorId,
+      targetUserId,
+      imageUrl,
+      metadata,
+      title,
+      body
+    );
+
+    if (!response || !response.ok){
+      console.warn("Error sending notification for shared song :", response?.status, await response?.text());
+      throw new Error("¡Uy! Parece que hubo un problema al compartir la canción.");
     }
   },
 
