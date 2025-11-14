@@ -48,19 +48,11 @@ const TrackItem: React.FC<Props> = ({
         <View style={styles.leftSection}>
           {isCurrentlyPlaying ? (
             <View style={styles.playingIndicator}>
-              {isPlaying ? (
-                <EqualizerBars 
-                  isPlaying={true} 
-                  color={COLORS.secondary} 
-                  size={16} 
-                />
-              ) : (
-                <Feather
-                  name="pause"
-                  size={14}
-                  color={COLORS.secondary}
-                />
-              )}
+              <EqualizerBars 
+                isPlaying={isPlaying ?? false} 
+                color={COLORS.secondary} 
+                size={16} 
+              />
             </View>
           ) : (
             <AppText style={[styles.trackNumber, isDisabled && styles.textDisabled]}>
@@ -158,6 +150,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginHorizontal: 4,
   },
+  songIndex: {
+    fontSize: 16,
+    color: COLORS.textSecondary,
+    textAlign: "center",
+  },
   info: { flex: 1, paddingRight: 8 },
   title: { color: COLORS.textPrimary, fontSize: 16 },
   currentlyPlayingText: {
@@ -224,6 +221,10 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 10,
     fontWeight: "600",
+  },
+
+  textBlocked: {
+    color: "#555",
   },
 });
 

@@ -627,6 +627,7 @@ export default function CollectionScreen() {
 
             <View style={styles.stickyTitleContainer}>
               <AppText
+                weight="medium"
                 style={styles.stickyTitle}
                 numberOfLines={1}
               >

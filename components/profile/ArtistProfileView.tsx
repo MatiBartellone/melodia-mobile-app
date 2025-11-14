@@ -71,6 +71,7 @@ export default function ArtistProfileView({
   const [artistRanking, setArtistRanking] = useState<number | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [currentSongId, setCurrentSongId] = useState<string | null>(null);
   const player = usePlayerManager();
 
   // Cargar canciones populares del artista
@@ -192,6 +193,7 @@ export default function ArtistProfileView({
     if (!player.addStateChangeListener) return;
     const unsubscribe = player.addStateChangeListener((state) => {
       setIsPlaying(state.isPlaying);
+      setCurrentSongId(state.currentSongId || null);
 
       const artistSongIds = popularSongs.map((s) => s.id);
       const isSongFromArtist =
@@ -202,6 +204,7 @@ export default function ArtistProfileView({
     const initialState = player.getState?.();
     if (initialState) {
       setIsPlaying(initialState.isPlaying);
+      setCurrentSongId(initialState.currentSongId || null);
       const artistSongIds = popularSongs.map((s) => s.id);
       const isSongFromArtist =
         initialState.currentSongId &&
@@ -240,6 +243,8 @@ export default function ArtistProfileView({
             playCountMap={playCountMap}
             artistRanking={artistRanking ?? undefined}
             onFollowPress={onAction}
+            currentSongId={currentSongId}
+            isPlaying={isPlaying}
           />
         );
       case "informacion":
