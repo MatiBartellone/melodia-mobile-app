@@ -7,6 +7,7 @@ import { usePlayerManager } from '@/hooks/usePlayerManager';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { COLORS } from "@/constants/colors";
+import { Skeleton } from "moti/skeleton";
 import FullScreenPlayer from "./FullScreenPlayer";
 
 const HARD_CODED_SONG_ID = "68e168a2d0e30f33747725ec";
@@ -248,10 +249,40 @@ export default function PlayerBar() {
             }} 
             style={styles.content}
           >
-            {isLoadingNewSong || isSkippingUnavailable ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="small" color="#fff" />
-              </View>
+            {isLoadingNewSong || isSkippingUnavailable || !songTitle || songTitle === 'Título' ? (
+              <>
+                {/* Skeleton para la portada */}
+                <View style={styles.coverContainer}>
+                  <Skeleton
+                    colorMode="dark"
+                    radius={6}
+                    height={40}
+                    width={40}
+                    backgroundColor="rgba(255,255,255,0.15)"
+                  />
+                </View>
+                {/* Skeleton para la metadata */}
+                <View style={styles.meta}>
+                  <View style={{ marginBottom: 6 }}>
+                    <Skeleton
+                      colorMode="dark"
+                      width={120}
+                      height={16}
+                      radius={4}
+                      backgroundColor="rgba(255,255,255,0.2)"
+                    />
+                  </View>
+                  <View>
+                    <Skeleton
+                      colorMode="dark"
+                      width={80}
+                      height={12}
+                      radius={4}
+                      backgroundColor="rgba(255,255,255,0.1)"
+                    />
+                  </View>
+                </View>
+              </>
             ) : (
               <>
                 <Image source={coverUrl ? { uri: coverUrl } : require("@/assets/images/melodia-logo-white.png")} style={styles.cover} />
@@ -265,7 +296,17 @@ export default function PlayerBar() {
                 </View>
               </>
             )}
-            {isLoadingNewSong || isSkippingUnavailable ? null : (
+            {isLoadingNewSong || isSkippingUnavailable || !songTitle || songTitle === 'Título' ? (
+              <View style={styles.playBtn}>
+                <Skeleton
+                  colorMode="dark"
+                  radius={16}
+                  height={32}
+                  width={32}
+                  backgroundColor="rgba(255,255,255,0.1)"
+                />
+              </View>
+            ) : (
               <TouchableOpacity onPress={togglePlay} style={styles.playBtn}>
                 <MaterialCommunityIcons name={isPlaying ? "pause" : "play"} size={32} color="#fff" />
               </TouchableOpacity>
@@ -369,6 +410,9 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 4,
+    marginRight: 16,
+  },
+  coverContainer: {
     marginRight: 16,
   },
   loadingContainer: {
