@@ -67,41 +67,32 @@ export default function NotificationItem({
   const renderContent = () => {
     const { type, data, imageUrl } = notification;
 
-    // Imagen por defecto dependiendo del tipo
     let defaultImage = imageUrl;
     let title = "";
-    let subtitle = "";
 
     switch (type) {
       case "new_release":
         title = `${data.artistName} lanzó ${data.albumName}`;
-        subtitle = "Nuevo álbum";
         break;
 
       case "playlist_published":
         title = `${data.userName} creó la playlist ${data.playlistName}`;
-        subtitle = data.playlistName || "";
         break;
 
       case "content_shared":
         if (data.playlistId) {
           title = `${data.senderName} te compartió una playlist`;
-          subtitle = data.playlistName || "";
         } else {
           title = `${data.senderName} te compartió ${data.albumName}`;
-          subtitle = data.albumName || "";
         }
         break;
 
       case "new_follower":
         title = `${data.followerName} empezó a seguirte`;
-        subtitle = "Nuevo seguidor";
-        defaultImage = data.followerPhoto || null;
         break;
 
       case "playlist_liked":
         title = `${data.likerName} guardó tu playlist ${data.playlistName}`;
-        subtitle = data.playlistName || "";
         break;
     }
 

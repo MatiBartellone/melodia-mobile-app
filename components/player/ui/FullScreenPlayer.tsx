@@ -23,6 +23,7 @@ import * as Clipboard from "expo-clipboard";
 import catalogService from "@/services/catalogService";
 import { set } from "date-fns";
 import notificationsService from "@/services/notificationsService";
+import { orchestratorService } from "@/services/orchestratorService";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -76,7 +77,6 @@ export default function FullScreenPlayer({
   const [toastMessage, setToastMessage] = useState("");
   const insets = useSafeAreaInsets();
   const newPlayer = usePlayerManager();
-  const [isLiked, setIsLiked] = React.useState(false);
   const [queueOpen, setQueueOpen] = React.useState(false);
   const { addPlaylist , updatePlaylist} = usePlaylists();
   const [repeatMode, setRepeatMode] = useState<RepeatMode>('none');
@@ -93,6 +93,7 @@ export default function FullScreenPlayer({
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL  || "https://melodia-is2.vercel.app";
   const MELODIA_SONG_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/collection/";
+  const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
   // Listen to player state changes to update repeat mode
   useEffect(() => {
     if (newPlayer.addStateChangeListener) {
@@ -149,7 +150,7 @@ export default function FullScreenPlayer({
   };
 
   const handleShareSongOnExternalApp = async () => {
-    if (!state?.currentSongId || !currentCollectionId) return;
+    if (!state?.currentSongId || !currentCollectionId || !currentUser) return;
     const link = MELODIA_SONG_REDIRECTION_WEB_URL + currentCollectionId;
     const songTitle = state?.metadata?.title || "Canción en Melodía";
     
@@ -161,6 +162,23 @@ export default function FullScreenPlayer({
 
       if (result.action === Share.sharedAction) {
         showToast("Compartida recientemente");
+        
+        // Enviar métrica de compartir canción
+        const taskPayload = {
+          endpoint: `${METRICS_URL}/share-song`,
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          payload: {
+            user_id: currentUser.id,
+            song_id: state.currentSongId,
+            region: currentUser.country || 'AR',
+          },
+          max_attempts: 3,
+          timeout: 30,
+        };
+        await orchestratorService.enqueueTask(taskPayload);
       } else if (result.action === Share.dismissedAction) {
         console.log("Share dismissed");
       }
@@ -298,12 +316,12 @@ export default function FullScreenPlayer({
 
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={handleClose} statusBarTranslucent>
       <LinearGradient
         colors={["#0B0B0B", "#1a0b2e", "#6024C0"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
-        style={[styles.container]}
+        style={styles.container}
       >
         <SimpleToast visible={toastVisible} message={toastMessage} bottom={insets.bottom + 16} />
 
@@ -326,6 +344,7 @@ export default function FullScreenPlayer({
               const allowed = ['ARTISTA', 'PLAYLIST', 'COLECCION', 'ALBUM', 'BUSCADOR'];
               const categoryUpper = allowed.includes(category) ? category : category;
               const sourceName = rest.join(' ').trim();
+              
               return (
                 <View style={styles.headerTexts}>
                   <AppText style={styles.headerTitle}>{`REPRODUCIENDO DESDE ${categoryUpper}`}</AppText>
@@ -731,28 +750,28 @@ const styles = StyleSheet.create({
   queueButton: {
     position: "absolute",
     right: 20,
-    bottom: 60,
+    bottom: 20,
     padding: 12,
     transform: 'scale(1.3)'
   },
   repeatButton: {
     position: "absolute",
     right: 20,
-    bottom: 107, // Positioned above queue button
+    bottom: 67,
     padding: 12,
     transform: 'scale(1.2)'
   },
   playlistButton: {
     position: "absolute",
     left: 20,
-    bottom: 60,
+    bottom: 20,
     padding: 12,
     transform: 'scale(1.3)'
   },
   shareButton: {
     position: "absolute",
     left: 14,
-    bottom: 114,
+    bottom: 74,
     padding: 12,
     transform: 'scale(1.3)'
   },

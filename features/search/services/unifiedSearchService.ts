@@ -58,8 +58,9 @@ const mapApiItemToSearchItem = (item: ApiSearchItem, userCountry: string): Searc
   const isScheduled = item.state === 'Programado';
   
   if (item.type === 'song') {
-    // Songs can be either "Anticipada" (if anticipated) or "Programada" (if scheduled but not anticipated)
-    statusLabel = item.anticipated ? 'Anticipada' : (isScheduled ? 'Programada' : null);
+    // Songs can be either "Anticipada" (if anticipated AND still scheduled) or "Programada" (if scheduled but not anticipated)
+    // Once published, anticipated songs should not show any status label
+    statusLabel = (item.anticipated && isScheduled) ? 'Anticipada' : (isScheduled && !item.anticipated ? 'Programada' : null);
   } else if (item.type === 'album' && isScheduled) {
     // Albums/collections can only be "Programada", never "Anticipada"
     statusLabel = 'Programada';

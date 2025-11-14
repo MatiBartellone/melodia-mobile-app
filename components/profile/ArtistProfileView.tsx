@@ -28,6 +28,13 @@ import {
 import metricsService from "@/services/metricsService";
 import { isSongBlocked } from "@/utils/songValidation";
 
+interface ModalState {
+  playlistsVisible: boolean;
+  createPlaylistVisible: boolean;
+  shareVisible: boolean;
+  selectedSong: Song | null;
+}
+
 interface ArtistProfileViewProps {
   user: ReturnType<typeof useUser>["user"];
   insets: any;
@@ -40,6 +47,8 @@ interface ArtistProfileViewProps {
   onTabChange: (tab: string) => void;
   navBarOriginalOpacity: Animated.AnimatedAddition<number>;
   isOwnProfile: boolean;
+  modalState: ModalState;
+  setModalState: React.Dispatch<React.SetStateAction<ModalState>>;
 }
 
 const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -57,6 +66,8 @@ export default function ArtistProfileView({
   onTabChange,
   navBarOriginalOpacity,
   isOwnProfile,
+  modalState,
+  setModalState,
 }: ArtistProfileViewProps) {
   const { user: currentUser } = useUser();
   const bannerHeight = BANNER_HEIGHT + insets.top;
@@ -245,6 +256,8 @@ export default function ArtistProfileView({
             onFollowPress={onAction}
             currentSongId={currentSongId}
             isPlaying={isPlaying}
+            modalState={modalState}
+            setModalState={setModalState}
           />
         );
       case "informacion":

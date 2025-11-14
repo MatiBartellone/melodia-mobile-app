@@ -254,7 +254,7 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handleSharePlaylistOnExternalApp = async () => {
-    if (!playlist) return;
+    if (!playlist || !user) return;
     const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
     
     try {
@@ -265,6 +265,23 @@ export function usePlaylistDetail(playlistId: string) {
 
       if (result.action === Share.sharedAction) {
         showToast("Playlist compartida", "success");
+        
+        // Enviar métrica de compartir playlist
+        const taskPayload = {
+          endpoint: `${METRICS_URL}/share-playlist`,
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          payload: {
+            user_id: user.id,
+            playlist_id: playlist.id,
+            region: user.country || 'AR',
+          },
+          max_attempts: 3,
+          timeout: 30,
+        };
+        await orchestratorService.enqueueTask(taskPayload);
       } else if (result.action === Share.dismissedAction) {
         console.log("Share dismissed");
       }

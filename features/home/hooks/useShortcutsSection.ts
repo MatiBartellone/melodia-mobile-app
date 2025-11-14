@@ -73,17 +73,6 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
               artist_id: item.id,
             };
         }
-        case "song": {
-          const song = await catalogService.getSongById(item.id);
-          return {
-            id: `shortcut-song-${item.id}`,
-            title: song.title,
-            imageUrl: song.cover_url || undefined,
-            subtitle: Array.isArray(song.artists_names) ? song.artists_names[0] : undefined,
-            collection_id: song.collection_id || undefined,
-            artist_id: Array.isArray(song.artists_ids) ? song.artists_ids[0] : undefined,
-          };
-        }
         default:
           console.debug("Tipo de shortcut desconocido", item.type_item);
           return null;
@@ -107,8 +96,8 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
         playlistService.getLikedSongsPlaylistId(),
       ]);
 
-      const list: ShortcutItem[] = Array.isArray((shortcutsResp as any)?.value?.shortcuts)
-        ? (shortcutsResp as PromiseFulfilledResult<any>).value.shortcuts
+      const list: ShortcutItem[] = Array.isArray((shortcutsResp as any)?.value)
+        ? (shortcutsResp as PromiseFulfilledResult<any>).value
         : [];
 
       const likedId: string | null = likedIdResp.status === "fulfilled" ? likedIdResp.value : null;
