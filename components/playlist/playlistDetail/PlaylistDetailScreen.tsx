@@ -17,6 +17,18 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
   const sortableState = usePaginatedSortablePlaylistSongs(playlistId);
   const {showToast} = usePlaylists();
   const router = useRouter();
+
+  React.useEffect(() => {
+    console.log('[PlaylistDetailScreen] sortingMode changed:', sortableState.sortingMode);
+    console.log('[PlaylistDetailScreen] sortableSongs length:', sortableState.sortableSongs.length);
+    console.log('[PlaylistDetailScreen] state.songs length:', state.songs.length);
+    
+    if (sortableState.sortingMode && sortableState.sortableSongs.length === 0) {
+      console.log('[PlaylistDetailScreen] Fetching sortable songs...');
+      sortableState.fetchSortableSongs(true);
+    }
+  }, [sortableState.sortingMode]);
+
   if (state.loading)
     return (
       <View style={styles.loadingContainer}>

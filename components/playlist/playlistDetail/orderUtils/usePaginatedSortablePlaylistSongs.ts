@@ -31,6 +31,7 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string) => {
         offset,
         limit      
       );
+      console.log(`Fetched ${newSongs.length} songs for playlist ${playlistId} (reset: ${reset})`);
 
       setSortableSongs(prev => {
         const merged = reset ? newSongs : [...prev, ...newSongs];
@@ -86,10 +87,12 @@ export const usePaginatedSortablePlaylistSongs = ( playlistId: string) => {
   }, []);
 
   const startSortingMode = useCallback(() => {
+    console.log('[usePaginatedSortablePlaylistSongs] Starting sorting mode, current songs:', sortableSongs.length);
     setSortingMode(true);
-  }, []);
+  }, [sortableSongs.length]);
 
   const endSortingMode = useCallback(() => {
+    console.log('[usePaginatedSortablePlaylistSongs] Ending sorting mode');
     setSortingMode(false);
   }, []);
 
