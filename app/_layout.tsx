@@ -1,5 +1,5 @@
 import { Slot } from "expo-router";
-import { View } from "react-native";
+import { View, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../context/auth-context";
@@ -19,6 +19,16 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 
 WebBrowser.maybeCompleteAuthSession();
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
 
 export default function RootLayout() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
@@ -67,6 +77,16 @@ export default function RootLayout() {
   };
 
   useEffect(() => {
+    // Android requires a channel with proper importance for heads-up alerts
+    if (Platform.OS === "android") {
+      Notifications.setNotificationChannelAsync("default", {
+        name: "Default",
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: "#FF231F7C",
+      }).catch((e) => console.warn("[NOTIFICATIONS] Channel setup error", e));
+    }
+
     const subscription = Notifications.addNotificationResponseReceivedListener(response => {
       const deepLink = response.notification.request.content.data.deep_link as string | undefined;
       console.log('[NOTIFICATIONS] User interacted with notification:', deepLink);
