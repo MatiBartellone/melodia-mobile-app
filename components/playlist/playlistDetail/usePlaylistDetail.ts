@@ -295,7 +295,7 @@ export function usePlaylistDetail(playlistId: string) {
     if (!playlist || !user) return;
     console.log("compartiendo con un amigo: ", friendId);
     try{
-      await notificationsService.sendNotificationForPlaylistShared(
+      await notificationsService.sendNotificationForSharedPlaylist(
         user?.id??"",
         user?.username??"",
         playlist.name,
