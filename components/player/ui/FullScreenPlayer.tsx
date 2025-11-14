@@ -1,18 +1,27 @@
-import React, { useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Image, Modal } from "react-native";
-import { Feather, MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import React, { useState, useEffect } from "react";
+import { View, StyleSheet, TouchableOpacity, Image, Modal,Share } from "react-native";
+import { Feather, MaterialCommunityIcons, MaterialIcons, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { COLORS } from "@/constants/colors";
 import AppText from "@/components/AppText";
 import SimpleToast from "@/components/toasts/SimpleToast";
 import LikeButton from "@/components/buttons/LikeButton";
-import QueueBottomSheet from "./QueueBottomSheet";
+import RepeatButton from "@/components/buttons/RepeatButton";
+
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePlaylists } from "@/context/playlist-context";
 import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
 import { playlistService } from "@/services/playlistService";
 import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
+import { RepeatMode } from "@/components/player/core/PlayerManager";
+import { useRouter } from "expo-router";
+import QueueBottomSheetNew from "./QueueBottomSheetNew";
+import { useUser } from "@/context/user-context";
+import ShareSlidePanel from "@/components/ShareSlidePanel";
+import * as Clipboard from "expo-clipboard";
+import catalogService from "@/services/catalogService";
+import { set } from "date-fns";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -34,6 +43,8 @@ interface FullScreenPlayerProps {
   formatTime: (ms: number) => string;
   setPlaylistsVisible: (visible: boolean) => void;
   playlistsVisible: boolean;
+  source?: string | null;
+  isSkippingUnavailable?: boolean;
 }
 
 export default function FullScreenPlayer({
@@ -56,7 +67,10 @@ export default function FullScreenPlayer({
   formatTime,
   setPlaylistsVisible,
   playlistsVisible,
+  source,
+  isSkippingUnavailable = false,
 }: FullScreenPlayerProps) {
+  const { user: currentUser } = useUser();
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const insets = useSafeAreaInsets();
@@ -64,12 +78,192 @@ export default function FullScreenPlayer({
   const [isLiked, setIsLiked] = React.useState(false);
   const [queueOpen, setQueueOpen] = React.useState(false);
   const { addPlaylist , updatePlaylist} = usePlaylists();
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>('none');
+  const [currentSongArtistIds, setCurrentSongArtistIds] = useState<string[] | null>(null);
+  const [currentSongArtistNames, setCurrentSongArtistNames] = useState<string[] | null>(null);
+  const router = useRouter();
 
   const progress = duration > 0 ? position / duration : 0;
   const state = newPlayer.getState();
   const { likedSongPressed } = usePlaylists();
   const [slidePanelVisiblePlaylistCreate,setSlidePanelVisiblePlaylistCreate] = useState(false);
+  const [shareCurrentSongVisible, setShareCurrentSongVisible] = useState(false);
+  const [currentCollectionId, setCurrentCollectionId] = useState<string | null>(null);
   const [newPlaylistName, setNewPlaylistName] = useState("");
+  const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL  || "https://melodia-is2.vercel.app";
+  const MELODIA_SONG_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/collection/";
+  // Listen to player state changes to update repeat mode
+  useEffect(() => {
+    if (newPlayer.addStateChangeListener) {
+      const unsubscribe = newPlayer.addStateChangeListener((playerState) => {
+        setRepeatMode(playerState.repeatMode);
+      });
+      
+      // Set initial state
+      const currentState = newPlayer.getState();
+      if (currentState) {
+        setRepeatMode(currentState.repeatMode);
+      }
+      
+      return unsubscribe;
+    }
+  }, [newPlayer]);
+
+  // Listen to metadata changes to get artist IDs and names
+  useEffect(() => {
+    if (newPlayer.addMetadataChangeListener) {
+      const unsubscribe = newPlayer.addMetadataChangeListener((metadata) => {
+        setCurrentSongArtistIds(metadata.artistIds);
+        setCurrentSongArtistNames(metadata.artistNames);
+      });
+
+      // Set initial state from current metadata
+      const currentMetadata = newPlayer.getMetadata();
+      if (currentMetadata) {
+        setCurrentSongArtistIds(currentMetadata.artistIds);
+        setCurrentSongArtistNames(currentMetadata.artistNames);
+      }
+
+      return unsubscribe;
+    }
+  }, [newPlayer]);
+
+  const handleClose = () => {
+    onClose();
+  };
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    setToastVisible(true);
+    setTimeout(() => {
+      setToastVisible(false);
+    }, 1500);
+  }
+
+  const handleShareSongCopyLink = async () => {
+    if (!state?.currentSongId || !currentCollectionId) return;
+    const link = MELODIA_SONG_REDIRECTION_WEB_URL + currentCollectionId;
+    await Clipboard.setStringAsync(link);
+    showToast("Enlace copiado al portapapeles: " + link);//CHECAR
+
+  };
+
+  const handleShareSongOnExternalApp = async () => {
+    if (!state?.currentSongId || !currentCollectionId) return;
+    const link = MELODIA_SONG_REDIRECTION_WEB_URL + currentCollectionId;
+    const songTitle = state?.metadata?.title || "Canción en Melodía";
+    
+    try {
+      const result = await Share.share({
+        message: `Escuchá esta canción: ${songTitle}\n${link}`,
+        title: songTitle
+      });
+
+      if (result.action === Share.sharedAction) {
+        showToast("Compartida recientemente");
+      } else if (result.action === Share.dismissedAction) {
+        console.log("Share dismissed");
+      }
+    } catch (error: any) {
+      await Clipboard.setStringAsync(link);
+      showToast("Enlace copiado al portapapeles");
+    }
+  };
+
+  const handleShareSong = async () => {
+    if (!state?.currentSongId) return;
+    const collectionId = (await catalogService.getSongById(state?.currentSongId ?? "")).collection_id;
+    setCurrentCollectionId(collectionId);
+    setShareCurrentSongVisible(true);
+  };
+
+
+  const handleShareWithFriend = (friendId: string) => {
+    console.log("Compartir canción con amigo ID:", friendId);
+    showToast("Funcionalidad de compartir con amigos próximamente");
+  }
+
+  const handleSpecificArtistPress = (artistIndex: number) => {
+    if (!currentSongArtistIds || artistIndex >= currentSongArtistIds.length) {
+      return;
+    }
+    
+    const artistId = currentSongArtistIds[artistIndex];
+    if (!artistId) {
+      return;
+    }
+
+    // Close the full screen player first
+    handleClose();
+    
+    // Navigate to specific artist profile
+    router.push({
+      pathname: "/user/[user_id]",
+      params: { user_id: artistId }
+    });
+  };
+
+  const renderArtistNames = () => {
+    if (isSkippingUnavailable) {
+      return (
+        <AppText style={styles.artistName} numberOfLines={1}>
+          Saltando canción no disponible
+        </AppText>
+      );
+    }
+    
+    if (!currentSongArtistNames || currentSongArtistNames.length === 0) {
+      return (
+        <AppText weight="bold" style={styles.artistName} numberOfLines={1}>
+          {artistName}
+        </AppText>
+      );
+    }
+
+    // For single artist
+    if (currentSongArtistNames.length === 1) {
+      return (
+        <TouchableOpacity
+          onPress={() => handleSpecificArtistPress(0)} // Llama al método con el índice 0
+          style={styles.individualArtistTouchable}
+        >
+          <AppText
+            weight="medium"
+            style={[
+              styles.artistName,
+              currentSongArtistIds && currentSongArtistIds.length > 0 && styles.artistNameClickable,
+            ]}
+            numberOfLines={1}
+          >
+            {currentSongArtistNames[0]}
+          </AppText>
+        </TouchableOpacity>
+      );
+    }
+
+    // For multiple artists, render each as clickable
+    return (
+      <View style={styles.multipleArtistsContainer}>
+        {currentSongArtistNames.map((artistName, index) => (
+          <View key={index} style={styles.artistItemContainer}>
+            <TouchableOpacity 
+              onPress={() => handleSpecificArtistPress(index)}
+              style={styles.individualArtistTouchable}
+            >
+              <AppText weight="medium" style={[
+                styles.artistName,
+                styles.artistNameClickable
+              ]} numberOfLines={1}>
+                {artistName}
+              </AppText>
+            </TouchableOpacity>
+            {index < currentSongArtistNames.length - 1 && (
+              <AppText weight="medium" style={styles.artistSeparator}>, </AppText>
+            )}
+          </View>
+        ))}
+      </View>
+    );
+  };
 
   const handleCreatePlaylist = async (newPlaylistName: string) => {
     try {
@@ -88,10 +282,10 @@ export default function FullScreenPlayer({
       setSlidePanelVisiblePlaylistCreate(false);
     }
   };
-  
+
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
       <LinearGradient
         colors={["#0B0B0B", "#1a0b2e", "#6024C0"]}
         start={{ x: 0, y: 0 }}
@@ -102,13 +296,32 @@ export default function FullScreenPlayer({
 
         {/* Header con controles */}
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
-          <TouchableOpacity onPress={onClose} style={styles.headerButton}>
+          <TouchableOpacity onPress={handleClose} style={styles.headerButton}>
             <Feather name="chevron-down" size={28} color="#fff" />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
-            <AppText style={styles.headerTitle}>
-              REPRODUCIENDO DESDE BIBLIOTECA
-            </AppText>
+            {(() => {
+              const s = source?.trim();
+              if (!s) {
+                return (
+                  <AppText style={styles.headerTitle}>REPRODUCIENDO</AppText>
+                );
+              }
+              // Parse "categoria nombre..." -> categoria upper, nombre en su forma original
+              const [first, ...rest] = s.split(' ');
+              const category = (first || '').toUpperCase();
+              const allowed = ['ARTISTA', 'PLAYLIST', 'COLECCION', 'ALBUM', 'BUSCADOR'];
+              const categoryUpper = allowed.includes(category) ? category : category;
+              const sourceName = rest.join(' ').trim();
+              return (
+                <View style={styles.headerTexts}>
+                  <AppText style={styles.headerTitle}>{`REPRODUCIENDO DESDE ${categoryUpper}`}</AppText>
+                  {sourceName ? (
+                    <AppText style={styles.headerSubtitle}>{sourceName}</AppText>
+                  ) : null}
+                </View>
+              );
+            })()}
           </View>
           <TouchableOpacity style={styles.headerButton} onPress={() => {
             // setPlaylistsVisible(true);
@@ -135,12 +348,12 @@ export default function FullScreenPlayer({
           {/* Información de la canción */}
           <View style={styles.songInfo}>
             <View style={styles.songTextContainer}>
-              <AppText style={styles.songTitle} numberOfLines={2}>
-                {songTitle}
+              <AppText weight="bold" style={styles.songTitle} numberOfLines={2}>
+                {isSkippingUnavailable ? "Buscando canción disponible..." : songTitle}
               </AppText>
-              <AppText style={styles.artistName} numberOfLines={1}>
-                {artistName}
-              </AppText>
+              <View style={styles.artistTouchable}>
+                {renderArtistNames()}
+              </View>
             </View>
             <View style={styles.likeButton}>
               <LikeButton
@@ -148,7 +361,7 @@ export default function FullScreenPlayer({
                 size={24}
                 color={COLORS.textPrimary}
                 onPress={() => {
-                  likedSongPressed(state?.currentSongId ?? "");
+                  likedSongPressed(currentUser, state?.currentSongId ?? "");
                 }}
               />
             </View>
@@ -195,10 +408,10 @@ export default function FullScreenPlayer({
 
               {/* Tiempos */}
               <View style={styles.timeContainer}>
-                <AppText style={styles.timeText}>
+                <AppText weight="medium" style={styles.timeText}>
                   {formatTime(position)}
                 </AppText>
-                <AppText style={styles.timeText}>
+                <AppText weight="medium" style={styles.timeText}>
                   {formatTime(duration)}
                 </AppText>
               </View>
@@ -250,6 +463,15 @@ export default function FullScreenPlayer({
           </View>
         </View>
 
+        {/* Repeat button */}
+        <RepeatButton
+          repeatMode={repeatMode}
+          onToggle={() => {
+            newPlayer.toggleRepeatMode();
+          }}
+          style={styles.repeatButton}
+        />
+
         {/* Queue button */}
         <TouchableOpacity
           style={styles.queueButton}
@@ -265,18 +487,20 @@ export default function FullScreenPlayer({
         </TouchableOpacity>
 
         <TouchableOpacity
+          style={[styles.shareButton, { transform: [{ rotate: '-90deg' }] }]}
+          onPress={handleShareSong}
+        >
+          <MaterialCommunityIcons name="export" size={27} color="#fff" />
+        </TouchableOpacity>
+
+        <TouchableOpacity
           style={styles.playlistButton}
           onPress={() => {setPlaylistsVisible(true); setSlidePanelVisiblePlaylistCreate(false); }}
         >
           <MaterialIcons name="playlist-add" size={24} color="#fff" />
         </TouchableOpacity>
 
-        <QueueBottomSheet
-          visible={queueOpen}
-          onClose={() => setQueueOpen(false)}
-        >
-          {/* Placeholder: later we will render queue items */}
-        </QueueBottomSheet>
+
       </LinearGradient>
       <PlaylistsSlidePanel 
         playlistsVisible={playlistsVisible} 
@@ -287,7 +511,7 @@ export default function FullScreenPlayer({
         setSlidePanelPlaylistCreateVisible={setSlidePanelVisiblePlaylistCreate}
         onPlaylistPress={async (playlist) => {
           try{
-            await playlistService.addSongToPlaylist(playlist.id, state?.currentSongId ?? "");
+            await playlistService.addSongToPlaylist(playlist.id, state?.currentSongId ?? "", currentUser);
             const updatedPlaylist = {...playlist, cant_songs: playlist.cant_songs+1};
             setToastMessage("Canción agregada a playlist");
             setToastVisible(true);
@@ -304,12 +528,26 @@ export default function FullScreenPlayer({
           }
         }}
       />
+      <ShareSlidePanel
+        visible={shareCurrentSongVisible}
+        setSlidePanelVisible={setShareCurrentSongVisible}
+        onCopyLink={handleShareSongCopyLink}
+        onShareExternally={handleShareSongOnExternalApp}
+        onShareWithFriend={handleShareWithFriend}
+        itemPhotoUrl={state?.metadata?.coverUrl || null}
+      />
       <CreatePlaylistModal
         slidePanelVisiblePlaylistCreate={slidePanelVisiblePlaylistCreate}
         setSlidePanelVisiblePlaylistCreate={setSlidePanelVisiblePlaylistCreate}
         newPlaylistName={newPlaylistName}
         setNewPlaylistName={setNewPlaylistName}
         handleCreatePlaylist={handleCreatePlaylist}
+      />
+      
+      {/* New Queue Bottom Sheet */}
+      <QueueBottomSheetNew
+        isVisible={queueOpen}
+        onClose={() => setQueueOpen(false)}
       />
     </Modal>
   );
@@ -337,6 +575,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "#b3b3b3",
     textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  headerTexts: {
+    alignItems: 'center',
+  },
+  headerSubtitle: {
+    marginTop: 2,
+    fontSize: 12,
+    color: "#e6e6e6",
+    textTransform: 'none',
   },
   content: {
     flex: 1,
@@ -375,14 +623,22 @@ const styles = StyleSheet.create({
   },
   songTitle: {
     fontSize: 22,
-    fontWeight: "bold",
     color: "#fff",
     marginBottom: 6,
   },
   artistName: {
     fontSize: 14,
     color: "#b3b3b3",
-    fontWeight: "600",
+  },
+  artistTouchable: {
+    alignSelf: "flex-start",
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+    borderRadius: 4,
+  },
+  artistNameClickable: {
+    color: "#fff",
+    // textDecorationLine: "underline",
   },
   likeButton: {
     padding: 4,
@@ -431,7 +687,6 @@ const styles = StyleSheet.create({
   timeText: {
     fontSize: 11,
     color: "#b3b3b3",
-    fontWeight: "400",
   },
   controls: {
     flexDirection: "row",
@@ -467,10 +722,24 @@ const styles = StyleSheet.create({
     padding: 12,
     transform: 'scale(1.3)'
   },
+  repeatButton: {
+    position: "absolute",
+    right: 20,
+    bottom: 107, // Positioned above queue button
+    padding: 12,
+    transform: 'scale(1.2)'
+  },
   playlistButton: {
     position: "absolute",
     left: 20,
     bottom: 60,
+    padding: 12,
+    transform: 'scale(1.3)'
+  },
+  shareButton: {
+    position: "absolute",
+    left: 14,
+    bottom: 114,
     padding: 12,
     transform: 'scale(1.3)'
   },
@@ -502,5 +771,23 @@ const styles = StyleSheet.create({
     height: 1.5,
     backgroundColor: "#fff",
     borderRadius: 1,
+  },
+  multipleArtistsContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+  },
+  artistItemContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  individualArtistTouchable: {
+    paddingVertical: 2,
+    paddingHorizontal: 1,
+    borderRadius: 2,
+  },
+  artistSeparator: {
+    fontSize: 14,
+    color: "#b3b3b3",
   },
 });

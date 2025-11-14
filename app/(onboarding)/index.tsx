@@ -5,7 +5,7 @@ import InputContainer from "@/components/InputContainer";
 import { useOnboarding } from "../../context/onboarding-context";
 
 const API_AUTH_URL =
-  process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+  process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth" || "http://localhost:8001";
 
 export default function OnboardingIndex() {
   const router = useRouter();
@@ -17,7 +17,7 @@ export default function OnboardingIndex() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_AUTH_URL}/auth/check-email`, {
+      const response = await fetch(`${API_AUTH_URL}/check-email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -53,7 +53,7 @@ export default function OnboardingIndex() {
     setError(null);
     try {
       const response = await fetch(
-        `${API_AUTH_URL}/auth/request-email-verification`,
+        `${API_AUTH_URL}/request-email-verification`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

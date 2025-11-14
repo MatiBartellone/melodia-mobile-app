@@ -2,16 +2,15 @@ import React, {
   createContext,
   useContext,
   useState,
-  useEffect,
-  useCallback,
   useRef,
 } from "react";
 import { Animated } from "react-native";
 import { playlistService } from "@/services/playlistService";
-import { Playlist, PlaylistList } from "@/types/playlist";
+import { Playlist } from "@/types/playlist";
 import { Song } from "@/types/song";
 import SimpleToast from "@/components/toasts/SimpleToast";
 import { usePaginatedPlaylists } from "@/components/playlist/usePaginatedPlaylist";
+import { User } from "@/types/user";
 
 type PlaylistsContextType = {
   playlists: Playlist[];
@@ -26,12 +25,12 @@ type PlaylistsContextType = {
   removePlaylist: (playlistId: string) => void;
   updatePlaylist: (playlist: Playlist) => void;
   refresh: () => Promise<void>;
-  addLikedSong: (songId: string) => void;
+  addLikedSong: (songId: string, user: User) => Promise<boolean>;
   removeLikedSong: (songId: string) => void;
   isLikedSong: (songId: string) => boolean;
   refreshLikedSongs: () => Promise<void>;
   reset: () => void;
-  likedSongPressed: (songId: string, Song?: Song | undefined, visitorDislike?: () => void, visitorLike?: () => void) => void;
+  likedSongPressed: (user: User, songId?: string, Song?: Song | undefined, visitorDislike?: () => void, visitorLike?: () => void) => void;
   showToast: (message: string, type: "error" | "success") => void;
 };
 
@@ -61,16 +60,20 @@ export const PlaylistsProvider = ({
 
 
   const refreshLikedSongs = async () => {
-    console.log("Refreshing liked songs")
     await fetchLikedSongsPlaylistInfo();
   };
 
-  const addLikedSong = async (songId: string) => {
-    if (!likedSongsPlaylistId) return;
-    await playlistService.addSongToPlaylist(likedSongsPlaylistId, songId);
+  const addLikedSong = async (songId: string, user: User) : Promise<boolean> => {
+    if (!likedSongsPlaylistId) return false;
+    try {
+      await playlistService.addSongToPlaylist(likedSongsPlaylistId, songId, user, true);
+    } catch (error) {
+      return false;
+    }
     if (!likedSongs.has(songId)) {
       setLikedSongs((prev) => new Set([...prev, songId]));
     }
+    return true;
   };
 
   const removeLikedSong = (songId: string) => {
@@ -84,7 +87,7 @@ export const PlaylistsProvider = ({
   const isLikedSong = (songId: string) => likedSongs.has(songId);
 
 
-  const likedSongPressed = (songId?: string, Song?: Song, visitorDislike?:() => void ,visitorLike?:() => void ) => {
+  const likedSongPressed = (user: User, songId?: string, Song?: Song, visitorDislike?:() => void ,visitorLike?:() => void ) => {
     if (!likedSongsPlaylistId) return;
 
     if (Song) songId = Song.id;
@@ -97,7 +100,7 @@ export const PlaylistsProvider = ({
         showToast(`Canción ${name} eliminada de Tus me gusta`, "success");
         visitorDislike?.();
       } else {
-        addLikedSong(songId);
+        addLikedSong(songId, user);
         showToast(`Canción ${name} agregada a Tus me gusta`, "success");
         visitorLike?.();
       }

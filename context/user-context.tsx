@@ -3,7 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import { setCurrentUserId } from '@/utils/currentUser';
 import { authService } from "@/services/authService";
 import { usersService } from "@/services/usersService";
-import { AuthInfo ,User} from "@/types/user";
+import { AuthInfo, User, PublicUser } from "@/types/user";
 
 type UserContextType = {
   user: User;
@@ -12,6 +12,9 @@ type UserContextType = {
   isNewUser: boolean;
   setIsNewUser: (isNew: boolean) => void;
   clearUser: () => void;
+  friends: PublicUser[];
+  loadingFriends: boolean;
+  refreshFriends: () => Promise<void>;
 };
 
 const defaultUser: User = {
@@ -33,6 +36,7 @@ const defaultUser: User = {
   followingCount: 0,
   followersCount: 0,
   isFollowing: false,
+  preferences: 1,
 };
 
 const UserContext = createContext<UserContextType>({
@@ -42,6 +46,9 @@ const UserContext = createContext<UserContextType>({
   isNewUser: false,
   setIsNewUser: () => {},
   clearUser: () => {},
+  friends: [],
+  loadingFriends: false,
+  refreshFriends: async () => {},
 });
 
 export const useUser = () => useContext(UserContext);
@@ -49,6 +56,25 @@ export const useUser = () => useContext(UserContext);
 export function UserProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User>(defaultUser);
   const [isNewUser, setIsNewUser] = useState(false);
+  const [friends, setFriends] = useState<PublicUser[]>([]);
+  const [loadingFriends, setLoadingFriends] = useState(false);
+
+  const refreshFriends = async () => {
+    if (!user?.id) {
+      setFriends([]);
+      return;
+    }
+    setLoadingFriends(true);
+    try {
+      const data = await usersService.getFriends(user.id);
+      setFriends(Array.isArray(data) ? data : []);
+    } catch (e) {
+      console.warn("Error loading friends:", e);
+      setFriends([]);
+    } finally {
+      setLoadingFriends(false);
+    }
+  };
 
   const refreshUser = async () => {
     try {
@@ -80,6 +106,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         followingCount: usersData.followingCount || 0,
         followersCount: usersData.followersCount || 0,
         isFollowing: usersData.isFollowing || false,
+        preferences: usersData.preferences,
       };
 
       if (usersData.photos !== undefined) {
@@ -91,6 +118,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   setUser(userData);
   try { setCurrentUserId(userData.id || null); } catch (e) {}
+  
+  // Recargar amigos cuando el usuario cambia
+  refreshFriends();
     } catch (e) {
       setUser(defaultUser);
       throw e;
@@ -99,6 +129,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   const clearUser = () => {
     setUser(defaultUser);
+    setFriends([]);
     try { setCurrentUserId(null); } catch (e) {}
   };
 
@@ -114,7 +145,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <UserContext.Provider
-      value={{ user, setUser, refreshUser, isNewUser, setIsNewUser, clearUser }}
+      value={{ user, setUser, refreshUser, isNewUser, setIsNewUser, clearUser, friends, loadingFriends, refreshFriends }}
     >
       {children}
     </UserContext.Provider>

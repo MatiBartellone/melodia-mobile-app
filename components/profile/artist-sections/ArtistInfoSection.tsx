@@ -25,6 +25,7 @@ interface ArtistInfoSectionProps {
     links?: string[];
   };
   isOwnProfile?: boolean;
+  artistRanking: number | undefined;
 }
 
 // Mapeo de URLs a redes sociales
@@ -48,7 +49,8 @@ const getSocialMediaInfo = (url: string) => {
 export default function ArtistInformationSection({
   user,
   isOwnProfile = false,
-}: ArtistInfoSectionProps) {
+  artistRanking,
+}: ArtistInfoSectionProps & { artistRanking?: number }) {
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
 
@@ -143,7 +145,7 @@ export default function ArtistInformationSection({
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, {marginBottom: 60}]}>
       {/* Carousel de fotos */}
       {photos.length > 0 && (
         <View style={styles.photoCarouselContainer}>
@@ -201,6 +203,13 @@ export default function ArtistInformationSection({
               ))}
             </View>
           )}
+        </View>
+      )}
+
+      {artistRanking && (
+        <View style={styles.rankingCircle}>
+          <AppText weight="bold" style={styles.rankingNumber}>{artistRanking}°</AppText>
+          <AppText style={styles.rankingText}>en el mundo</AppText>
         </View>
       )}
 
@@ -312,17 +321,39 @@ const styles = StyleSheet.create({
   // Estadísticas
   statsContainer: {
     alignItems: "center",
+    justifyContent: "center",
     marginBottom: 30,
   },
   listenersNumber: {
     fontSize: 48,
     color: COLORS.textPrimary,
     marginBottom: 4,
+    textAlign: "center", // Asegura que el texto esté centrado
   },
   listenersLabel: {
     fontSize: 12,
     color: COLORS.textSecondary,
     letterSpacing: 1,
+  },
+
+  rankingCircle: {
+    width: 80, // Hacer el círculo más pequeño
+    height: 80, // Hacer el círculo más pequeño
+    borderRadius: 50, // Mitad del ancho/alto para que sea un círculo
+    backgroundColor: COLORS.secondary,
+    justifyContent: "center",
+    alignItems: "center",
+    position: "absolute", // Posicionarlo de forma flotante
+    top: 300, // Margen desde la parte superior
+    right: 20, // Margen desde el borde derecho
+  },
+  rankingNumber: {
+    fontSize: 18, // Ajustar el tamaño del número
+    color: "#fff",
+  },
+  rankingText: {
+    fontSize: 10, // Ajustar el tamaño del texto
+    color: "#fff",
   },
 
   // Biografía

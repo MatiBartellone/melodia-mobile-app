@@ -165,14 +165,14 @@ export default function AccountScreen() {
 
   async function updateUserProfile(form: any) {
     const API_USERS_URL =
-      process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+      process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
     const payload = {
       username: form.username,
       bio: form.bio,
     };
 
-    const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
-      method: "PUT",
+    const response = await fetchWithAuth(`${API_USERS_URL}/me`, {
+      method: "PATCH",
       headers: {
         "Content-Type": "application/json",
       },
@@ -189,7 +189,7 @@ export default function AccountScreen() {
 
   async function uploadPhoto(imageData: any) {
     const API_USERS_URL =
-      process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+      process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
 
     const formData = new FormData();
     formData.append("file", {
@@ -199,9 +199,9 @@ export default function AccountScreen() {
     } as any);
 
     const response = await fetchWithAuth(
-      `${API_USERS_URL}/users/photo-profile`,
+      `${API_USERS_URL}/me/profile-photo`,
       {
-        method: "POST",
+        method: "PATCH",
         body: formData,
       }
     );
@@ -288,13 +288,13 @@ export default function AccountScreen() {
   // Funciones para aplicar los cambios al servidor
   async function applyPhotoChanges() {
     const API_USERS_URL =
-      process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+      process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
 
     try {
       // 1. Eliminar fotos marcadas para eliminar
       for (const photoUrl of photosToDelete) {
         const response = await fetchWithAuth(
-          `${API_USERS_URL}/users/artist/photos`,
+          `${API_USERS_URL}/artist/photos`,
           {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },
@@ -318,7 +318,7 @@ export default function AccountScreen() {
         } as any);
 
         const response = await fetchWithAuth(
-          `${API_USERS_URL}/users/artist/photos`,
+          `${API_USERS_URL}/artist/photos`,
           {
             method: "PUT",
             body: formData,
@@ -342,7 +342,7 @@ export default function AccountScreen() {
 
         if (validPhotos.length > 0) {
           const response = await fetchWithAuth(
-            `${API_USERS_URL}/users/artist/photos/reorder`,
+            `${API_USERS_URL}/artist/photos/reorder`,
             {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
@@ -366,9 +366,9 @@ export default function AccountScreen() {
       const validLinks = tempSocialLinks.filter((link) => link.trim() !== "");
 
       const API_USERS_URL =
-        process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+        process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
       const response = await fetchWithAuth(
-        `${API_USERS_URL}/users/artist/social-links`,
+        `${API_USERS_URL}/artist/social-links`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },

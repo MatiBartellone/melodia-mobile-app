@@ -56,7 +56,7 @@ export default function ListenerProfileView({
         setFollowIds(new Set(follows));
 
         const songsData = await metricsService.getUserActivity(userId, 'save_song');
-        const songs = songsData.events.map(event => event.target_id || '');
+        const songs = songsData.events.map(event => event.song_id || '');
         setSongIds(new Set(songs));
         setError(null);
       } catch (err) {
@@ -77,7 +77,6 @@ export default function ListenerProfileView({
         setSongsLoading(true);
         const songsDetails = await catalogService.getSongsByIds(Array.from(songIds));
         setSongs(songsDetails || []);
-        console.log('Fetched songs for profile:', songsDetails);
       } catch (err) {
         console.error("Error fetching saved songs:", err);
         setError("No se pudieron cargar las canciones guardadas");

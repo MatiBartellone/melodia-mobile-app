@@ -12,10 +12,15 @@ import { LinearGradient } from "expo-linear-gradient";
 
 interface Props {
   collection: any;
+  onArtistPress?: (artistId: string) => void;
   onBackPress?: () => void;
 }
 
-const CollectionHeader: React.FC<Props> = ({ collection, onBackPress }) => {
+const CollectionHeader: React.FC<Props> = ({
+  collection,
+  onArtistPress,
+  onBackPress,
+}) => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const coverUri = collection.cover_url || null;
@@ -112,9 +117,14 @@ const CollectionHeader: React.FC<Props> = ({ collection, onBackPress }) => {
               </View>
             );
           })()}
-          <AppText weight="bold" style={styles.artistName}>
-            {artistName}
-          </AppText>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => artistId && onArtistPress && onArtistPress(artistId)}
+          >
+            <AppText weight="bold" style={styles.artistName}>
+              {artistName}
+            </AppText>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.infoRow}>

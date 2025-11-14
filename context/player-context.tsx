@@ -3,7 +3,8 @@ import { Audio } from 'expo-av';
 import { PlayerManager } from '@/components/player/core/PlayerManager';
 import { useUser } from './user-context';
 import playbackService from '@/services/playbackService';
-import catalogService from '@/services/catalogService';
+import { authService } from '@/services/authService';
+import { PlaybackProgressTracker } from '@/components/player/utils/PlaybackProgressTracker';
 
 interface PlayerContextValue {
   playerManager: PlayerManager | null;
@@ -61,6 +62,21 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
   }, [user?.id]);
 
   useEffect(() => {
+    if (!playerManager || !isPlayerReady) {
+      console.log('PlayerProvider: Tracker not initialized - PlayerManager not ready');
+      return;
+    }
+
+    // Initialize tracker when player is set up
+    const tracker = new PlaybackProgressTracker(playerManager, user);
+
+    return () => {
+      // Cleanup tracker
+      tracker.destroy();
+    };
+  }, [playerManager, isPlayerReady]);
+
+  useEffect(() => {
     let mounted = true;
     (async () => {
       try {
@@ -91,9 +107,40 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
 
       try {
         console.log('PlayerProvider: Loading queue into PlayerManager for user:', user.id);
+        // Ensure we have a fresh token before first queue fetch to avoid a startup 401
+        try {
+          const token = await authService.getAccessToken();
+          if (token) {
+            const parseJwt = (t: string) => {
+              try {
+                const base64Url = t.split(".")[1];
+                const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+                const jsonPayload = decodeURIComponent(
+                  atob(base64)
+                    .split("")
+                    .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+                    .join("")
+                );
+                return JSON.parse(jsonPayload);
+              } catch {
+                return null;
+              }
+            };
+            const payload = parseJwt(token);
+            const now = Math.floor(Date.now() / 1000);
+            const exp = payload?.exp ?? 0;
+            // If expired or expiring within 5s, proactively refresh
+            if (!exp || exp - now <= 5) {
+              await authService.refreshToken();
+            }
+          }
+        } catch (e) {
+          // Non-fatal: fetchWithAuth will attempt refresh on 401
+          console.debug('PlayerProvider: pre-refresh skipped or failed, proceeding');
+        }
         
-        // Get queue from backend
-        const queue = await playbackService.getQueue(user.id);
+    // Get queue from backend (suppress alert on first attempt to avoid logout loops if transient 401)
+    const queue = await playbackService.getQueue(user.id, { suppressSessionAlert: true });
         if (!queue || !queue.items || queue.items.length === 0) {
           console.log('PlayerProvider: No queue items found');
           return;
@@ -101,13 +148,17 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
 
         console.log('PlayerProvider: Found queue with', queue.items.length, 'items, current index:', queue.current_index);
         
-        // Load queue into PlayerManager
-        await playerManager.loadQueue(queue.items, queue.current_index ?? 0);
+  // Restaurar queue sin sobrescribir sources en backend (evita perder el contexto "source")
+  await playerManager.restoreQueue(queue.items, queue.current_index ?? 0, queue.sources || []);
         
-        // Restore position if available
+        // Restore position if available (después de cargar track)
         if (queue.current_position_ms && queue.current_position_ms > 0) {
-          await playerManager.setPosition(queue.current_position_ms);
-          console.log('PlayerProvider: Restored position:', queue.current_position_ms);
+          try {
+            await playerManager.setPosition(queue.current_position_ms);
+            console.log('PlayerProvider: Restored position:', queue.current_position_ms);
+          } catch (e) {
+            console.warn('PlayerProvider: Failed restoring position', e);
+          }
         }
 
         console.log('PlayerProvider: Queue loaded successfully into PlayerManager');

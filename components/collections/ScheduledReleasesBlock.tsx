@@ -1,71 +1,54 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   View,
-  FlatList,
-  StyleSheet,
   TouchableOpacity,
-  AccessibilityInfo,
+  Image,
+  StyleSheet,
   Dimensions,
 } from "react-native";
 import AppText from "@/components/AppText";
-import CollectionCard from "./CollectionCard";
-import { Collection } from "@/types/collection";
-import { COLORS } from "@/constants/colors";
+import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import { Collection } from "@/types/collection";
 
 interface ScheduledReleasesBlockProps {
   releases: Collection[];
   artistId: string;
-  onPresavePress?: (collection: Collection) => void;
-  onPressCard?: (collection: Collection) => void | null;
-  cardWidth?: number;
 }
 
-const DEFAULT_CARD_WIDTH = 320;
 const SCREEN_WIDTH = Dimensions.get("window").width;
-const HORIZONTAL_MARGIN = 16;
+const CARD_HEIGHT = 120;
+const CARD_MARGIN = 18;
+const COVER_SIZE = 90;
 
 const ScheduledReleasesBlock: React.FC<ScheduledReleasesBlockProps> = ({
   releases,
   artistId,
-  onPresavePress,
-  onPressCard = null,
-  cardWidth = DEFAULT_CARD_WIDTH,
 }) => {
   const router = useRouter();
-  const [countdowns, setCountdowns] = useState<Record<string, string>>({});
-
-  const targetDateFor = (c: Collection) =>
-    Date.parse(c.scheduled_date ?? c.published_at ?? c.created_at ?? "") || 0;
 
   const sorted = useMemo(
-    () => [...releases].sort((a, b) => targetDateFor(a) - targetDateFor(b)),
+    () =>
+      [...releases].sort(
+        (a, b) =>
+          Date.parse(a.scheduled_date ?? a.published_at ?? a.created_at ?? "") -
+          Date.parse(b.scheduled_date ?? b.published_at ?? b.created_at ?? "")
+      ),
     [releases]
   );
-
-  const presaveLink = (c: Collection) =>
-    (c as any).presave_url ||
-    (c as any).presave_link ||
-    (c as any).pre_save_url ||
-    (c as any).presave;
 
   const formatLaunchLabel = (ts: number) => {
     if (!ts) return "";
     try {
       const dt = new Date(ts);
-      const parts = new Intl.DateTimeFormat("es-ES", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      }).formatToParts(dt);
-      const day = parts.find((p) => p.type === "day")?.value ?? "";
-      const month = parts.find((p) => p.type === "month")?.value ?? "";
-      const year = parts.find((p) => p.type === "year")?.value ?? "";
-      const monthCap = month
-        ? month.charAt(0).toUpperCase() + month.slice(1)
-        : "";
-      return `Lanzamiento el ${day} de ${monthCap}, ${year}`;
+      const day = dt.getDate().toString().padStart(2, "0");
+      const month = dt
+        .toLocaleString("es-ES", { month: "short" })
+        .replace(".", "");
+      return `Lanzamiento ${day} ${
+        month.charAt(0).toUpperCase() + month.slice(1)
+      }`;
     } catch {
       return "";
     }
@@ -73,162 +56,132 @@ const ScheduledReleasesBlock: React.FC<ScheduledReleasesBlockProps> = ({
 
   if (!sorted || sorted.length === 0) return null;
 
-  const effectiveCardWidth = Math.min(
-    cardWidth,
-    SCREEN_WIDTH - HORIZONTAL_MARGIN * 2
-  );
-
   return (
-    <View style={[styles.container, { paddingHorizontal: HORIZONTAL_MARGIN }]}>
-      <View style={styles.headerRow}>
-        <AppText weight="bold" style={styles.title}>
-          Próximos lanzamientos
-        </AppText>
-      </View>
-
-      <FlatList
-        data={sorted}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingRight: HORIZONTAL_MARGIN },
-        ]}
-        renderItem={({ item }) => {
-          const targetTs = targetDateFor(item);
-          const presave = presaveLink(item);
-
-          return (
-            <View style={[{ width: effectiveCardWidth }]}>
-              {/* Contenedor simple (sin gradient interior) */}
-              <View
-                style={[
-                  {
-                    borderRadius: 12,
-                    padding: 12,
-                    minHeight: 160,
-                    backgroundColor: "rgba(255,255,255,0.04)",
-                    borderWidth: 1,
-                    borderColor: "rgba(255,255,255,0.03)",
-                  },
-                ]}
-              >
-                <CollectionCard
-                  collection={item}
-                  onPress={() => {
-                    console.log("Scheduled release pressed:", item.id);
-                    router.push({
-                      pathname: "/(tabs)/collection/[collection_id]",
-                      params: { collection_id: item.id, is_scheduled: "true" },
-                    });
-                  }}
-                  showYear={false}
-                />
-
-                {/* Label de lanzamiento */}
-                <AppText style={styles.dateText}>
-                  {targetTs ? formatLaunchLabel(targetTs) : ""}
+    <View style={styles.container}>
+      {sorted.map((item) => {
+        const targetTs =
+          Date.parse(
+            item.scheduled_date ?? item.published_at ?? item.created_at ?? ""
+          ) || 0;
+        return (
+          <TouchableOpacity
+            key={item.id}
+            style={styles.cardTouchable}
+            activeOpacity={0.92}
+            onPress={() =>
+              router.push({
+                pathname: "/(tabs)/collection/[collection_id]",
+                params: {
+                  collection_id: item.id,
+                  is_scheduled: "true",
+                  from: `/(tabs)/artist/${item.artists_ids[0]}/discography`,
+                },
+              })
+            }
+          >
+            <LinearGradient
+              colors={["#1c0637ff", "#8d42deff", "#1c0637ff"]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.8 }}
+              style={styles.cardGradient}
+            >
+              {/* Cover */}
+              <Image
+                source={item.cover_url ? { uri: item.cover_url } : undefined}
+                style={styles.cover}
+              />
+              {/* Info */}
+              <View style={styles.infoContainer}>
+                <View style={styles.launchRow}>
+                  <Feather
+                    name="calendar"
+                    size={18}
+                    color="#fff"
+                    style={{ marginRight: 6 }}
+                  />
+                  <AppText style={styles.launchText}>
+                    {formatLaunchLabel(targetTs)}
+                  </AppText>
+                </View>
+                <AppText weight="bold" style={styles.title} numberOfLines={2}>
+                  {item.title}
                 </AppText>
-
-                {presave ? (
-                  <TouchableOpacity
-                    style={styles.presaveButton}
-                    onPress={() =>
-                      onPresavePress
-                        ? onPresavePress(item)
-                        : window?.open
-                        ? window.open(presave)
-                        : null
-                    }
-                    accessibilityRole="button"
-                  >
-                    <AppText weight="bold" style={styles.presaveText}>
-                      Pre-save
-                    </AppText>
-                  </TouchableOpacity>
-                ) : null}
+                <AppText style={styles.typeInCamino}>
+                  {item.type
+                    ? `${
+                        item.type.charAt(0).toUpperCase() + item.type.slice(1)
+                      } en camino`
+                    : "En camino"}
+                </AppText>
               </View>
-            </View>
-          );
-        }}
-      />
+              {/* Flecha derecha */}
+              <View style={styles.arrowContainer}>
+                <Feather name="chevron-right" size={28} color="#fff" />
+              </View>
+            </LinearGradient>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 14,
-    marginVertical: 18,
-    borderRadius: 12,
-    backgroundColor: COLORS.surface,
-    borderWidth: 2, // Más grueso para más presencia
-    borderColor: `${COLORS.secondary}ff`, // Usar 'ff' (opacidad total) o simplemente COLORS.primary
+    marginTop: CARD_MARGIN,
+    gap: 14,
   },
-  headerRow: {
+  cardTouchable: {
+    marginBottom: 8,
+    overflow: "hidden",
+  },
+  cardGradient: {
     flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    marginBottom: 12,
+    alignItems: "center",
+    height: CARD_HEIGHT,
+    width: SCREEN_WIDTH - 32,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: 10,
+  },
+  cover: {
+    width: COVER_SIZE,
+    height: COVER_SIZE,
+    borderRadius: 8,
+    backgroundColor: "#181818",
+    marginRight: 18,
+  },
+  infoContainer: {
+    flex: 1,
+    justifyContent: "center",
+    minWidth: 0,
+  },
+  launchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 2,
+  },
+  launchText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
   },
   title: {
-    color: COLORS.textPrimary,
+    color: "#fff",
     fontSize: 18,
+    marginBottom: 2,
+    marginTop: 2,
   },
-  subtitle: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
+  typeInCamino: {
+    color: "#E3D6FF",
+    fontSize: 14,
+    marginTop: 2,
+    fontWeight: "500",
   },
-  listContent: {
-    paddingVertical: 4,
-  },
-  badgeRow: {
-    position: "absolute",
-    zIndex: 2,
-    left: 12,
-    top: 12,
-  },
-  badge: {
-    backgroundColor: "rgba(255,255,255,0.06)",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  badgeText: {
-    color: COLORS.textPrimary,
-    fontSize: 12,
-  },
-  collectionCard: {
-    width: "100%",
-    height: 120,
-  },
-  dateText: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    marginTop: 8,
-    // mismo padding horizontal que el interior de la tarjeta (cardInner tiene padding:12)
-    paddingHorizontal: 12,
-  },
-  countdownText: {
-    color: COLORS.secondary,
-    fontSize: 13,
-    marginTop: 6,
-    paddingHorizontal: 12,
-  },
-  presaveButton: {
-    marginTop: 10,
-    alignSelf: "flex-start",
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-  },
-  presaveText: {
-    color: COLORS.primary,
-    fontSize: 13,
+  arrowContainer: {
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: 12,
   },
 });
 

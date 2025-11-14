@@ -73,8 +73,9 @@ export const ProfileHeader = ({
               <AppText weight="medium" style={styles.followNumber}>
                 {followingCount}
               </AppText>
-              <AppText style={styles.followText}> Seguidos • </AppText>
+              <AppText style={styles.followText}> Seguidos </AppText>
             </TouchableOpacity>
+              <AppText style={styles.followText}>• </AppText>
             <TouchableOpacity onPress={onPressFollowers} style={styles.followInfoContainer}>
               <AppText weight="medium" style={styles.followNumber}>
                 {followersCount}

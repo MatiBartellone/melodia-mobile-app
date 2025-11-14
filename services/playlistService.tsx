@@ -2,9 +2,12 @@ import { PlaylistList, Playlist, PlaylistSong } from "@/types/playlist";
 import { Song } from "@/types/song";
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import catalogService from "./catalogService";
+import { orchestratorService } from "./orchestratorService";
+import { User } from "@/types/user";
 
 type Opts = { signal?: AbortSignal };
-const PLAYLISTS_BASE = process.env.EXPO_PUBLIC_PLAYLIST_SERVICE_URL + "/playlists";
+const PLAYLISTS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/playlists";
+const METRICS_SERVICE_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics";
 
 
 const formatError = async (response: Response, errorMessage: string) => {
@@ -95,7 +98,9 @@ export const playlistService = {
 
   async addSongToPlaylist(
     playlistId: string,
-    songId: string
+    songId: string,
+    currentUser: User,
+    isLikeSong: boolean = false,
   ): Promise<PlaylistSong> {
     const response = await fetchWithAuth(
       `${PLAYLISTS_BASE}/songs/${playlistId}/${songId}`,
@@ -110,6 +115,35 @@ export const playlistService = {
     }
 
     const data = await response.json();
+
+    try {
+      let endpoint = `${METRICS_SERVICE_URL}/save-song`;
+
+      if (isLikeSong) {
+        endpoint = `${METRICS_SERVICE_URL}/like-song`
+      }
+
+      const taskPayload = {
+        endpoint: endpoint,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        payload: {
+          user_id: currentUser?.id,
+          song_id: songId,
+          region: currentUser?.country,
+          playlist_id: playlistId
+        },
+        max_attempts: 3,
+        timeout: 30,
+      };
+
+      await orchestratorService.enqueueTask(taskPayload);
+    } catch (error) {
+      console.error("Error enqueuing task for save-song:", error);
+    }
+
     return data;
   },
 
@@ -133,11 +167,11 @@ export const playlistService = {
 
   async getPlaylistSongsIds(
     playlistId: string,
-    page = 1,
-    page_size = 10
+    offset = 0,
+    limit = 10
   ): Promise<string[]> {
     const response_playlist = await fetchWithAuth(
-      `${PLAYLISTS_BASE}/songs/${playlistId}?page=${page}&page_size=${page_size}`
+      `${PLAYLISTS_BASE}/songs/${playlistId}?offset=${offset}&limit=${limit}`
     );
     if (!response_playlist.ok) {
       await formatError(response_playlist,"Error al obtener las canciones de la playlist");
@@ -148,10 +182,10 @@ export const playlistService = {
 
   async getPlaylistSongs(
     playlistId: string,
-    page = 1,
-    page_size = 10
+    offset = 0,
+    limit = 10
   ): Promise<Song[]> {
-    const ids = await this.getPlaylistSongsIds(playlistId, page, page_size);
+    const ids = await this.getPlaylistSongsIds(playlistId, offset, limit);
     return catalogService.getSongsByIds(ids);
   },
 
@@ -225,6 +259,77 @@ export const playlistService = {
 
     const data:Playlist = await response.json();
     return data;
+  },
+
+  async reorderPlaylistSongs(
+    playlistId: string,
+    songsIdsBeforeChanges: string[],
+    sortedSongs: Song[]
+  ): Promise<boolean> {
+    const updates = sortedSongs.map((song, newIndex) => {
+      const oldIndex = songsIdsBeforeChanges.indexOf(song.id);
+      if (oldIndex !== newIndex) {
+        return {
+          song_id: song.id,
+          position: newIndex
+        };
+      }
+      return null;
+    }).filter((update): update is { song_id: string; position: number } => update !== null);
+
+    if (updates.length === 0) {
+      return true;
+    }
+
+    const response = await fetchWithAuth(
+      `${PLAYLISTS_BASE}/songs/${playlistId}/reorder`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ updates }),
+      }
+    );
+
+    if (!response.ok) {
+      await formatError(response, "Error al reordenar las canciones");
+    }
+
+    return true;
+  },
+
+  async getMyLibraryPlaylists(skip?: number, limit?: number): Promise<string[]> {
+    var endpoint = `${PLAYLISTS_BASE}/library/`;
+    if (skip !== undefined && limit !== undefined) {
+      endpoint += `?skip=${skip}&limit=${limit}`;
+    }
+    const response = await fetchWithAuth(endpoint, {
+      method: "GET",
+    });
+    if (!response.ok) {
+      await formatError(response, "Error al obtener las playlists de mi biblioteca");
+    }
+    const data = await response.json();
+    return data || [];
+  },
+
+  async addItemToMyLibrary(itemId: string): Promise<void> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/library/${itemId}`, {
+      method: "POST",
+    });
+    if (!response.ok) {
+      await formatError(response, "Error al agregar la playlist a mi biblioteca");
+    }
+    return;
+  },
+  
+  async removeItemFromMyLibrary(itemId: string): Promise<void> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/library/${itemId}`, {
+      method: "DELETE",
+    });
+    if (!response.ok) {
+      await formatError(response, "Error al eliminar la playlist de mi biblioteca");
+    }
+    return;
   },
 
 };

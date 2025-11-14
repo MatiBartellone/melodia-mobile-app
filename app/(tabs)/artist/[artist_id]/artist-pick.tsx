@@ -55,7 +55,7 @@ export default function ChooseArtistPickScreen() {
     fetchPick();
     const fetchCollections = async () => {
       const id = Array.isArray(artist_id) ? artist_id[0] : artist_id;
-      const albums = await catalogService.getCollectionsByArtist(id, "Publicado");
+      const albums = await catalogService.getCollectionsByArtist(id, "Publicado|Programado");
       setCollections(albums || []);
       setLoading(false);
     };
@@ -135,7 +135,7 @@ export default function ChooseArtistPickScreen() {
         message={toast.message}
         type={toast.type}
       />
-      <View style={{ padding: 16 }}>
+      <View style={{ padding: 16, paddingBottom: 250 }}>
         <AppText
           weight="bold"
           style={{ fontSize: 18, marginBottom: 16, color: COLORS.textPrimary }}
@@ -155,7 +155,7 @@ export default function ChooseArtistPickScreen() {
                 style={{ flex: 1, flexDirection: "row", alignItems: "center" }}
               >
                 <View style={{ flex: 1 }}>
-                  <AppText style={styles.title}>{item.title}</AppText>
+                  <AppText weight="bold" style={styles.title}>{item.title}</AppText>
                   <AppText style={styles.type}>{item.type}</AppText>
                 </View>
                 {currentPick && item.id === currentPick.collection_id && (
@@ -206,13 +206,13 @@ export default function ChooseArtistPickScreen() {
                 style={styles.modalButtonCancel}
                 onPress={closeModal}
               >
-                <AppText style={styles.modalButtonCancelText}>Cancelar</AppText>
+                <AppText weight="bold" style={styles.modalButtonCancelText}>Cancelar</AppText>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.modalButtonAccept}
                 onPress={handleAccept}
               >
-                <AppText style={styles.modalButtonAcceptText}>Aceptar</AppText>
+                <AppText weight="bold" style={styles.modalButtonAcceptText}>Aceptar</AppText>
               </TouchableOpacity>
             </View>
           </View>
@@ -240,7 +240,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     color: COLORS.textPrimary,
-    fontWeight: "bold",
   },
   type: {
     fontSize: 14,
@@ -275,7 +274,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     marginBottom: 12,
     color: "#fff",
-    fontWeight: "bold",
   },
   charCount: {
     alignSelf: "flex-end",
@@ -299,7 +297,6 @@ const styles = StyleSheet.create({
   modalButtonCancelText: {
     color: COLORS.textSecondary,
     fontSize: 16,
-    fontWeight: "bold",
   },
   modalButtonAccept: {
     backgroundColor: COLORS.secondary,
@@ -310,6 +307,5 @@ const styles = StyleSheet.create({
   modalButtonAcceptText: {
     color: "#fff",
     fontSize: 16,
-    fontWeight: "bold",
   },
 });

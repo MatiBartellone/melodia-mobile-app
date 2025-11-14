@@ -32,7 +32,7 @@ function CustomTabBar({ state }: any) {
 
   return (
     <LinearGradient
-      colors={[COLORS.background, "rgba(11,11,11,0.5)"]}
+      colors={["rgba(0,0,0,0.5)", "rgba(0,0,0,0.9)"]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
       style={[styles.tabBar, { paddingBottom: insets.bottom, zIndex: 1 }]}
@@ -63,7 +63,7 @@ function CustomTabBar({ state }: any) {
             style={styles.tabItem}
             activeOpacity={0.7}
           >
-            <Icon color={color} />
+            <Icon color={color} active={isFocused} />
             <AppText style={[styles.tabLabel, { color }]}>{tab.label}</AppText>
           </TouchableOpacity>
         );
@@ -76,6 +76,10 @@ export default CustomTabBar;
 
 const styles = StyleSheet.create({
   tabBar: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",

@@ -38,8 +38,14 @@ export default function ArtistUserProfile({
 
   // Handlers específicos del artista
   const handleMoreOptions = () => console.log("Más opciones");
-  const handlePlay = () => console.log("Reproducir");
-  const handleShuffle = () => console.log("Reproducir aleatorio");
+  const handlePlay = () => {
+    // La lógica real está implementada en ArtistProfileView (handlePlayPausePress)
+    console.log("Play function called - handled by ArtistProfileView");
+  };
+  const handleShuffle = () => {
+    // La lógica real está implementada en ArtistProfileView (handleShufflePress)
+    console.log("Shuffle function called - handled by ArtistProfileView");
+  };
 
   // Configuración de animaciones para el header principal
   const headerThreshold = BANNER_HEIGHT + insets.top - 40;
@@ -77,7 +83,7 @@ export default function ArtistUserProfile({
   });
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { marginBottom: 60 }]}>
       {/* Header animado principal */}
       <Animated.View
         style={[

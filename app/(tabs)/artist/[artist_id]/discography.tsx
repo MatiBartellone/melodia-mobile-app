@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   TouchableOpacity,
@@ -27,18 +27,23 @@ const DISC_TABS = [
 export default function DiscographyScreen() {
   const params = useLocalSearchParams();
   const artist_id = params.artist_id as string;
-  const publishedDiscography: Collection[] = params.publishedDiscography
-    ? (() => {
-        try {
-          const arr = JSON.parse(params.publishedDiscography as string);
-          return Array.isArray(arr) ? arr : [];
-        } catch {
-          return [];
-        }
-      })()
-    : [];
+  const [publishedDiscography, setPublishedDiscography] = useState<
+    Collection[]
+  >([]);
 
-  const latestDiscography: string = publishedDiscography[0].id;
+  useEffect(() => {
+    if (params.publishedDiscography) {
+      try {
+        const arr = JSON.parse(params.publishedDiscography as string);
+        setPublishedDiscography(Array.isArray(arr) ? arr : []);
+      } catch {
+        setPublishedDiscography([]);
+      }
+    }
+  }, [params.publishedDiscography]);
+
+  const latestDiscography: string | undefined =
+    publishedDiscography.length > 0 ? publishedDiscography[0].id : undefined;
 
   const [proxDiscography, setProxDiscography] = useState<Collection[]>([]);
   const [popularDiscography, setPopularDiscography] = useState<Collection[]>(
@@ -64,52 +69,78 @@ export default function DiscographyScreen() {
     };
   }, [artist_id]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     let isMounted = true;
     const fetchPopularDiscography = async () => {
       try {
-        // 1. Obtener los IDs ordenados
-        const ids = await metricsService.getTopCollectionsByArtist(
-          publishedDiscography.map((c) => c.id)
-        );
-        // ids debe ser un array de strings (ids de colecciones)
-        if (!ids || !Array.isArray(ids) || ids.length === 0) {
+        const response = await metricsService.getTopCollectionsByArtist(artist_id);
+        
+        if (!response || !Array.isArray(response.top_items) || response.top_items.length === 0) {
           setPopularDiscography([]);
           return;
         }
-        // 2. Obtener los datos completos de cada colección
+        
+        // Extraer los IDs de las colecciones más populares
+        const collectionIds = response.top_items
+          .filter((item: any) => item.count > 0) // Filtrar solo las que tienen reproducciones
+          .map((item: any) => item.item_id);
+        
+        if (collectionIds.length === 0) {
+          setPopularDiscography([]);
+          return;
+        }
+        
+        // Obtener los detalles de las colecciones
         const collections = await Promise.all(
-          ids.map((id: string) => catalogService.getCollectionById(id))
+          collectionIds.map(async (id: string) => {
+            try {
+              return await catalogService.getCollectionById(id);
+            } catch (error) {
+              console.warn(`Error fetching collection ${id}:`, error);
+              return null;
+            }
+          })
         );
-        // 3. Guardar en el estado
-        if (isMounted) setPopularDiscography(collections.filter(Boolean));
+        
+        // Filtrar solo las colecciones válidas y publicadas
+        const validCollections = collections
+          .filter(Boolean)
+          .filter((collection: any) => 
+            collection && 
+            collection.state && 
+            collection.state.toLowerCase() === 'publicado'
+          );
+        
+        if (isMounted) setPopularDiscography(validCollections);
       } catch (e) {
         if (isMounted) setPopularDiscography([]);
         console.warn("Error fetching popular discography", e);
       }
     };
-    if (publishedDiscography.length > 0) fetchPopularDiscography();
+    
+    if (artist_id) fetchPopularDiscography();
+    
     return () => {
       isMounted = false;
     };
-  }, [publishedDiscography]);
+  }, [artist_id]);
 
   const classified = useMemo(
-    () => classifyDiscography(publishedDiscography, artist_id),
+    () => classifyDiscography(publishedDiscography || [], artist_id),
     [publishedDiscography, artist_id]
   );
 
   const sections = [
-    { key: "albums", title: "Álbumes", items: classified.albums },
+    { key: "albums", title: "Álbumes", items: classified.albums || [] },
     {
       key: "singles",
       title: "Sencillos y EP",
-      items: classified.singlesAndEPs,
+      items: classified.singlesAndEPs || [],
     },
     {
       key: "popular",
       title: "Lanzamientos Populares",
-      items: popularDiscography,
+      items: popularDiscography || [],
     },
   ];
 
@@ -118,17 +149,17 @@ export default function DiscographyScreen() {
   const getActiveCollections = (): Collection[] => {
     switch (activeTab) {
       case "albums":
-        return classified.albums;
+        return classified.albums || [];
       case "singles":
-        return classified.singlesAndEPs;
+        return classified.singlesAndEPs || [];
       case "popular":
-        return publishedDiscography;
+        return popularDiscography || [];
       default:
         // Si no hay filtro, muestra todas
         const all = [
-          ...classified.albums,
-          ...classified.singlesAndEPs,
-          ...publishedDiscography,
+          ...(classified.albums || []),
+          ...(classified.singlesAndEPs || []),
+          ...(popularDiscography || []),
         ];
         return all.filter(
           (col, idx, arr) => arr.findIndex((c) => c.id === col.id) === idx
@@ -139,10 +170,10 @@ export default function DiscographyScreen() {
   const selectedSection = DISC_TABS.find((t) => t.key === activeTab);
 
   const scheduledMap: Record<string, Collection[]> = {
-    albums: proxDiscography.filter(
+    albums: (proxDiscography || []).filter(
       (c) => (c.type?.toLowerCase?.() ?? "") === "album"
     ),
-    singles: proxDiscography.filter((c) => {
+    singles: (proxDiscography || []).filter((c) => {
       const t = c.type?.toLowerCase?.() ?? "";
       return t === "single" || t === "ep";
     }),
@@ -161,7 +192,7 @@ export default function DiscographyScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, {paddingBottom: 60}]}>
       <HeaderAlt title="Lanzamientos" backTo={`/user/${artist_id}`} />
 
       {/* Chips de filtro debajo del header */}

@@ -5,6 +5,7 @@ import { useTheme } from '@react-navigation/native';
 import { FontAwesome } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { formatDuration } from '@/utils/formatDuration';
+import { COLORS } from '@/constants/colors';
 
 const TYPE_ICONS: Record<SearchType, string> = {
   all: 'search',
@@ -40,45 +41,67 @@ export const UnifiedSearchResults = ({
   const theme = useTheme();
   const { colors } = theme;
 
-  const renderItem = ({ item }: { item: SearchItem }) => (
-    <TouchableOpacity
-      style={styles.resultItem}
-      onPress={() => onItemPress(item)}
-      activeOpacity={0.7}
-    >
-      <View style={styles.itemLeft}>
-        {item.image || item.cover_url ? (
-          <Image
-            source={{ uri: item.image || item.cover_url }}
-            placeholder={item.image || item.cover_url}
-            style={styles.itemImage}
-            contentFit="cover"
-            transition={200}
-          />
-        ) : (
-          <View style={[styles.itemImage, { backgroundColor: colors.card, justifyContent: 'center', alignItems: 'center' }]}>
-            <FontAwesome name={TYPE_ICONS[item.type] as any} size={24} color={colors.text} />
-          </View>
-        )}
-        <View style={styles.itemInfo}>
-          <Text style={[styles.itemTitle, { color: colors.text }]} numberOfLines={1}>
-            {item.title}
-          </Text>
-          <View style={styles.itemSubtitleContainer}>
-            <Text style={[styles.itemSubtitle, { color: colors.text }]} numberOfLines={1}>
-              {item.subtitle || item.type}
-            </Text>
-            {item.duration_ms && (
-              <Text style={[styles.itemDuration, { color: colors.text }]}>
-                {formatDuration(item.duration_ms)}
+  const renderItem = ({ item }: { item: SearchItem }) => {
+    // Solo las canciones programadas (no anticipadas) deben estar deshabilitadas
+    const isDisabled = item.type === 'song' && item.metadata?.statusLabel === 'Programada';
+    const canPlay = item.metadata?.canPlay !== false;
+    
+    return (
+      <TouchableOpacity
+        style={[styles.resultItem, isDisabled && styles.disabledItem]}
+        onPress={isDisabled ? undefined : () => onItemPress(item)}
+        activeOpacity={isDisabled ? 1 : 0.7}
+        disabled={isDisabled}
+      >
+        <View style={styles.itemLeft}>
+          {item.image || item.cover_url ? (
+            <Image
+              source={{ uri: item.image || item.cover_url }}
+              placeholder={item.image || item.cover_url}
+              style={styles.itemImage}
+              contentFit="cover"
+              transition={200}
+            />
+          ) : (
+            <View style={[styles.itemImage, { backgroundColor: colors.card, justifyContent: 'center', alignItems: 'center' }]}>
+              <FontAwesome name={TYPE_ICONS[item.type] as any} size={24} color={colors.text} />
+            </View>
+          )}
+          <View style={styles.itemInfo}>
+            <View style={styles.titleContainer}>
+              <Text style={[styles.itemTitle, { color: colors.text }, isDisabled && styles.disabledText]} numberOfLines={1}>
+                {item.title}
               </Text>
-            )}
+              {item.metadata?.statusLabel && (
+                <View style={[
+                  styles.statusBadge,
+                  item.metadata.statusLabel === 'Anticipada' ? styles.anticipatedBadge : styles.scheduledBadge
+                ]}>
+                  <Text style={styles.statusText}>{item.metadata.statusLabel}</Text>
+                </View>
+              )}
+            </View>
+            <View style={styles.itemSubtitleContainer}>
+              <Text style={[styles.itemSubtitle, { color: colors.text }, isDisabled && styles.disabledText]} numberOfLines={1}>
+                {item.subtitle || item.type}
+              </Text>
+              {item.duration_ms && (
+                <Text style={[styles.itemDuration, { color: colors.text }, isDisabled && styles.disabledText]}>
+                  {formatDuration(item.duration_ms)}
+                </Text>
+              )}
+            </View>
           </View>
         </View>
-      </View>
-      <FontAwesome name="chevron-right" size={16} color={colors.text} style={{ opacity: 0.5 }} />
-    </TouchableOpacity>
-  );
+        <FontAwesome 
+          name="chevron-right" 
+          size={16} 
+          color={colors.text} 
+          style={[{ opacity: 0.5 }, isDisabled && { opacity: 0.3 }]} 
+        />
+      </TouchableOpacity>
+    );
+  };
 
   const renderFooter = () => {
     if (!loading) return null;
@@ -249,5 +272,37 @@ const styles = StyleSheet.create({
   topResultSubtitle: {
     fontSize: 14,
     opacity: 0.8,
+  },
+  
+  // Status badge styles
+  titleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  statusBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginLeft: 8,
+  },
+  scheduledBadge: {
+    backgroundColor: '#555',
+  },
+  anticipatedBadge: {
+    backgroundColor: COLORS.primary ?? '#1DB954', // Verde de Spotify/Melodia
+  },
+  statusText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  
+  // Disabled item styles
+  disabledItem: {
+    opacity: 0.6,
+  },
+  disabledText: {
+    color: '#555',
   },
 });

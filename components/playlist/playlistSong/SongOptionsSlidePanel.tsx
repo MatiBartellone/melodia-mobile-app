@@ -26,7 +26,7 @@ export function SongOptionsSlidePanel({ showOptions, selectedSong, playlist,hand
         visible={showOptions}
         onClose={handleSongsOptionsClose}
         direction="bottom"
-        panelHeight={600}
+        panelHeight={700}
       >
         <Options song={selectedSong!} onFavoritePress={handleFavoritePress} onTrashPress={handleTrashPress} playlistOwnerId={playlistOwnerId} />
         {selectedSong!.cover_url ? (

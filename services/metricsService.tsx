@@ -1,7 +1,8 @@
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import { UserActivityResponse } from "@/types/activity";
+import { TopShortcutsResponse } from "@/types/home";
 
-const METRICS_BASE = process.env.EXPO_PUBLIC_METRICS_SERVICE_URL + "/metrics"; // habría que cambiar esto
+const METRICS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics";
 
 export const metricsService = {
   async getSongPlays(songId: string) {
@@ -18,14 +19,10 @@ export const metricsService = {
     return await res.json(); // TopSongsByArtistListResponse
   },
 
-  async getTopCollectionsByArtist(collections_ids: string[]) {
-    const res = await fetchWithAuth(`${METRICS_BASE}/top-collection`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playlist_ids: collections_ids }),
-    });
+  async getTopCollectionsByArtist(artistId: string) {
+    const res = await fetchWithAuth(`${METRICS_BASE}/top-collections-by-artist/${artistId}`);
     if (!res.ok) throw new Error("Error fetching top collections by artist");
-    return await res.json(); // TopSongsByArtistListResponse
+    return await res.json(); // TopCollectionsByArtistResponse
   },
 
   async getMonthlyListeners(artistId: string) {
@@ -81,10 +78,23 @@ export const metricsService = {
     return await res.json(); // RetentionResponse
   },
 
-  async getUserActivity(userId: string, type: string): Promise<UserActivityResponse> {
-    const res = await fetchWithAuth(`${METRICS_BASE}/user-activity/${userId}?event_type=${type}`);
+  async getUserActivity(userId: string, type?: string): Promise<UserActivityResponse> {
+    const params = new URLSearchParams();
+    if (type && type !== "") {
+      params.append('event_type', type);
+    }
+    const queryString = params.toString();
+    const url = `${METRICS_BASE}/user-activity/${userId}${queryString ? `?${queryString}` : ''}`;
+    
+    const res = await fetchWithAuth(url);
     if (!res.ok) throw new Error("Error fetching user activity");
     return await res.json();
-  }
+  },
+
+  async getShortcutsByUser(): Promise<TopShortcutsResponse> {
+    const res = await fetchWithAuth(`${METRICS_BASE}/me/top-shortcuts`);
+    if (!res.ok) throw new Error("Error fetching shortcuts by user");
+    return await res.json();
+  },
 };
 export default metricsService;

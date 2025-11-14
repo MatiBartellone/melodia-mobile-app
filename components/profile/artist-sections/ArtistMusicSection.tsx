@@ -20,6 +20,9 @@ import { router } from "expo-router";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { usePlaylists } from "@/context/playlist-context";
 import LikeButton from "@/components/buttons/LikeButton";
+import { isSongBlocked } from "@/utils/songValidation";
+import { useUser } from "@/context/user-context";
+import EqualizerBars from "@/components/ui/EqualizerBars";
 
 function formatDuration(ms: number) {
   if (!ms || isNaN(ms)) return "0:00";
@@ -35,6 +38,10 @@ export interface ArtistMusicSectionProps {
   onSeeMorePress?: () => void;
   popularSongs?: Song[];
   playCountMap?: Record<string, number>;
+  artistRanking?: number | undefined;
+  onFollowPress?: () => void;
+  currentSongId?: string | null;
+  isPlaying?: boolean;
 }
 
 export function ArtistMusicSection(props: ArtistMusicSectionProps) {
@@ -43,7 +50,12 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     isOwnProfile = false,
     onSeeMorePress,
     popularSongs: popularSongsProp,
+    artistRanking,
+    onFollowPress,
+    currentSongId,
+    isPlaying = false,
   } = props;
+  const { user: currentUser } = useUser();
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
   const { addLikedSong, removeLikedSong, isLikedSong, refreshLikedSongs } =
     usePlaylists();
@@ -80,7 +92,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         (async () => {
           const result = await catalogService.getCollectionsByArtist(
             user.id,
-            "Publicado"
+            "Publicado|Programado"
           );
           return result || [];
         })(),
@@ -105,7 +117,16 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         }
       }
 
-      setDiscography(sortByPublishedDesc(own));
+      // Separar programadas y publicadas
+      const scheduledSorted = sortByPublishedDesc(
+        own.filter((c) => c.state?.toLowerCase() === "programado")
+      );
+      const publishedSorted = sortByPublishedDesc(
+        own.filter((c) => c.state?.toLowerCase() === "publicado")
+      );
+
+      // Mezclar programadas primero
+      setDiscography([...scheduledSorted, ...publishedSorted]);
       setCollabs(sortByPublishedDesc(collabsList));
       setLikedSongsByArtist(likedSongs);
 
@@ -139,6 +160,10 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     fetchAllData();
   }, [fetchAllData]);
 
+  const latestPublishedId = discography.find(
+    (c) => c.state?.toLowerCase() === "publicado"
+  )?.id;
+
   const openOptionsModal = (song: Song) => {
     setSelectedSong(song);
     setIsOptionsModalVisible(true);
@@ -154,7 +179,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       if (isLikedSong(song.id)) {
         removeLikedSong(song.id);
       } else {
-        addLikedSong(song.id);
+        addLikedSong(song.id, user);
       }
 
       // Forzar la actualización del estado global.
@@ -181,7 +206,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   const handlePlaySong = async (song: Song) => {
     try {
       if (player.isReady) {
-        await player.playSongById(song.id);
+        await player.playSongById(song.id, `artista ${user.username || ''}`.trim());
       } else {
         console.warn("ArtistMusicSection: PlayerManager not ready");
       }
@@ -196,57 +221,98 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     index: number,
     showIndex: boolean = true,
     isLastVisible: boolean = false
-  ) => (
-    <TouchableOpacity
-      key={song.id || index}
-      onPress={() => handlePlaySong(song)}
-      style={[styles.songItem, isLastVisible && styles.songItemFading]}
-    >
-      {showIndex && <AppText style={styles.songIndex}>{index + 1}</AppText>}
-      <View style={styles.songCover}>
-        {song.cover_url ? (
-          <Image source={{ uri: song.cover_url }} style={styles.coverImage} />
-        ) : (
-          <View style={styles.placeholderCover} />
+  ) => {
+    const isBlocked = isSongBlocked(song, currentUser.country);
+    const isCurrentSong = currentSongId === song.id;
+    
+    return (
+      <TouchableOpacity
+        key={song.id || index}
+        onPress={() => !isBlocked && handlePlaySong(song)}
+        style={[
+          styles.songItem, 
+          isLastVisible && styles.songItemFading,
+          isBlocked && styles.songItemBlocked
+        ]}
+        disabled={isBlocked}
+      >
+        {showIndex && (
+          <View style={styles.songIndexContainer}>
+            {isCurrentSong ? (
+              <EqualizerBars 
+                isPlaying={isPlaying} 
+                color={COLORS.secondary} 
+                size={16} 
+              />
+            ) : (
+              <AppText style={[styles.songIndex, isBlocked && styles.textBlocked]}>
+                {index + 1}
+              </AppText>
+            )}
+          </View>
         )}
-      </View>
-      <View style={styles.songInfo}>
-        <AppText weight="medium" style={styles.songTitle}>
-          {song.title}
-        </AppText>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          {props.playCountMap && props.playCountMap[song.id] !== undefined && (
-            <AppText style={styles.songPlays}>
-              {props.playCountMap[song.id].toLocaleString()} reproducciones
-            </AppText>
-          )}
-          {/* Separador punto si hay ambos */}
-          {props.playCountMap &&
-            props.playCountMap[song.id] !== undefined &&
-            song.duration_ms && <AppText style={styles.songPlays}> · </AppText>}
-          {song.duration_ms && (
-            <AppText style={styles.songPlays}>
-              {formatDuration(song.duration_ms)}
-            </AppText>
+        <View style={styles.songCover}>
+          {song.cover_url ? (
+            <Image 
+              source={{ uri: song.cover_url }} 
+              style={[styles.coverImage, isBlocked && styles.imageBlocked]} 
+            />
+          ) : (
+            <View style={[styles.placeholderCover, isBlocked && styles.placeholderBlocked]} />
           )}
         </View>
-      </View>
-      {isLikedSong(song.id) && (
-        <Octicons
-          name="check-circle-fill"
-          size={20}
-          color={COLORS.textPrimary}
-          style={{ marginRight: 8 }}
-        />
-      )}
-      <TouchableOpacity
-        style={styles.moreButton}
-        onPress={() => openOptionsModal(song)}
-      >
-        <Feather name="more-vertical" size={20} color={COLORS.textSecondary} />
+        <View style={styles.songInfo}>
+          <AppText 
+            weight="medium" 
+            style={[
+              styles.songTitle, 
+              isBlocked && styles.textBlocked,
+              isCurrentSong && styles.songTitlePlaying
+            ]}
+          >
+            {song.title}
+          </AppText>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            {props.playCountMap && props.playCountMap[song.id] !== undefined && (
+              <AppText style={[styles.songPlays, isBlocked && styles.textBlocked]}>
+                {props.playCountMap[song.id].toLocaleString()} reproducciones
+              </AppText>
+            )}
+            {/* Separador punto si hay ambos */}
+            {props.playCountMap &&
+              props.playCountMap[song.id] !== undefined &&
+              song.duration_ms && (
+                <AppText style={[styles.songPlays, isBlocked && styles.textBlocked]}> · </AppText>
+              )}
+            {song.duration_ms && (
+              <AppText style={[styles.songPlays, isBlocked && styles.textBlocked]}>
+                {formatDuration(song.duration_ms)}
+              </AppText>
+            )}
+          </View>
+        </View>
+        {isLikedSong(song.id) && (
+          <Octicons
+            name="check-circle-fill"
+            size={20}
+            color={isBlocked ? "#555" : COLORS.textPrimary}
+            style={{ marginRight: 8 }}
+          />
+        )}
+        <TouchableOpacity
+          style={styles.moreButton}
+          onPress={() => !isBlocked && openOptionsModal(song)}
+          disabled={isBlocked}
+        >
+          <Feather 
+            name="more-vertical" 
+            size={20} 
+            color={isBlocked ? "#555" : COLORS.textSecondary} 
+          />
+        </TouchableOpacity>
       </TouchableOpacity>
-    </TouchableOpacity>
-  );
+    );
+  };
 
   const artistPickSection = () => {
     setArtistPick(null);
@@ -260,7 +326,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
 
   const getVisiblePopularSongs = () => {
     if (isPopularExpanded) {
-      return popularSongs;
+      return popularSongs.slice(0, 10);
     }
     return popularSongs.slice(0, 5);
   };
@@ -316,48 +382,81 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     </TouchableOpacity>
   );
 
-  const renderAlbumItem = (album: Collection, index: number) => (
-    <TouchableOpacity
-      key={album.id}
-      style={styles.albumItem}
-      onPress={() =>
-        router.push({
-          pathname: "/(tabs)/collection/[collection_id]",
-          params: {
-            collection_id: album.id,
-            from: `/(tabs-alt)/user/${user.id}`,
-          },
-        })
-      }
-    >
-      <View style={styles.albumCover}>
-        {album.cover_url ? (
-          <Image source={{ uri: album.cover_url }} style={styles.coverImage} />
-        ) : (
-          <View style={styles.placeholderCover} />
-        )}
-      </View>
-      <View style={styles.albumInfo}>
-        {/* Badge solo en el primer álbum */}
-        {index === 0 && (
-          <View style={styles.badge}>
-            <AppText style={styles.badgeText}>Último lanzamiento</AppText>
-          </View>
-        )}
-        <AppText weight="medium" style={styles.albumTitle}>
-          {album.title}
-        </AppText>
-        <View style={styles.albumDetailsRow}>
-          <AppText style={styles.albumType}>
-            {album.type.charAt(0).toUpperCase() + album.type.slice(1)}
-          </AppText>
-          <AppText style={styles.albumYear}>
-            · {new Date(album.published_at).getFullYear()}
-          </AppText>
+  const renderAlbumItem = (album: Collection, index: number) => {
+    const isScheduled = album.state?.toLowerCase() === "programado";
+    let launchLabel = "";
+    if (isScheduled && album.scheduled_date) {
+      const dt = new Date(album.scheduled_date);
+      const day = dt.getDate().toString().padStart(2, "0");
+      const month = dt.toLocaleString("es-ES", { month: "short" });
+      launchLabel = `Lanzamiento ${day} ${
+        month.charAt(0).toUpperCase() + month.slice(1)
+      }`;
+    }
+
+    return (
+      <TouchableOpacity
+        key={album.id}
+        style={styles.albumItem}
+        onPress={() =>
+          router.push({
+            pathname: "/(tabs)/collection/[collection_id]",
+            params: {
+              collection_id: album.id,
+              from: `/(tabs-alt)/user/${user.id}`,
+              is_scheduled:
+                album.state?.toLowerCase() === "programado" ? "true" : "false",
+            },
+          })
+        }
+      >
+        <View style={styles.albumCover}>
+          {album.cover_url ? (
+            <Image
+              source={{ uri: album.cover_url }}
+              style={styles.coverImage}
+            />
+          ) : (
+            <View style={styles.placeholderCover} />
+          )}
         </View>
-      </View>
-    </TouchableOpacity>
-  );
+        <View style={styles.albumInfo}>
+          {/* Badge solo en el primer álbum */}
+          {!isScheduled && album.id === latestPublishedId && (
+            <View style={styles.badge}>
+              <AppText style={styles.badgeText}>Último lanzamiento</AppText>
+            </View>
+          )}
+          {/* Badge de lanzamiento programado */}
+          {isScheduled && (
+            <View style={styles.scheduledBadgeRow}>
+              <Feather
+                name="calendar"
+                size={16}
+                color={COLORS.textSecondary}
+                style={{ marginRight: 4 }}
+              />
+              <AppText style={styles.badgeText}>{launchLabel}</AppText>
+            </View>
+          )}
+          <AppText weight="medium" style={styles.albumTitle}>
+            {album.title}
+          </AppText>
+          <View style={styles.albumDetailsRow}>
+            <AppText style={styles.albumType}>
+              {album.type.charAt(0).toUpperCase() + album.type.slice(1)}
+            </AppText>
+            <AppText style={styles.albumYear}>
+              ·{" "}
+              {new Date(
+                album.published_at ?? album.scheduled_date ?? ""
+              ).getFullYear()}
+            </AppText>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   const getVisibleDiscography = () => {
     return discography.slice(0, 4);
@@ -372,7 +471,8 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           pathname: "/(tabs)/collection/[collection_id]",
           params: {
             collection_id: album.id,
-            is_scheduled: album.is_scheduled ?? false ? "true" : "false",
+            is_scheduled:
+              album.state.toLowerCase() === "programado" ? "true" : "false",
             from: `/(tabs-alt)/user/${user.id}`,
           },
         })
@@ -503,6 +603,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
                 params: {
                   collection_id: artistPick.id,
                   from: `/(tabs-alt)/user/${user.id}`,
+                  is_scheduled: artistPick.state.toLowerCase() === "programado" ? "true" : "false",
                 },
               })
             }
@@ -572,13 +673,17 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
                   <AppText style={styles.artistPickYear}>
                     · {new Date(artistPick.created_at).getFullYear()}
                   </AppText>
-                  {discography.length > 0 &&
-                    artistPick.id === discography[0].id && (
-                      <AppText style={styles.artistPickYear}>
-                        {" · "}
-                        <AppText>Último lanzamiento</AppText>
+                  {discography.length > 0 && (
+                    <AppText style={styles.artistPickYear}>
+                      <AppText weight="medium">
+                        {artistPick.state?.toLowerCase() === "programado"
+                          ? " · En camino"
+                          : artistPick.id === latestPublishedId
+                          ? " · Último lanzamiento"
+                          : ""}
                       </AppText>
-                    )}
+                    </AppText>
+                  )}
                 </View>
               </View>
             </View>
@@ -644,7 +749,11 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
                 pathname: "/artist/[artist_id]/discography",
                 params: {
                   artist_id: user.id,
-                  publishedDiscography: JSON.stringify(discography),
+                  publishedDiscography: JSON.stringify(
+                    discography.filter(
+                      (c) => c.state?.toLowerCase() === "publicado"
+                    )
+                  ),
                   isOwnProfile: isOwnProfile ? "true" : "false",
                 },
               })
@@ -664,10 +773,12 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           </AppText>
         </View>
         <ArtistSummaryCard
-          user={user}
-          isOwnProfile={isOwnProfile}
-          onSeeMorePress={onSeeMorePress}
-        />
+            user={user}
+            isOwnProfile={isOwnProfile}
+            onSeeMorePress={onSeeMorePress}
+            artistRanking={artistRanking ?? undefined}
+            onFollowPress={onFollowPress ?? (() => {})}
+          />
       </View>
       {/* Appears On */}
       {collabs.length > 0 && (
@@ -807,12 +918,16 @@ const styles = StyleSheet.create({
   songItemFading: {
     opacity: 0.5,
   },
-  songIndex: {
+  songIndexContainer: {
     width: 24,
+    marginRight: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  songIndex: {
     fontSize: 16,
     color: COLORS.textSecondary,
     textAlign: "center",
-    marginRight: 12,
   },
   songCover: {
     width: 48,
@@ -837,6 +952,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.textPrimary,
     marginBottom: 2,
+  },
+  songTitlePlaying: {
+    color: COLORS.secondary,
   },
   songArtist: {
     fontSize: 14,
@@ -980,6 +1098,11 @@ const styles = StyleSheet.create({
   albumYear: {
     fontSize: 14,
     color: COLORS.textSecondary,
+  },
+  scheduledBadgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 2,
   },
 
   // Botón Ver discografía
@@ -1290,5 +1413,19 @@ const styles = StyleSheet.create({
   badgeText: {
     color: COLORS.textSecondary,
     fontSize: 14,
+  },
+  
+  // Blocked song styles
+  songItemBlocked: {
+    opacity: 0.5,
+  },
+  textBlocked: {
+    color: "#555",
+  },
+  imageBlocked: {
+    opacity: 0.5,
+  },
+  placeholderBlocked: {
+    backgroundColor: "#222",
   },
 });

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { authService } from "../services/authService";
+import { notificationService } from "../services/notificationService";
 import { useUser } from "./user-context";
 import { resetSessionExpiredState, setForceLogoutCallback } from "../utils/fetchWithAuth";
 import { usePlaylists } from "./playlist-context";
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Función para forzar logout (será llamada desde fetchWithAuth)
   const forceLogout = async () => {
+    await notificationService.clearLocalToken();
     await authService.clearTokens();
     clearUser();
     setIsSignedIn(false);
@@ -98,6 +100,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     checkAuthStatus();
   }, []);
 
+  useEffect(() => {
+    if (isSignedIn) {
+      notificationService.registerOnStartIfNeeded().catch(() => {});
+    }
+  }, [isSignedIn]);
+
   const login = async (email: string, password: string) => {
     try {
       const data = await authService.login(email, password);
@@ -114,6 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
+      await notificationService.unregisterOnLogout().catch(() => {});
       await authService.logout();
       reset();
       clearUser();

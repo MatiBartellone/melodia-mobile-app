@@ -124,7 +124,7 @@ export default function ArtistLikedSongsScreen() {
       >
         <TouchableOpacity
           style={[styles.backBtn, { top: insets.top + 8 }]}
-          onPress={() => router.push(`/${artistId}`)}
+          onPress={() => router.push(`/user/${artistId}`)}
         >
           <Feather name="arrow-left" size={26} color="#fff" />
         </TouchableOpacity>

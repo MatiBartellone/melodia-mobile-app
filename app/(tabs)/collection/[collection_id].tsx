@@ -1,11 +1,14 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   View,
   ActivityIndicator,
   StyleSheet,
   TouchableOpacity,
   FlatList,
+  Animated,
+  StatusBar,
 } from "react-native";
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from "expo-router";
 import CollectionHeader from "@/components/collections/CollectionHeader";
 import TrackItem from "@/components/collections/TrackItem";
@@ -13,41 +16,91 @@ import catalogService from "@/services/catalogService";
 import { Collection } from "@/types/collection";
 import { Song } from "@/types/song";
 import { COLORS } from "@/constants/colors";
+import { isSongBlocked } from "@/utils/songValidation";
+import { useUser } from "@/context/user-context";
 import AppText from "@/components/AppText";
-import { Feather } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import CollectionHeaderScheduled from "@/components/collections/CollectionHeaderScheduled";
 import SimpleToast from "@/components/toasts/SimpleToast";
+import BottomSheetModal from "@/components/modals/BottomSheetModal";
+import LikeButton from "@/components/buttons/LikeButton";
+import { usePlaylists } from "@/context/playlist-context";
+import { usePlayerManager } from "@/hooks/usePlayerManager";
+import { useLibraryContext } from "@/context/library-context";
+import { orchestratorService } from "@/services/orchestratorService";
+import {
+  PauseCircleIconWithImage,
+  PlaylistPlayIconWithImage,
+} from "@/utils/iconsWithImage";
+// Nota: para el botón Play All de colección, cargamos determinísticamente la cola acá
+
+const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics";
 
 export default function CollectionScreen() {
   const router = useRouter();
+  const { user } = useUser();
   const params = useLocalSearchParams() as {
     collection_id?: string;
     is_scheduled?: string;
     from?: string;
+    track?: string; // Optional track ID
   };
   const collection_id = params.collection_id ?? "";
   const isScheduledString = (params.is_scheduled ?? "false")
     .toString()
     .toLowerCase();
   const isScheduled = isScheduledString === "true";
-  const insets = useSafeAreaInsets();
   const [collection, setCollection] = useState<Collection | null>(null);
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingSongs, setLoadingSongs] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isShuffleActive, setIsShuffleActive] = useState(false);
-  const [isInLibrary, setIsInLibrary] = useState(false);
   const [isPresaved, setIsPresaved] = useState(false);
+  const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
+  
+  const { isInLibrary, addToLibrary, removeFromLibrary } = useLibraryContext();
+  const inLibrary = isInLibrary(collection_id);
+  
+  const { addLikedSong, removeLikedSong, isLikedSong, refreshLikedSongs } =
+    usePlaylists();
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [selectedSong, setSelectedSong] = useState<Song | null>(null);
 
+  const handleMorePress = (song: Song) => {
+    setSelectedSong(song);
+    setIsModalVisible(true);
+  };
+  const player = usePlayerManager();
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentSource, setCurrentSource] = useState<string | null>(null);
+  const [currentSongId, setCurrentSongId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
   const [showToast, setShowToast] = useState(false);
+  
+  // Estados y referencias para el header sticky
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [stickyHeaderVisible, setStickyHeaderVisible] = useState(false);
+  const HEADER_THRESHOLD = 200; // Altura mínima de scroll para mostrar header sticky
   React.useEffect(() => {
     if (!showToast) return;
     const t = setTimeout(() => setShowToast(false), 1400);
     return () => clearTimeout(t);
   }, [showToast]);
+
+  // Listener para el scroll y el header sticky
+  useEffect(() => {
+    const listener = scrollY.addListener(({ value }) => {
+      const shouldShow = value > HEADER_THRESHOLD;
+      if (shouldShow !== stickyHeaderVisible) {
+        setStickyHeaderVisible(shouldShow);
+      }
+    });
+
+    return () => {
+      scrollY.removeListener(listener);
+    };
+  }, [scrollY, stickyHeaderVisible, HEADER_THRESHOLD]);
 
   useEffect(() => {
     if (!collection_id) return;
@@ -98,6 +151,26 @@ export default function CollectionScreen() {
     };
   }, [collection_id]);
 
+  useEffect(() => {
+    const updatePlayerState = () => {
+      const state = player.getState?.();
+      setIsPlaying(state?.isPlaying || false);
+      setCurrentSource(state?.currentSource || null);
+      setCurrentSongId(state?.currentSongId || null);
+    };
+
+    // Escucha los cambios de estado del reproductor
+    const removeListener = player.addStateChangeListener?.(updatePlayerState);
+
+    // Actualiza el estado inicial
+    updatePlayerState();
+
+    // Limpia el listener al desmontar el componente
+    return () => {
+      removeListener?.();
+    };
+  }, [player]);
+
   const handleBack = () => {
     if (params.from) {
       router.replace(params.from as any);
@@ -106,27 +179,226 @@ export default function CollectionScreen() {
     }
   };
 
-  const handlePlayAll = useCallback(() => {
-    console.log(
-      "Play all:",
-      collection_id,
-      songs.map((s) => s.id)
+  const handleLikeToggle = async (song: Song) => {
+    try {
+      if (isLikedSong(song.id)) {
+        removeLikedSong(song.id);
+      } else {
+        addLikedSong(song.id, user);
+      }
+
+      // Forzar la actualización del estado global.
+      await refreshLikedSongs();
+    } catch (error) {
+      console.error("Error updating like status:", error);
+    }
+  };
+
+  const handleCountdownComplete = async () => {
+    console.log("Countdown completed, reloading collection data...");
+
+    // Recargar datos de la colección
+    try {
+      const col = await catalogService.getCollectionById(collection_id);
+      setCollection(col || null);
+
+      // También recargar las canciones
+      const res = await catalogService.listCollectionSongs(collection_id);
+      const items: Song[] = Array.isArray(res)
+        ? res
+        : Array.isArray(res?.items)
+        ? res.items
+        : [];
+      setSongs(items);
+
+      // Forzar una re-renderización completa navegando a la misma ruta
+      // pero sin el parámetro is_scheduled para que se evalúe como publicada
+      router.replace({
+        pathname: "/(tabs)/collection/[collection_id]",
+        params: {
+          collection_id: collection_id,
+          from: params.from,
+          // Omitir is_scheduled para que se re-evalúe basado en el estado actual
+        },
+      });
+    } catch (error) {
+      console.error("Error reloading collection after countdown:", error);
+    }
+  };
+
+  const handlePlayAll = useCallback(async () => {
+    if (!collection) return;
+    // SIEMPRE obtener la lista fresca de canciones de ESTA colección para evitar usar canciones del álbum anterior por estado viejo
+    let allSongs: Song[] = [];
+    try {
+      const res = await catalogService.listCollectionSongs(collection_id);
+      allSongs = Array.isArray(res)
+        ? res
+        : Array.isArray(res?.items)
+        ? res.items
+        : [];
+    } catch (e) {
+      console.warn(
+        "CollectionScreen: No se pudieron obtener canciones para Play All",
+        e
+      );
+      setToastMessage("No se pudo cargar la colección");
+      setShowToast(true);
+      return;
+    }
+
+    // Filter out blocked songs
+    const availableSongs = allSongs.filter(
+      (song) => !isSongBlocked(song, user.country)
     );
-  }, [collection_id, songs]);
+    const ids = availableSongs.map((s) => s.id);
+
+    if (ids.length === 0) {
+      setToastMessage("No hay canciones disponibles para reproducir");
+      setShowToast(true);
+      return;
+    }
+
+    // Orden final (respetar shuffle si está activo)
+    const ordered = isShuffleActive
+      ? (() => {
+          const a = ids.slice();
+          for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+          }
+          return a;
+        })()
+      : ids.slice(); // usar copia para asegurar que no mutamos accidentalmente estado global
+
+    const type = (collection.type || "coleccion").toString().toLowerCase();
+    const source = `${type} ${collection.title || ""}`.trim();
+
+    // Implementación simple: reproducir el primer tema y encolar el resto
+    try {
+      const first = ordered[0];
+      const rest = ordered.slice(1);
+      if (!first) return;
+
+      // Reproduce el primero (esto arma una cola con ese único tema y hace play)
+      await player.playSongById(first, source);
+
+      // Encola el resto manteniendo el mismo contexto
+      for (const id of rest) {
+        try {
+          await player.addToQueue(id, source);
+        } catch (e) {
+          console.warn("CollectionScreen: enqueue failed", id, e);
+        }
+      }
+      console.log(
+        "CollectionScreen: Play All -> playSongById(first) + enqueue(rest)",
+        { count: ordered.length, shuffle: isShuffleActive }
+      );
+
+      const taskPayload = {
+        endpoint: `${METRICS_URL}/play-playlist`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        payload: {
+          user_id: user.id,
+          playlist_id: collection_id,
+          region: user.country || "AR",
+        },
+        max_attempts: 3,
+        timeout: 30,
+      };
+
+      console.log("Enqueuing play-playlist task:", taskPayload);
+      await orchestratorService.enqueueTask(taskPayload);
+    } catch (e) {
+      console.warn("CollectionScreen: Play All failed", e);
+      setToastMessage("No se pudo reproducir la colección");
+      setShowToast(true);
+    }
+  }, [collection, songs, isShuffleActive, player, collection_id]);
+
+  const handlePlayPause = useCallback(async () => {
+    if (!collection) return;
+
+    const type = (collection.type || "coleccion").toString().toLowerCase();
+    const expectedSource = `${type} ${collection.title || ""}`.trim();
+
+    try {
+      // Si no hay nada reproduciéndose o el source no coincide, ejecutar Play All
+      if (!currentSource || currentSource !== expectedSource) {
+        await handlePlayAll();
+        return;
+      }
+
+      // Si ya estamos en esta colección, alternar play/pause
+      if (isPlaying) {
+        await player.pause();
+      } else {
+        await player.play();
+      }
+    } catch (error) {
+      console.error("Error controlling playback:", error);
+      setToastMessage("Error controlando la reproducción");
+      setShowToast(true);
+    }
+  }, [collection, currentSource, isPlaying, player, handlePlayAll]);
 
   const handleShuffleToggle = useCallback(() => {
     setIsShuffleActive((v) => !v);
     console.log("Shuffle toggle (screen)");
   }, []);
 
-  const handleTrackPress = useCallback((song: Song, index: number) => {
-    console.log("Track pressed:", song.id, "index:", index);
-  }, []);
+  const handleTrackPress = useCallback(
+    async (song: Song, index: number) => {
+      if (!collection) return;
+      const type = (collection.type || "coleccion").toString().toLowerCase();
+      const source = `${type} ${collection.title || ""}`.trim();
+      try {
+        const state = player.getState?.();
+        const currentSource = state?.currentSource || null;
+        if (currentSource === source) {
+          // Already in this collection context: jump within existing queue
+          const queue = state?.queueItems || [];
+          const idxInQueue = queue.indexOf(song.id);
+          if (idxInQueue >= 0) {
+            await player.setCurrent(idxInQueue, 0);
+            await player.play();
+            return;
+          }
+          // If not found (edge), fall through to load full collection
+        }
+        // Filter out blocked songs for the queue
+        const availableSongs = songs.filter(
+          (s) => !isSongBlocked(s, user.country)
+        );
+        const songIds = availableSongs.map((s) => s.id);
+        const targetIndex = songIds.indexOf(song.id);
+        if (targetIndex >= 0) {
+          await player.loadQueue(songIds, targetIndex, source);
+          await player.play();
+        } else {
+          await player.loadQueue([song.id], 0, source);
+          await player.play();
+        }
+      } catch (e) {
+        console.warn("CollectionScreen: Failed to handle track press", e);
+        setToastMessage("No se pudo reproducir la canción");
+        setShowToast(true);
+      }
+    },
+    [collection, songs, player]
+  );
+
+  // Check if the collection is scheduled either by URL parameter or by collection state
+  const isCollectionScheduled = isScheduled || (collection?.state ?? "").toLowerCase() === "programado";
 
   const renderHeader = React.useMemo(() => {
     return (
       <View>
-        {isScheduled ? (
+        {isCollectionScheduled ? (
           <CollectionHeaderScheduled
             collection={collection}
             onArtistPress={(id) =>
@@ -136,35 +408,74 @@ export default function CollectionScreen() {
               })
             }
             onBackPress={handleBack}
+            onCountdownComplete={handleCountdownComplete}
           />
         ) : (
-          <CollectionHeader collection={collection} onBackPress={handleBack} />
+          <CollectionHeader collection={collection} onBackPress={handleBack} onArtistPress={(id) =>
+              router.push({
+                pathname: "/user/[user_id]",
+                params: { user_id: id },
+              })
+            }/>
         )}
 
         <View style={styles.tracksHeader}>
           {/* Left: add / check button + more-vertical */}
           <View style={styles.leftHeader}>
-            <TouchableOpacity
-              style={[styles.addBtn, isInLibrary && styles.addBtnActive]}
-              onPress={() => {
-                if (!isInLibrary) {
-                  setIsInLibrary(true);
-                  setShowToast(true);
-                  setToastMessage("Colección agregada a tu biblioteca");
-                } else {
-                  setIsInLibrary(false);
-                  setShowToast(true);
-                  setToastMessage("Colección eliminada de tu biblioteca");
-                }
-              }}
-              accessibilityRole="button"
-            >
-              <Feather
-                name={isInLibrary ? "check" : "plus"}
-                size={18}
-                color={isInLibrary ? "#fff" : COLORS.textPrimary}
-              />
-            </TouchableOpacity>
+            {isCollectionScheduled ? (
+              // Si es programado, mostrar icono de compartir
+              <TouchableOpacity
+                style={{ marginRight: 15 }}
+                onPress={() => {
+                  console.log(
+                    "Compartir lanzamiento programado",
+                    collection_id
+                  );
+                }}
+                accessibilityRole="button"
+              >
+                <Feather name="share-2" size={20} color={COLORS.textPrimary} />
+              </TouchableOpacity>
+            ) : (
+              // Si no es programado, mostrar botón de agregar/check
+              <TouchableOpacity
+                style={[styles.addBtn, inLibrary && styles.addBtnActive]}
+                onPress={async () => {
+                  if (isLoadingLibrary) return;
+                  
+                  setIsLoadingLibrary(true);
+                  try {
+                    if (!inLibrary) {
+                      await addToLibrary(collection_id);
+                      setShowToast(true);
+                      setToastMessage("Colección agregada a tu biblioteca");
+                    } else {
+                      await removeFromLibrary(collection_id);
+                      setShowToast(true);
+                      setToastMessage("Colección eliminada de tu biblioteca");
+                    }
+                  } catch (error) {
+                    console.error("Error toggling library status:", error);
+                    setShowToast(true);
+                    setToastMessage("Error al actualizar la biblioteca");
+                  } finally {
+                    setIsLoadingLibrary(false);
+                  }
+                }}
+                accessibilityRole="button"
+                disabled={isLoadingLibrary}
+              >
+                {isLoadingLibrary ? (
+                  <ActivityIndicator size="small" color={COLORS.textPrimary} />
+                ) : (
+                  <Feather
+                    name={inLibrary ? "check" : "plus"}
+                    size={18}
+                    color={inLibrary ? "#fff" : COLORS.textPrimary}
+                  />
+                )}
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity
               style={styles.moreBtn}
@@ -183,7 +494,7 @@ export default function CollectionScreen() {
           </View>
 
           {/* Right: si es lanzamiento programado mostrar pre-guardar, si no mantener shuffle+play */}
-          {isScheduled ? (
+          {isCollectionScheduled ? (
             <View style={styles.headerButtons}>
               <TouchableOpacity
                 onPress={() => {
@@ -223,18 +534,34 @@ export default function CollectionScreen() {
                 onPress={handleShuffleToggle}
                 style={styles.shuffleBtn}
               >
-                <Feather
+                <Ionicons
                   name="shuffle"
-                  size={18}
+                  size={28}
                   color={
                     isShuffleActive ? COLORS.secondary : COLORS.textSecondary
                   }
                 />
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={handlePlayAll} style={styles.playBtn}>
-                <Feather name="play" size={18} color="#fff" />
-              </TouchableOpacity>
+              <View style={styles.playIconContainer}>
+                <TouchableOpacity onPress={handlePlayPause}>
+                  {isPlaying &&
+                  currentSource ===
+                    `${(collection?.type || "coleccion")
+                      .toString()
+                      .toLowerCase()} ${collection?.title || ""}`.trim() ? (
+                    <PauseCircleIconWithImage
+                      image={require("@/assets/images/background-auth.jpg")}
+                      size={43}
+                    />
+                  ) : (
+                    <PlaylistPlayIconWithImage
+                      image={require("@/assets/images/background-auth.jpg")}
+                      size={43}
+                    />
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
           )}
         </View>
@@ -243,12 +570,28 @@ export default function CollectionScreen() {
   }, [
     collection,
     isScheduled,
+    isCollectionScheduled,
     isInLibrary,
     isPresaved,
     isShuffleActive,
+    isPlaying,
+    currentSource,
+    currentSongId,
     collection_id,
     router,
+    handlePlayPause,
   ]);
+
+  const trackId = params.track ?? null; // Extract the optional track ID
+
+  useEffect(() => {
+    if (trackId && songs.length > 0) {
+      const trackToPlay = songs.find((song) => song.id === trackId);
+      if (trackToPlay) {
+        handleTrackPress(trackToPlay, songs.indexOf(trackToPlay));
+      }
+    }
+  }, [trackId, songs]);
 
   if (loading) {
     return (
@@ -276,17 +619,83 @@ export default function CollectionScreen() {
 
   return (
     <View style={styles.container}>
+      {/* Header sticky que aparece al hacer scroll (gradient) */}
+      {stickyHeaderVisible && (() => {
+        const AnimatedLinearGradient = Animated.createAnimatedComponent(LinearGradient as any);
+        return (
+          <AnimatedLinearGradient
+            colors={[COLORS.background, COLORS.secondary]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={[
+              styles.stickyHeader,
+              {
+                opacity: scrollY.interpolate({
+                  inputRange: [HEADER_THRESHOLD - 50, HEADER_THRESHOLD + 50],
+                  outputRange: [0, 1],
+                  extrapolate: 'clamp',
+                }),
+              },
+            ]}
+          >
+            <TouchableOpacity
+              style={styles.stickyBackButton}
+              onPress={handleBack}
+              accessibilityRole="button"
+            >
+              <Feather
+                name="arrow-left"
+                size={20}
+                color={COLORS.textPrimary}
+              />
+            </TouchableOpacity>
+
+            <View style={styles.stickyTitleContainer}>
+              <AppText
+                weight="medium"
+                style={styles.stickyTitle}
+                numberOfLines={1}
+              >
+                {collection?.title || ""}
+              </AppText>
+            </View>
+
+            <View style={styles.stickyPlaceholder} />
+          </AnimatedLinearGradient>
+        );
+      })()}
+
       <FlatList
+        style={{ flex: 1, marginBottom: 100 }}
         data={songs}
         keyExtractor={(t) => t.id}
-        renderItem={({ item, index }) => (
-          <TrackItem
-            song={item}
-            index={index}
-            collectionState={(collection.state ?? "").toLowerCase()}
-            onPress={() => handleTrackPress(item, index)}
-          />
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
         )}
+        scrollEventThrottle={16}
+        renderItem={({ item, index }) => {
+          const type = (collection?.type || "coleccion").toString().toLowerCase();
+          const expectedSource = `${type} ${collection?.title || ""}`.trim();
+          const isFromThisCollection = currentSource === expectedSource;
+          const isCurrentlyPlaying = isFromThisCollection && currentSongId === item.id;
+          
+          return (
+            <TrackItem
+              song={item}
+              index={index}
+              collectionState={(collection.state ?? "").toLowerCase()}
+              onPress={() => handleTrackPress(item, index)}
+              onMore={
+                (collection.state ?? "").toLowerCase() === "programado"
+                  ? undefined
+                  : () => handleMorePress(item)
+              }
+              isCurrentlyPlaying={isCurrentlyPlaying}
+              isPlaying={isPlaying}
+            />
+          );
+        }}
         ListEmptyComponent={
           loadingSongs ? (
             <ActivityIndicator size="small" color={COLORS.secondary} />
@@ -296,12 +705,122 @@ export default function CollectionScreen() {
             </View>
           )
         }
-        ListHeaderComponent={renderHeader}
+        ListHeaderComponent={
+          <>
+            {renderHeader}
+            {isCollectionScheduled && (
+              <View style={{ paddingHorizontal: 16, marginVertical: 8 }}>
+                <AppText
+                  weight="bold"
+                  style={{ fontSize: 20, color: COLORS.textPrimary }}
+                >
+                  Tracklist preview
+                </AppText>
+              </View>
+            )}
+          </>
+        }
         contentContainerStyle={{ paddingBottom: 40 }}
       />
-      <View style={{ height: 40 }}></View>
+      {/* <View style={{ height: 40 }}></View> */}
 
-      <SimpleToast message={toastMessage} visible={showToast} bottom={85} />
+      <SimpleToast message={toastMessage} visible={showToast} bottom={150} />
+
+      <BottomSheetModal
+        visible={isModalVisible}
+        onClose={() => setIsModalVisible(false)}
+      >
+        {selectedSong && (
+          <View>
+            <TouchableOpacity
+              style={modalStyles.modalOption}
+              onPress={() => {
+                /* compartir */
+              }}
+            >
+              <Feather name="share" size={20} color={COLORS.textSecondary} />
+              <AppText style={modalStyles.modalOptionText}>
+                Compartir canción
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={modalStyles.modalOption}
+              onPress={() => handleLikeToggle(selectedSong)}
+            >
+              <LikeButton
+                songId={selectedSong.id}
+                size={24}
+                color={COLORS.textPrimary}
+                onPress={() => handleLikeToggle(selectedSong)}
+              />
+              <AppText style={modalStyles.modalOptionText}>
+                {isLikedSong(selectedSong.id)
+                  ? "Eliminar de Tus me gusta"
+                  : "Agregar a Tus me gusta"}
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={modalStyles.modalOption}
+              onPress={() => {
+                /* añadir a playlist */
+              }}
+            >
+              <Feather name="plus" size={20} color={COLORS.textSecondary} />
+              <AppText style={modalStyles.modalOptionText}>
+                Añadir a playlist
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={modalStyles.modalOption}
+              onPress={() => {
+                /* añadir a la cola */
+              }}
+            >
+              <Feather name="list" size={20} color={COLORS.textSecondary} />
+              <AppText style={modalStyles.modalOptionText}>
+                Añadir a la cola
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={modalStyles.modalOption}
+              onPress={() => {
+                /* ir al álbum */
+              }}
+            >
+              <Feather name="disc" size={20} color={COLORS.textSecondary} />
+              <AppText style={modalStyles.modalOptionText}>Ir al álbum</AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={modalStyles.modalOption}
+              onPress={() => {
+                /* ir al artista */
+              }}
+            >
+              <Feather name="user" size={20} color={COLORS.textSecondary} />
+              <AppText style={modalStyles.modalOptionText}>
+                Ir al artista
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={modalStyles.modalOption}
+              onPress={() => {
+                /* radio de la canción */
+              }}
+            >
+              <Feather name="radio" size={20} color={COLORS.textSecondary} />
+              <AppText style={modalStyles.modalOptionText}>
+                Radio de la canción
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        )}
+      </BottomSheetModal>
     </View>
   );
 }
@@ -310,6 +829,51 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  stickyHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 90,
+    backgroundColor: 'transparent',
+    zIndex: 1000,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    paddingBottom: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 0.5,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  stickyBackButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stickyTitleContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 16,
+    marginBottom: 10
+  },
+  stickyTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+    textAlign: 'center',
+  },
+  stickyPlaceholder: {
+    width: 40,
   },
   center: {
     flex: 1,
@@ -398,5 +962,50 @@ const styles = StyleSheet.create({
     height: 36,
     alignItems: "center",
     justifyContent: "center",
+  },
+  playIconContainer: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+});
+
+const modalStyles = StyleSheet.create({
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  modalCover: {
+    width: 60,
+    height: 60,
+    borderRadius: 4,
+    marginRight: 12,
+  },
+  modalInfo: {
+    flex: 1,
+  },
+  modalTitle: {
+    fontSize: 16,
+    color: COLORS.textPrimary,
+    marginBottom: 4,
+  },
+  modalArtist: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.surface,
+    marginVertical: 16,
+  },
+  modalOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+  },
+  modalOptionText: {
+    fontSize: 16,
+    color: COLORS.textPrimary,
+    marginLeft: 12,
   },
 });

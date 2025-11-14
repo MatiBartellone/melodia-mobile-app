@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   StyleSheet,
@@ -28,6 +28,9 @@ import { REGIONS } from "@/constants/regions";
 import { AntDesign } from "@expo/vector-icons";
 import { useGoogleAuth } from "@/features/auth/hooks/useGoogleAuth";
 import  AddPasswordModal from "@/components/modals/AddPasswordModal";
+import { HistoryIcon, CheckedIcon, UncheckedIcon } from '@/utils/icons';
+import usersService from '@/services/usersService';
+import CustomSwitch from "@/components/CustomSwitch";
 const { width } = Dimensions.get("window");
 
 function calculateAge(birthdate: string): number {
@@ -73,6 +76,9 @@ export default function AccountScreen() {
     message: "",
     type: "success",
   });
+  // Preferencia historial: primer bit (1 = guardar historial, 0 = pausado)
+  const [historyPaused, setHistoryPaused] = useState(() => (user.preferences !== undefined ? (user.preferences & 1) === 0 : false));
+  const [initialHistoryPaused, setInitialHistoryPaused] = useState(() => (user.preferences !== undefined ? (user.preferences & 1) === 0 : false));
 
   const setPassword = (pwd: string) =>
   setForm(prev => ({ ...prev, password: pwd }));
@@ -92,6 +98,8 @@ export default function AccountScreen() {
             country: user.country,
             password: "",
           });
+          setHistoryPaused(user.preferences !== undefined ? (user.preferences & 1) === 0 : false);
+          setInitialHistoryPaused(user.preferences !== undefined ? (user.preferences & 1) === 0 : false);
         } catch (error) {
           // console.error("Error refreshing user data:", error);
         }
@@ -106,6 +114,7 @@ export default function AccountScreen() {
       user.phoneNumber,
       user.address,
       user.country,
+      user.preferences,
     ])
   );
 
@@ -174,7 +183,7 @@ export default function AccountScreen() {
 
   async function updateUserProfile(form: any) {
     const API_USERS_URL =
-      process.env.EXPO_PUBLIC_USERS_SERVICE_URL || "http://localhost:8002";
+      process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users" || "http://localhost:8002";
     const payload = {
       fullName: form.fullName,
       birthdate: form.birthdate,
@@ -183,8 +192,8 @@ export default function AccountScreen() {
       address: form.address,
     };
 
-    const response = await fetchWithAuth(`${API_USERS_URL}/users/me`, {
-      method: "PUT",
+    const response = await fetchWithAuth(`${API_USERS_URL}/me`, {
+      method: "PATCH",
       headers: {
         "Content-Type": "application/json",
       },
@@ -216,6 +225,20 @@ export default function AccountScreen() {
       }
 
       setIsSaving(true);
+      // Si cambió la preferencia de historial, actualizarla
+      if (historyPaused !== initialHistoryPaused) {
+        // Bitmask: primer bit 1 = guardar historial, 0 = pausado
+        let newPreferences = user.preferences ?? 1;
+        if (historyPaused) {
+          // Pausar historial: poner bit 0 en 0
+          newPreferences = newPreferences & ~1;
+        } else {
+          // Guardar historial: poner bit 0 en 1
+          newPreferences = newPreferences | 1;
+        }
+        await usersService.patchUserPreferenceHistory();
+        setInitialHistoryPaused(historyPaused);
+      }
 
       if (form.email !== user.email) {
         await updateUserEmail(form.email);
@@ -237,12 +260,12 @@ export default function AccountScreen() {
 
   async function updateUserEmail(newEmail: string) {
     const API_AUTH_URL =
-      process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+      process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth" || "http://localhost:8001";
     let payload = { email: newEmail };
     if (form.password.trim() !== "") {
       Object.assign(payload, { password: form.password });
     }
-    const response = await fetchWithAuth(`${API_AUTH_URL}/auth/me/email`, {
+    const response = await fetchWithAuth(`${API_AUTH_URL}/me/email`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -272,6 +295,8 @@ export default function AccountScreen() {
       country: user.country,
       password: "",
     });
+    setHistoryPaused(user.preferences !== undefined ? (user.preferences & 1) === 0 : false);
+    setInitialHistoryPaused(user.preferences !== undefined ? (user.preferences & 1) === 0 : false);
     showToast("Cambios descartados", "neutral");
   };
 
@@ -284,9 +309,9 @@ export default function AccountScreen() {
     setShowEmailModal(true);
     try {
       const API_AUTH_URL =
-        process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+        process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth" || "http://localhost:8001";
       const response = await fetch(
-        `${API_AUTH_URL}/auth/request-email-verification`,
+        `${API_AUTH_URL}/request-email-verification`,
         {
           method: "POST",
           headers: {
@@ -305,9 +330,9 @@ export default function AccountScreen() {
     setVerifying(true);
     try {
       const API_AUTH_URL =
-        process.env.EXPO_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
+        process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/auth" || "http://localhost:8001";
       console.log(code);
-      const response = await fetch(`${API_AUTH_URL}/auth/verify-email`, {
+      const response = await fetch(`${API_AUTH_URL}/verify-email`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -326,6 +351,11 @@ export default function AccountScreen() {
   };
 
   const handleGoogleLink = async () => {
+    if (googleLinked && user.emailProvider !== 'local') {
+      showToast("No podés desvincular Google porque es tu única cuenta.", "neutral");
+      return;
+    }
+
     try {
       if (googleLinked) {
         await authService.unlinkGoogle();
@@ -480,22 +510,32 @@ export default function AccountScreen() {
                 <AntDesign name="google" size={24} color="#fff" />
                 <AppText style={styles.providerName}>Google</AppText>
               </View>
-              <TouchableOpacity 
-                style={
-                  googleLinked ? 
-                    ( user.emailProvider !== 'local' 
-                      ? disabledStyles.actionButtonDisabled
-                      : styles.activeButton
-                    ) 
-                  : styles.actionButton} 
-                onPress={handleGoogleLink} 
-                disabled={user.emailProvider !== 'local'}
-              >
-                <AppText style={styles.actionButtonText}>
-                  {googleLinked ? "Desvincular" : "Vincular"}
-                </AppText>
-              </TouchableOpacity>
+              <CustomSwitch
+                value={googleLinked}
+                onValueChange={handleGoogleLink}
+              />
             </View>
+          </View>
+
+          <View style={styles.titleContainer}>
+            <AppText weight="bold" style={styles.title}>
+              Preferencias
+            </AppText>
+            <View style={styles.divider} />
+          </View>
+
+          {/* Opción de pausar historial */}
+          <View style={styles.preferenceRow}>
+            <View style={styles.preferenceContent}>
+              <HistoryIcon size={22} />
+              <AppText style={styles.preferenceLabel}>
+                Historial de reproducción
+              </AppText>
+            </View>
+            <CustomSwitch
+              value={!historyPaused}
+              onValueChange={(value) => setHistoryPaused(!value)}
+            />
           </View>
 
           <View style={styles.buttonsContainer}>
@@ -572,6 +612,7 @@ const styles = StyleSheet.create({
   },
   content: {
     width: "90%",
+    marginTop: 20,
   },
   titleContainer: {
     width: "100%",
@@ -675,6 +716,32 @@ const styles = StyleSheet.create({
   actionButtonText: {
     color: "#fff",
     fontSize: 14,
+  },
+  preferenceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 18,
+  },
+  preferenceContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  preferenceLabel: {
+    fontSize: 16,
+    color: COLORS.textPrimary,
+    marginLeft: 12,
+  },
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 12,
+  },
+  checkLabel: {
+    fontSize: 16,
+    color: COLORS.textPrimary,
+    marginLeft: 8,
   },
 });
 const disabledStyles = StyleSheet.create({

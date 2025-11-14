@@ -5,9 +5,12 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { COLORS } from "@/constants/colors";
 import usersService from "@/services/usersService";
+import { orchestratorService } from "@/services/orchestratorService";
 import { ResultsList, SearchItem } from "@/features/search";
 import { useUser } from "@/context/user-context";
 import FollowButton from "@/components/buttons/FollowButton";
+
+const METRICS_SERVICE_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics";
 
 export default function FollowersListScreen() {
   const router = useRouter();
@@ -33,7 +36,6 @@ export default function FollowersListScreen() {
           if (!isActive) return;
           const list = data.follows || [];
           setUsers(list);
-          console.log("Fetched users:", list);
         } catch (e) {
           if (!isActive) return;
           setError("Error al cargar la lista");
@@ -54,7 +56,7 @@ export default function FollowersListScreen() {
     image: user.profilePhoto,
     title: user.username,
     subtitle: `${user.followersCount} ${user.followersCount === 1 ? 'seguidor' : 'seguidores'}`,
-    type: "profile",
+    type: "listener",
     score: 0
   }));
 
@@ -73,6 +75,25 @@ export default function FollowersListScreen() {
       if (res === null) {
         setUsers(prev => prev.map(u => (String(u.id) === String(targetId) ? { ...u, isFollowing: !u.isFollowing } : u)));
         setError('Error al actualizar el estado de seguimiento');
+      } else {
+        const userObj = users.find((u) => String(u.id) === String(targetId));
+        if (userObj && !userObj.isFollowing) {
+          await orchestratorService.enqueueTask({
+            endpoint: `${METRICS_SERVICE_URL}/follow-user`,
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            payload: {
+              user_id: currentUser?.id,
+              target_user_id: targetId,
+              region: currentUser.country,
+              target_region: userObj.country || "AR"
+            },
+            max_attempts: 3,
+            timeout: 30,
+          });
+        }
       }
     } catch (e) {
       console.error('follow error', e);

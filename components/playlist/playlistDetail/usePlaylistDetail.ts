@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Share } from "react-native";
 import { useRouter } from "expo-router";
 import { playlistService } from "@/services/playlistService";
 import { catalogService } from "@/services/catalogService";
@@ -18,14 +18,19 @@ import {
   handleToggleShuffle,
   updateQueueToOriginalOrder,
 } from "@/utils/playback-helpers";
+import { usePaginatedPlaylistSongs } from "./usePaginatedPlaylistSongs";
+import { isSongBlocked } from "@/utils/songValidation";
+import { orchestratorService } from "@/services/orchestratorService";
 
+const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
 
 export function usePlaylistDetail(playlistId: string) {
+  const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL  || "https://melodia-is2.vercel.app";
+  const MELODIA_PLAYLIST_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/playlist/";
   const router = useRouter();
   const { removePlaylist, updatePlaylist, likedSongsPlaylistId, addLikedSong, removeLikedSong } = 
     usePlaylists();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
-  const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [slidePanelVisible, setSlidePanelVisible] = useState(false);
   const [showSearchView, setShowSearchView] = useState(false);
@@ -40,7 +45,18 @@ export function usePlaylistDetail(playlistId: string) {
   const player = usePlayerManager();
   const [isShuffleActive, setIsShuffleActive] = useState(false);
   const [isPlaying,setIsPlaying] = useState(false);
-
+  const {
+    songs,
+    loading: loadingSongs,
+    loadingMore: loadingMorePlaylistSongs,
+    fetchPlaylistSongs,
+    loadMore:loadMorePlaylistSongs,
+    refresh:refreshPlaylistSongs,
+    addSong,
+    removeSong,
+    reset:resetPlaylistSongs
+  } = usePaginatedPlaylistSongs(playlistId);
+  const [showSharePanel, setShowSharePanel] = useState(false);
   useEffect(() => {
     if (!playlistId) {
       setLoading(false);
@@ -49,15 +65,12 @@ export function usePlaylistDetail(playlistId: string) {
     const fetchData = async () => {
       try {
         const data = await playlistService.getPlaylistById(playlistId);
-        const songIdsResponse = await playlistService.getPlaylistSongs(
-          playlistId
-        );
+        fetchPlaylistSongs();
         const ownerUserResponse = await usersService.fetchUserById(
           data.owner_id
         );
         setOwnerUser(ownerUserResponse);
         setPlaylist(data);
-        setSongs(songIdsResponse);
       } catch (error: any) {
         showToast(
           error.message || "Error al cargar el detalle de la playlist",
@@ -70,6 +83,7 @@ export function usePlaylistDetail(playlistId: string) {
     fetchData();
   }, [playlistId]);
 
+
   const handleDelete = () => {
     Alert.alert("Eliminar playlist", "¿Estás segura?", [
       { text: "Cancelar", style: "cancel" },
@@ -80,6 +94,7 @@ export function usePlaylistDetail(playlistId: string) {
           try {
             await playlistService.deletePlaylist(playlistId);
             removePlaylist(playlistId);
+            resetPlaylistSongs();
             router.back();
           } catch (error: any) {
             showToast(error.message || "Error al eliminar playlist", "error");
@@ -119,6 +134,7 @@ export function usePlaylistDetail(playlistId: string) {
       return;
     }
     likedSongPressed(
+      user,
       selectedSong.id,
       selectedSong,
       visitorDislike,
@@ -146,16 +162,24 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handleResultPress = async (item: SearchItem) => {
+    console.log("entra a resultado presionado")
     if (item.type !== "song" || !playlist) return;
     try {
       let addedSongId;
       if (playlist.id === likedSongsPlaylistId){
-        addLikedSong(item.id);
-        addedSongId = item.id;
+        console.log("justo a punto de agregar la cancion a favoritos")
+        if (await addLikedSong(item.id, user)){
+          console.log("lo termina agregando a favoritos sin excepciones")
+          addedSongId = item.id;
+        }else{
+          throw new Error("La cancion ya está en favoritos");
+        }
       }else{
+        console.log("justo a punto de agregar la cancion a la playlist")
         addedSongId = (await playlistService.addSongToPlaylist(
           playlist.id,
-          item.id
+          item.id,
+          user
         )).song_id;
       }
 
@@ -164,27 +188,96 @@ export function usePlaylistDetail(playlistId: string) {
         ]);
       updateCurrentPlaylistFromAddition(playlist,addedSong[0]);
       showToast(`Canción "${item.title}" agregada`, "success");
-      // if 
         
     } catch (error: any) {
+      console.log("error al agregar la cancion a la playlist, mostrando error en toast")
       showToast(error.message || "Error al agregar canción", "error");
     }
   };
 
   const handleReproducePlaylist = async () => {
-    if (!playlist) return;
-    // showToast(`Reproducir "${playlist.name}" aún no implementado`, "error");
-    await handlePlayPause();
+    if (!playlist || !user) return;
+    let allSongIds: string[] = songs.map(s => s.id);
+    try {
+      if (playlist.cant_songs && playlist.cant_songs > allSongIds.length) {
+        const fullIds = await playlistService.getPlaylistSongsIds(playlist.id, 0, playlist.cant_songs);
+        if (Array.isArray(fullIds) && fullIds.length) {
+          allSongIds = fullIds;
+        }
+      }
+    } catch (e) {
+      console.warn('PlaylistDetail: No se pudieron recuperar todos los IDs, usando los cargados', e);
+    }
+
+    const availableSongs = songs.filter(song => !isSongBlocked(song, user.country));
+    const availableSongIds = availableSongs.map(song => song.id);
+    
+    if (availableSongIds.length === 0) {
+      showToast("No hay canciones disponibles para reproducir en esta playlist", "error");
+      return;
+    }
+
+    const source = `playlist ${playlist.name}`;
+    await handlePlayPauseForQueue(player, availableSongIds, isShuffleActive, source);
+  
+    const taskPayload = {
+      endpoint: `${METRICS_URL}/play-playlist`,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      payload: {
+        user_id: user.id,
+        playlist_id: playlist.id,
+        region: user.country || 'AR',
+      },
+      max_attempts: 3,
+      timeout: 30,
+    };
+
+    console.log('Enqueuing play-playlist task:', taskPayload);
+    await orchestratorService.enqueueTask(taskPayload);
   };
 
   const handleSharePlaylist = async () => {
     if (!playlist) return;
-    // const link = "https://playlist-842114925426.us-central1.run.app/playlist/share/" + playlist.id;
-    const link = "melodia.is2.app://playlist/" + playlist.id;
-    console.log("link para compartir la playlist actual: " + link);
+    setShowSharePanel(true);
+
+  };
+
+  const handleSharePlaylistCopyLink = async () => {
+    if (!playlist) return;
+    const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
     await Clipboard.setStringAsync(link);
     showToast("Enlace copiado al portapapeles", "success");
   };
+
+  const handleSharePlaylistOnExternalApp = async () => {
+    if (!playlist) return;
+    const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
+    
+    try {
+      const result = await Share.share({
+        message: `Escuchá esta playlist: ${playlist.name}\n${link}`,
+        title: playlist.name
+      });
+
+      if (result.action === Share.sharedAction) {
+        showToast("Playlist compartida", "success");
+      } else if (result.action === Share.dismissedAction) {
+        console.log("Share dismissed");
+      }
+    } catch (error: any) {
+      await Clipboard.setStringAsync(link);
+      showToast("Enlace copiado al portapapeles", "success");
+    }
+  };
+
+  const handleShareWithFriend = async (friendId: string) => {
+    if (!playlist) return;
+    console.log("compartiendo con un amigo: ", friendId);
+    showToast("Funcionalidad en desarrollo", "error");
+  }
 
   const shouldIEditPlaylist = () => {
     if (!playlist || !user) return false;
@@ -197,18 +290,78 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handlePlayPause = async () => {
-    await handlePlayPauseForQueue(player, songs.map(song => song.id), isShuffleActive);
+    if (!playlist || !user) return;
+    
+    const availableSongs = songs.filter(song => !isSongBlocked(song, user.country));
+    
+    if (availableSongs.length === 0) {
+      showToast("No hay canciones disponibles para reproducir en esta playlist", "error");
+      return;
+    }
+
+    const source = `playlist ${playlist.name}`;
+    await handlePlayPauseForQueue(player, availableSongs.map(song => song.id), isShuffleActive, source);
   };
 
   const handleShuffle = async () => {
     const newShuffleState = handleToggleShuffle(isShuffleActive);
     setIsShuffleActive(newShuffleState);
 
-    // Si se desactiva el shuffle, reordenamos la cola original
     if (!newShuffleState) {
-      await updateQueueToOriginalOrder(player, songs.map(song => song.id));
+      const source = playlist ? `playlist ${playlist.name}` : undefined;
+      await updateQueueToOriginalOrder(player, songs.map(song => song.id), source);
     }
   };
+
+  const handleSongPress = async (song: Song, indexInPage: number) => {
+    if (!playlist || !player || !user) return;
+
+    if (isSongBlocked(song, user.country)) {
+      showToast("Esta canción no está disponible en tu región", "error");
+      return;
+    }
+
+    const source = `playlist ${playlist.name}`;
+    const state = player.getState?.();
+    const currentSource = state?.currentSource || null;
+
+    try {
+      if (currentSource === source) {
+        const queue = state?.queueItems || [];
+        const idxInQueue = queue.indexOf(song.id);
+        if (idxInQueue >= 0) {
+          await player.setCurrent(idxInQueue, 0);
+          await player.play();
+          return;
+        }
+      }
+
+      let allSongIds: string[] = songs.map(s => s.id);
+      try {
+        if (playlist.cant_songs && playlist.cant_songs > allSongIds.length) {
+          const fullIds = await playlistService.getPlaylistSongsIds(playlist.id, 0, playlist.cant_songs);
+          if (Array.isArray(fullIds) && fullIds.length) {
+            allSongIds = fullIds;
+          }
+        }
+      } catch (e) {
+        console.warn('PlaylistDetail: No se pudieron recuperar todos los IDs, usando los cargados', e);
+      }
+
+      const targetIndex = allSongIds.indexOf(song.id);
+      if (targetIndex >= 0) {
+        await player.loadQueue(allSongIds, targetIndex, source);
+        await player.play();
+      } else {
+        await player.loadQueue([song.id], 0, source);
+        await player.play();
+      }
+    } catch (error) {
+      console.warn('PlaylistDetail: Failed to handle song press', error);
+      showToast('No se pudo reproducir la canción seleccionada', 'error');
+    }
+  };
+
 
   useEffect(() => {
     if (!player) return;
@@ -229,16 +382,14 @@ export function usePlaylistDetail(playlistId: string) {
     };
     setPlaylist(updatedPlaylist);
     updatePlaylist(updatedPlaylist);
-    if (!songs.some(song => song.id === addedSong.id)){
-      setSongs((prev) => [...prev, addedSong]);
-    }
+    addSong(addedSong,playlist.cant_songs === songs.length);
   };
 
   const updateCurrentPlaylistFromDeletion = (
     playlist: Playlist,
     songId: string
   ) => {
-    setSongs((prev) => prev.filter((song) => song.id !== songId));
+    removeSong(songId);
     const updatedPlaylist = {
       ...playlist,
       cant_songs: playlist.cant_songs - 1,
@@ -262,11 +413,9 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
 
-
-
   const resetState = () => {
     setPlaylist(null);
-    setSongs([]);
+    resetPlaylistSongs();
     setSlidePanelVisible(false);
     setShowSearchView(false);
     setQuery("");
@@ -305,6 +454,7 @@ export function usePlaylistDetail(playlistId: string) {
     handleSongOptionsPress,
     handleReproducePlaylist,
     handleSharePlaylist,
+    handleSongPress,
     setShowEditPlaylistData,
     resetState,
     shouldIEditPlaylist,
@@ -315,5 +465,14 @@ export function usePlaylistDetail(playlistId: string) {
     setIsShuffleActive,
     handlePlayPause,
     handleShuffle,
+    loadMorePlaylistSongs,
+    loadingSongs,
+    loadingMorePlaylistSongs,
+    refreshPlaylistSongs,
+    showSharePanel,
+    setShowSharePanel,
+    handleSharePlaylistOnExternalApp,
+    handleSharePlaylistCopyLink,
+    handleShareWithFriend,
   };
 }

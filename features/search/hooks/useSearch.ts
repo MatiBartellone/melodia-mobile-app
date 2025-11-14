@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { unifiedSearch } from '../services/unifiedSearchService';
 import { SearchType, SearchItem } from '../types';
 
-export function useSearch(debounceMs = 1000) {
+export function useSearch(debounceMs = 1000, userCountry = '') {
   const [query, setQuery] = useState("");
   const [activeType, setActiveType] = useState<SearchType>('all');
   const [loading, setLoading] = useState(false);
@@ -41,7 +41,8 @@ export function useSearch(debounceMs = 1000) {
         type,
         page: 1,
         pageSize: 10,
-        signal: controller.signal
+        signal: controller.signal,
+        userCountry
       });
 
       if (!controller.signal.aborted) {
@@ -63,7 +64,7 @@ export function useSearch(debounceMs = 1000) {
         abortControllerRef.current = null;
       }
     }
-  }, []);
+  }, [userCountry]);
   
   useEffect(() => {
     if (debounceRef.current) {
@@ -99,6 +100,7 @@ export function useSearch(debounceMs = 1000) {
         page: nextPage,
         pageSize: 10,
         signal: controller.signal,
+        userCountry
       });
 
       setResults((prev) => [...prev, ...(moreResults || [])]);
@@ -112,7 +114,7 @@ export function useSearch(debounceMs = 1000) {
     } finally {
       setLoadingMore(false);
     }
-  }, [query, activeType, hasMore, loadingMore, page]);
+  }, [query, activeType, hasMore, loadingMore, page, userCountry]);
 
   const cancelOngoing = useCallback(() => {
     if (abortControllerRef.current) {

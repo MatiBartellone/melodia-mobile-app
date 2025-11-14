@@ -1,15 +1,21 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import Header from "@/components/tabs/Header";
-import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/toasts/Toast";
 import WelcomeModal from "@/components/modals/WelcomeModal";
 import { usePlaylists } from "@/context/playlist-context";
-import { HistoryIcon } from "@/utils/icons";
+import { HistoryIcon, BellIcon } from "@/utils/icons";
+import HomePage from "@/features/home";
+import { router, useFocusEffect } from "expo-router";
+import AppText from "@/components/AppText";
+import { ScrollView } from "react-native-gesture-handler";
+import { orchestratorService } from "@/services/orchestratorService";
+import { notificationsService } from "@/services/notificationsService";
 
-import { router } from "expo-router";
+const METRICS_SERVICE_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics" || "http://localhost:8007";
+
 export default function HomeScreen() {
   const { refreshLikedSongs} = usePlaylists();
   const { user, isNewUser, setIsNewUser } = useUser();
@@ -19,6 +25,7 @@ export default function HomeScreen() {
     type: "error" | "success";
   }>({ visible: false, message: "", type: "error" });
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   React.useEffect(() => {
     const fetchUser = async () => {
@@ -30,34 +37,71 @@ export default function HomeScreen() {
     refreshLikedSongs();
   }, [isNewUser]);
 
+  useFocusEffect(
+    React.useCallback(() => {
+      const loadUnreadCount = async () => {
+        const count = await notificationsService.getUnreadCount();
+        setUnreadCount(count);
+      };
+      loadUnreadCount();
+    }, [])
+  );
+
   const handleCloseWelcomeModal = () => {
     setShowWelcomeModal(false);
     setIsNewUser(false);
   };
+
+  React.useEffect(() => {
+    const registerNewUser = async () => {
+      if (isNewUser && user?.id) {
+        try {
+          const taskPayload = {
+            endpoint: `${METRICS_SERVICE_URL}/register-user`,
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            payload: {
+              user_id: user.id,
+              region: user.country,
+            },
+            max_attempts: 3,
+            timeout: 30,
+          };
+          await orchestratorService.enqueueTask(taskPayload);
+        } catch (error) {
+          console.error("Error enqueuing task for register-user:", error);
+        }
+      }
+    };
+
+    registerNewUser();
+  }, [isNewUser, user?.id]);
 
   return (
     <View style={styles.container}>
       <Header 
         username={user.username} 
         photo={user.profilePhoto}
+        firstRightCorner={
+          <TouchableOpacity 
+            onPress={() => router.push("/(tabs)/notifications")}
+            style={styles.iconButton}
+          >
+            <BellIcon size={24} unreadCount={unreadCount} />
+          </TouchableOpacity>
+        }
         secondRightCorner={
           <TouchableOpacity 
-            onPress={() => router.push("/(tabs)/history")}>
+            onPress={() => router.push("/(tabs)/history")}
+            style={styles.iconButton}
+          >
             <HistoryIcon size={24} />
           </TouchableOpacity>
         }
       />
-      <ScrollView 
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
-          <AppText weight="bold" style={styles.title}>
-            HomePage
-          </AppText>
-        </View>
-      </ScrollView>
+      <HomePage />
 
       <WelcomeModal
         visible={showWelcomeModal}
@@ -79,25 +123,45 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 20, // Espacio al final
+    paddingBottom: 20,
   },
   content: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    paddingHorizontal: 16,
+    paddingTop: 16,
   },
   title: {
     fontSize: 28,
     color: COLORS.textPrimary,
     marginBottom: 24,
-    marginTop: 32,
   },
-  historyButton: {
+  section: {
+    marginBottom: 32,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    color: COLORS.textPrimary,
+    marginBottom: 16,
+  },
+  placeholder: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    padding: 24,
+    alignItems: 'center',
+  },
+  placeholderText: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  iconButton: {
     padding: 8,
   },
 });

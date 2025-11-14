@@ -15,10 +15,10 @@ const HARD_CODED_COLLECTION_ID = "68e1689cd0e30f33747725eb";
 export default function PlayerBar() {
   const insets = useSafeAreaInsets();
   const newPlayer = usePlayerManager();
-  const PLAYER_BAR_HEIGHT = 64;
-  const TAB_BAR_HEIGHT = 60; // Altura aproximada de la TabBar
+  const PLAYER_BAR_HEIGHT = 56;
+  const TAB_BAR_HEIGHT = 48; // Altura aproximada de la TabBar
   // place player above the TabBar, not flush with bottom
-  const bottomOffset = (insets.bottom || 0) + TAB_BAR_HEIGHT;
+  const bottomOffset = (insets.bottom || 0) + TAB_BAR_HEIGHT + 8;
   const [isPlaying, setIsPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(1);
@@ -32,10 +32,12 @@ export default function PlayerBar() {
   const router = useRouter();
   const [modalVisible, setModalVisible] = useState(false);
   const [playbackUrl, setPlaybackUrl] = useState<string | null>(null);
-  const [songTitle, setSongTitle] = useState("Loading...");
+  const [songTitle, setSongTitle] = useState<string | null>(null);
   const [artistName, setArtistName] = useState("");
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false); // Simplified - new system handles loading internally
+  const [isSkippingUnavailable, setIsSkippingUnavailable] = useState(false);
+  const [isLoadingNewSong, setIsLoadingNewSong] = useState(false);
   const soundRef = useRef<any>(null);
   const [usingNewSystem, setUsingNewSystem] = useState(true); // Always true now
   const [playlistsVisible, setPlaylistsVisible] = useState<boolean>(false);
@@ -86,6 +88,12 @@ export default function PlayerBar() {
         if (!isSeekingRef.current) setPosition(state.positionMs ?? 0);
         setDuration(state.durationMs ?? 1);
         setIsPlaying(state.isPlaying ?? false);
+        setIsSkippingUnavailable(state.isSkippingUnavailable ?? false);
+        
+        // Detectar cuando una nueva canción está cargando
+        const hasCurrentSong = !!state.currentSongId;
+        const isLoaded = state.isLoaded;
+        setIsLoadingNewSong(hasCurrentSong && !isLoaded && !state.isSkippingUnavailable);
       });
     } else {
       console.log("PlayerBar: New player not ready yet, waiting...");
@@ -240,14 +248,24 @@ export default function PlayerBar() {
             }} 
             style={styles.content}
           >
-            <Image source={coverUrl ? { uri: coverUrl } : require("@/assets/images/melodia-logo-white.png")} style={styles.cover} />
-            <View style={styles.meta}>
-              <Text numberOfLines={1} style={styles.title}>{songTitle}</Text>
-              <Text numberOfLines={1} style={styles.artist}>{artistName}</Text>
-            </View>
-            {loading ? (
-              <ActivityIndicator color="#fff" />
+            {isLoadingNewSong || isSkippingUnavailable ? (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="small" color="#fff" />
+              </View>
             ) : (
+              <>
+                <Image source={coverUrl ? { uri: coverUrl } : require("@/assets/images/melodia-logo-white.png")} style={styles.cover} />
+                <View style={styles.meta}>
+                  <Text numberOfLines={1} style={styles.title}>
+                    {songTitle || 'Título'}
+                  </Text>
+                  <Text numberOfLines={1} style={styles.artist}>
+                    {artistName}
+                  </Text>
+                </View>
+              </>
+            )}
+            {isLoadingNewSong || isSkippingUnavailable ? null : (
               <TouchableOpacity onPress={togglePlay} style={styles.playBtn}>
                 <MaterialCommunityIcons name={isPlaying ? "pause" : "play"} size={32} color="#fff" />
               </TouchableOpacity>
@@ -272,7 +290,7 @@ export default function PlayerBar() {
       <FullScreenPlayer
         visible={modalVisible}
         onClose={closeModal}
-        songTitle={songTitle}
+        songTitle={songTitle || 'Título'}
         artistName={artistName}
         coverUrl={coverUrl}
         isPlaying={isPlaying}
@@ -283,6 +301,7 @@ export default function PlayerBar() {
         onSeekStart={handleSeekStart}
         onSeekMove={handleSeekMove}
         onSeekEnd={handleSeekEnd}
+        isSkippingUnavailable={isSkippingUnavailable}
   onBarLayout={(layout) => {
           // support two shapes: a number (width) from the restored FullScreenPlayer
           // or an object { width, pageX } used by the previous gesture-based implementation
@@ -300,6 +319,7 @@ export default function PlayerBar() {
         formatTime={formatMs}
         setPlaylistsVisible={setPlaylistsVisible}
         playlistsVisible={playlistsVisible}
+        source={newPlayer.getState()?.currentSource || null}
       />
     </View>
   );
@@ -317,8 +337,8 @@ const styles = StyleSheet.create({
   playerBarWrapper: {
   },
   playerBarContainer: {
-    borderRadius: 12,
-    marginHorizontal: 12,
+    borderRadius: 8,
+    marginHorizontal: 8,
     overflow: "hidden",
     elevation: 8,
     shadowColor: "#000",
@@ -329,9 +349,9 @@ const styles = StyleSheet.create({
   content: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    height: 64,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    height: 56,
   },
   progressBarContainer: {
   },
@@ -346,27 +366,33 @@ const styles = StyleSheet.create({
     borderRadius: 1.5,
   },
   cover: {
-    width: 46,
-    height: 46,
+    width: 40,
+    height: 40,
     borderRadius: 4,
-    marginRight: 10,
+    marginRight: 16,
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 16,
   },
   meta: {
     flex: 1,
   },
   title: {
     color: "#fff",
-    fontSize: 14,
+    fontSize: 13,
     marginBottom: 2,
     fontWeight: "600",
   },
   artist: {
     color: "#bdbdbd",
-    fontSize: 13,
+    fontSize: 12,
   },
   playBtn: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },

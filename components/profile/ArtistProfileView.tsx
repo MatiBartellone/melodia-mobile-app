@@ -26,11 +26,7 @@ import {
   updateQueueToOriginalOrder,
 } from "@/utils/playback-helpers";
 import metricsService from "@/services/metricsService";
-
-type TopSongByArtistResponse = {
-  song_id: string;
-  play_count: number;
-};
+import { isSongBlocked } from "@/utils/songValidation";
 
 interface ArtistProfileViewProps {
   user: ReturnType<typeof useUser>["user"];
@@ -62,6 +58,7 @@ export default function ArtistProfileView({
   navBarOriginalOpacity,
   isOwnProfile,
 }: ArtistProfileViewProps) {
+  const { user: currentUser } = useUser();
   const bannerHeight = BANNER_HEIGHT + insets.top;
   const [isShuffleActive, setIsShuffleActive] = useState(false);
   const [originalSongIds, setOriginalSongIds] = useState<string[]>([]);
@@ -71,8 +68,10 @@ export default function ArtistProfileView({
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [monthlyListeners, setMonthlyListeners] = useState<number>(0);
+  const [artistRanking, setArtistRanking] = useState<number | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [currentSongId, setCurrentSongId] = useState<string | null>(null);
   const player = usePlayerManager();
 
   // Cargar canciones populares del artista
@@ -80,7 +79,7 @@ export default function ArtistProfileView({
     const fetchSongs = async () => {
       try {
         if (!user.id) return;
-        // 1. Todas las canciones del artista (orden de publicación)
+        // 1. Todas las canciones del artista (orden de publicación) - incluye donde aparece
         const allSongs =
           (await catalogService.getSongsByArtist(String(user.id))) || [];
         const publishedSongs = allSongs.filter(
@@ -95,53 +94,66 @@ export default function ArtistProfileView({
           );
           console.log("Top songs by artist response:", topSongsRes);
         } catch (err) {
-          topSongsRes = { top_songs: [] };
+          topSongsRes = { top_items: [] };
         }
 
-        // Inicializar el playCountMap
+        // Obtener reproducciones individuales para todas las canciones
+        const playCountPromises = publishedSongs.map(async (song) => {
+          try {
+            const playData = await metricsService.getSongPlays(song.id);
+            return { songId: song.id, count: playData.count || 0 };
+          } catch (err) {
+            return { songId: song.id, count: 0 };
+          }
+        });
+
+        const playCountResults = await Promise.all(playCountPromises);
         const initialPlayCountMap: Record<string, number> = {};
-        publishedSongs.forEach((song) => {
-          initialPlayCountMap[song.id] = 0;
+        playCountResults.forEach(({ songId, count }) => {
+          initialPlayCountMap[songId] = count;
         });
 
         // 3. Si el top está vacío, usar todas las canciones por orden de publicación
-        if (!topSongsRes.top_songs || topSongsRes.top_songs.length === 0) {
-          setPopularSongs(publishedSongs);
-          // Usar el mapa inicializado a 0
+        if (!topSongsRes.top_items || topSongsRes.top_items.length === 0) {
+          setPopularSongs(publishedSongs.slice(0, 10)); // Máximo 10
           setPlayCountMap(initialPlayCountMap);
           return;
         }
 
         // 4. Si hay top, armar el listado combinado
-        // a) Mapear top_songs a Song usando song_id
+        // a) Mapear top_items a Song usando item_id
         const songMap = Object.fromEntries(
           publishedSongs.map((s) => [s.id, s])
         );
         const topSongs: Song[] = [];
         const finalPlayCountMap = { ...initialPlayCountMap };
 
-        for (const top of topSongsRes.top_songs) {
-          const song = songMap[top.song_id];
+        // Procesar máximo 10 canciones del top
+        for (const topItem of topSongsRes.top_items.slice(0, 10)) {
+          const song = songMap[topItem.item_id];
           if (song) {
             topSongs.push(song);
-            // b) Sobrescribir el contador real solo para las canciones que están en el top
-            finalPlayCountMap[top.song_id] = top.play_count;
+            // Usar el contador del top si es mayor que el individual
+            finalPlayCountMap[topItem.item_id] = Math.max(
+              topItem.count, 
+              finalPlayCountMap[topItem.item_id] || 0
+            );
           }
         }
 
-        // c) Agregar las canciones restantes (no incluidas en el top), en orden de publicación
-        const topSongIds = new Set(
-          (topSongsRes.top_songs as TopSongByArtistResponse[]).map(
-            (t: TopSongByArtistResponse) => t.song_id
-          )
-        );
-        const remainingSongs = publishedSongs.filter(
-          (s) => !topSongIds.has(s.id)
-        );
+        // c) Si no llegamos a 10, agregar canciones restantes ordenadas por reproducciones
+        if (topSongs.length < 10) {
+          const topSongIds = new Set(topSongs.map(s => s.id));
+          const remainingSongs = publishedSongs
+            .filter((s) => !topSongIds.has(s.id))
+            .sort((a, b) => (finalPlayCountMap[b.id] || 0) - (finalPlayCountMap[a.id] || 0))
+            .slice(0, 10 - topSongs.length);
 
-        setPopularSongs([...topSongs, ...remainingSongs]);
+          setPopularSongs([...topSongs, ...remainingSongs]);
+        } else {
+          setPopularSongs(topSongs);
+        }
 
-        // d) Usar el mapa final que contiene todas las canciones (top con cuenta real, resto con 0)
         setPlayCountMap(finalPlayCountMap);
       } catch (err) {
         setPopularSongs([]);
@@ -155,8 +167,7 @@ export default function ArtistProfileView({
       try {
         if (!user.id) return;
         const data = await metricsService.getMonthlyListeners(String(user.id));
-        console.log("Monthly listeners data:", data);
-        setMonthlyListeners(data.monthly_listeners);
+        setMonthlyListeners(data.count);
       } catch (err) {
         setMonthlyListeners(0);
       }
@@ -165,9 +176,24 @@ export default function ArtistProfileView({
   }, [user.id]);
 
   useEffect(() => {
+    const fetchArtistRanking = async () => {
+      try {
+        if (!user.id) return;
+        const data = await metricsService.getArtistRanking(String(user.id));
+        setArtistRanking(data.position); // Guardar la posición en el estado
+      } catch (err) {
+        setArtistRanking(null); // Si falla, no mostrar ranking
+      }
+    };
+
+    fetchArtistRanking();
+  }, [user.id]);
+
+  useEffect(() => {
     if (!player.addStateChangeListener) return;
     const unsubscribe = player.addStateChangeListener((state) => {
       setIsPlaying(state.isPlaying);
+      setCurrentSongId(state.currentSongId || null);
 
       const artistSongIds = popularSongs.map((s) => s.id);
       const isSongFromArtist =
@@ -178,6 +204,7 @@ export default function ArtistProfileView({
     const initialState = player.getState?.();
     if (initialState) {
       setIsPlaying(initialState.isPlaying);
+      setCurrentSongId(initialState.currentSongId || null);
       const artistSongIds = popularSongs.map((s) => s.id);
       const isSongFromArtist =
         initialState.currentSongId &&
@@ -191,8 +218,11 @@ export default function ArtistProfileView({
   }, [player, popularSongs]);
 
   useEffect(() => {
-    setOriginalSongIds(popularSongs.map((s) => s.id));
-  }, [popularSongs]);
+    if (!currentUser) return;
+    // Filtrar canciones bloqueadas desde el inicio para originalSongIds
+    const availableSongs = popularSongs.filter(song => !isSongBlocked(song, currentUser.country));
+    setOriginalSongIds(availableSongs.map((s) => s.id));
+  }, [popularSongs, currentUser]);
 
   useEffect(() => {
     if (toastVisible) {
@@ -206,11 +236,15 @@ export default function ArtistProfileView({
       case "musica":
         return (
           <ArtistMusicSection
-            user={user}
+            user={{ ...user, monthly_listeners: monthlyListeners }}
             isOwnProfile={isOwnProfile}
             onSeeMorePress={() => onTabChange("informacion")}
             popularSongs={popularSongs}
             playCountMap={playCountMap}
+            artistRanking={artistRanking ?? undefined}
+            onFollowPress={onAction}
+            currentSongId={currentSongId}
+            isPlaying={isPlaying}
           />
         );
       case "informacion":
@@ -221,6 +255,7 @@ export default function ArtistProfileView({
               ...user,
               monthly_listeners: monthlyListeners,
             }}
+            artistRanking={artistRanking ?? undefined}
           />
         );
       default:
@@ -229,21 +264,49 @@ export default function ArtistProfileView({
   };
 
   const handlePlayPausePress = async () => {
-    const songIds = popularSongs.map((s) => s.id);
-
-    await handlePlayPauseForQueue(player, songIds, isShuffleActive);
+    if (!currentUser) return;
+    
+    // Filtrar canciones bloqueadas
+    const availableSongs = popularSongs.filter(song => !isSongBlocked(song, currentUser.country));
+    
+    if (availableSongs.length === 0) {
+      setToastMessage("No hay canciones disponibles para reproducir de este artista");
+      setToastVisible(true);
+      return;
+    }
+    
+    const songIds = availableSongs.map((s) => s.id);
+    await handlePlayPauseForQueue(player, songIds, isShuffleActive, `artista ${user.username || ''}`.trim());
   };
 
   const handleShufflePress = async () => {
+    if (!currentUser) return;
+    
+    // Filtrar canciones bloqueadas para shuffle
+    const availableSongs = popularSongs.filter(song => !isSongBlocked(song, currentUser.country));
+    
+    if (availableSongs.length === 0) {
+      setToastMessage("No hay canciones disponibles para reproducir de este artista");
+      setToastVisible(true);
+      return;
+    }
+    
     const prevShuffle = isShuffleActive;
     const newShuffleState = handleToggleShuffle(prevShuffle, onShuffle);
     setIsShuffleActive(newShuffleState);
 
     if (prevShuffle && player.getState?.()?.currentSongId) {
       try {
+        // Filtrar los originalSongIds también
+        const availableOriginalIds = originalSongIds.filter(songId => {
+          const song = popularSongs.find(s => s.id === songId);
+          return song && !isSongBlocked(song, currentUser.country);
+        });
+        
         const success = await updateQueueToOriginalOrder(
           player,
-          originalSongIds
+          availableOriginalIds,
+          `artista ${user.username || ''}`.trim()
         );
         if (!success) {
           throw new Error("Re-order failed");

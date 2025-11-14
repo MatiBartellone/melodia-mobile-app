@@ -25,6 +25,7 @@ import {
 import SearchTabs from "./SearchTabs";
 import { COLORS } from "@/constants/colors";
 import { router } from "expo-router";
+import { useUser } from "@/context/user-context";
 
 export default function SearchOverlay({
   visible,
@@ -33,6 +34,7 @@ export default function SearchOverlay({
   visible: boolean;
   onClose: () => void;
 }) {
+  const { user } = useUser();
   const {
     query,
     setQuery,
@@ -46,7 +48,7 @@ export default function SearchOverlay({
     error,
     results,
     topResult,
-  } = useSearch();
+  } = useSearch(1000, user.country);
   const insets = useSafeAreaInsets();
   const hasTrack = useHasTrack();
   const PLAYER_BAR_HEIGHT = 64;
@@ -55,18 +57,31 @@ export default function SearchOverlay({
   const newPlayer = usePlayerManager();
 
   const handleResultPress = async (item: any) => {
-    switch (item.type) {
-      case 'listener':
-      case 'artist':
+    // Normalizamos type y state para evitar errores de propiedades indefinidas
+    const itemType = (item?.type || '').toString().toLowerCase();
+    const rawState = (item?.state || '').toString().toLowerCase();
+    switch (itemType) {
+      case "listener":
+      case "artist":
         console.debug(`Clicked on ${item.type} with ID ${item.id}`);
         router.push(`/(tabs-alt)/user/${item.id}`);
         break;
       case "song":
+        // Verificar si la canción está programada pero no anticipada (no debe reproducirse)
+        const isScheduledSong = rawState === "programado";
+        const isAnticipated = item.metadata?.anticipated || item.anticipated;
+        const canPlaySong = !isScheduledSong || isAnticipated;
+        
+        if (!canPlaySong) {
+          console.debug(`Song ${item.title} is scheduled but not anticipated, cannot play`);
+          return; // No hacer nada si no se puede reproducir
+        }
+        
         console.debug(`Playing song: ${item.title}`);
         try {
           if (newPlayer.isReady) {
             console.log("SearchOverlay: Using new system to play song");
-            await newPlayer.playSongById(item.id);
+            await newPlayer.playSongById(item.id, "buscador");
           } else {
             console.warn("SearchOverlay: PlayerManager not ready");
           }
@@ -78,13 +93,23 @@ export default function SearchOverlay({
         console.debug(`Opening playlist: ${item.title}`);
         router.push(`/(tabs-alt)/playlist/${item.id}`);
         break;
-      default: // colección
+      case "album":
+      case "catalog":
+      case "collection":
+      default:
+        // Tratamos álbum/colección/catálogo igual: abrimos la pantalla de colección.
+        // Verificamos si está programado usando metadatos primero, luego el estado raw
+        const itemMetadata = item.metadata || {};
+        const isScheduledFromMetadata = itemMetadata.isScheduled === true;
+        const isScheduledFromState = (rawState === "programado");
+        const isScheduled = (isScheduledFromMetadata || isScheduledFromState) ? "true" : "false";
+        console.debug(`Opening collection/album: ${item.title || item.name || item.id}, scheduled: ${isScheduled}`);
         router.push({
           pathname: "/(tabs)/collection/[collection_id]",
           params: {
             collection_id: item.id,
-            is_scheduled: item.is_scheduled ?? false ? "true" : "false",
-            from: "/(tabs)/search"
+            is_scheduled: isScheduled,
+            from: "/(tabs)/search",
           },
         });
     }
@@ -169,7 +194,7 @@ export default function SearchOverlay({
                     onAdd={async (item) => {
                       try {
                         if (newPlayer.isReady) {
-                          await newPlayer.addToQueue(item.id);
+                          await newPlayer.addToQueue(item.id, "buscador");
                           console.log("Enqueued", item.id);
                         } else {
                           console.warn(

@@ -12,3 +12,29 @@ export interface UserActivityResponse {
   user_id: string;
   events: RecentUserEvent[];
 }
+
+export interface FriendActivity extends RecentUserEvent {
+  user: {
+    id: string;
+    username: string;
+    profilePhoto?: string;
+  };
+  // Información enriquecida
+  songInfo?: {
+    title: string;
+    artists_names: string[];
+    album_id?: string;
+    cover?: string;
+    collection_id?: string;
+    collection_name?: string;
+  };
+  targetUserInfo?: {
+    username: string;
+    profilePhoto?: string;
+  };
+  playlistInfo?: {
+    title: string;
+  };
+}
+
+export type ActivityFilter = "all" | "save_song" | "follow_user" | "like_song";

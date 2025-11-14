@@ -1,0 +1,222 @@
+import React, { useState } from "react";
+import { View, StyleSheet, ActivityIndicator, ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { COLORS } from "@/constants/colors";
+import HomeContent from "./components/HomeContent";
+import { useRecentHistory } from "./hooks/useRecentHistory";
+import { useNewReleases } from "./hooks/useNewReleases";
+import { useUpcomingReleases } from "./hooks/useUpcomingReleases";
+import useShortcutsSection from "./hooks/useShortcutsSection";
+import { HomeCard } from "./types";;
+import { useFocusEffect, router } from "expo-router";
+import SimpleToast from "@/components/toasts/SimpleToast";
+import { getCurrentUserId } from "@/utils/currentUser";
+import FriendsActivityFeed from "@/components/home/FriendsActivityFeed";
+
+const HomePage: React.FC = () => {
+  const [toastMessage, setToastMessage] = useState("");
+  const [showToast, setShowToast] = useState(false);
+  const insets = useSafeAreaInsets();
+
+  // Obtener el ID del usuario actual
+  const currentUserId = getCurrentUserId();
+
+  // Calcular padding bottom para la barra de navegación y el reproductor
+  const TAB_BAR_HEIGHT = 48;
+  const PLAYER_BAR_HEIGHT = 56;
+  const PLAYER_BAR_OFFSET = 8;
+  const EXTRA_SPACE = 24;
+
+  const bottomPadding = insets.bottom + TAB_BAR_HEIGHT + PLAYER_BAR_OFFSET + PLAYER_BAR_HEIGHT + EXTRA_SPACE;
+
+  React.useEffect(() => {
+    if (!showToast) return;
+    const t = setTimeout(() => setShowToast(false), 1400);
+    return () => clearTimeout(t);
+  }, [showToast]);
+
+  const handleToast = (message: string) => {
+    setToastMessage(message);
+    setShowToast(true);
+  };
+
+  const {
+    section: recentSection,
+    isLoading: recentLoading,
+    isFetchingMore: recentFetchingMore,
+    hasMore: recentHasMore,
+    loadMore: recentLoadMore,
+    refresh: recentRefresh,
+    lastOffsetRef: recentOffsetRef,
+  } = useRecentHistory();
+
+  const {
+    section: newReleasesSection,
+    isLoading: newReleasesLoading,
+    isFetchingMore: newReleasesFetchingMore,
+    hasMore: newReleasesHasMore,
+    loadMore: newReleasesLoadMore,
+    refresh: newReleasesRefresh,
+    lastOffsetRef: newReleasesOffsetRef,
+  } = useNewReleases();
+
+  const {
+    section: upcomingReleasesSection,
+    isLoading: upcomingReleasesLoading,
+    isFetchingMore: upcomingReleasesFetchingMore,
+    hasMore: upcomingReleasesHasMore,
+    loadMore: upcomingReleasesLoadMore,
+    refresh: upcomingReleasesRefresh,
+    lastOffsetRef: upcomingReleasesOffsetRef,
+  } = useUpcomingReleases();
+
+  const { section: shortcutsSection, loading: shortcutsLoading, refresh: shortcutsRefresh } = useShortcutsSection();
+
+  const handleCardPress = (card: HomeCard) => {
+    // Lógica para navegar entre tarjetas
+    if (card.collection_id) {
+      const idLength = card.collection_id.length;
+      
+      if (idLength === 24) {
+        console.log(`Navigating to collection: ${card.collection_id}`);
+        router.push({
+          pathname: "/(tabs)/collection/[collection_id]",
+          params: {
+            collection_id: card.collection_id,
+            from: "/(tabs)",
+          },
+        });
+      } else if (idLength === 36) {
+        console.log(`Navigating to playlist: ${card.collection_id}`);
+        router.push(`/(tabs-alt)/playlist/${card.collection_id}`);
+      } else {
+        console.debug(`Unknown collection_id length (${idLength}):`, card.collection_id);
+      }
+    } else if (card.artist_id) {
+      console.log(`Navigating to artist: ${card.artist_id}`);
+      router.push(`/(tabs-alt)/user/${card.artist_id}`);
+    } else {
+      console.debug("Card has no collection_id or artist_id for routing:", card);
+    }
+  };
+
+  const refreshAllSections = React.useRef<{
+    recentRefresh?: () => void;
+    newReleasesRefresh?: () => void;
+    upcomingReleasesRefresh?: () => void;
+    shortcutsRefresh?: () => void;
+  }>({});
+
+  const hasInitiallyLoaded = React.useRef(false);
+
+  // Update refs
+  refreshAllSections.current.recentRefresh = recentRefresh;
+  refreshAllSections.current.newReleasesRefresh = newReleasesRefresh;
+  refreshAllSections.current.upcomingReleasesRefresh = upcomingReleasesRefresh;
+  refreshAllSections.current.shortcutsRefresh = shortcutsRefresh;
+
+  useFocusEffect(
+    React.useCallback(() => {
+      // Only refresh on subsequent focus events, not initial load
+      if (hasInitiallyLoaded.current) {
+        refreshAllSections.current.recentRefresh?.();
+        refreshAllSections.current.newReleasesRefresh?.();
+        refreshAllSections.current.upcomingReleasesRefresh?.();
+        refreshAllSections.current.shortcutsRefresh?.();
+      } else {
+        hasInitiallyLoaded.current = true;
+      }
+    }, []) // No dependencies - stable callback
+  );
+
+  const isInitialLoading =
+    recentLoading ||
+    newReleasesLoading ||
+    upcomingReleasesLoading ||
+    shortcutsLoading;
+  
+  if (isInitialLoading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color={COLORS.accent} />
+      </View>
+    );
+  }
+
+  const composedSections = [
+    ...(shortcutsSection ? [shortcutsSection] : []),
+    ...(newReleasesSection ? [newReleasesSection] : []),
+    ...(upcomingReleasesSection ? [upcomingReleasesSection] : []),
+    ...(recentSection ? [recentSection] : []),
+  ];
+
+  const paginatedSections: Record<string, any> = {};
+  
+  if (recentSection) {
+    paginatedSections[recentSection.title] = {
+      onEndReached: recentLoadMore,
+      isFetchingMore: recentFetchingMore,
+      hasMore: recentHasMore,
+      lastOffsetRef: recentOffsetRef,
+    };
+  }
+  
+  if (newReleasesSection) {
+    paginatedSections[newReleasesSection.title] = {
+      onEndReached: newReleasesLoadMore,
+      isFetchingMore: newReleasesFetchingMore,
+      hasMore: newReleasesHasMore,
+      lastOffsetRef: newReleasesOffsetRef,
+    };
+  }
+  
+  if (upcomingReleasesSection) {
+    paginatedSections[upcomingReleasesSection.title] = {
+      onEndReached: upcomingReleasesLoadMore,
+      isFetchingMore: upcomingReleasesFetchingMore,
+      hasMore: upcomingReleasesHasMore,
+      lastOffsetRef: upcomingReleasesOffsetRef,
+    };
+  }
+
+  return (
+    <ScrollView 
+      style={styles.container} 
+      contentContainerStyle={{ paddingBottom: bottomPadding }}
+      showsVerticalScrollIndicator={false}
+    >
+      <HomeContent
+        sections={composedSections}
+        onCardPress={handleCardPress}
+        onToast={handleToast}
+        paginatedSections={paginatedSections}
+      />
+      
+      {/* Agregar FriendsActivityFeed como último componente si hay usuario */}
+      {currentUserId && (
+        <FriendsActivityFeed userId={currentUserId} />
+      )}
+      
+      <SimpleToast message={toastMessage} visible={showToast} bottom={150} />
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: COLORS.background,
+  },
+  errorText: {
+    color: COLORS.error,
+    fontSize: 16,
+  },
+});
+
+export default HomePage;
