@@ -45,7 +45,9 @@ export function usePlaylistDetail(playlistId: string) {
   const { user } = useUser();
   const player = usePlayerManager();
   const [isShuffleActive, setIsShuffleActive] = useState(false);
-  const [isPlaying,setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentSource, setCurrentSource] = useState<string | null>(null);
+  const [currentSongId, setCurrentSongId] = useState<string | null>(null);
   const {
     songs,
     loading: loadingSongs,
@@ -58,6 +60,24 @@ export function usePlaylistDetail(playlistId: string) {
     reset:resetPlaylistSongs
   } = usePaginatedPlaylistSongs(playlistId);
   const [showSharePanel, setShowSharePanel] = useState(false);
+
+  // Escuchar cambios del estado del player
+  useEffect(() => {
+    const updatePlayerState = () => {
+      const state = player.getState?.();
+      setIsPlaying(state?.isPlaying || false);
+      setCurrentSource(state?.currentSource || null);
+      setCurrentSongId(state?.currentSongId || null);
+    };
+
+    const removeListener = player.addStateChangeListener?.(updatePlayerState);
+    updatePlayerState();
+    
+    return () => {
+      removeListener?.();
+    };
+  }, [player]);
+
   useEffect(() => {
     if (!playlistId) {
       setLoading(false);
@@ -491,6 +511,8 @@ export function usePlaylistDetail(playlistId: string) {
     isPublicPlaylist,
     isPlaying,
     setIsPlaying,
+    currentSource,
+    currentSongId,
     isShuffleActive,
     setIsShuffleActive,
     handlePlayPause,

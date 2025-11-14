@@ -99,6 +99,7 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         shouldIEditPlaylist={state.shouldIEditPlaylist}
         isPublicPlaylist={state.isPublicPlaylist}
         isPlaying={state.isPlaying}
+        currentSource={state.currentSource}
         loadMorePlaylistSongs={state.loadMorePlaylistSongs}
         refreshPlaylistSongs={state.refreshPlaylistSongs}
         onSortPress={() => sortableState.startSortingMode()}

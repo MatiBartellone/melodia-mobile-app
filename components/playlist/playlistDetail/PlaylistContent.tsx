@@ -25,6 +25,7 @@ export default function PlaylistContent({
   shouldIEditPlaylist,
   isPublicPlaylist,
   isPlaying,
+  currentSource,
   loadMorePlaylistSongs,
   refreshPlaylistSongs,
   sortingMode,
@@ -49,6 +50,7 @@ export default function PlaylistContent({
   shouldIEditPlaylist: () => boolean;
   isPublicPlaylist: () => boolean;
   isPlaying: boolean;
+  currentSource: string | null;
   loadMorePlaylistSongs: () => void;
   refreshPlaylistSongs: () => void;
   sortingMode:boolean;
@@ -110,6 +112,7 @@ export default function PlaylistContent({
             shouldIEditPlaylist={shouldIEditPlaylist}
             isPublicPlaylist={isPublicPlaylist}
             isPlaying={isPlaying}
+            currentSource={currentSource}
             onSort={onSortPress}
             refresh={refresh}
             user={user}

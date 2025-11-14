@@ -19,6 +19,7 @@ interface PlaylistMetadaHeaderProps {
     shouldIEditPlaylist: () => boolean;
     isPublicPlaylist: () => boolean;
     isPlaying: boolean;
+    currentSource: string | null;
     onSort: () => void;
     refresh: () => void;
     user: PublicUser | null;
@@ -40,6 +41,7 @@ export default function PlaylistMetadaHeader({
     shouldIEditPlaylist,
     isPublicPlaylist,
     isPlaying,
+    currentSource,
     onSort,
     refresh,
     user,
@@ -77,6 +79,8 @@ export default function PlaylistMetadaHeader({
         shouldIEditPlaylist={shouldIEditPlaylist}
         isPublicPlaylist={isPublicPlaylist}
         isPlaying={isPlaying}
+        currentSource={currentSource}
+        playlist={playlist}
       />
       </>
   )
