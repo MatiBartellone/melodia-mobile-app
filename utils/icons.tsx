@@ -411,15 +411,17 @@ function TrashIcon({ color = ICON_PLAYLIST_COLOR, size = 24 }: { color?: string;
 function BookmarkIcon({
   color = ICON_PLAYLIST_COLOR,
   size = 24,
+  filled = false,
 }: {
   color?: string;
   size?: number;
+  filled?: boolean;
 }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64">
       <Path
         d="M19 12C17.9 12 17 12.9 17 14V52C17 52.8 17.5 53.5 18.2 53.8C18.9 54.1 19.7 53.9 20.2 53.4L32 42.9L43.8 53.4C44.3 53.9 45.1 54.1 45.8 53.8C46.5 53.5 47 52.8 47 52V14C47 12.9 46.1 12 45 12H19Z"
-        fill="none"
+        fill={filled ? color : "none"}
         stroke={color}
         strokeWidth={2}
         strokeLinecap="round"

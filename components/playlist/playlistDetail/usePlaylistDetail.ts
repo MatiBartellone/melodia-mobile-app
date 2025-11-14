@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, Share } from "react-native";
 import { useRouter } from "expo-router";
 import { playlistService } from "@/services/playlistService";
+import { useLibraryContext } from "@/context/library-context";
 import { catalogService } from "@/services/catalogService";
 import { usePlaylists } from "@/context/playlist-context";
 import { Playlist } from "@/types/playlist";
@@ -60,6 +61,9 @@ export function usePlaylistDetail(playlistId: string) {
     reset:resetPlaylistSongs
   } = usePaginatedPlaylistSongs(playlistId);
   const [showSharePanel, setShowSharePanel] = useState(false);
+  const { isInLibrary, addToLibrary, removeFromLibrary } = useLibraryContext();
+  const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
+  const inLibrary = isInLibrary(playlistId);
 
   // Escuchar cambios del estado del player
   useEffect(() => {
@@ -412,6 +416,24 @@ export function usePlaylistDetail(playlistId: string) {
     }
   };
 
+  const handleSavePlaylistOnLibrary = async () => {
+    if (!playlist) return;
+    
+    setIsLoadingLibrary(true);
+    try {
+      if (inLibrary) {
+        await removeFromLibrary(playlistId);
+        showToast("Playlist eliminada de tu biblioteca", "success");
+      } else {
+        await addToLibrary(playlistId);
+        showToast("Playlist agregada a tu biblioteca", "success");
+      }
+    } catch (error: any) {
+      showToast(error.message || "Error al actualizar la biblioteca", "error");
+    } finally {
+      setIsLoadingLibrary(false);
+    }
+  };
 
   useEffect(() => {
     if (!player) return;
@@ -526,5 +548,8 @@ export function usePlaylistDetail(playlistId: string) {
     handleSharePlaylistOnExternalApp,
     handleSharePlaylistCopyLink,
     handleShareWithFriend,
+    handleSavePlaylistOnLibrary,
+    inLibrary,
+    isLoadingLibrary
   };
 }

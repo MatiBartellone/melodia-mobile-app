@@ -1,4 +1,4 @@
-import { View, TouchableOpacity, Image } from "react-native";
+import { View, TouchableOpacity, Image, ActivityIndicator } from "react-native";
 import AppText from "@/components/AppText";
 import { StyleSheet } from "react-native";
 import {BookmarkIconWithImage, PlaylistPlayIconWithImage, PauseCircleIconWithImage} from "@/utils/iconsWithImage";
@@ -18,6 +18,8 @@ export default function ReproductionBar(
     isPlaying,
     currentSource,
     playlist,
+    inLibrary = false,
+    isLoadingLibrary = false,
   }: 
   { ownerUser: PublicUser | null,
     onShare: () => void,
@@ -28,6 +30,8 @@ export default function ReproductionBar(
     isPlaying: boolean,
     currentSource: string | null,
     playlist: Playlist,
+    inLibrary?: boolean,
+    isLoadingLibrary?: boolean,
   }) {
   const firstLetter = ownerUser?.username ? ownerUser.username[0].toUpperCase() : "?";
   return (
@@ -47,8 +51,16 @@ export default function ReproductionBar(
 
         <View style={styles.actionIcons}>
           {!shouldIEditPlaylist() && (
-            <TouchableOpacity onPress={async () => await onSave()}>
-              <BookmarkIcon size={30} color={COLORS.neutral} />
+            <TouchableOpacity onPress={async () => await onSave()} disabled={isLoadingLibrary}>
+              {isLoadingLibrary ? (
+                <ActivityIndicator size="small" color={COLORS.neutral} />
+              ) : (
+                <BookmarkIcon 
+                  size={30} 
+                  color={inLibrary ? "#34229eff" : COLORS.neutral} 
+                  filled={inLibrary}
+                />
+              )}
             </TouchableOpacity>
           )}
           {isPublicPlaylist() && (

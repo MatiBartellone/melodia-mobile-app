@@ -39,6 +39,7 @@ import {
   PauseCircleIconWithImage,
   PlaylistPlayIconWithImage,
 } from "@/utils/iconsWithImage";
+import notificationsService from "@/services/notificationsService";
 // Nota: para el botón Play All de colección, cargamos determinísticamente la cola acá
 
 const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics";
@@ -898,8 +899,20 @@ export default function CollectionScreen() {
         <ShareSlidePanel
           visible={shareCurrentSongVisible}
           setSlidePanelVisible={setShareCurrentSongVisible}
-          onShareWithFriend={(friendId: string) => {
-            console.log("Compartir canción con amigo ID:", friendId);
+          onShareWithFriend={async (friendId: string) => {
+            if (!selectedSong || !user) return;
+            try {
+              await notificationsService.sendNotificationForSharedSong(
+                user.id??"",
+                user.username,
+                selectedSong.title || "Canción en Melodía",
+                friendId,
+                selectedSong.cover_url || null,
+                selectedSong.collection_id??""
+              );
+            } catch (error: any) {
+              console.error("Error sharing song with friend:", error);
+            }
             setToastMessage("Funcionalidad de compartir con amigos próximamente");
             setShowToast(true);
           }}

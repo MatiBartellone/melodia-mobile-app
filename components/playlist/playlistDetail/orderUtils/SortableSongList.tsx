@@ -31,9 +31,11 @@ interface SortableSongsListProps {
     user: User | null;
     onSortCancel: () => void;
     onSortSave: () => void;
+    inLibrary: boolean;
+    isLoadingLibrary: boolean;
 }
 
-export function SortableSongsList({ songs, loadMore, onOrderChange, loadingMore, playlist, ownerUser, onShare, onSave, onTogglePrivacy, onDelete, onAddSong, onReproducePlaylist, onEditPlaylistData, shouldIEditPlaylist, isPublicPlaylist, isPlaying, onSortPress, refresh, user, onSortCancel, onSortSave }: SortableSongsListProps) {
+export function SortableSongsList({ songs, loadMore, onOrderChange, loadingMore, playlist, ownerUser, onShare, onSave, onTogglePrivacy, onDelete, onAddSong, onReproducePlaylist, onEditPlaylistData, shouldIEditPlaylist, isPublicPlaylist, isPlaying, onSortPress, refresh, user, onSortCancel, onSortSave, inLibrary, isLoadingLibrary }: SortableSongsListProps) {
   
   useEffect(() => {
     console.log('[SortableSongsList] Received songs:', songs.length, 'items');
@@ -98,6 +100,8 @@ export function SortableSongsList({ songs, loadMore, onOrderChange, loadingMore,
           onReproducePlaylist={onReproducePlaylist}
           onEditPlaylistData={onEditPlaylistData}
           shouldIEditPlaylist={shouldIEditPlaylist}
+          inLibrary={inLibrary}
+          isLoadingLibrary={isLoadingLibrary}
           isPublicPlaylist={isPublicPlaylist}
           isPlaying={isPlaying}
           onSort={onSortPress}

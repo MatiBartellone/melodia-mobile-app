@@ -12,6 +12,7 @@ import EditPlaylistDataSlidePanel from "./customSlidePanel/EditPlaylistDataSlide
 import { usePaginatedSortablePlaylistSongs } from "./orderUtils/usePaginatedSortablePlaylistSongs";
 import ShareSlidePanel from "@/components/ShareSlidePanel";
 
+
 export default function PlaylistDetailScreen({playlistId}: {playlistId: string}) {
   const state = usePlaylistDetail(playlistId);
   const sortableState = usePaginatedSortablePlaylistSongs(playlistId);
@@ -86,7 +87,7 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         ownerUser={state.ownerUser}
         songs={displaySongs}
         onShare={() => state.handleSharePlaylist()}
-        onSave={() => showToast("Guardar no implementado", "error")}
+        onSave={() => state.handleSavePlaylistOnLibrary()}
         onTogglePrivacy={state.handleTogglePrivacy}
         onDelete={state.handleDelete}
         onAddSong={state.handleAddSong}
@@ -114,7 +115,8 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
             showToast("Error al guardar el orden", "error");
           }
         }}
-
+        inLibrary={state.inLibrary}
+        isLoadingLibrary={state.isLoadingLibrary}
       />
 
       <AddSongSlidePanel {...state} />

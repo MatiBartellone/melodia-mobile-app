@@ -26,6 +26,8 @@ interface PlaylistMetadaHeaderProps {
     isSortable?: boolean;
     onSortCancel?: () => void;
     onSortSave?: () => void;
+    inLibrary?: boolean;
+    isLoadingLibrary?: boolean;
 }
 
 export default function PlaylistMetadaHeader({
@@ -47,7 +49,9 @@ export default function PlaylistMetadaHeader({
     user,
     isSortable=false,
     onSortCancel,
-    onSortSave
+    onSortSave,
+    inLibrary = false,
+    isLoadingLibrary = false
 }: PlaylistMetadaHeaderProps) {
   return (
     <>
@@ -81,6 +85,8 @@ export default function PlaylistMetadaHeader({
         isPlaying={isPlaying}
         currentSource={currentSource}
         playlist={playlist}
+        inLibrary={inLibrary}
+        isLoadingLibrary={isLoadingLibrary}
       />
       </>
   )

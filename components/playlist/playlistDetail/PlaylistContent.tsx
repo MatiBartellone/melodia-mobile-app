@@ -33,6 +33,8 @@ export default function PlaylistContent({
   onOrderChange,
   onSortCancel,
   onSortSave,
+  inLibrary = false,
+  isLoadingLibrary = false,
 }: {
   playlist: Playlist;
   ownerUser: PublicUser | null;
@@ -58,6 +60,8 @@ export default function PlaylistContent({
   onOrderChange: (songs: Song[]) => void;
   onSortCancel: () => void;
   onSortSave: () => void;
+  inLibrary?: boolean;
+  isLoadingLibrary?: boolean;
 }) {
   const { user } = useUser();
   const { refresh } = usePlaylists();
@@ -87,6 +91,8 @@ export default function PlaylistContent({
           user={user}
           onSortCancel={onSortCancel}
           onSortSave={onSortSave}
+          inLibrary={inLibrary}
+          isLoadingLibrary={isLoadingLibrary}
         />
       ) : (
       <SongList
@@ -116,6 +122,8 @@ export default function PlaylistContent({
             onSort={onSortPress}
             refresh={refresh}
             user={user}
+            inLibrary={inLibrary}
+            isLoadingLibrary={isLoadingLibrary}
           />
         }
       />
