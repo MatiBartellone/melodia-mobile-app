@@ -31,6 +31,7 @@ export function useSearch(debounceMs = 1000, userCountry = '') {
     }
     
     setLoading(true);
+    setTopResult(undefined);
     setError(null);
     
     const controller = new AbortController();
