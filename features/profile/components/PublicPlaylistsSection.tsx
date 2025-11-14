@@ -63,7 +63,7 @@ export const PublicPlaylistsSection = ({
   return (
     <View style={styles.sectionContainer}>
       <View style={styles.sectionHeader}>
-        <AppText style={styles.sectionTitle}>Playlists públicas</AppText>
+        <AppText weight="bold" style={styles.sectionTitle}>Playlists públicas</AppText>
         { playlists.length > 0 && onViewAll && (
           <TouchableOpacity onPress={onViewAll}>
             <AppText style={styles.seeAllText}>Ver todo</AppText>
@@ -105,7 +105,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
     color: COLORS.textPrimary,
   },
   seeAllText: {

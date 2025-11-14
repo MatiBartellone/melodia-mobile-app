@@ -64,7 +64,7 @@ export const RecentFollowsSection = ({
   return (
     <View style={styles.sectionContainer}>
       <View style={styles.sectionHeader}>
-        <AppText style={styles.sectionTitle}>Nuevos seguimientos</AppText>
+        <AppText weight='bold' style={styles.sectionTitle}>Nuevos seguimientos</AppText>
       </View>
       <FlatList
         data={isLoading ? [1, 2, 3, 4, 5] : Array.from(users.values())}
@@ -100,7 +100,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
     color: COLORS.textPrimary,
   },
   seeAllText: {

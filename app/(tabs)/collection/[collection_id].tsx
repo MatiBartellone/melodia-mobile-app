@@ -7,6 +7,9 @@ import {
   FlatList,
   Animated,
   StatusBar,
+  Modal,
+  Pressable,
+  ImageBackground,
 } from "react-native";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -106,6 +109,7 @@ export default function CollectionScreen() {
     if (!collection_id) return;
     let mounted = true;
     setLoading(true);
+    setError(null);
     (async () => {
       try {
         const col = await catalogService.getCollectionById(collection_id);
@@ -595,24 +599,59 @@ export default function CollectionScreen() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.secondary} />
+      <View style={styles.loadingContainer}>
+        <View style={styles.skeletonWrapper}>
+          <View style={styles.skeletonHeader} />
+          <View style={styles.skeletonList}>
+            <View style={styles.skeletonItem} />
+            <View style={styles.skeletonItem} />
+            <View style={styles.skeletonItem} />
+            <View style={styles.skeletonItem} />
+            <View style={styles.skeletonItem} />
+            <View style={styles.skeletonItem} />
+          </View>
+        </View>
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={styles.center}>
-        <AppText>{error}</AppText>
-      </View>
-    );
-  }
+      <View style={styles.loadingContainer}>
+        <View style={styles.skeletonWrapper}>
+          <View style={styles.skeletonHeader} />
+          <View style={styles.skeletonList}>
+            <View style={styles.skeletonItem} />
+            <View style={styles.skeletonItem} />
+            <View style={styles.skeletonItem} />
+            <View style={styles.skeletonItem} />
+            <View style={styles.skeletonItem} />
+            <View style={styles.skeletonItem} />
+          </View>
+        </View>
 
-  if (!collection) {
-    return (
-      <View style={styles.center}>
-        <AppText>No se encontró la colección</AppText>
+        <Modal visible transparent animationType="fade" onRequestClose={handleBack}>
+          <Pressable style={styles.modalOverlay} onPress={handleBack}>
+            <Pressable style={styles.modalCard} onPress={() => {}}>
+              <View style={styles.modalImageContainer}>
+                <ImageBackground
+                  source={require("@/assets/images/dark-background.png")}
+                  style={styles.modalBg}
+                  resizeMode="cover"
+                  imageStyle={{ borderRadius: 12 }}
+                >
+                  <View style={styles.modalContent}>
+                    <AppText weight="bold" style={styles.modalTitle}>Parece que hubo un error</AppText>
+                    <AppText style={styles.modalText}>Lo sentimos... La colección no está disponible.</AppText>
+                    <TouchableOpacity style={styles.modalButton} onPress={handleBack}>
+                      <AppText style={styles.modalButtonText}>Volver</AppText>
+                    </TouchableOpacity>
+                  </View>
+                </ImageBackground>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
       </View>
     );
   }
@@ -829,6 +868,102 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  loadingContainer: { 
+    flex: 1, 
+    justifyContent: "center", 
+    alignItems: "center", 
+    backgroundColor: "#0B0B0B" 
+  },
+  skeletonWrapper: { 
+    width: "100%", 
+    alignItems: "center", 
+    paddingTop: 24 
+  },
+  skeletonHeader: { 
+    width: "43%", 
+    aspectRatio: 1, 
+    backgroundColor: "#1E1E1E", 
+    marginBottom: 12, 
+    alignSelf: "center", 
+    marginTop: -20, 
+    borderRadius: 8 
+  },
+  skeletonList: { 
+    width: "100%", 
+    paddingHorizontal: 16, 
+    marginTop: 12 
+  },
+  skeletonItem: { 
+    width: "86%", 
+    height: 48, 
+    backgroundColor: "#232323", 
+    borderRadius: 8, 
+    marginBottom: 20, 
+    alignSelf: "center" 
+  },
+  modalOverlay: { 
+    flex: 1, 
+    backgroundColor: "rgba(0,0,0,0.6)", 
+    justifyContent: "center", 
+    alignItems: "center", 
+    paddingHorizontal: 20 
+  },
+  modalCard: { 
+    width: "100%", 
+    maxWidth: 320, 
+    height: 240, 
+    backgroundColor: "transparent", 
+    padding: 0, 
+    borderRadius: 12, 
+    alignItems: "center", 
+    justifyContent: "center", 
+    overflow: 'hidden' 
+  },
+  modalImageContainer: { 
+    width: "100%", 
+    height: "100%", 
+    justifyContent: "center", 
+    alignItems: "center" 
+  },
+  modalBg: { 
+    width: "100%", 
+    height: "100%", 
+    justifyContent: "center", 
+    alignItems: "center"
+  },
+  modalContent: {
+    width: "100%",
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  modalTitle: { 
+    color: COLORS.textPrimary, 
+    fontSize: 18, 
+    marginBottom: 10, 
+    textAlign: "center", 
+    paddingHorizontal: 8 
+  },
+  modalText: { 
+    color: "#ccc", 
+    textAlign: "center", 
+    marginBottom: 16, 
+    fontSize: 14, 
+    lineHeight: 20, 
+    paddingHorizontal: 12, 
+    flexWrap: "wrap" 
+  },
+  modalButton: { 
+    backgroundColor: "rgba(34, 34, 34, 0.9)", 
+    paddingVertical: 12, 
+    paddingHorizontal: 26, 
+    borderRadius: 8 
+  },
+  modalButtonText: { 
+    color: COLORS.textPrimary, 
+    fontWeight: "600" 
   },
   stickyHeader: {
     position: 'absolute',

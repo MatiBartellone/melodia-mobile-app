@@ -19,14 +19,10 @@ export const metricsService = {
     return await res.json(); // TopSongsByArtistListResponse
   },
 
-  async getTopCollectionsByArtist(collections_ids: string[]) {
-    const res = await fetchWithAuth(`${METRICS_BASE}/top-collection`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playlist_ids: collections_ids }),
-    });
+  async getTopCollectionsByArtist(artistId: string) {
+    const res = await fetchWithAuth(`${METRICS_BASE}/top-collections-by-artist/${artistId}`);
     if (!res.ok) throw new Error("Error fetching top collections by artist");
-    return await res.json(); // TopSongsByArtistListResponse
+    return await res.json(); // TopCollectionsByArtistResponse
   },
 
   async getMonthlyListeners(artistId: string) {

@@ -73,27 +73,57 @@ export default function DiscographyScreen() {
     let isMounted = true;
     const fetchPopularDiscography = async () => {
       try {
-        const ids = await metricsService.getTopCollectionsByArtist(
-          publishedDiscography.map((c) => c.id)
-        );
-        if (!ids || !Array.isArray(ids) || ids.length === 0) {
+        const response = await metricsService.getTopCollectionsByArtist(artist_id);
+        
+        if (!response || !Array.isArray(response.top_items) || response.top_items.length === 0) {
           setPopularDiscography([]);
           return;
         }
+        
+        // Extraer los IDs de las colecciones más populares
+        const collectionIds = response.top_items
+          .filter((item: any) => item.count > 0) // Filtrar solo las que tienen reproducciones
+          .map((item: any) => item.item_id);
+        
+        if (collectionIds.length === 0) {
+          setPopularDiscography([]);
+          return;
+        }
+        
+        // Obtener los detalles de las colecciones
         const collections = await Promise.all(
-          ids.map((id: string) => catalogService.getCollectionById(id))
+          collectionIds.map(async (id: string) => {
+            try {
+              return await catalogService.getCollectionById(id);
+            } catch (error) {
+              console.warn(`Error fetching collection ${id}:`, error);
+              return null;
+            }
+          })
         );
-        if (isMounted) setPopularDiscography(collections.filter(Boolean));
+        
+        // Filtrar solo las colecciones válidas y publicadas
+        const validCollections = collections
+          .filter(Boolean)
+          .filter((collection: any) => 
+            collection && 
+            collection.state && 
+            collection.state.toLowerCase() === 'publicado'
+          );
+        
+        if (isMounted) setPopularDiscography(validCollections);
       } catch (e) {
         if (isMounted) setPopularDiscography([]);
         console.warn("Error fetching popular discography", e);
       }
     };
-    if (publishedDiscography.length > 0) fetchPopularDiscography();
+    
+    if (artist_id) fetchPopularDiscography();
+    
     return () => {
       isMounted = false;
     };
-  }, [publishedDiscography]);
+  }, [artist_id]);
 
   const classified = useMemo(
     () => classifyDiscography(publishedDiscography || [], artist_id),
@@ -162,7 +192,7 @@ export default function DiscographyScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, {paddingBottom: 60}]}>
       <HeaderAlt title="Lanzamientos" backTo={`/user/${artist_id}`} />
 
       {/* Chips de filtro debajo del header */}

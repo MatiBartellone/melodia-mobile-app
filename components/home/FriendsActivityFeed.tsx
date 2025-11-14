@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { 
   View, 
   ScrollView, 
   TouchableOpacity, 
   StyleSheet, 
   Image,
-  ActivityIndicator 
+  ActivityIndicator,
+  Animated,
+  Easing
 } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
@@ -19,24 +21,33 @@ import { Feather } from "@expo/vector-icons";
 
 const ACTIVITY_FILTERS = [
   { key: "all" as ActivityFilter, label: "Todo" },
-  { key: "save_song" as ActivityFilter, label: "Favoritas" },
+  { key: "save_song" as ActivityFilter, label: "Guardados" },
   { key: "follow_user" as ActivityFilter, label: "Seguidos" },
   { key: "like_song" as ActivityFilter, label: "Me gusta" },
 ];
 
 // Configuración del resumen
 const MAX_FRIENDS_TO_PROCESS = 10; // Máximo de amigos para procesar (performance)
-const MAX_ACTIVITIES_TO_SHOW = 20;  // Máximo de actividades a mostrar
+const ACTIVITIES_PER_PAGE = 10;  // Actividades por página
+const MAX_TOTAL_ACTIVITIES = 50;  // Máximo total de actividades
 
 interface Props {
   userId: string;
 }
 
 const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
-  const [activities, setActivities] = useState<FriendActivity[]>([]);
+  const [allActivities, setAllActivities] = useState<FriendActivity[]>([]);
+  const [displayedActivities, setDisplayedActivities] = useState<FriendActivity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [activeFilter, setActiveFilter] = useState<ActivityFilter>("all");
   const [filteredActivities, setFilteredActivities] = useState<FriendActivity[]>([]);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [showEndMessage, setShowEndMessage] = useState(false);
+  
+  // Animación para el efecto shimmer
+  const shimmerAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (userId) {
@@ -46,7 +57,23 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
 
   useEffect(() => {
     filterActivities();
-  }, [activities, activeFilter]);
+  }, [displayedActivities, activeFilter]);
+
+  // Animación shimmer
+  useEffect(() => {
+    if (loading) {
+      const shimmerAnimation = Animated.loop(
+        Animated.timing(shimmerAnim, {
+          toValue: 1,
+          duration: 1500,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        })
+      );
+      shimmerAnimation.start();
+      return () => shimmerAnimation.stop();
+    }
+  }, [loading, shimmerAnim]);
 
   const fetchFriendsActivity = async () => {
     setLoading(true);
@@ -54,7 +81,7 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
       // Obtener amigos (limitado para performance)
       const friends = await usersService.getFriends(userId);
       if (!friends || friends.length === 0) {
-        setActivities([]);
+        setAllActivities([]);
         setLoading(false);
         return;
       }
@@ -90,16 +117,21 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
         new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
       );
 
-      const recentActivities = friendsActivities.slice(0, MAX_ACTIVITIES_TO_SHOW);
-      console.log(`Mostrando ${recentActivities.length} actividades más recientes`);
+      const recentActivities = friendsActivities.slice(0, MAX_TOTAL_ACTIVITIES);
+      console.log(`Cargando ${recentActivities.length} actividades totales`);
 
       // Enriquecer con información específica
       const enrichedActivities = await enrichActivitiesWithDetails(recentActivities);
       
-      setActivities(enrichedActivities);
+      // Establecer actividades y mostrar las primeras
+      setAllActivities(enrichedActivities);
+      setDisplayedActivities(enrichedActivities.slice(0, ACTIVITIES_PER_PAGE));
+      setCurrentPage(0);
+      setHasMore(enrichedActivities.length > ACTIVITIES_PER_PAGE);
+      setShowEndMessage(false);
     } catch (error) {
       console.error("Error fetching friends activity:", error);
-      setActivities([]);
+      setAllActivities([]);
     } finally {
       setLoading(false);
     }
@@ -119,7 +151,9 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
               enriched.songInfo = {
                 title: song.title || "Canción desconocida",
                 artists_names: song.artists_names || [],
-                album_id: song.album_id,
+                collection_id: song.collection_id, // Usar collection_id del response
+                collection_name: song.collection_name, // Incluir nombre de la colección
+                cover: song.cover_url
               };
             } catch (error) {
               console.warn(`Error fetching song ${activity.song_id}:`, error);
@@ -164,9 +198,50 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
 
   const filterActivities = () => {
     if (activeFilter === "all") {
-      setFilteredActivities(activities);
+      setFilteredActivities(displayedActivities);
     } else {
-      setFilteredActivities(activities.filter(activity => activity.event_type === activeFilter));
+      setFilteredActivities(displayedActivities.filter(activity => activity.event_type === activeFilter));
+    }
+  };
+
+  const loadMoreActivities = () => {
+    if (!hasMore || loadingMore) return;
+    
+    setLoadingMore(true);
+    
+    setTimeout(() => {
+      const nextPage = currentPage + 1;
+      const startIndex = nextPage * ACTIVITIES_PER_PAGE;
+      const endIndex = startIndex + ACTIVITIES_PER_PAGE;
+      
+      const newActivities = allActivities.slice(0, endIndex);
+      setDisplayedActivities(newActivities);
+      setCurrentPage(nextPage);
+      
+      const hasMoreData = endIndex < allActivities.length;
+      setHasMore(hasMoreData);
+      
+      // Mostrar mensaje de fin si no hay más datos
+      if (!hasMoreData) {
+        setShowEndMessage(true);
+        // NO ocultar automáticamente - se mantiene visible
+      } else {
+        setShowEndMessage(false); // Ocultar si hay más datos
+      }
+      
+      setLoadingMore(false);
+    }, 800); // Simular delay de carga
+  };
+
+  const handleScroll = (event: any) => {
+    const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
+    const isCloseToEnd = layoutMeasurement.width + contentOffset.x >= contentSize.width - 50;
+    
+    if (isCloseToEnd && hasMore && !loadingMore) {
+      loadMoreActivities();
+    } else if (isCloseToEnd && !hasMore) {
+      // Mostrar mensaje de fin cuando está al final y no hay más datos
+      setShowEndMessage(true);
     }
   };
 
@@ -174,18 +249,38 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
     try {
       switch (activity.event_type) {
         case "save_song":
-        case "like_song":
-          if (activity.songInfo?.album_id) {
-            // Ir directamente al álbum/colección
+          // Para save_song, determinar si es canción en playlist o colección completa
+          if (activity.songInfo && activity.playlistInfo) {
+            // Es una canción guardada en playlist - intentar ir a playlist primero
+            try {
+              router.push({
+                pathname: "/(tabs-alt)/playlist/[playlistId]" as any,
+                params: { playlistId: activity.playlist_id },
+              });
+            } catch (error) {
+              console.warn("Error navegando a playlist (posiblemente privada), redirigiendo a colección:", error);
+              // Si falla (playlist privada), ir a la colección de la canción
+              if (activity.songInfo?.collection_id) {
+                router.push({
+                  pathname: "/collection/[collection_id]" as any,
+                  params: { collection_id: activity.songInfo.collection_id },
+                });
+              }
+            }
+          } else if (activity.songInfo) {
+            // Es una colección completa guardada - ir directamente a la colección
             router.push({
               pathname: "/collection/[collection_id]" as any,
-              params: { collection_id: activity.songInfo.album_id },
+              params: { collection_id: activity.songInfo.collection_id },
             });
-          } else if (activity.playlist_id && activity.event_type === "save_song") {
-            // Si es save_song y tenemos playlist_id, ir a la playlist
+          }
+          break;
+        case "like_song":
+          // Para like_song, ir siempre a la colección
+          if (activity.songInfo?.collection_id) {
             router.push({
-              pathname: "/playlists/[playlist_id]" as any,
-              params: { playlist_id: activity.playlist_id },
+              pathname: "/collection/[collection_id]" as any,
+              params: { collection_id: activity.songInfo.collection_id },
             });
           }
           break;
@@ -221,9 +316,9 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
         return `Le gustó una canción · ${timeAgo}`;
       case "follow_user":
         if (activity.targetUserInfo) {
-          return `Siguió a ${activity.targetUserInfo.username} · ${timeAgo}`;
+          return `Empezó a seguir a ${activity.targetUserInfo.username} · ${timeAgo}`;
         }
-        return `Siguió a un artista · ${timeAgo}`;
+        return `Empezó a seguir a un artista · ${timeAgo}`;
       default:
         return `Actividad · ${timeAgo}`;
     }
@@ -233,10 +328,12 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
     const now = new Date();
     const activityTime = new Date(timestamp);
     const diffMs = now.getTime() - activityTime.getTime();
+    const diffMinutes = Math.floor(diffMs / (1000 * 60));
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
     const diffDays = Math.floor(diffHours / 24);
 
-    if (diffHours < 1) return "hace unos minutos";
+    if (diffMinutes < 5) return "hace unos minutos";
+    if (diffMinutes < 60) return `hace ${diffMinutes} minutos`;
     if (diffHours < 24) return `hace ${diffHours}h`;
     if (diffDays < 7) return `hace ${diffDays}d`;
     return activityTime.toLocaleDateString();
@@ -255,22 +352,100 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
     }
   };
 
-  if (loading) {
+  // Componente shimmer animado
+  const ShimmerView: React.FC<{ style: any; children?: React.ReactNode }> = ({ style, children }) => {
+    const animatedOpacity = shimmerAnim.interpolate({
+      inputRange: [0, 0.5, 1],
+      outputRange: [0.3, 0.7, 0.3],
+    });
+
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="small" color={COLORS.secondary} />
-        <AppText style={styles.loadingText}>Cargando actividad...</AppText>
-      </View>
+      <Animated.View style={[style, { opacity: animatedOpacity }]}>
+        {children}
+      </Animated.View>
     );
+  };
+
+  // Skeleton solo para cards con efecto shimmer
+  const renderSkeleton = () => (
+    <View style={styles.container}>
+      {/* Título real */}
+      <View style={styles.titleContainer}>
+        <AppText weight="bold" style={styles.sectionTitle}>Actividad de amigos</AppText>
+      </View>
+      
+      {/* Filtros reales */}
+      <ScrollView 
+        horizontal 
+        showsHorizontalScrollIndicator={false}
+        style={styles.filtersContainer}
+        contentContainerStyle={styles.filtersContent}
+      >
+        {ACTIVITY_FILTERS.map((filter, index) => (
+          <TouchableOpacity
+            key={filter.key}
+            style={[
+              styles.filterChip,
+              activeFilter === filter.key && styles.filterChipActive,
+              index === 0 && { marginLeft: 16 },
+              index === ACTIVITY_FILTERS.length - 1 && { marginRight: 16 }
+            ]}
+            onPress={() => setActiveFilter(filter.key)}
+          >
+            <AppText
+              style={[
+                styles.filterText,
+                activeFilter === filter.key && styles.filterTextActive,
+              ]}
+            >
+              {filter.label}
+            </AppText>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+      
+      {/* Solo Cards skeleton con efecto shimmer */}
+      <ScrollView 
+        horizontal 
+        showsHorizontalScrollIndicator={false}
+        style={styles.activitiesContainer}
+        contentContainerStyle={styles.activitiesContent}
+      >
+        {[1, 2, 3].map((_, index) => (
+          <View
+            key={index}
+            style={[
+              styles.skeletonCard,
+              index === 0 && { marginLeft: 16 },
+              index === 2 && { marginRight: 16 }
+            ]}
+          >
+            <View style={styles.skeletonCardContent}>
+              <ShimmerView style={styles.skeletonAvatar} />
+              <View style={styles.skeletonTextContainer}>
+                <ShimmerView style={[styles.skeletonText, { width: '70%' }]} />
+                <ShimmerView style={[styles.skeletonText, { width: '90%', marginTop: 4 }]} />
+                <ShimmerView style={[styles.skeletonText, { width: '60%', marginTop: 2 }]} />
+              </View>
+            </View>
+            <ShimmerView style={styles.skeletonBottom} />
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+
+  if (loading) {
+    return renderSkeleton();
   }
 
-  if (activities.length === 0) {
+  if (allActivities.length === 0) {
     return (
       <View style={styles.emptyContainer}>
         <Feather name="users" size={48} color={COLORS.textSecondary} />
         <AppText style={styles.emptyTitle}>Sin actividad</AppText>
         <AppText style={styles.emptySubtitle}>
-          Sigue a más artistas para ver su actividad aquí
+          Invita a amigos a Melodía para ver su actividad aquí
         </AppText>
       </View>
     );
@@ -278,6 +453,11 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
 
   return (
     <View style={styles.container}>
+      {/* Título de la sección */}
+      <View style={styles.titleContainer}>
+        <AppText weight="bold" style={styles.sectionTitle}>Actividad de amigos</AppText>
+      </View>
+      
       {/* Filtros */}
       <ScrollView 
         horizontal 
@@ -294,7 +474,14 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
               index === 0 && { marginLeft: 16 }, // Solo el primer filtro tiene margen izquierdo
               index === ACTIVITY_FILTERS.length - 1 && { marginRight: 16 } // El último filtro tiene margen derecho
             ]}
-            onPress={() => setActiveFilter(filter.key)}
+            onPress={() => {
+              setActiveFilter(filter.key);
+              // Resetear paginación cuando cambia el filtro
+              setCurrentPage(0);
+              setDisplayedActivities(allActivities.slice(0, ACTIVITIES_PER_PAGE));
+              setHasMore(allActivities.length > ACTIVITIES_PER_PAGE);
+              setShowEndMessage(false);
+            }}
           >
             <AppText
               style={[
@@ -314,6 +501,8 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
         showsHorizontalScrollIndicator={false}
         style={styles.activitiesContainer}
         contentContainerStyle={styles.activitiesContent}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
       >
         {filteredActivities.map((activity, index) => (
           <TouchableOpacity
@@ -321,7 +510,7 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
             style={[
               styles.activityCard,
               index === 0 && { marginLeft: 16 }, // Solo la primera card tiene margen izquierdo
-              index === filteredActivities.length - 1 && { marginRight: 16 } // La última card tiene margen derecho
+              index === filteredActivities.length - 1 && { marginRight: loadingMore ? 4 : 16 } // Ajustar margen si hay loading
             ]}
             onPress={() => handleActivityPress(activity)}
           >
@@ -356,8 +545,11 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
                 </View>
               </View>
             </View>
+            
+            {/* Spacer para empujar contenido al bottom */}
+            <View style={{ flex: 1 }} />
 
-            {/* Contenido específico según el tipo de actividad */}
+            {/* Contenido específico según el tipo de actividad - siempre al bottom */}
             {activity.event_type === "follow_user" && activity.targetUserInfo && (
               <View style={styles.targetUserContainer}>
                 {activity.targetUserInfo.profilePhoto ? (
@@ -378,7 +570,16 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
 
             {(activity.event_type === "like_song" || activity.event_type === "save_song") && activity.songInfo && (
               <View style={styles.songContainer}>
-                <Feather name="music" size={16} color={COLORS.textSecondary} />
+                {activity.songInfo.cover ? (
+                  <Image
+                    source={{ uri: activity.songInfo.cover }}
+                    style={styles.targetUserAvatar}
+                  />
+                ) : (
+                  <View style={styles.targetUserAvatarPlaceholder}>
+                    <Feather name="music" size={16} color={COLORS.textSecondary} />
+                  </View>
+                )}
                 <View style={styles.songDetails}>
                   <AppText style={styles.songTitle} numberOfLines={1}>
                     {activity.songInfo.title}
@@ -393,6 +594,19 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
             )}
           </TouchableOpacity>
         ))}
+        
+        {/* Loading indicator al final o mensaje de fin */}
+        {loadingMore && (
+          <View style={styles.loadingMoreContainer}>
+            <ActivityIndicator size="small" color={COLORS.secondary} />
+          </View>
+        )}
+        
+        {showEndMessage && (
+          <View style={styles.endMessageContainer}>
+            <AppText style={styles.endMessageText}>¡Has visto toda la actividad!</AppText>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -402,16 +616,74 @@ const styles = StyleSheet.create({
   container: {
     marginBottom: 24,
   },
-  loadingContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 24,
+  titleContainer: {
+    paddingHorizontal: 16,
+    marginBottom: 16,
   },
-  loadingText: {
-    marginLeft: 8,
-    color: COLORS.textSecondary,
-    fontSize: 14,
+  sectionTitle: {
+    fontSize: 20,
+    color: COLORS.textPrimary,
+  },
+  // Skeleton styles - solo cards con efecto shimmer
+  skeletonCard: {
+    width: 220,
+    height: 160,
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    padding: 16,
+    marginRight: 12,
+    overflow: 'hidden',
+  },
+  skeletonCardContent: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  skeletonAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.background,
+    marginRight: 12,
+  },
+  skeletonTextContainer: {
+    flex: 1,
+  },
+  skeletonText: {
+    height: 12,
+    backgroundColor: COLORS.background,
+    borderRadius: 6,
+  },
+  skeletonBottom: {
+    marginTop: 'auto',
+    height: 36,
+    backgroundColor: COLORS.background,
+    borderRadius: 8,
+  },
+  loadingMoreContainer: {
+    width: 60,
+    height: 160,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  endMessageContainer: {
+    width: 140,
+    height: 160,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.secondary,
+    borderStyle: 'dashed',
+  },
+  endMessageText: {
+    fontSize: 12,
+    color: COLORS.secondary,
+    textAlign: 'center',
+    paddingHorizontal: 8,
+    lineHeight: 16,
   },
   emptyContainer: {
     alignItems: "center",
@@ -521,7 +793,6 @@ const styles = StyleSheet.create({
   targetUserContainer: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 8,
     padding: 8,
     backgroundColor: COLORS.background,
     borderRadius: 8,
@@ -550,7 +821,6 @@ const styles = StyleSheet.create({
   songContainer: {
     flexDirection: "row",
     alignItems: "flex-start",
-    marginTop: 8,
     padding: 8,
     backgroundColor: COLORS.background,
     borderRadius: 8,

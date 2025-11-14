@@ -50,6 +50,7 @@ export function SearchViewHistory({ onSearch }: SearchViewHistoryProps) {
         placeholder="Buscar en el historial..."
         onChangeText={handleChangeText}
         value={searchText}
+        style={styles.searchBar}
       />
       <SearchTabsHistory
         tabs={["Todo", "Canciones", "Artistas", "Colecciones"]}
@@ -61,9 +62,12 @@ export function SearchViewHistory({ onSearch }: SearchViewHistoryProps) {
 
 const styles = StyleSheet.create({
   searchContainer: {
-    backgroundColor: COLORS.background,
     paddingHorizontal: 16,
     paddingTop: 2,
-    paddingBottom: 14,
+    paddingBottom: 20,
   },
+  searchBar: {
+    marginHorizontal: 0,
+    marginBottom: 12,
+  }
 });

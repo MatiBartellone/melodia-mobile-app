@@ -48,7 +48,7 @@ export const SavedSongsSection = ({
   return (
     <View style={styles.sectionContainer}>
       <View style={styles.sectionHeader}>
-        <AppText style={styles.sectionTitle}>Canciones guardadas recientemente</AppText>
+        <AppText weight="bold" style={styles.sectionTitle}>Canciones guardadas recientemente</AppText>
       </View>
       <FlatList
         data={isLoading ? [1, 2, 3, 4, 5] : songs}
@@ -84,7 +84,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
     color: COLORS.textPrimary,
   },
   horizontalList: {
