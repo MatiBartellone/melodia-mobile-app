@@ -7,7 +7,9 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
-import { Feather, Octicons } from "@expo/vector-icons";
+import { Feather, Octicons, MaterialIcons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
+import { Share } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import ArtistSummaryCard from "./ArtistSummaryCard";
@@ -21,8 +23,14 @@ import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { usePlaylists } from "@/context/playlist-context";
 import LikeButton from "@/components/buttons/LikeButton";
 import { isSongBlocked } from "@/utils/songValidation";
+import { orchestratorService } from "@/services/orchestratorService";
+import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
+import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
+import ShareSlidePanel from "@/components/ShareSlidePanel";
+import SimpleToast from "@/components/toasts/SimpleToast";
 import { useUser } from "@/context/user-context";
 import EqualizerBars from "@/components/ui/EqualizerBars";
+import SongOptionsModal from "@/components/modals/SongOptionsModal";
 
 function formatDuration(ms: number) {
   if (!ms || isNaN(ms)) return "0:00";
@@ -30,6 +38,13 @@ function formatDuration(ms: number) {
   const min = Math.floor(totalSeconds / 60);
   const sec = (totalSeconds % 60).toString().padStart(2, "0");
   return `${min}:${sec}`;
+}
+
+interface ModalState {
+  playlistsVisible: boolean;
+  createPlaylistVisible: boolean;
+  shareVisible: boolean;
+  selectedSong: Song | null;
 }
 
 export interface ArtistMusicSectionProps {
@@ -42,6 +57,8 @@ export interface ArtistMusicSectionProps {
   onFollowPress?: () => void;
   currentSongId?: string | null;
   isPlaying?: boolean;
+  modalState: ModalState;
+  setModalState: React.Dispatch<React.SetStateAction<ModalState>>;
 }
 
 export function ArtistMusicSection(props: ArtistMusicSectionProps) {
@@ -54,6 +71,8 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     onFollowPress,
     currentSongId,
     isPlaying = false,
+    modalState,
+    setModalState,
   } = props;
   const { user: currentUser } = useUser();
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
@@ -61,7 +80,13 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     usePlaylists();
   const [likedSongsByArtist, setLikedSongsByArtist] = useState<Song[]>([]);
   const [isOptionsModalVisible, setIsOptionsModalVisible] = useState(false);
-  const [selectedSong, setSelectedSong] = useState<Song | null>(null);
+  const [newPlaylistName, setNewPlaylistName] = useState("");
+  const [toastMessage, setToastMessage] = useState("");
+  const [showToast, setShowToast] = useState(false);
+  
+  const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL || "https://melodia-is2.vercel.app";
+  const MELODIA_SONG_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/collection/";
+  const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
   const [popularSongs, setPopularSongs] = useState<Song[]>(
     popularSongsProp || []
   );
@@ -165,13 +190,13 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   )?.id;
 
   const openOptionsModal = (song: Song) => {
-    setSelectedSong(song);
+    setModalState(prev => ({ ...prev, selectedSong: song }));
     setIsOptionsModalVisible(true);
   };
 
   const closeOptionsModal = () => {
     setIsOptionsModalVisible(false);
-    setSelectedSong(null);
+    setModalState(prev => ({ ...prev, selectedSong: null }));
   };
 
   const handleLikeToggle = async (song: Song) => {
@@ -189,6 +214,126 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       setLikedSongsByArtist(likedSongs);
     } catch (error) {
       console.error("Error updating like status:", error);
+    }
+  };
+
+  const handleShareSongCopyLink = async () => {
+    if (!modalState.selectedSong) return;
+    const link = MELODIA_SONG_REDIRECTION_WEB_URL + modalState.selectedSong.collection_id;
+    await Clipboard.setStringAsync(link);
+    setToastMessage("Enlace copiado al portapapeles");
+    setShowToast(true);
+  };
+
+  const handleShareSongOnExternalApp = async () => {
+    if (!modalState.selectedSong || !currentUser) return;
+    const link = MELODIA_SONG_REDIRECTION_WEB_URL + modalState.selectedSong.collection_id;
+    const songTitle = modalState.selectedSong.title || "Canción en Melodía";
+    
+    try {
+      const result = await Share.share({
+        message: `Escuchá esta canción: ${songTitle}\n${link}`,
+        title: songTitle
+      });
+
+      if (result.action === Share.sharedAction) {
+        setToastMessage("Compartida recientemente");
+        setShowToast(true);
+        
+        const taskPayload = {
+          endpoint: `${METRICS_URL}/share-song`,
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          payload: {
+            user_id: currentUser.id,
+            song_id: modalState.selectedSong.id,
+            region: currentUser.country || 'AR',
+          },
+          max_attempts: 3,
+          timeout: 30,
+        };
+        await orchestratorService.enqueueTask(taskPayload);
+      }
+    } catch (error: any) {
+      await Clipboard.setStringAsync(link);
+      setToastMessage("Enlace copiado al portapapeles");
+      setShowToast(true);
+    }
+  };
+
+  const handleShareSong = () => {
+    if (!modalState.selectedSong) return;
+    closeOptionsModal();
+    setTimeout(() => setModalState(prev => ({ ...prev, shareVisible: true })), 300);
+  };
+
+  const handleShareWithFriend = (friendId: string) => {
+    console.log("Compartir canción con amigo ID:", friendId);
+    setToastMessage("Funcionalidad de compartir con amigos próximamente");
+    setShowToast(true);
+  };
+
+  const handleAddToPlaylist = () => {
+    if (!modalState.selectedSong) return;
+    closeOptionsModal();
+    setTimeout(() => setModalState(prev => ({ ...prev, playlistsVisible: true })), 300);
+  };
+
+  const handleLikeToggleFromModal = async () => {
+    if (!modalState.selectedSong) return;
+    closeOptionsModal();
+    await handleLikeToggle(modalState.selectedSong);
+  };
+
+  const handleAddToQueue = async () => {
+    if (!modalState.selectedSong) return;
+    closeOptionsModal();
+    try {
+      await player.addToQueue(modalState.selectedSong.id, `artista ${user.username || ''}`.trim());
+      setToastMessage("Canción agregada a la cola");
+      setShowToast(true);
+    } catch (e) {
+      console.warn("Add to queue failed", e);
+      setToastMessage("Error al agregar a la cola");
+      setShowToast(true);
+    }
+  };
+
+  const handleGoToAlbum = () => {
+    if (!modalState.selectedSong?.collection_id) return;
+    closeOptionsModal();
+    router.push({
+      pathname: "/(tabs)/collection/[collection_id]",
+      params: { collection_id: modalState.selectedSong.collection_id },
+    });
+  };
+
+  const handleGoToArtist = () => {
+    if (!modalState.selectedSong) return;
+    // Navigate to the first artist of the song
+    // Since we don't have artists_ids in Song type, we navigate to the current artist profile
+    closeOptionsModal();
+    router.push({
+      pathname: "/user/[user_id]",
+      params: { user_id: user.id },
+    });
+  };
+
+  const handleCreatePlaylist = async (newPlaylistName: string) => {
+    try {
+      const newPlaylist = await playlistService.createPlaylist(newPlaylistName);
+      // If we had addPlaylist from context, we'd call it here
+      setNewPlaylistName("");
+      setToastMessage("Playlist creada exitosamente");
+      setShowToast(true);
+    } catch (error: any) {
+      console.error("Error creando playlist:", error);
+      setToastMessage(error.message || "Error al crear playlist");
+      setShowToast(true);
+    } finally {
+      setModalState(prev => ({ ...prev, createPlaylistVisible: false }));
     }
   };
 
@@ -816,71 +961,21 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           {similarArtists.map(renderSimilarArtistItem)}
         </ScrollView>
       </View>
-      <BottomSheetModal
+      
+      <SongOptionsModal
         visible={isOptionsModalVisible}
         onClose={closeOptionsModal}
-      >
-        {selectedSong && (
-          <View>
-            {/* Header con cover y datos de la canción */}
-            <View style={styles.modalHeader}>
-              {selectedSong.cover_url && (
-                <Image
-                  source={{ uri: selectedSong.cover_url }}
-                  style={styles.modalCover}
-                />
-              )}
-              <View style={styles.modalInfo}>
-                <AppText weight="bold" style={styles.modalTitle}>
-                  {selectedSong.title}
-                </AppText>
-                <AppText style={styles.modalArtist}>
-                  {selectedSong.artists_names.join(", ")}
-                </AppText>
-              </View>
-            </View>
-
-            <View style={styles.divider} />
-
-            {/* Opciones */}
-            <TouchableOpacity
-              style={styles.modalOption}
-              onPress={() => handleLikeToggle(selectedSong)}
-            >
-              <LikeButton
-                songId={selectedSong.id}
-                size={24}
-                color={COLORS.textPrimary}
-              />
-              <AppText style={styles.modalOptionText}>
-                {isLikedSong(selectedSong.id)
-                  ? "Eliminar de Tus me gusta"
-                  : "Agregar a Tus me gusta"}
-              </AppText>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.modalOption}
-              onPress={() => console.log("Compartir canción")}
-            >
-              <Feather name="share" size={20} color={COLORS.textSecondary} />
-              <AppText style={styles.modalOptionText}>
-                Compartir canción
-              </AppText>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.modalOption}
-              onPress={() => console.log("Eliminar de la lista")}
-            >
-              <Feather name="trash" size={20} color={COLORS.textSecondary} />
-              <AppText style={styles.modalOptionText}>
-                Eliminar de la lista
-              </AppText>
-            </TouchableOpacity>
-          </View>
-        )}
-      </BottomSheetModal>
+        song={modalState.selectedSong}
+        showGoToArtist={false}
+        onShare={handleShareSong}
+        onLike={handleLikeToggleFromModal}
+        onAddToPlaylist={handleAddToPlaylist}
+        onAddToQueue={handleAddToQueue}
+        onGoToAlbum={handleGoToAlbum}
+        isLiked={modalState.selectedSong ? isLikedSong(modalState.selectedSong.id) : false}
+      />
+      
+      <SimpleToast message={toastMessage} visible={showToast} bottom={150} />
     </View>
   );
 }
