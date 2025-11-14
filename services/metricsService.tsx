@@ -81,8 +81,15 @@ export const metricsService = {
     return await res.json(); // RetentionResponse
   },
 
-  async getUserActivity(userId: string, type: string): Promise<UserActivityResponse> {
-    const res = await fetchWithAuth(`${METRICS_BASE}/user-activity/${userId}?event_type=${type}`);
+  async getUserActivity(userId: string, type?: string): Promise<UserActivityResponse> {
+    const params = new URLSearchParams();
+    if (type && type !== "") {
+      params.append('event_type', type);
+    }
+    const queryString = params.toString();
+    const url = `${METRICS_BASE}/user-activity/${userId}${queryString ? `?${queryString}` : ''}`;
+    
+    const res = await fetchWithAuth(url);
     if (!res.ok) throw new Error("Error fetching user activity");
     return await res.json();
   }

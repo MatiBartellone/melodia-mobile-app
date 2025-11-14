@@ -13,7 +13,7 @@ import * as Linking from "expo-linking";
 import * as Notifications from 'expo-notifications';
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { LoadingProvider, useLoading } from "@/contexts/LoadingContext";
+import { LoadingProvider, useLoading } from "@/context/LoadingContext";
 import { NotificationPreferencesProvider } from "@/context/notification-preferences-context";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';

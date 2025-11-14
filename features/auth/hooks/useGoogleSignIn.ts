@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useGoogleAuth } from "@/features/auth/hooks/useGoogleAuth";
 import { authService } from "@/services/authService";
-import { useLoading } from "@/contexts/LoadingContext";
+import { useLoading } from "@/context/LoadingContext";
 import { useAuth } from "@/context/auth-context";
 
 export const useGoogleSignIn = () => {

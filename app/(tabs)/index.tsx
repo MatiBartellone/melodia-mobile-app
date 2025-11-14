@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
+import FriendsActivityFeed from "@/components/home/FriendsActivityFeed";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
 import Toast from "@/components/toasts/Toast";
@@ -86,6 +87,14 @@ export default function HomeScreen() {
           <AppText weight="bold" style={styles.title}>
             HomePage
           </AppText>
+          
+          {/* Feed de actividad de amigos */}
+          <View style={styles.section}>
+            <AppText weight="bold" style={styles.sectionTitle}>
+              Actividad de amigos
+            </AppText>
+            <FriendsActivityFeed userId={user.id || ""} />
+          </View>
         </View>
       </ScrollView>
 
@@ -118,14 +127,33 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    paddingHorizontal: 16,
+    paddingTop: 16,
   },
   title: {
     fontSize: 28,
     color: COLORS.textPrimary,
     marginBottom: 24,
-    marginTop: 32,
+  },
+  section: {
+    marginBottom: 32,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    color: COLORS.textPrimary,
+    marginBottom: 16,
+  },
+  placeholder: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    padding: 24,
+    alignItems: 'center',
+  },
+  placeholderText: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
   },
   historyButton: {
     padding: 8,
