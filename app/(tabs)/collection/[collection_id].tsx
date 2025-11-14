@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   FlatList,
   Animated,
-  StatusBar,
   Share,
   Modal,
   Pressable,
@@ -27,8 +26,6 @@ import AppText from "@/components/AppText";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import CollectionHeaderScheduled from "@/components/collections/CollectionHeaderScheduled";
 import SimpleToast from "@/components/toasts/SimpleToast";
-import BottomSheetModal from "@/components/modals/BottomSheetModal";
-import LikeButton from "@/components/buttons/LikeButton";
 import { usePlaylists } from "@/context/playlist-context";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { useLibraryContext } from "@/context/library-context";
