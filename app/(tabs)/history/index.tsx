@@ -9,9 +9,8 @@ import {
   TouchableOpacity,
   FlatList,
 } from 'react-native';
-import Header from '@/components/tabs/Header';
 import useHistory from '@/hooks/useHistory';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HistoryFilters, HistoryItem } from '@/services/playbackService';
 import { Song } from '@/types/song';
@@ -21,6 +20,7 @@ import ConfirmationModal from '@/components/history/historyConfirmation';
 import { DeleteHistoryIcon } from '@/utils/icons';
 import { SearchViewHistory } from '@/components/history/searchViewHistory';
 import AppText from '@/components/AppText';
+import { ArrowLeft } from 'lucide-react-native';
 
 export default function HistoryScreen() {
   const { user } = useUser();
@@ -161,15 +161,12 @@ export default function HistoryScreen() {
 
   return (
     <View style={styles.container}>
-      <Header
-        username={user.username}
-        photo={user.profilePhoto}
-        right={
-          <AppText weight="bold" style={{ color: COLORS.textPrimary, fontSize: 18 }}>
-            Historial de Reproducción
-          </AppText>
-        }
-        secondRightCorner={
+      <View style={[styles.header, { paddingTop: insets.top, height: 56 + insets.top }]}>        
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <ArrowLeft size={24} color="#fff" />
+        </TouchableOpacity>
+        <AppText weight="bold" style={styles.headerTitle}>Historial</AppText>
+        <View style={styles.headerActions}>
           <TouchableOpacity
             onPress={() => {
               deleteHistory();
@@ -179,18 +176,22 @@ export default function HistoryScreen() {
                 loadInitialHistory();
               }, 100);
             }}
+            style={styles.menuButton}
           >
             <DeleteHistoryIcon size={24} />
           </TouchableOpacity>
-        }
-      />
+        </View>
+      </View>
+      
       <SearchViewHistory onSearch={(filters: Record<string, string>) => {
         setLastSearchType('search');
         // Guardar filtros válidos y ejecutar búsqueda
         setSearchFilters(filters as HistoryFilters);
         loadHistory(filters as HistoryFilters);
       }} />
+
       {renderContent()}
+      
       {selectedItem && (
         <ConfirmationModal
           visible={modalVisible}
@@ -221,6 +222,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    borderBottomWidth: 0.5,
+    borderBottomColor: "#222",
+  },
+  backButton: { marginRight: 12, padding: 4 },
+  headerTitle: { fontSize: 20, color: "#fff", flex: 0 },
+  headerActions: { marginLeft: "auto", flexDirection: "row", alignItems: "center" },
+  menuButton: { paddingHorizontal: 8, paddingVertical: 4 },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
