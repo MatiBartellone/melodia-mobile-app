@@ -164,11 +164,12 @@ export function isSongAnticipated(song: Song): boolean {
 }
 
 /**
- * Gets display text for scheduled songs
+ * Gets display text for scheduled songs only (not for published songs)
  */
 export function getScheduledDisplayText(song: Song): string | null {
   if (song.state === "Programado") {
     return song.anticipated ? "Anticipada" : "Programada";
   }
+  // No status label for published songs, even if they have anticipated=true
   return null;
 }
