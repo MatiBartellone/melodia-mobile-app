@@ -119,7 +119,7 @@ export default function ArtistSummaryCard({
         {/* Fila superior: Nombre y botón */}
         <View style={styles.topRow}>
           <View style={styles.artistInfo}>
-            {artistRanking && (
+            {artistRanking && artistRanking > 0 && (
               <AppText style={styles.artistRanking}>
                 N° {artistRanking} en el mundo
               </AppText>

@@ -5,6 +5,7 @@ import {BookmarkIconWithImage, PlaylistPlayIconWithImage, PauseCircleIconWithIma
 import {BookmarkIcon, ShareIcon} from "@/utils/icons";
 import { COLORS } from "@/constants/colors";
 import { PublicUser } from "@/types/user";
+import { Playlist } from "@/types/playlist";
 
 
 export default function ReproductionBar(
@@ -15,6 +16,8 @@ export default function ReproductionBar(
     shouldIEditPlaylist,
     isPublicPlaylist,
     isPlaying,
+    currentSource,
+    playlist,
   }: 
   { ownerUser: PublicUser | null,
     onShare: () => void,
@@ -23,6 +26,8 @@ export default function ReproductionBar(
     shouldIEditPlaylist: () => boolean,
     isPublicPlaylist: () => boolean,
     isPlaying: boolean,
+    currentSource: string | null,
+    playlist: Playlist,
   }) {
   const firstLetter = ownerUser?.username ? ownerUser.username[0].toUpperCase() : "?";
   return (
@@ -57,7 +62,7 @@ export default function ReproductionBar(
       {/* Ícono de Reproducción */}
       <View style={styles.playIconContainer}>
         <TouchableOpacity onPress={onReproducePlaylist}>
-          {isPlaying ? (
+          {isPlaying && currentSource === `playlist ${playlist?.name || ""}`.trim() ? (
             <PauseCircleIconWithImage
               image={require("@/assets/images/background-auth.jpg")}
               size={43}

@@ -21,6 +21,7 @@ import {
 import { usePaginatedPlaylistSongs } from "./usePaginatedPlaylistSongs";
 import { isSongBlocked } from "@/utils/songValidation";
 import { orchestratorService } from "@/services/orchestratorService";
+import notificationsService from "@/services/notificationsService";
 
 const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
 
@@ -44,7 +45,9 @@ export function usePlaylistDetail(playlistId: string) {
   const { user } = useUser();
   const player = usePlayerManager();
   const [isShuffleActive, setIsShuffleActive] = useState(false);
-  const [isPlaying,setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentSource, setCurrentSource] = useState<string | null>(null);
+  const [currentSongId, setCurrentSongId] = useState<string | null>(null);
   const {
     songs,
     loading: loadingSongs,
@@ -57,6 +60,24 @@ export function usePlaylistDetail(playlistId: string) {
     reset:resetPlaylistSongs
   } = usePaginatedPlaylistSongs(playlistId);
   const [showSharePanel, setShowSharePanel] = useState(false);
+
+  // Escuchar cambios del estado del player
+  useEffect(() => {
+    const updatePlayerState = () => {
+      const state = player.getState?.();
+      setIsPlaying(state?.isPlaying || false);
+      setCurrentSource(state?.currentSource || null);
+      setCurrentSongId(state?.currentSongId || null);
+    };
+
+    const removeListener = player.addStateChangeListener?.(updatePlayerState);
+    updatePlayerState();
+    
+    return () => {
+      removeListener?.();
+    };
+  }, [player]);
+
   useEffect(() => {
     if (!playlistId) {
       setLoading(false);
@@ -253,7 +274,7 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handleSharePlaylistOnExternalApp = async () => {
-    if (!playlist) return;
+    if (!playlist || !user) return;
     const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
     
     try {
@@ -264,6 +285,23 @@ export function usePlaylistDetail(playlistId: string) {
 
       if (result.action === Share.sharedAction) {
         showToast("Playlist compartida", "success");
+        
+        // Enviar métrica de compartir playlist
+        const taskPayload = {
+          endpoint: `${METRICS_URL}/share-playlist`,
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          payload: {
+            user_id: user.id,
+            playlist_id: playlist.id,
+            region: user.country || 'AR',
+          },
+          max_attempts: 3,
+          timeout: 30,
+        };
+        await orchestratorService.enqueueTask(taskPayload);
       } else if (result.action === Share.dismissedAction) {
         console.log("Share dismissed");
       }
@@ -274,9 +312,21 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handleShareWithFriend = async (friendId: string) => {
-    if (!playlist) return;
+    if (!playlist || !user) return;
     console.log("compartiendo con un amigo: ", friendId);
-    showToast("Funcionalidad en desarrollo", "error");
+    try{
+      await notificationsService.sendNotificationForSharedPlaylist(
+        user?.id??"",
+        user?.username??"",
+        playlist.name,
+        friendId,
+        playlist.frontpage_image_url || null,
+        playlist.id
+      );
+      showToast("Playlist compartida con éxito", "success");
+    } catch (error: any) {
+      showToast(error.message || "Error al compartir la playlist", "error");
+    }
   }
 
   const shouldIEditPlaylist = () => {
@@ -461,6 +511,8 @@ export function usePlaylistDetail(playlistId: string) {
     isPublicPlaylist,
     isPlaying,
     setIsPlaying,
+    currentSource,
+    currentSongId,
     isShuffleActive,
     setIsShuffleActive,
     handlePlayPause,
