@@ -24,6 +24,9 @@ export interface FriendActivity extends RecentUserEvent {
     title: string;
     artists_names: string[];
     album_id?: string;
+    cover?: string;
+    collection_id?: string;
+    collection_name?: string;
   };
   targetUserInfo?: {
     username: string;
