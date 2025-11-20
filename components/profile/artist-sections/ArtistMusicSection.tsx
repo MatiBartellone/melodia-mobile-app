@@ -14,6 +14,7 @@ import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import ArtistSummaryCard from "./ArtistSummaryCard";
 import { catalogService } from "@/services/catalogService";
+import usersService from "@/services/usersService";
 import type { Song } from "@/types/song";
 import type { Collection } from "@/types/collection";
 import { playlistService } from "@/services/playlistService";
@@ -90,6 +91,8 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   const [loading, setLoading] = useState(true);
   const [artistPick, setArtistPick] = useState<Collection | null>(null);
   const [artistPickMsg, setArtistPickMsg] = useState<string | null>(null);
+  const [similarArtists, setSimilarArtists] = useState<any[]>([]);
+  const [loadingSimilarArtists, setLoadingSimilarArtists] = useState(true);
   const player = usePlayerManager();
 
   useEffect(() => {
@@ -179,6 +182,65 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   useEffect(() => {
     fetchAllData();
   }, [fetchAllData]);
+
+  const fetchSimilarArtists = useCallback(async () => {
+    setLoadingSimilarArtists(true);
+    try {
+      // Obtener IDs de artistas similares
+      const similarArtistsData = await catalogService.getAristsSimilarByArtist(user.id);
+      console.log('DEBUG - Similar Artists Response:', JSON.stringify(similarArtistsData, null, 2));
+      
+      if (!similarArtistsData || similarArtistsData.length === 0) {
+        setSimilarArtists([]);
+        setLoadingSimilarArtists(false);
+        return;
+      }
+
+      // Crear skeletons inicialmente
+      const skeletons = similarArtistsData.map((item: any) => ({
+        id: item.id,
+        similarity: item.similarity,
+        loading: true,
+        name: undefined,
+        profilePhoto: undefined,
+      }));
+      setSimilarArtists(skeletons);
+
+      // Obtener datos de cada artista
+      const artistsWithData = await Promise.all(
+        similarArtistsData.map(async (item: any) => {
+          try {
+            const userData = await usersService.fetchUserById(item.artist_id);
+            return {
+              id: item.artist_id,
+              similarity: item.similarity,
+              loading: false,
+              name: userData.username || userData.displayName || 'Artista',
+              profilePhoto: userData.profilePhoto,
+              error: false,
+            };
+          } catch (error) {
+            console.error(`Error fetching artist ${item.artist_id}:`, error);
+            // Retornar null para filtrar después
+            return null;
+          }
+        })
+      );
+
+      // Filtrar artistas que no se pudieron cargar
+      const validArtists = artistsWithData.filter((artist) => artist !== null);
+      setSimilarArtists(validArtists);
+    } catch (error) {
+      console.error('Error fetching similar artists:', error);
+      setSimilarArtists([]);
+    } finally {
+      setLoadingSimilarArtists(false);
+    }
+  }, [user.id]);
+
+  useEffect(() => {
+    fetchSimilarArtists();
+  }, [fetchSimilarArtists]);
 
   const latestPublishedId = discography.find(
     (c) => c.state?.toLowerCase() === "publicado"
@@ -335,12 +397,6 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   if (loading) {
     return <ActivityIndicator size="large" color={COLORS.secondary} />;
   }
-
-  const similarArtists = [
-    { id: "1", name: "Similar 1" },
-    { id: "2", name: "Similar 2" },
-    { id: "3", name: "Similar 3" },
-  ];
 
   // Reproducir una canción al hacer click
   const handlePlaySong = async (song: Song) => {
@@ -646,27 +702,45 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     </TouchableOpacity>
   );
 
-  const renderSimilarArtistItem = (artist: any) => (
-    <TouchableOpacity key={artist.id} style={styles.similarArtistItem}>
-      <View style={styles.similarArtistAvatar}>
-        {artist.photo ? (
-          <Image
-            source={{ uri: artist.photo }}
-            style={styles.similarArtistAvatarImage}
-          />
-        ) : (
-          <View style={styles.similarArtistAvatarPlaceholder} />
-        )}
-      </View>
-      <AppText
-        weight="medium"
-        style={styles.similarArtistName}
-        numberOfLines={1}
+  const renderSimilarArtistItem = (artist: any) => {
+    if (artist.loading) {
+      // Skeleton mientras se carga
+      return (
+        <View key={artist.id} style={styles.similarArtistItem}>
+          <View style={[styles.similarArtistAvatar, { backgroundColor: COLORS.surface }]}>
+            <ActivityIndicator size="small" color={COLORS.textSecondary} />
+          </View>
+          <View style={{ width: 100, height: 16, backgroundColor: COLORS.surface, borderRadius: 4, marginTop: 8 }} />
+        </View>
+      );
+    }
+
+    return (
+      <TouchableOpacity 
+        key={artist.id} 
+        style={styles.similarArtistItem}
+        onPress={() => router.push(`/(tabs-alt)/user/${artist.id}`)}
       >
-        {artist.name}
-      </AppText>
-    </TouchableOpacity>
-  );
+        <View style={styles.similarArtistAvatar}>
+          {artist.profilePhoto ? (
+            <Image
+              source={{ uri: artist.profilePhoto }}
+              style={styles.similarArtistAvatarImage}
+            />
+          ) : (
+            <View style={styles.similarArtistAvatarPlaceholder} />
+          )}
+        </View>
+        <AppText
+          weight="medium"
+          style={styles.similarArtistName}
+          numberOfLines={1}
+        >
+          {artist.name}
+        </AppText>
+      </TouchableOpacity>
+    );
+  };
 
   const hasMorePopularSongs = popularSongs.length > 5;
 
@@ -940,22 +1014,28 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         </View>
       )}
       {/* Similar Artists */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <AppText weight="bold" style={styles.sectionTitle}>
-            Artistas similares
-          </AppText>
-        </View>
+      {(similarArtists.length > 0 || loadingSimilarArtists) && (
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <AppText weight="bold" style={styles.sectionTitle}>
+              Artistas similares
+            </AppText>
+          </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.similarArtistsScrollContainer}
-          style={styles.similarArtistsScroll}
-        >
-          {similarArtists.map(renderSimilarArtistItem)}
-        </ScrollView>
-      </View>
+          {loadingSimilarArtists && similarArtists.length === 0 ? (
+            <ActivityIndicator size="small" color={COLORS.secondary} style={{ marginVertical: 20 }} />
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.similarArtistsScrollContainer}
+              style={styles.similarArtistsScroll}
+            >
+              {similarArtists.map(renderSimilarArtistItem)}
+            </ScrollView>
+          )}
+        </View>
+      )}
       
       <SongOptionsModal
         visible={isOptionsModalVisible}
@@ -978,7 +1058,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingBottom: 60,
+    paddingBottom: 100,
   },
   section: {
     marginBottom: 32,
