@@ -76,6 +76,11 @@ export interface ArtistPick {
   message?: string;
 }
 
+export interface ArtistSimilar {
+  id: string;
+  similarity: number;
+}
+
 const allowedAudioMimes = ["audio/mpeg", "audio/mp3"];
 
 const getAccessToken = async (): Promise<string | null> =>
@@ -653,6 +658,17 @@ export const catalogService = {
     if (!res.ok) throw new Error("Error fetching upcoming releases from artists");
     return await res.json(); // NewReleasesFromArtistsResponse[]
   },
+
+  async getAristsSimilarByArtist(artistId: string): Promise<ArtistSimilar[]> {
+    const res = await fetchWithAuth(
+      `${CATALOG_SERVICE_URL}/songs/similar-artists/${artistId}`,
+      {
+        method: "GET",
+      }
+    );
+    if (!res.ok) throw new Error("Error fetching similar artists");
+    return await res.json(); // ArtistSimilar[]
+  }
 };
 
 export default catalogService;
