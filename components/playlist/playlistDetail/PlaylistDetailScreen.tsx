@@ -119,7 +119,22 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         isLoadingLibrary={state.isLoadingLibrary}
       />
 
-      <AddSongSlidePanel {...state} />
+      <AddSongSlidePanel 
+        visible={state.visible}
+        setSlidePanelVisible={state.setSlidePanelVisible}
+        showSearchView={state.showSearchView}
+        setShowSearchView={state.setShowSearchView}
+        query={state.query}
+        setQuery={state.setQuery}
+        results={state.results}
+        loadingSearch={state.loadingSearch}
+        errorSearch={state.errorSearch}
+        handleResultPress={state.handleResultPress}
+        recommendations={state.recommendations}
+        loadingRecommendations={state.loadingRecommendations}
+        errorRecommendations={state.errorRecommendations}
+        handleRecommendationPress={state.handleRecommendationPress}
+      />
       <SongOptionsSlidePanel 
         showOptions={state.showOptions} 
         selectedSong={state.selectedSong} 

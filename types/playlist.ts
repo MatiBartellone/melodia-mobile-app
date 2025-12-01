@@ -29,3 +29,11 @@ export type PlaylistsContextType = {
 export interface PlaylistPhotoFrontpage {
     photo_frontpage: string;
 }
+
+export interface MyTopArtistsLikedItem{
+    artist_id: string;
+    repetition: number;
+}
+export interface MyTopArtistsLikedResponse{
+    top_artists_liked: MyTopArtistsLikedItem[];
+}
