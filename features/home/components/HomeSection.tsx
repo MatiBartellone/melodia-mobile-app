@@ -7,6 +7,7 @@ import HomeCard from "./HomeCard";
 import ShortcutCard from "./ShortcutCard";
 import NewReleaseCard from "./NewReleaseCard";
 import UpcomingReleaseCard from "./UpcomingReleaseCard";
+import MadeForYouCard from "./MadeForYouCard";
 
 interface HomeSectionProps {
   section: HomeSectionType;
@@ -95,6 +96,8 @@ const HomeSection: React.FC<HomeSectionProps> = ({
             <NewReleaseCard card={item} onPress={onCardPress} onToast={onToast} />
           ) : item.isUpcomingRelease ? (
             <UpcomingReleaseCard card={item} onPress={onCardPress} />
+          ) : item.isMadeForYou ? (
+            <MadeForYouCard card={item} onPress={onCardPress} />
           ) : (
             <HomeCard card={item} onPress={onCardPress} />
           )
