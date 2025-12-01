@@ -19,10 +19,11 @@ interface AddSongSlidePanelProps {
   loadingSearch: boolean;
   errorSearch: string | null;
   handleResultPress: (item: SearchItem) => void;
-  recommendations: Song[];
-  loadingRecommendations: boolean;
-  errorRecommendations: string | null;
-  handleRecommendationPress: (song: Song) => void;
+  recommendations?: Song[];
+  loadingRecommendations?: boolean;
+  errorRecommendations?: string | null;
+  handleRecommendationPress?: (song: Song) => void;
+  showRecommendations?: boolean;
 }
 
 export default function AddSongSlidePanel({
@@ -36,10 +37,11 @@ export default function AddSongSlidePanel({
   loadingSearch,
   errorSearch,
   handleResultPress,
-  recommendations,
-  loadingRecommendations,
-  errorRecommendations,
-  handleRecommendationPress,
+  recommendations = [],
+  loadingRecommendations = false,
+  errorRecommendations = null,
+  handleRecommendationPress = () => {},
+  showRecommendations = false,
 }: AddSongSlidePanelProps) {
   return (
     <SlidePanel
@@ -60,7 +62,7 @@ export default function AddSongSlidePanel({
         />
       </View>
 
-      {!showSearchView && (
+      {!showSearchView && showRecommendations && (
         <RecommendedSongs
           songs={recommendations}
           onPressSong={handleRecommendationPress}
