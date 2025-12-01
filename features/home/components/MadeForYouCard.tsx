@@ -66,11 +66,8 @@ const MadeForYouCard: React.FC<MadeForYouCardProps> = ({ card, onPress }) => {
         )}
       </View>
       <View style={styles.textContainer}>
-        <AppText weight="bold" style={styles.title} numberOfLines={2}>
-          {card.title || " "}
-        </AppText>
         {card.subtitle ? (
-          <AppText style={styles.subtitle} numberOfLines={1}>
+          <AppText style={styles.subtitle} numberOfLines={2}>
             {card.subtitle}
           </AppText>
         ) : null}
@@ -82,7 +79,7 @@ const MadeForYouCard: React.FC<MadeForYouCardProps> = ({ card, onPress }) => {
 const styles = StyleSheet.create({
   container: {
     width: 140,
-    marginRight: 16,
+    marginRight: 18,
   },
   imageContainer: {
     position: "relative",

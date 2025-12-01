@@ -28,7 +28,13 @@ interface PlaylistMetadaHeaderProps {
     onSortSave?: () => void;
     inLibrary?: boolean;
     isLoadingLibrary?: boolean;
+    subtitle?: string; // Para Made For You playlists
 }
+
+const isMadeForYouPlaylist = (playlist: Playlist): boolean => {
+  return playlist.playlist_type === "discover_weekly" || 
+         (playlist.playlist_type?.startsWith("daily_mix_") ?? false);
+};
 
 export default function PlaylistMetadaHeader({
     playlist,
@@ -51,8 +57,11 @@ export default function PlaylistMetadaHeader({
     onSortCancel,
     onSortSave,
     inLibrary = false,
-    isLoadingLibrary = false
+    isLoadingLibrary = false,
+    subtitle
 }: PlaylistMetadaHeaderProps) {
+  const isMadeForYou = isMadeForYouPlaylist(playlist);
+  
   return (
     <>
     {isSortable ? (
@@ -64,8 +73,10 @@ export default function PlaylistMetadaHeader({
     ) : (
       <HeaderAlt transparent onPress={() => refresh()} />
     )}
-    <PlaylistHeader playlist={playlist} isSortable={isSortable} />
-    {user?.id === ownerUser?.id && (
+    <PlaylistHeader playlist={playlist} isSortable={isSortable} subtitle={subtitle} />
+    
+    {/* Ocultar PlaylistActions para Made For You */}
+    {!isMadeForYou && user?.id === ownerUser?.id && (
       <PlaylistActions
         playlist={playlist}
         onTogglePrivacy={onTogglePrivacy}

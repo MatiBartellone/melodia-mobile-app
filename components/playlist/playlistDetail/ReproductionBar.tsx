@@ -7,6 +7,11 @@ import { COLORS } from "@/constants/colors";
 import { PublicUser } from "@/types/user";
 import { Playlist } from "@/types/playlist";
 
+const isMadeForYouPlaylist = (playlist: Playlist): boolean => {
+  return playlist.playlist_type === "discover_weekly" || 
+         (playlist.playlist_type?.startsWith("daily_mix_") ?? false);
+};
+
 
 export default function ReproductionBar(
   { ownerUser,
@@ -34,11 +39,18 @@ export default function ReproductionBar(
     isLoadingLibrary?: boolean,
   }) {
   const firstLetter = ownerUser?.username ? ownerUser.username[0].toUpperCase() : "?";
+  const isMadeForYou = isMadeForYouPlaylist(playlist);
+  
   return (
     <View style={styles.container}>
-      {/* Avatar */}
+      {/* Avatar - Logo de Melodía para Made For You */}
       <View style={styles.ownerAvatar}>
-        {ownerUser?.photo_profile ? (
+        {isMadeForYou ? (
+          <Image 
+            source={require("@/assets/images/melodia-adaptive-icon.png")} 
+            style={styles.melodiaLogo} 
+          />
+        ) : ownerUser?.photo_profile ? (
           <Image source={{ uri: ownerUser.photo_profile }} style={styles.avatarImage} />
         ) : (
           <AppText style={styles.avatarText}>{firstLetter}</AppText>
@@ -47,7 +59,9 @@ export default function ReproductionBar(
 
       {/* Nombre + Íconos */}
       <View style={styles.userInfo}>
-        <AppText style={styles.username}>{ownerUser?.username}</AppText>
+        <AppText style={styles.username}>
+          {isMadeForYou ? "Creado para vos" : ownerUser?.username}
+        </AppText>
 
         <View style={styles.actionIcons}>
           {!shouldIEditPlaylist() && (
@@ -109,6 +123,11 @@ const styles = StyleSheet.create({
     marginLeft: 15,
   },
   avatarImage: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+  },
+  melodiaLogo: {
     width: 30,
     height: 30,
     borderRadius: 15,

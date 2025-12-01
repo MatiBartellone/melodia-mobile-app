@@ -8,9 +8,17 @@ import { COLORS } from "@/constants/colors";
 interface PlaylistHeaderProps {
   playlist: Playlist;
   isSortable?: boolean;
+  subtitle?: string; // Para "Made For You" playlists
 }
 
-export default function PlaylistHeader({ playlist, isSortable = false }: PlaylistHeaderProps) {
+const isMadeForYouPlaylist = (playlist: Playlist): boolean => {
+  return playlist.playlist_type === "discover_weekly" || 
+         (playlist.playlist_type?.startsWith("daily_mix_") ?? false);
+};
+
+export default function PlaylistHeader({ playlist, isSortable = false, subtitle }: PlaylistHeaderProps) {
+  const isMadeForYou = isMadeForYouPlaylist(playlist);
+  
   return (
     <View style={[styles.container, isSortable && styles.containerSorting]}>
       {playlist.frontpage_image_url ? (
@@ -21,10 +29,19 @@ export default function PlaylistHeader({ playlist, isSortable = false }: Playlis
         </View>
       )}
 
-      <AppText weight="bold" style={styles.name}>{playlist.name}</AppText>
-      <AppText style={styles.details}>
-        {playlist.cant_songs} canciones {playlist.public ? "· Pública" : "· Privada"}
-      </AppText>
+      {!isMadeForYou && (
+        <AppText weight="bold" style={styles.name}>{playlist.name}</AppText>
+      )}
+      
+      {isMadeForYou && subtitle ? (
+        <AppText style={styles.madeForYouSubtitle}>{subtitle}</AppText>
+      ) : (
+        !isMadeForYou && (
+          <AppText style={styles.details}>
+            {playlist.cant_songs} canciones {playlist.public ? "· Pública" : "· Privada"}
+          </AppText>
+        )
+      )}
     </View>
   );
 }
@@ -36,4 +53,11 @@ const styles = StyleSheet.create({
   placeholder: { alignItems: "center", justifyContent: "center" },
   name: { color: COLORS.textPrimary, fontSize: 20, marginTop: 16 },
   details: { color: "#888", marginTop: 6, fontSize: 14 },
+  madeForYouSubtitle: { 
+    color: COLORS.textSecondary, 
+    marginTop: 12, 
+    fontSize: 15,
+    textAlign: "center",
+    paddingHorizontal: 20,
+  },
 });

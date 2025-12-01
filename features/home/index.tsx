@@ -76,16 +76,22 @@ const HomePage: React.FC = () => {
   const { section: madeForYouSection, isLoading: madeForYouLoading, refresh: madeForYouRefresh } = useMadeForYou();
 
   const handleCardPress = (card: HomeCard) => {
-    console.log("Card pressed:", card);
-    // Manejar Made For You
-    if (card.isMadeForYou && card.songsIds) {
-      // Navegar a una pantalla de reproducción o playlist temporal
-      // Por ahora, podemos navegar a la vista de playlist si existe un collection_id
-      if (card.collection_id) {
-        router.push(`/(tabs-alt)/playlist/${card.collection_id}`);
-      }
-      return;
+  console.log("Card pressed:", card);
+  // Manejar Made For You
+  if (card.isMadeForYou && card.songsIds) {
+    // Navegar a una pantalla de reproducción o playlist temporal
+    // Por ahora, podemos navegar a la vista de playlist si existe un collection_id
+    if (card.collection_id) {
+      router.push({
+        pathname: "/(tabs-alt)/playlist/[playlistId]",
+        params: {
+          playlistId: card.collection_id,
+          madeForYouSubtitle: card.subtitle || '', // Pasar el subtítulo
+        },
+      });
     }
+    return;
+  }
     
     // Lógica para navegar entre tarjetas
     if (card.collection_id) {

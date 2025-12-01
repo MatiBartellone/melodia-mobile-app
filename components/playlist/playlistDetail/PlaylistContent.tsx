@@ -35,6 +35,7 @@ export default function PlaylistContent({
   onSortSave,
   inLibrary = false,
   isLoadingLibrary = false,
+  madeForYouSubtitle,
 }: {
   playlist: Playlist;
   ownerUser: PublicUser | null;
@@ -62,9 +63,18 @@ export default function PlaylistContent({
   onSortSave: () => void;
   inLibrary?: boolean;
   isLoadingLibrary?: boolean;
+  madeForYouSubtitle?: string;
 }) {
   const { user } = useUser();
   const { refresh } = usePlaylists();
+  
+  const isMadeForYou = playlist.playlist_type === "discover_weekly" || 
+                        (playlist.playlist_type?.startsWith("daily_mix_") ?? false);
+  
+  let subtitle: string | undefined;
+  if (isMadeForYou) {
+    subtitle = madeForYouSubtitle;
+  }
 
   return (
     <View style={styles.container}>
@@ -124,6 +134,7 @@ export default function PlaylistContent({
             user={user}
             inLibrary={inLibrary}
             isLoadingLibrary={isLoadingLibrary}
+            subtitle={subtitle}
           />
         }
       />
