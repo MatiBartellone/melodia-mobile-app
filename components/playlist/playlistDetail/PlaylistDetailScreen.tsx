@@ -130,10 +130,7 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         loadingSearch={state.loadingSearch}
         errorSearch={state.errorSearch}
         handleResultPress={state.handleResultPress}
-        recommendations={state.recommendations}
-        loadingRecommendations={state.loadingRecommendations}
-        errorRecommendations={state.errorRecommendations}
-        handleRecommendationPress={state.handleRecommendationPress}
+        showRecommendations={false}
       />
       <SongOptionsSlidePanel 
         showOptions={state.showOptions} 
