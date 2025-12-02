@@ -65,9 +65,7 @@ export function usePlaylistDetail(playlistId: string) {
   const { isInLibrary, addToLibrary, removeFromLibrary } = useLibraryContext();
   const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
   const inLibrary = isInLibrary(playlistId);
-  const { recommendations, loading: loadingRecommendations, error: errorRecommendations } = useRecommendations();
 
-  // Escuchar cambios del estado del player
   useEffect(() => {
     const updatePlayerState = () => {
       const state = player.getState?.();
@@ -583,9 +581,10 @@ export function usePlaylistDetail(playlistId: string) {
     handleSavePlaylistOnLibrary,
     inLibrary,
     isLoadingLibrary,
-    recommendations,
-    loadingRecommendations,
-    errorRecommendations,
-    handleRecommendationPress,
+    // Recommendations disabled for regular playlists
+    // recommendations,
+    // loadingRecommendations,
+    // errorRecommendations,
+    // handleRecommendationPress,
   };
 }

@@ -702,6 +702,41 @@ export const catalogService = {
       console.error("Error fetching song by artist ID:", error);
       throw error;
     }
+  },
+
+  /**
+   * Fetch multiple songs by artist ID.
+   * Makes a request to fetch songs for the given artist ID.
+   * @param artistId - The ID of the artist.
+   * @param limit - The maximum number of songs to fetch (default: 2).
+   * @returns An array of songs found for the artist.
+   */
+  async getSongsByArtistId(artistId: string, limit: number = 2): Promise<Song[]> {
+    const headers = await this.authHeaders();
+    try {
+      const params = new URLSearchParams({
+        artist_ids: artistId,
+        limit: limit.toString(),
+      });
+      const url = `${CATALOG_SERVICE_URL}/songs?${params.toString()}`;
+      
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+        headers,
+      });
+
+      const data = await handleJsonResponse(res);
+
+      if (data && data.items && Array.isArray(data.items)) {
+        return data.items; // Return all songs
+      } else {
+        console.warn("No songs found for artist ID:", artistId);
+        return [];
+      }
+    } catch (error) {
+      console.error("Error fetching songs by artist ID:", error);
+      return [];
+    }
   }
  
 };
