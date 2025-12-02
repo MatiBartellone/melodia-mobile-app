@@ -3,10 +3,11 @@ import { View, TouchableOpacity, StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
 import { Song } from "@/types/song";
 import { COLORS } from "@/constants/colors";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Octicons } from "@expo/vector-icons";
 import { isSongBlocked, getScheduledDisplayText } from "@/utils/songValidation";
 import { useUser } from "@/context/user-context";
 import EqualizerBars from "@/components/ui/EqualizerBars";
+import { usePlaylists } from "@/context/playlist-context";
 
 interface Props {
   song: Song;
@@ -28,6 +29,7 @@ const TrackItem: React.FC<Props> = ({
   isPlaying,
 }) => {
   const { user } = useUser();
+  const { isLikedSong } = usePlaylists();
   const isAnticipated = Boolean((song as any).anticipated);
   const isBlockedByRegionOrState = isSongBlocked(song, user.country);
   const scheduledText = getScheduledDisplayText(song);
@@ -91,6 +93,14 @@ const TrackItem: React.FC<Props> = ({
         </View>
 
         <View style={styles.right}>
+          {isLikedSong(song.id) && (
+            <Octicons
+              name="check-circle-fill"
+              size={20}
+              color={isDisabled ? "#555" : COLORS.textPrimary}
+              style={{ marginRight: 8 }}
+            />
+          )}
           <TouchableOpacity
             onPress={() => !isDisabled && onMore && onMore()}
             style={styles.moreBtn}

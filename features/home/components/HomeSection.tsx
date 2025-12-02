@@ -50,9 +50,6 @@ const HomeSection: React.FC<HomeSectionProps> = ({
   if (isShortcutsSection) {
     return (
       <View style={styles.container}>
-        <AppText weight="bold" style={styles.sectionTitle}>
-          {section.title}
-        </AppText>
         <View style={styles.gridContainer}>
           <View style={styles.gridColumn}>
             {section.cards.filter((_, index) => index % 2 === 0).map((item, index) => (

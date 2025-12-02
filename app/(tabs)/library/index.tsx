@@ -218,7 +218,7 @@ export default function LibraryScreen() {
           <View style={styles.moodMixContent}>
             <AppText style={styles.moodMixEmoji}>✨</AppText>
             <View style={styles.moodMixTextContainer}>
-              <AppText style={styles.moodMixTitle}>Crear Mood Mix</AppText>
+              <AppText weight="medium" style={styles.moodMixTitle}>Crear Mood Mix</AppText>
               <AppText style={styles.moodMixSubtitle}>
                 Con asistencia de IA
               </AppText>
@@ -347,7 +347,6 @@ const styles = StyleSheet.create({
   moodMixTitle: {
     color: COLORS.textPrimary,
     fontSize: 18,
-    fontWeight: "600",
   },
   moodMixSubtitle: {
     color: "#BB86FC",

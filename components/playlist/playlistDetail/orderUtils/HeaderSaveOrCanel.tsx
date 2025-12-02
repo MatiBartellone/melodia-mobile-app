@@ -2,6 +2,7 @@ import React from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppText from "@/components/AppText";
+import { COLORS } from "@/constants/colors";
 
 type Props = {
   title?: string;
@@ -77,7 +78,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   saveText: {
-    color: "#4CAF50",
+    color: COLORS.secondary,
     fontSize: 16,
   },
   title: {

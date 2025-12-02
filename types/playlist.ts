@@ -5,6 +5,7 @@ export interface Playlist {
     frontpage_image_url: string | null;
     cant_songs: number;
     owner_id: string;
+    owner_name?: string;
 }
 export interface PlaylistList {
     playlists: Playlist[];

@@ -35,6 +35,7 @@ export default function PlaylistContent({
   onSortSave,
   inLibrary = false,
   isLoadingLibrary = false,
+  onBackPress,
 }: {
   playlist: Playlist;
   ownerUser: PublicUser | null;
@@ -62,6 +63,7 @@ export default function PlaylistContent({
   onSortSave: () => void;
   inLibrary?: boolean;
   isLoadingLibrary?: boolean;
+  onBackPress?: () => void;
 }) {
   const { user } = useUser();
   const { refresh } = usePlaylists();
@@ -104,6 +106,7 @@ export default function PlaylistContent({
         onSongPress={onSongPress}
         loadMorePlaylistSongs={loadMorePlaylistSongs}
         refreshPlaylistSongs={refreshPlaylistSongs}
+        playlistName={playlist.name}
         ListHeaderComponent={
           <PlaylistMetadaHeader
             playlist={playlist}
@@ -124,6 +127,7 @@ export default function PlaylistContent({
             user={user}
             inLibrary={inLibrary}
             isLoadingLibrary={isLoadingLibrary}
+            onBackPress={onBackPress}
           />
         }
       />
@@ -133,5 +137,5 @@ export default function PlaylistContent({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0B0B0B", paddingHorizontal: 16, paddingTop: 8 },
+  container: { flex: 1, backgroundColor: "#0B0B0B" },
 });

@@ -31,7 +31,7 @@ export default function MoodMixModal({
       direction="bottom"
     >
       <View style={styles.container}>
-        <AppText style={styles.title}>✨ Crear Mood Mix</AppText>
+        <AppText weight="bold" style={styles.title}>✨ Crear Mood Mix</AppText>
         
         <View style={styles.descriptionContainer}>
           <AppText style={styles.description}>
@@ -91,7 +91,6 @@ const styles = StyleSheet.create({
   title: {
     color: COLORS.textPrimary,
     fontSize: 24,
-    fontWeight: "700",
     textAlign: "center",
     marginBottom: 24,
   },
