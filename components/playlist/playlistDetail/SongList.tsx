@@ -18,9 +18,10 @@ interface SongListProps {
   ListHeaderComponent?: ReactNode;    
   loadingMore?: boolean;
   isSortable?: boolean;
+  playlistName?: string;
 }
   
-  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, onSongPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent, loadingMore, isSortable = false }: SongListProps) {
+  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, onSongPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent, loadingMore, isSortable = false, playlistName }: SongListProps) {
     if (cantSongs === 0) {
       return (
         <View style={styles.emptyWrapper}>
@@ -38,11 +39,13 @@ interface SongListProps {
     ({ item, index }) => (
       <PlaylistSong
         song={item}
+        index={index}
+        playlistName={playlistName}
         onSongOptionsPress={onSongOptionsPress}
         onSongPress={onSongPress ? (s) => onSongPress(s, index) : undefined}
       />
     ),
-    [onSongOptionsPress, onSongPress]
+    [onSongOptionsPress, onSongPress, playlistName]
   );
 
   return (
@@ -77,13 +80,13 @@ interface SongListProps {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: 0, paddingTop: 19, paddingBottom: 140 },
+  container: { paddingHorizontal: 0, paddingBottom: 140 },
   containerSorting: { paddingBottom: 200 },
   emptyWrapper: {
     alignItems: "center",
     justifyContent: "flex-start",
-    paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingHorizontal: 0,
+    paddingTop: 0,
     backgroundColor: "#0B0B0B",
     minHeight: 400,
   },

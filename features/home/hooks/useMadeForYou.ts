@@ -23,11 +23,11 @@ export const useMadeForYou = () => {
       if (recommendationsData.discover_weekly) {
         const dw = recommendationsData.discover_weekly;
         cards.push({
-          id: dw.playlist_id || dw.id,
-          collection_id: dw.playlist_id || dw.id,
+          id: dw.id,
+          collection_id: dw.id,
           title: dw.title,
           subtitle: dw.subtitle,
-          imageUrl: dw.cover_url, // Ya tiene la imagen fija de Cloudinary
+          imageUrl: dw.cover_url,
           songsIds: dw.song_ids,
           isMadeForYou: true,
           madeForYouType: "discover_weekly",
@@ -38,10 +38,10 @@ export const useMadeForYou = () => {
       if (recommendationsData.daily_mixes?.length > 0) {
         for (const mix of recommendationsData.daily_mixes) {
           cards.push({
-            id: mix.playlist_id || mix.id,
-            collection_id: mix.playlist_id || mix.id,
+            id: mix.id,
+            collection_id: mix.id,
             title: mix.title,
-            subtitle: mix.subtitle, // Ya contiene los artistas representativos
+            subtitle: mix.subtitle,
             imageUrl: mix.cover_url,
             songsIds: mix.song_ids,
             isMadeForYou: true,

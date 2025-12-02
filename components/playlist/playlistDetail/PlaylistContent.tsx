@@ -36,6 +36,7 @@ export default function PlaylistContent({
   inLibrary = false,
   isLoadingLibrary = false,
   madeForYouSubtitle,
+  onBackPress,
 }: {
   playlist: Playlist;
   ownerUser: PublicUser | null;
@@ -64,10 +65,11 @@ export default function PlaylistContent({
   inLibrary?: boolean;
   isLoadingLibrary?: boolean;
   madeForYouSubtitle?: string;
+  onBackPress?: () => void;
 }) {
   const { user } = useUser();
   const { refresh } = usePlaylists();
-  
+
   const isMadeForYou = playlist.playlist_type === "discover_weekly" || 
                         (playlist.playlist_type?.startsWith("daily_mix_") ?? false);
   
@@ -114,6 +116,7 @@ export default function PlaylistContent({
         onSongPress={onSongPress}
         loadMorePlaylistSongs={loadMorePlaylistSongs}
         refreshPlaylistSongs={refreshPlaylistSongs}
+        playlistName={playlist.name}
         ListHeaderComponent={
           <PlaylistMetadaHeader
             playlist={playlist}
@@ -135,6 +138,7 @@ export default function PlaylistContent({
             inLibrary={inLibrary}
             isLoadingLibrary={isLoadingLibrary}
             subtitle={subtitle}
+            onBackPress={onBackPress}
           />
         }
       />
@@ -144,5 +148,5 @@ export default function PlaylistContent({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0B0B0B", paddingHorizontal: 16, paddingTop: 8 },
+  container: { flex: 1, backgroundColor: "#0B0B0B" },
 });

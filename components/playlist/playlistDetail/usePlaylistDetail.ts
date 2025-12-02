@@ -23,6 +23,7 @@ import { usePaginatedPlaylistSongs } from "./usePaginatedPlaylistSongs";
 import { isSongBlocked } from "@/utils/songValidation";
 import { orchestratorService } from "@/services/orchestratorService";
 import notificationsService from "@/services/notificationsService";
+import { useRecommendations } from "./useRecommendations";
 
 const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
 
@@ -65,7 +66,6 @@ export function usePlaylistDetail(playlistId: string) {
   const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
   const inLibrary = isInLibrary(playlistId);
 
-  // Escuchar cambios del estado del player
   useEffect(() => {
     const updatePlayerState = () => {
       const state = player.getState?.();
@@ -216,6 +216,36 @@ export function usePlaylistDetail(playlistId: string) {
         
     } catch (error: any) {
       console.log("error al agregar la cancion a la playlist, mostrando error en toast")
+      showToast(error.message || "Error al agregar canción", "error");
+    }
+  };
+
+  const handleRecommendationPress = async (song: Song) => {
+    console.log("Recommendation pressed:", song.title);
+    if (!playlist) return;
+    try {
+      let addedSongId;
+      if (playlist.id === likedSongsPlaylistId) {
+        console.log("Adding recommended song to favorites");
+        if (await addLikedSong(song.id, user)) {
+          addedSongId = song.id;
+        } else {
+          throw new Error("La canción ya está en favoritos");
+        }
+      } else {
+        console.log("Adding recommended song to playlist");
+        addedSongId = (await playlistService.addSongToPlaylist(
+          playlist.id,
+          song.id,
+          user
+        )).song_id;
+      }
+
+      const addedSong = await catalogService.getSongsByIds([addedSongId]);
+      updateCurrentPlaylistFromAddition(playlist, addedSong[0]);
+      showToast(`Canción "${song.title}" agregada`, "success");
+    } catch (error: any) {
+      console.log("Error adding recommended song to playlist");
       showToast(error.message || "Error al agregar canción", "error");
     }
   };
@@ -550,6 +580,11 @@ export function usePlaylistDetail(playlistId: string) {
     handleShareWithFriend,
     handleSavePlaylistOnLibrary,
     inLibrary,
-    isLoadingLibrary
+    isLoadingLibrary,
+    // Recommendations disabled for regular playlists
+    // recommendations,
+    // loadingRecommendations,
+    // errorRecommendations,
+    // handleRecommendationPress,
   };
 }

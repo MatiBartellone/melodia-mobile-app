@@ -77,7 +77,7 @@ export interface ArtistPick {
 }
 
 export interface ArtistSimilar {
-  id: string;
+  artist_id: string;
   similarity: number;
 }
 
@@ -668,7 +668,77 @@ export const catalogService = {
     );
     if (!res.ok) throw new Error("Error fetching similar artists");
     return await res.json(); // ArtistSimilar[]
+  },
+
+  /**
+   * Fetch a song by artist ID.
+   * Makes a request to fetch the first song for the given artist ID.
+   * @param artistId - The ID of the artist.
+   * @returns The first song found for the artist, or null if no song is found.
+   */
+  async getSongByArtistId(artistId: string): Promise<Song | null> {
+    const headers = await this.authHeaders();
+    try {
+      const params = new URLSearchParams({
+        artist_ids: artistId,
+        limit: "1",
+      });
+      const url = `${CATALOG_SERVICE_URL}/songs?${params.toString()}`;
+      
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+        headers,
+      });
+
+      const data = await handleJsonResponse(res);
+
+      if (data && data.items && data.items.length > 0) {
+        return data.items[0]; // Return the first song
+      } else {
+        console.warn("No song found for artist ID:", artistId);
+        return null;
+      }
+    } catch (error) {
+      console.error("Error fetching song by artist ID:", error);
+      throw error;
+    }
+  },
+
+  /**
+   * Fetch multiple songs by artist ID.
+   * Makes a request to fetch songs for the given artist ID.
+   * @param artistId - The ID of the artist.
+   * @param limit - The maximum number of songs to fetch (default: 2).
+   * @returns An array of songs found for the artist.
+   */
+  async getSongsByArtistId(artistId: string, limit: number = 2): Promise<Song[]> {
+    const headers = await this.authHeaders();
+    try {
+      const params = new URLSearchParams({
+        artist_ids: artistId,
+        limit: limit.toString(),
+      });
+      const url = `${CATALOG_SERVICE_URL}/songs?${params.toString()}`;
+      
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+        headers,
+      });
+
+      const data = await handleJsonResponse(res);
+
+      if (data && data.items && Array.isArray(data.items)) {
+        return data.items; // Return all songs
+      } else {
+        console.warn("No songs found for artist ID:", artistId);
+        return [];
+      }
+    } catch (error) {
+      console.error("Error fetching songs by artist ID:", error);
+      return [];
+    }
   }
+ 
 };
 
 export default catalogService;

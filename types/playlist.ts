@@ -5,6 +5,7 @@ export interface Playlist {
     frontpage_image_url: string | null;
     cant_songs: number;
     owner_id: string;
+    owner_name?: string;
     playlist_type?: string; // "discover_weekly", "daily_mix_01", etc.
 }
 export interface PlaylistList {
@@ -29,4 +30,12 @@ export type PlaylistsContextType = {
 
 export interface PlaylistPhotoFrontpage {
     photo_frontpage: string;
+}
+
+export interface MyTopArtistsLikedItem{
+    artist_id: string;
+    repetition: number;
+}
+export interface MyTopArtistsLikedResponse{
+    top_artists_liked: MyTopArtistsLikedItem[];
 }

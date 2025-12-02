@@ -4,7 +4,6 @@ const RECOMMENDATIONS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/recomme
 
 interface DiscoverWeekly {
   id: string;
-  playlist_id: string;
   title: string;
   subtitle: string;
   cover_url?: string;
@@ -19,7 +18,6 @@ interface DiscoverWeekly {
 
 interface DailyMix {
   id: string;
-  playlist_id: string;
   title: string;
   subtitle: string;
   cover_url?: string;
@@ -30,7 +28,7 @@ interface DailyMix {
   mix_number: number;
   cluster_name: string;
   generated_at?: string;
-  representative_artists?: string[]; // Agregar esta propiedad
+  representative_artists?: string[];
 }
 
 interface MadeForYouResponse {

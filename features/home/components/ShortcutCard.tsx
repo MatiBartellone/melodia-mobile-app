@@ -71,7 +71,7 @@ const ShortcutCard: React.FC<ShortcutCardProps> = ({ card, onPress }) => {
         </View>
       )}
       <View style={styles.textContainer}>
-        <AppText weight="bold" style={styles.title} numberOfLines={2}>
+        <AppText weight="medium" style={styles.title} numberOfLines={2}>
           {card.title || " "}
         </AppText>
         {card.subtitle ? (
@@ -89,14 +89,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surface,
-    borderRadius: 8,
+    borderRadius: 6,
     overflow: 'hidden',
-    height: 64,
+    height: 52,
     marginBottom: 8,
   },
   image: {
-    width: 64,
-    height: 64,
+    width: 52,
+    height: 52,
     backgroundColor: COLORS.placeholderBackground,
   },
   skeletonBlock: {

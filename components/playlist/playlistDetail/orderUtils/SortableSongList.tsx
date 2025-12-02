@@ -110,7 +110,9 @@ export function SortableSongsList({ songs, loadMore, onOrderChange, loadingMore,
           isSortable={true}
           onSortCancel={onSortCancel}
           onSortSave={onSortSave}
-          currentSource={null}        />
+          currentSource={null}
+          onBackPress={undefined}
+        />
       }
     />
   );

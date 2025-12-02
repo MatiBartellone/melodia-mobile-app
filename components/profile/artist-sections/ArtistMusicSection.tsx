@@ -715,6 +715,8 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       );
     }
 
+    const initial = artist.name?.charAt(0).toUpperCase() || '?';
+
     return (
       <TouchableOpacity 
         key={artist.id} 
@@ -728,7 +730,11 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
               style={styles.similarArtistAvatarImage}
             />
           ) : (
-            <View style={styles.similarArtistAvatarPlaceholder} />
+            <View style={styles.similarArtistAvatarPlaceholder}>
+              <AppText weight="bold" style={styles.similarArtistInitial}>
+                {initial}
+              </AppText>
+            </View>
           )}
         </View>
         <AppText
@@ -1366,6 +1372,12 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
     backgroundColor: COLORS.surface,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  similarArtistInitial: {
+    fontSize: 48,
+    color: COLORS.textPrimary,
   },
   similarArtistName: {
     fontSize: 16,

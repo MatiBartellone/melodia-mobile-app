@@ -85,6 +85,10 @@ export default function PlaylistDetailScreen({
 
   const displaySongs = sortableState.sortingMode ? sortableState.sortableSongs : state.songs;
 
+  const handleBack = () => {
+    router.back();
+  };
+
   return (
     <View style={styles.container}>
       <PlaylistContent
@@ -124,9 +128,22 @@ export default function PlaylistDetailScreen({
         inLibrary={state.inLibrary}
         isLoadingLibrary={state.isLoadingLibrary}
         madeForYouSubtitle={madeForYouSubtitle}
+        onBackPress={handleBack}
       />
 
-      <AddSongSlidePanel {...state} />
+      <AddSongSlidePanel 
+        visible={state.visible}
+        setSlidePanelVisible={state.setSlidePanelVisible}
+        showSearchView={state.showSearchView}
+        setShowSearchView={state.setShowSearchView}
+        query={state.query}
+        setQuery={state.setQuery}
+        results={state.results}
+        loadingSearch={state.loadingSearch}
+        errorSearch={state.errorSearch}
+        handleResultPress={state.handleResultPress}
+        showRecommendations={false}
+      />
       <SongOptionsSlidePanel 
         showOptions={state.showOptions} 
         selectedSong={state.selectedSong} 
