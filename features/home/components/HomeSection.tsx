@@ -120,7 +120,7 @@ const HomeSection: React.FC<HomeSectionProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 32,
+    marginBottom: 0,
   },
   sectionTitle: {
     fontSize: 20,

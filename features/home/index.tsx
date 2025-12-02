@@ -153,8 +153,8 @@ const HomePage: React.FC = () => {
 
   const composedSections = [
     ...(shortcutsSection ? [shortcutsSection] : []),
-    ...(madeForYouSection ? [madeForYouSection] : []),
     ...(newReleasesSection ? [newReleasesSection] : []),
+    ...(madeForYouSection ? [madeForYouSection] : []),
     ...(upcomingReleasesSection ? [upcomingReleasesSection] : []),
     ...(recentSection ? [recentSection] : []),
   ];
