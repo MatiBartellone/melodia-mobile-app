@@ -79,6 +79,10 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
 
   const displaySongs = sortableState.sortingMode ? sortableState.sortableSongs : state.songs;
 
+  const handleBack = () => {
+    router.back();
+  };
+
   return (
     <View style={styles.container}>
       <PlaylistContent
@@ -117,6 +121,7 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         }}
         inLibrary={state.inLibrary}
         isLoadingLibrary={state.isLoadingLibrary}
+        onBackPress={handleBack}
       />
 
       <AddSongSlidePanel 
