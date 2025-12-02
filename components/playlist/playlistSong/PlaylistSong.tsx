@@ -1,5 +1,5 @@
 import { Song } from "@/types/song";
-import { TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View, Image } from "react-native";
 import AppText from "@/components/AppText";
 import { StyleSheet } from "react-native";
 import { COLORS } from "@/constants/colors";
@@ -47,9 +47,10 @@ export default function PlaylistSong({ song, index, playlistName, onSongOptionsP
               />
             </View>
           ) : (
-            <AppText style={[styles.trackNumber, isBlocked && styles.textDisabled]}>
-              {index !== undefined ? (index + 1).toString().padStart(2, '0') : '01'}
-            </AppText>
+            <Image 
+              source={{ uri: song.cover_url || 'https://via.placeholder.com/48' }}
+              style={styles.songCover}
+            />
           )}
         </View>
         
@@ -127,7 +128,7 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   leftSection: {
-    width: 32,
+    width: 48,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
@@ -212,6 +213,11 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 10,
     fontWeight: "600",
+  },
+  songCover: {
+    width: 48,
+    height: 48,
+    borderRadius: 4,
   },
 });
   

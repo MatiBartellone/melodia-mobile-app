@@ -332,4 +332,31 @@ export const playlistService = {
     return;
   },
 
+  async getUserMadeForYou(): Promise<any> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/made-for-you`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Made For You");
+    }
+    const data = await response.json();
+    return data;
+  },
+
+  async getDiscoverWeeklyPlaylist(): Promise<any> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/made-for-you/discover-weekly`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Discover Weekly");
+    }
+    const data = await response.json();
+    return data;
+  },
+
+  async getDailyMixesPlaylists(): Promise<any[]> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/made-for-you/daily-mixes`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Daily Mixes");
+    }
+    const data = await response.json();
+    return data;
+  },
+
 };

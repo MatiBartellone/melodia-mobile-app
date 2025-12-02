@@ -3,8 +3,12 @@ import PlaylistDetailScreen from "@/components/playlist/playlistDetail/PlaylistD
 import { useLocalSearchParams } from "expo-router";
 
 export default function PlaylistDetailPage() {
-  const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
+  const { playlistId, madeForYouSubtitle } = useLocalSearchParams<{ 
+    playlistId: string;
+    madeForYouSubtitle?: string;
+  }>();
   console.log("\nPlaylistDetailPage, el id es: ", playlistId);
+  console.log("Made For You subtitle:", madeForYouSubtitle);
 
-  return <PlaylistDetailScreen playlistId={playlistId} />;
+  return <PlaylistDetailScreen playlistId={playlistId} madeForYouSubtitle={madeForYouSubtitle} />;
 }
