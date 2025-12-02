@@ -68,7 +68,7 @@ export default function PlaylistMetadaHeader({
       isSortable={isSortable}
       onBackPress={onBackPress}
     />
-    {user?.id === ownerUser?.id && (
+    {user?.id === ownerUser?.id && playlist.name !== "Tus me gusta" && (
       <PlaylistActions
         playlist={playlist}
         onTogglePrivacy={onTogglePrivacy}

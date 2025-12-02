@@ -85,8 +85,8 @@ const styles = StyleSheet.create({
   emptyWrapper: {
     alignItems: "center",
     justifyContent: "flex-start",
-    paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingHorizontal: 0,
+    paddingTop: 0,
     backgroundColor: "#0B0B0B",
     minHeight: 400,
   },
