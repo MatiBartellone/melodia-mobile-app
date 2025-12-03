@@ -266,151 +266,177 @@ export default function CreateCollection() {
     switch (step) {
       case 1:
         return (
-          <View style={styles.card}>
+          <MotiView
+            from={{ opacity: 0, translateX: -20 }}
+            animate={{ opacity: 1, translateX: 0 }}
+            transition={{ type: "timing", duration: 300 }}
+            style={{ paddingHorizontal: 20 }}
+          >
             <AppText weight="bold" style={styles.stepTitle}>
-              Datos básicos
+              Datos de la Colección
             </AppText>
+            <AppText style={{ color: "#aaa", marginBottom: 24 }}>
+              Completá la información principal de tu lanzamiento.
+            </AppText>
+
             <TouchableOpacity
               onPress={pickImage}
-              style={styles.coverPicker}
+              style={[styles.coverUploadArea, cover && styles.coverUploadAreaActive]}
               activeOpacity={0.8}
             >
               {cover ? (
-                // visually enforce square preview without changing the picked image
-                <View style={styles.squarePreview} pointerEvents="none">
-                  <Image source={{ uri: cover.uri }} style={styles.squareImage} />
-                </View>
+                <Image source={{ uri: cover.uri }} style={{ width: '100%', height: '100%', borderRadius: 22 }} />
               ) : (
                 <View style={{ alignItems: "center" }}>
-                  <Feather name="image" size={48} color="#888" />
-                  <AppText
-                    style={{ color: "rgba(255,255,255,0.6)", marginTop: 8 }}
-                  >
-                    Seleccionar portada
+                  <Feather name="image" size={32} color="#aaa" />
+                  <AppText style={{ color: "#aaa", fontSize: 12, marginTop: 8 }}>
+                    Subir Portada
                   </AppText>
                 </View>
               )}
             </TouchableOpacity>
-            <TextInput
-              placeholder="Título"
-              placeholderTextColor="rgba(255,255,255,0.5)"
-              style={styles.input}
-              value={title}
-              onChangeText={setTitle}
-            />
-            <TextInput
-              placeholder="Descripción (opcional)"
-              placeholderTextColor="rgba(255,255,255,0.5)"
-              style={[styles.input, { marginTop: 8 }]}
-              value={description}
-              onChangeText={setDescription}
-              multiline
-            />
-            <ScrollView 
-              horizontal 
-              showsHorizontalScrollIndicator={false}
-              style={styles.typeRow}
-              contentContainerStyle={{ gap: 12, paddingHorizontal: 4 }}
-            >
-              {[
-                { label: "Álbum", value: "album", icon: "album" },
-                { label: "Single", value: "single", icon: "music-note" },
-                { label: "EP", value: "ep", icon: "play-circle" },
-                {
-                  label: "Compilado",
-                  value: "compilation",
-                  icon: "library-music",
-                },
-              ].map((t) => (
-                <TouchableOpacity
-                  key={t.value}
-                  style={[
-                    styles.typeBtn,
-                    type === t.value && styles.typeBtnActive,
-                    {
-                      minWidth: 100,
-                      maxWidth: 130,
-                      paddingHorizontal: 12,
-                    },
-                  ]}
-                  onPress={() => setType(t.value)}
-                >
-                  <MaterialIcons
-                    name={t.icon as any}
-                    size={20}
-                    color={type === t.value ? "#fff" : "#aaa"}
-                  />
-                  <AppText
-                    style={{
-                      color: type === t.value ? "#fff" : "#aaa",
-                      marginLeft: 6,
-                      fontSize: 15,
-                    }}
+
+            <View style={styles.inputContainer}>
+              <AppText style={styles.inputLabel}>Título</AppText>
+              <TextInput
+                placeholder="Ej. Dark Side of the Moon"
+                placeholderTextColor="#555"
+                style={styles.premiumInput}
+                value={title}
+                onChangeText={setTitle}
+              />
+            </View>
+
+            <View style={styles.inputContainer}>
+              <AppText style={styles.inputLabel}>Descripción (Opcional)</AppText>
+              <TextInput
+                placeholder="Breve descripción del álbum..."
+                placeholderTextColor="#555"
+                style={[styles.premiumInput, { height: 80, textAlignVertical: 'top' }]}
+                value={description}
+                onChangeText={setDescription}
+                multiline
+              />
+            </View>
+
+            <View>
+              <AppText style={styles.inputLabel}>Tipo de Lanzamiento</AppText>
+              <ScrollView 
+                horizontal 
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 12, paddingBottom: 8 }}
+              >
+                {[
+                  { label: "Álbum", value: "album", icon: "album" },
+                  { label: "Single", value: "single", icon: "music-note" },
+                  { label: "EP", value: "ep", icon: "play-circle" },
+                  { label: "Compilado", value: "compilation", icon: "library-music" },
+                ].map((t) => (
+                  <TouchableOpacity
+                    key={t.value}
+                    style={[styles.typeCard, type === t.value && styles.typeCardActive]}
+                    onPress={() => setType(t.value)}
                   >
-                    {t.label}
-                  </AppText>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
+                    <View style={[styles.typeIcon, type === t.value && styles.typeIconActive]}>
+                      <MaterialIcons name={t.icon as any} size={24} color={type === t.value ? "#fff" : "#aaa"} />
+                    </View>
+                    <AppText weight="bold" style={{ color: type === t.value ? "#fff" : "#aaa", marginTop: 8 }}>
+                      {t.label}
+                    </AppText>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          </MotiView>
         );
       case 2:
         return (
-          <View style={styles.card}>
+          <MotiView
+            from={{ opacity: 0, translateX: -20 }}
+            animate={{ opacity: 1, translateX: 0 }}
+            transition={{ type: "timing", duration: 300 }}
+            style={{ paddingHorizontal: 20 }}
+          >
             <AppText weight="bold" style={styles.stepTitle}>
               Artistas
             </AppText>
-            <AppText style={{ color: "#aaa", marginBottom: 8 }}>
-              El primer artista sos vos. Agregá colaboradores si corresponde.
+            <AppText style={{ color: "#aaa", marginBottom: 24 }}>
+              Agregá a los artistas que participaron en este álbum.
             </AppText>
-            <View style={styles.artistTagMain}>
-              <Feather name="user" size={18} color="#fff" />
-              <AppText style={{ color: "#fff", marginLeft: 6 }}>
-                {user.username}
-              </AppText>
-              <AppText
-                style={{
-                  color: "#fff",
-                  marginLeft: 8,
-                  fontSize: 12,
-                  opacity: 0.7,
-                }}
-              >
-                (Principal)
-              </AppText>
-            </View>
-            <ArtistSearch
-              placeholder="Buscar colaborador"
-              onSelect={(a) => {
-                if (!a) return;
-                if (!artists.some((ar) => ar.id === a.id)) {
-                  setArtists([...artists, { id: a.id, username: a.username }]);
-                }
-              }}
-            />
-            <View
-              style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 12 }}
-            >
-              {artists.slice(1).map((a, i) => (
-                <View key={`artist-${a.id ?? i}`} style={styles.artistTag}>
-                  <AppText style={{ color: "#fff" }}>@{a.username}</AppText>
-                  <TouchableOpacity
-                    onPress={() =>
-                      setArtists(artists.filter((ar) => ar.id !== a.id))
-                    }
-                  >
-                    <AppText style={{ color: "#fff", marginLeft: 6 }}>
-                      ×
-                    </AppText>
-                  </TouchableOpacity>
+
+            <View style={styles.inputContainer}>
+              <AppText style={styles.inputLabel}>Artista Principal</AppText>
+              <View style={[styles.premiumInput, { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.08)' }]}>
+                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
+                  <Feather name="user" size={16} color="#fff" />
                 </View>
-              ))}
+                <AppText style={{ color: "#fff", fontWeight: 'bold', fontSize: 16 }}>
+                  {user.username}
+                </AppText>
+                <View style={{ marginLeft: 'auto', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
+                  <AppText style={{ color: "#aaa", fontSize: 10 }}>TÚ</AppText>
+                </View>
+              </View>
             </View>
-          </View>
+
+            <View style={styles.inputContainer}>
+              <AppText style={styles.inputLabel}>Colaboradores</AppText>
+              <ArtistSearch
+                placeholder="Buscar artista..."
+                onSelect={(a) => {
+                  if (!a) return;
+                  if (!artists.some((ar) => ar.id === a.id)) {
+                    setArtists([...artists, { id: a.id, username: a.username }]);
+                  }
+                }}
+              />
+            </View>
+
+            {artists.length > 1 && (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+                {artists.slice(1).map((a) => (
+                  <MotiView
+                    key={a.id}
+                    from={{ scale: 0.8, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      backgroundColor: 'rgba(96,36,192,0.2)',
+                      borderColor: '#6024C0',
+                      borderWidth: 1,
+                      paddingLeft: 4,
+                      paddingRight: 12,
+                      paddingVertical: 4,
+                      borderRadius: 100
+                    }}
+                  >
+                    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#6024C0', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
+                      <AppText style={{ color: '#fff', fontSize: 10, fontWeight: 'bold' }}>{a.username.charAt(0).toUpperCase()}</AppText>
+                    </View>
+                    <AppText style={{ color: "#fff", marginRight: 8 }}>{a.username}</AppText>
+                    <TouchableOpacity
+                      onPress={() =>
+                        setArtists(artists.filter((ar) => ar.id !== a.id))
+                      }
+                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                      <Feather name="x" size={14} color="#fff" />
+                    </TouchableOpacity>
+                  </MotiView>
+                ))}
+              </View>
+            )}
+          </MotiView>
         );
       case 3:
         return (
-          <View style={styles.card}>
+          <MotiView
+            from={{ opacity: 0, translateX: -20 }}
+            animate={{ opacity: 1, translateX: 0 }}
+            transition={{ type: "timing", duration: 300 }}
+            style={{ paddingHorizontal: 20 }}
+          >
             <SelectionSection
               mainTitle="Géneros musicales"
               description="Seleccioná los géneros que mejor describan tu colección."
@@ -418,18 +444,23 @@ export default function CreateCollection() {
                 { title: 'Géneros', options: availableGenres, selected: genres, onToggle: (g: string) => setGenres(genres.includes(g) ? genres.filter((x) => x !== g) : [...genres, g]) },
               ]}
             />
-          </View>
+          </MotiView>
         );
       case 4:
         return (
-          <View style={styles.card}>
+          <MotiView
+            from={{ opacity: 0, translateX: -20 }}
+            animate={{ opacity: 1, translateX: 0 }}
+            transition={{ type: "timing", duration: 300 }}
+            style={{ paddingHorizontal: 20 }}
+          >
             <HierarchicalRegionSelector
               selectedRegions={regions}
               onSelectionChange={setRegions}
               mainTitle="Regiones de disponibilidad"
               description="Seleccioná las regiones donde estará disponible tu colección."
             />
-          </View>
+          </MotiView>
         );
       case 5:
         return (
@@ -437,7 +468,7 @@ export default function CreateCollection() {
             from={{ opacity: 0, translateY: 20 }}
             animate={{ opacity: 1, translateY: 0 }}
             transition={{ type: "timing", duration: 500 }}
-            style={{ paddingHorizontal: 4 }}
+            style={{ paddingHorizontal: 20 }}
           >
             <AppText weight="bold" style={styles.stepTitle}>
               Resumen Final
@@ -907,5 +938,67 @@ const styles = StyleSheet.create({
   reviewTagText: {
     color: "#ddd",
     fontSize: 12,
+  },
+  inputContainer: {
+    marginBottom: 20,
+  },
+  inputLabel: {
+    color: "#aaa",
+    fontSize: 14,
+    marginBottom: 8,
+    fontWeight: "600",
+    letterSpacing: 0.5,
+  },
+  premiumInput: {
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderRadius: 12,
+    padding: 16,
+    color: "#fff",
+    fontSize: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+  },
+  typeCard: {
+    flex: 1,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderRadius: 16,
+    padding: 20,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    minWidth: 100,
+  },
+  typeCardActive: {
+    backgroundColor: "rgba(96,36,192,0.15)",
+    borderColor: "#6024C0",
+  },
+  typeIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  typeIconActive: {
+    backgroundColor: "#6024C0",
+  },
+  coverUploadArea: {
+    width: 140,
+    height: 140,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.03)",
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderStyle: "dashed",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: 'center',
+    marginBottom: 24,
+  },
+  coverUploadAreaActive: {
+    borderColor: COLORS.primary ?? "#1DB954",
+    borderStyle: "solid",
+    backgroundColor: "rgba(0,0,0,0.2)",
   },
 });

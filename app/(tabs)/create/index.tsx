@@ -1,32 +1,86 @@
 import React from "react";
-import { View, TouchableOpacity, StyleSheet, FlatList } from "react-native";
+import { View, TouchableOpacity, StyleSheet, FlatList, Dimensions } from "react-native";
 import { useRouter } from "expo-router";
 import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
-import { Feather } from "@expo/vector-icons";
+import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
+import { MotiView } from "moti";
+import { LinearGradient } from "expo-linear-gradient";
+
+const { width } = Dimensions.get("window");
 
 export default function CrearIndex() {
   const router = useRouter();
   const { user } = useUser();
 
-  const Card = ({ title, subtitle, icon, to }: any) => (
-    <TouchableOpacity style={styles.playlistCard} onPress={() => router.push(to)} activeOpacity={0.9}>
-      <View style={[styles.playlistImage, styles.placeholderImage]}>{icon}</View>
-      <View style={styles.playlistInfo}>
-        <AppText weight="bold" style={styles.playlistName}>{title}</AppText>
-        <AppText style={styles.playlistDetails}>{subtitle}</AppText>
-      </View>
-    </TouchableOpacity>
+  const Card = ({ title, subtitle, icon, to, index, gradient }: any) => (
+    <MotiView
+      from={{ opacity: 0, translateY: 20 }}
+      animate={{ opacity: 1, translateY: 0 }}
+      transition={{ type: "timing", duration: 400, delay: index * 100 }}
+    >
+      <TouchableOpacity
+        style={styles.cardContainer}
+        onPress={() => router.push(to)}
+        activeOpacity={0.9}
+      >
+        <LinearGradient
+          colors={gradient || ["rgba(255,255,255,0.05)", "rgba(255,255,255,0.02)"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.cardGradient}
+        >
+          <View style={styles.iconContainer}>
+            {icon}
+          </View>
+          <View style={styles.textContainer}>
+            <AppText weight="bold" style={styles.cardTitle}>{title}</AppText>
+            <AppText style={styles.cardSubtitle}>{subtitle}</AppText>
+          </View>
+          <Feather name="chevron-right" size={20} color="#666" style={{ marginLeft: 'auto' }} />
+        </LinearGradient>
+      </TouchableOpacity>
+    </MotiView>
   );
 
   const createItems = [
-    { title: "Mi contenido", subtitle: "Tus álbumes, singles y playlists", icon: <Feather name="music" size={28} color="#BB86FC" />, to: '/create/my-content' },
-    { title: "Crear colección", subtitle: "Álbumes, EPs o playlists oficiales", icon: <Feather name="layers" size={28} color="#BB86FC" />, to: '/create/create-collection' },
-    { title: "Subir canción", subtitle: "Subí audio en alta calidad", icon: <Feather name="upload" size={28} color="#BB86FC" />, to: '/create/upload-song' },
-    { title: "Publicar colección", subtitle: "Revisá y publicá tus colecciones", icon: <Feather name="check-circle" size={28} color="#BB86FC" />, to: '/create/publish' },
-    { title: "Programar colección", subtitle: "Elige fecha y hora para publicar", icon: <Feather name="clock" size={28} color="#BB86FC" />, to: '/create/schedule' },
+    { 
+      title: "Mi Contenido", 
+      subtitle: "Gestioná tus álbumes y singles", 
+      icon: <Feather name="music" size={24} color="#BB86FC" />, 
+      to: '/create/my-content',
+      gradient: ["rgba(187, 134, 252, 0.15)", "rgba(187, 134, 252, 0.05)"]
+    },
+    { 
+      title: "Crear Colección", 
+      subtitle: "Nuevo álbum, EP o single", 
+      icon: <Feather name="plus-circle" size={24} color="#BB86FC" />, 
+      to: '/create/create-collection',
+      gradient: ["rgba(187, 134, 252, 0.15)", "rgba(187, 134, 252, 0.05)"]
+    },
+    { 
+      title: "Subir Canción", 
+      subtitle: "Agregá tracks a tus proyectos", 
+      icon: <Feather name="upload-cloud" size={24} color="#BB86FC" />, 
+      to: '/create/upload-song',
+      gradient: ["rgba(187, 134, 252, 0.15)", "rgba(187, 134, 252, 0.05)"]
+    },
+    { 
+      title: "Publicar", 
+      subtitle: "Lanzá tus borradores al mundo", 
+      icon: <Feather name="send" size={24} color="#BB86FC" />, 
+      to: '/create/publish',
+      gradient: ["rgba(187, 134, 252, 0.15)", "rgba(187, 134, 252, 0.05)"]
+    },
+    { 
+      title: "Programar", 
+      subtitle: "Planificá tus futuros lanzamientos", 
+      icon: <Feather name="calendar" size={24} color="#BB86FC" />, 
+      to: '/create/schedule',
+      gradient: ["rgba(187, 134, 252, 0.15)", "rgba(187, 134, 252, 0.05)"]
+    },
   ];
 
   return (
@@ -35,111 +89,118 @@ export default function CrearIndex() {
         username={user.username}
         photo={user.profilePhoto}
         right={
-          <AppText
-            weight="bold"
-            style={{ color: COLORS.textPrimary, fontSize: 24 }}
-          >
+          <AppText weight="bold" style={{ color: COLORS.textPrimary, fontSize: 24 }}>
             Crear
           </AppText>
         }
       />
 
-      <TouchableOpacity
-        style={styles.aiButton}
-        onPress={() => router.push("/(tabs)/create/fast-complete")}
-        activeOpacity={0.9}
+      <MotiView
+        from={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ type: "timing", duration: 500 }}
+        style={{ paddingHorizontal: 16, marginTop: 16 }}
       >
-        <View style={[styles.playlistImage, styles.aiImageContainer]}>
-          <AppText style={styles.aiEmoji}>✨</AppText>
-        </View>
-        <View style={styles.playlistInfo}>
-          <AppText weight="bold" style={styles.aiTitle}>Fast Complete</AppText>
-          <AppText style={styles.aiSubtitle}>
-            Con asistencia de IA
-          </AppText>
-        </View>
-      </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => router.push("/(tabs)/create/fast-complete")}
+          activeOpacity={0.9}
+          style={styles.aiButton}
+        >
+            <View style={styles.aiIconContainer}>
+              <MaterialIcons name="auto-awesome" size={28} color="#BB86FC" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText weight="bold" style={styles.aiTitle}>Fast Complete</AppText>
+              <AppText style={styles.aiSubtitle}>Creá con asistencia de IA</AppText>
+            </View>
+            <Feather name="arrow-right" size={24} color="#BB86FC" />
+        </TouchableOpacity>
+      </MotiView>
 
       <FlatList
         data={createItems}
         keyExtractor={(item, index) => index.toString()}
         contentContainerStyle={styles.scrollContent}
-        renderItem={({ item }) => (
-          <Card title={item.title} subtitle={item.subtitle} icon={item.icon} to={item.to} />
+        renderItem={({ item, index }) => (
+          <Card 
+            title={item.title} 
+            subtitle={item.subtitle} 
+            icon={item.icon} 
+            to={item.to} 
+            index={index}
+            gradient={item.gradient}
+          />
         )}
       />
     </View>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
-    position: "relative"
   },
   scrollContent: {
-    flexGrow: 1,
-    paddingBottom: 20,
+    padding: 16,
+    paddingBottom: 40,
+    gap: 16,
   },
-  playlistCard: {
+  cardContainer: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginBottom: 0,
+  },
+  cardGradient: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 16,
-    marginHorizontal: 16,
-    backgroundColor: "#111",
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "rgba(187, 134, 252, 0.1)",
+    padding: 20,
   },
-  playlistImage: {
-    width: 60,
-    height: 60,
-    borderRadius: 8,
-    backgroundColor: "rgba(187, 134, 252, 0.05)",
-  },
-  placeholderImage: {
+  iconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.2)",
     alignItems: "center",
     justifyContent: "center",
+    marginRight: 16,
   },
-  playlistInfo: {
-    marginLeft: 12,
+  textContainer: {
+    flex: 1,
   },
-  playlistName: {
-    color: COLORS.textPrimary,
+  cardTitle: {
+    color: "#fff",
+    fontSize: 18,
+    marginBottom: 4,
+  },
+  cardSubtitle: {
+    color: "rgba(255,255,255,0.8)",
     fontSize: 14,
-  },
-  playlistDetails: {
-    color: COLORS.textSecondary,
-    marginTop: 4,
-    fontSize: 13,
   },
   aiButton: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 16,
-    marginHorizontal: 16,
+    padding: 20,
+    borderRadius: 20,
     backgroundColor: "rgba(138, 43, 226, 0.15)",
-    borderRadius: 12,
-    padding: 12,
     borderWidth: 1,
     borderColor: "rgba(138, 43, 226, 0.4)",
   },
-  aiImageContainer: {
-    backgroundColor: "transparent",
+  aiIconContainer: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: "rgba(138, 43, 226, 0.1)",
     alignItems: "center",
     justifyContent: "center",
-  },
-  aiEmoji: {
-    fontSize: 28,
+    marginRight: 16,
   },
   aiTitle: {
-    color: COLORS.textPrimary,
-    fontSize: 14,
+    color: "#fff",
+    fontSize: 20,
   },
   aiSubtitle: {
     color: "#BB86FC",
-    marginTop: 4,
-    fontSize: 13,
+    fontSize: 14,
   },
 });
