@@ -156,6 +156,22 @@ export const usersService = {
     }
   },
 
+  async getUserPreferenceAutoplay() {
+    try {
+      const url = `${USERS_BASE}/preferences/autoplay`;
+      const res = await fetchWithAuth(url);
+      if (!res.ok) {
+        console.error("Error fetching user preference autoplay:", res.status, await res.text());
+        return null;
+      }
+      const data = await res.json();
+      return data;
+    } catch (error) {
+      console.error("Error in getUserPreferenceAutoplay:", error);
+      return null;
+    }
+  },
+
   async getNotificationPreferences(): Promise<Record<string, boolean> | null> {
     try {
       const url = `${USERS_BASE}/preferences/notifications`;
