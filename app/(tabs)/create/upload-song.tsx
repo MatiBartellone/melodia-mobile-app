@@ -20,7 +20,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import SelectionSection from '@/components/create/SelectionSection';
 import HierarchicalRegionSelector from '@/components/create/HierarchicalRegionSelector';
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { useUser } from "@/context/user-context";
 import ArtistSearch from "@/components/inputs/ArtistSearch";
 import ConfirmModal from "@/components/create/ConfirmModal";
@@ -38,16 +38,77 @@ import { Image } from "react-native";
 const defaultGenres: string[] = [];
 const defaultRegions: string[] = [];
 
+import usersService from "@/services/usersService";
+
+// ...
+
 export default function UploadSong() {
   const { user } = useUser();
   const [step, setStep] = useState(1);
   const router = useRouter();
+  const params = useLocalSearchParams();
+
+  useEffect(() => {
+    if (params.initialData) {
+      try {
+        const data = JSON.parse(params.initialData as string);
+        if (data.title) setTitle(data.title);
+        if (data.genres && Array.isArray(data.genres)) setGenres(data.genres);
+        if (data.regions && Array.isArray(data.regions)) setRegions(data.regions);
+        if (data.anticipated !== undefined) setAnticipated(data.anticipated);
+        if (data.release_date) setReleaseDate(data.release_date);
+
+        // Handle artists/collaborators resolution
+        if (data.primary_artists && Array.isArray(data.primary_artists)) {
+           const names = data.primary_artists as string[];
+           const collaboratorsToFind = names.filter(n => n.toLowerCase() !== user.username?.toLowerCase());
+           
+           if (collaboratorsToFind.length > 0) {
+             Promise.all(collaboratorsToFind.map(name => usersService.searchUsers(name, 1, 5)))
+               .then(results => {
+                 const foundArtists: { id: string; username: string }[] = [];
+                 results.forEach((res: any, idx) => {
+                   // usersService.searchUsers returns { users: [...] } or [...]
+                   let items: any[] = [];
+                   if (res && res.users && Array.isArray(res.users)) items = res.users;
+                   else if (Array.isArray(res)) items = res;
+
+                   if (items.length > 0) {
+                     // Find best match (exact or first)
+                     const match = items.find((item: any) => item.username?.toLowerCase() === collaboratorsToFind[idx].toLowerCase()) || items[0];
+                     if (match) {
+                       foundArtists.push({ id: match.id, username: match.username });
+                     }
+                   }
+                 });
+                 
+                 if (foundArtists.length > 0) {
+                   setArtists(prev => {
+                     const newArtists = [...prev];
+                     foundArtists.forEach(fa => {
+                       if (!newArtists.some(existing => existing.id === fa.id)) {
+                         newArtists.push(fa);
+                       }
+                     });
+                     return newArtists;
+                   });
+                 }
+               })
+               .catch(err => console.warn("Error resolving artists", err));
+           }
+        }
+      } catch (e) {
+        console.error("Error parsing initialData", e);
+      }
+    }
+  }, [params.initialData, user.username]);
 
   const [videoFile, setVideoFile] = useState<any>(null);
 
   // Paso 1: Datos básicos
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<any>(null);
+  const [releaseDate, setReleaseDate] = useState("");
 
   // Paso 2: Artistas
   const [artists, setArtists] = useState<{ id: string; username: string }[]>([]);
@@ -142,6 +203,19 @@ export default function UploadSong() {
     };
   }, [user.id]);
 
+  // Normalize selected genres against available genres once available
+  useEffect(() => {
+    if (availableGenres.length > 0 && genres.length > 0) {
+      const normalized = genres.map(g => {
+        const match = availableGenres.find(ag => ag.toLowerCase() === g.toLowerCase());
+        return match || g;
+      });
+      if (JSON.stringify(normalized) !== JSON.stringify(genres)) {
+        setGenres(normalized);
+      }
+    }
+  }, [availableGenres, genres]);
+
   // El artista principal siempre es el usuario logueado
   useEffect(() => {
     if (user.id) {
@@ -228,6 +302,7 @@ export default function UploadSong() {
       // include selected genres/regions from the song options if present
       if (genres && genres.length) payload.genres = genres;
       if (regions && regions.length) payload.regions = regions;
+      if (releaseDate) payload.release_date = releaseDate;
 
       const res = await catalogService.createCollection(payload);
       const newId = res?.id || (typeof res === "string" ? res : null);

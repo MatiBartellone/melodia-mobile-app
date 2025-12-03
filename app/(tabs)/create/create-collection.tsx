@@ -13,7 +13,7 @@ import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import * as ImagePicker from "expo-image-picker";
 import { COLORS } from "@/constants/colors";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useUser } from "@/context/user-context";
@@ -26,6 +26,8 @@ import HierarchicalRegionSelector from '@/components/create/HierarchicalRegionSe
 import catalogService from "@/services/catalogService";
 
 
+
+import usersService from "@/services/usersService";
 
 export default function CreateCollection() {
   const { user } = useUser();
@@ -48,6 +50,7 @@ export default function CreateCollection() {
 
   // Paso 4
   const [state, setState] = useState<string>("Borrador");
+  const [releaseDate, setReleaseDate] = useState("");
 
   // Modal de éxito
   const [successModal, setSuccessModal] = useState(false);
@@ -56,6 +59,64 @@ export default function CreateCollection() {
   const [loading, setLoading] = useState(false);
 
   const router = useRouter();
+  const params = useLocalSearchParams();
+
+  useEffect(() => {
+    if (params.initialData) {
+      try {
+        const data = JSON.parse(params.initialData as string);
+        if (data.title) setTitle(data.title);
+        if (data.type) setType(data.type.toLowerCase());
+        if (data.description) setDescription(data.description);
+        if (data.genres && Array.isArray(data.genres)) setGenres(data.genres);
+        if (data.regions && Array.isArray(data.regions)) setRegions(data.regions);
+        if (data.release_date) setReleaseDate(data.release_date);
+        if (data.cover_url) setCover({ uri: data.cover_url });
+
+        // Handle artists/collaborators resolution
+        if (data.primary_artists && Array.isArray(data.primary_artists)) {
+           const names = data.primary_artists as string[];
+           const collaboratorsToFind = names.filter(n => n.toLowerCase() !== user.username?.toLowerCase());
+           
+           if (collaboratorsToFind.length > 0) {
+             Promise.all(collaboratorsToFind.map(name => usersService.searchUsers(name, 1, 5)))
+               .then(results => {
+                 const foundArtists: { id: string; username: string }[] = [];
+                 results.forEach((res: any, idx) => {
+                   // usersService.searchUsers returns { users: [...] } or [...]
+                   let items: any[] = [];
+                   if (res && res.users && Array.isArray(res.users)) items = res.users;
+                   else if (Array.isArray(res)) items = res;
+
+                   if (items.length > 0) {
+                     // Find best match (exact or first)
+                     const match = items.find((item: any) => item.username?.toLowerCase() === collaboratorsToFind[idx].toLowerCase()) || items[0];
+                     if (match) {
+                       foundArtists.push({ id: match.id, username: match.username });
+                     }
+                   }
+                 });
+                 
+                 if (foundArtists.length > 0) {
+                   setArtists(prev => {
+                     const newArtists = [...prev];
+                     foundArtists.forEach(fa => {
+                       if (!newArtists.some(existing => existing.id === fa.id)) {
+                         newArtists.push(fa);
+                       }
+                     });
+                     return newArtists;
+                   });
+                 }
+               })
+               .catch(err => console.warn("Error resolving artists", err));
+           }
+        }
+      } catch (e) {
+        console.error("Error parsing initialData", e);
+      }
+    }
+  }, [params.initialData, user.username]);
 
   // Cargar géneros y regiones del backend
   const [optionsLoading, setOptionsLoading] = useState(true);
@@ -92,6 +153,19 @@ export default function CreateCollection() {
       active = false;
     };
   }, []);
+
+  // Normalize selected genres against available genres once available
+  useEffect(() => {
+    if (availableGenres.length > 0 && genres.length > 0) {
+      const normalized = genres.map(g => {
+        const match = availableGenres.find(ag => ag.toLowerCase() === g.toLowerCase());
+        return match || g;
+      });
+      if (JSON.stringify(normalized) !== JSON.stringify(genres)) {
+        setGenres(normalized);
+      }
+    }
+  }, [availableGenres, genres]);
 
   // El artista principal siempre es el usuario logueado
   useEffect(() => {
@@ -151,6 +225,7 @@ export default function CreateCollection() {
         regions,
         genres,
         state,
+        release_date: releaseDate || undefined,
       };
 
       const res = await catalogService.createCollection(payload);

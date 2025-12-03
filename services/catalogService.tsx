@@ -692,6 +692,39 @@ export const catalogService = {
     return await res.json(); // NewReleasesFromArtistsResponse[]
   },
 
+  async suggestMetadata(prompt: string, type: string): Promise<any> {
+    const headers = await this.authHeaders();
+    const res = await fetchWithAuth(`${CATALOG_SERVICE_URL}/songs/suggest-metadata`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt, type }),
+    });
+    return await handleJsonResponse(res);
+  },
+
+  async generateCover(prompt: string): Promise<string> {
+    const headers = await this.authHeaders();
+    const res = await fetchWithAuth(`${CATALOG_SERVICE_URL}/ai/generate-cover`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt }),
+    });
+    
+    if (!res.ok) {
+        throw new Error("Failed to generate cover");
+    }
+    
+    const blob = await res.blob();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve(reader.result as string);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  },
+
   async getAristsSimilarByArtist(artistId: string): Promise<ArtistSimilar[]> {
     const res = await fetchWithAuth(
       `${CATALOG_SERVICE_URL}/songs/similar-artists/${artistId}`,

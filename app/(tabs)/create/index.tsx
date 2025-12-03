@@ -46,7 +46,7 @@ export default function CrearIndex() {
 
       <TouchableOpacity
         style={styles.aiButton}
-        onPress={() => console.log("Fast Complete pressed")}
+        onPress={() => router.push("/(tabs)/create/fast-complete")}
         activeOpacity={0.9}
       >
         <View style={[styles.playlistImage, styles.aiImageContainer]}>
