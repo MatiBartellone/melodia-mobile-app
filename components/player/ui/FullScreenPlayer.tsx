@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useContext } from "react";
 import { View, StyleSheet, TouchableOpacity, Image, Modal,Share } from "react-native";
 import { Feather, MaterialCommunityIcons, MaterialIcons, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -9,6 +9,7 @@ import LikeButton from "@/components/buttons/LikeButton";
 import RepeatButton from "@/components/buttons/RepeatButton";
 
 import { usePlayerManager } from "@/hooks/usePlayerManager";
+import PlayerContext from "@/context/player-context";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePlaylists } from "@/context/playlist-context";
 import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
@@ -24,6 +25,8 @@ import catalogService from "@/services/catalogService";
 import { set } from "date-fns";
 import notificationsService from "@/services/notificationsService";
 import { orchestratorService } from "@/services/orchestratorService";
+import { Video, ResizeMode } from 'expo-av';
+import playbackService from "@/services/playbackService";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -47,6 +50,8 @@ interface FullScreenPlayerProps {
   playlistsVisible: boolean;
   source?: string | null;
   isSkippingUnavailable?: boolean;
+  // Video Props
+  hasVideo?: boolean;
 }
 
 export default function FullScreenPlayer({
@@ -71,8 +76,10 @@ export default function FullScreenPlayer({
   playlistsVisible,
   source,
   isSkippingUnavailable = false,
+  hasVideo = false,
 }: FullScreenPlayerProps) {
   const { user: currentUser } = useUser();
+  const { isVideoMode, setIsVideoMode } = useContext(PlayerContext);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const insets = useSafeAreaInsets();
@@ -94,6 +101,7 @@ export default function FullScreenPlayer({
   const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL  || "https://melodia-is2.vercel.app";
   const MELODIA_SONG_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/collection/";
   const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
+  
   // Listen to player state changes to update repeat mode
   useEffect(() => {
     if (newPlayer.addStateChangeListener) {
@@ -129,6 +137,12 @@ export default function FullScreenPlayer({
       return unsubscribe;
     }
   }, [newPlayer]);
+
+  // Handle user seek
+  const handleManualSeek = async (x: number, width: number) => {
+      onSeekEnd(x, width);
+      // Video seek is handled by parent (PlayerBar) via onSeekEnd -> newPlayer.setPosition
+  };
 
   const handleClose = () => {
     onClose();
@@ -316,7 +330,17 @@ export default function FullScreenPlayer({
 
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={handleClose} statusBarTranslucent>
+    <View 
+      style={[
+        styles.container, 
+        StyleSheet.absoluteFill, 
+        { 
+          opacity: visible ? 1 : 0,
+          zIndex: visible ? 100 : -1 
+        }
+      ]} 
+      pointerEvents={visible ? 'auto' : 'none'}
+    >
       <LinearGradient
         colors={["#0B0B0B", "#1a0b2e", "#6024C0"]}
         start={{ x: 0, y: 0 }}
@@ -366,16 +390,34 @@ export default function FullScreenPlayer({
         {/* Contenido principal */}
         <View style={styles.content}>
           {/* Cover de la canción */}
-          <View style={styles.coverContainer}>
-            <Image
-              source={
-                coverUrl
-                  ? { uri: coverUrl }
-                  : require("@/assets/images/melodia-logo-white.png")
-              }
-              style={styles.cover}
-            />
+          <View style={[styles.coverContainer, isVideoMode && styles.coverContainerVideoMode]}>
+            {/* Audio Mode: Show Artwork */}
+            {!isVideoMode && (
+                <View style={styles.artworkWrapper}>
+                    <Image
+                    source={
+                        coverUrl
+                        ? { uri: coverUrl }
+                        : require("@/assets/images/melodia-logo-white.png")
+                    }
+                    style={styles.cover}
+                    />
+                </View>
+            )}
+            {/* Video Mode: Show Nothing (Video is rendered by PlayerBar behind/above) */}
           </View>
+
+          {/* Video Toggle Button */}
+          {hasVideo && (
+            <TouchableOpacity 
+                style={styles.videoToggleButton}
+                onPress={() => setIsVideoMode(!isVideoMode)}
+            >
+                <AppText style={styles.videoToggleText}>
+                    {isVideoMode ? "Cambiar a audio" : "Cambiar a video"}
+                </AppText>
+            </TouchableOpacity>
+          )}
 
           {/* Información de la canción */}
           <View style={styles.songInfo}>
@@ -414,7 +456,7 @@ export default function FullScreenPlayer({
                   onSeekMove(evt.nativeEvent.locationX, barWidth)
                 }
                 onResponderRelease={(evt) =>
-                  onSeekEnd(evt.nativeEvent.locationX, barWidth)
+                  handleManualSeek(evt.nativeEvent.locationX, barWidth)
                 }
               >
                 <View style={styles.progressBarBackground}>
@@ -581,7 +623,7 @@ export default function FullScreenPlayer({
         isVisible={queueOpen}
         onClose={() => setQueueOpen(false)}
       />
-    </Modal>
+    </View>
   );
 }
 
@@ -626,8 +668,12 @@ const styles = StyleSheet.create({
   },
   coverContainer: {
     marginTop: 20,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 350, // Fixed height container
   },
-  cover: {
+  artworkWrapper: {
     width: 330,
     height: 330,
     borderRadius: 8,
@@ -636,6 +682,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 16,
     elevation: 12,
+    position: 'relative',
+  },
+  cover: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 8,
   },
   songInfo: {
     flexDirection: "row",
@@ -821,5 +873,25 @@ const styles = StyleSheet.create({
   artistSeparator: {
     fontSize: 14,
     color: "#b3b3b3",
+  },
+  // Added styles for video toggle button and cover container video mode which were missing in user provided styles but needed for JSX
+  videoToggleButton: {
+    marginTop: 10,
+    marginBottom: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 20,
+    zIndex: 10,
+  },
+  videoToggleText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  coverContainerVideoMode: {
+    height: 250, // Adjusted height for Video Mode (approx 16:9)
+    marginTop: 60, // Push it down a bit
+    marginBottom: 40,
   },
 });

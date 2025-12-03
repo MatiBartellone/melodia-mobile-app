@@ -9,11 +9,15 @@ import { PlaybackProgressTracker } from '@/components/player/utils/PlaybackProgr
 interface PlayerContextValue {
   playerManager: PlayerManager | null;
   isBridgeReady: boolean; // Keep name for compatibility but represents PlayerManager ready state
+  isVideoMode: boolean;
+  setIsVideoMode: (mode: boolean) => void;
 }
 
 const PlayerContext = createContext<PlayerContextValue>({
   playerManager: null,
   isBridgeReady: false,
+  isVideoMode: false,
+  setIsVideoMode: () => {},
 });
 
 export const PlayerProvider = ({ children } : { children: React.ReactNode }) => {
@@ -175,10 +179,14 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
     return () => { cancelled = true; };
   }, [user?.id, playerManager, isPlayerReady]);
 
+  const [isVideoMode, setIsVideoMode] = useState(false);
+
   return (
     <PlayerContext.Provider value={{ 
       playerManager,
-      isBridgeReady: isPlayerReady // Rename for compatibility
+      isBridgeReady: isPlayerReady, // Rename for compatibility
+      isVideoMode,
+      setIsVideoMode
     }}>
       {children}
     </PlayerContext.Provider>

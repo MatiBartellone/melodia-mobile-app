@@ -329,6 +329,20 @@ export default function UploadSong() {
 
       const res = await catalogService.createSongWithFile(metadata, filePayload);
       if (res && res.id) {
+        // Upload video if selected
+        if (hasVideo && videoFile) {
+            try {
+                const videoPayload = { 
+                    uri: videoFile.uri, 
+                    name: videoFile.name ?? `video_${Date.now()}.mp4`, 
+                    type: videoFile.mimeType ?? videoFile.type ?? "video/mp4" 
+                };
+                await catalogService.uploadVideo(res.id, videoPayload);
+            } catch (videoErr) {
+                console.error("Video upload error", videoErr);
+                Alert.alert("Advertencia", "La canción se subió pero hubo un error al subir el video.");
+            }
+        }
         setSuccessModal(true);
       } else {
         Alert.alert("Error", "No se pudo subir la canción.");

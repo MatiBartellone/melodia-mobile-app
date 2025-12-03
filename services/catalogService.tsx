@@ -309,6 +309,42 @@ export const catalogService = {
     return await handleJsonResponse(res);
   },
 
+
+  // Upload video for a song (multipart/form-data)
+  async uploadVideo(
+    songId: string,
+    file: { uri: string; name: string; type: string }
+  ): Promise<any> {
+    if (file.type !== "video/mp4") {
+      throw new Error("invalid-mime|expected video/mp4");
+    }
+
+    const token = await getAccessToken();
+    const form = new FormData();
+    // @ts-ignore
+    form.append("file", { uri: file.uri, name: file.name, type: file.type });
+
+    const headers: Record<string, string> = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      Accept: "application/json",
+    };
+
+    const res = await fetchWithAuth(
+      `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songId)}/video`,
+      {
+        method: "POST",
+        headers,
+        body: form as any,
+      }
+    );
+
+    if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`Error uploading video: ${text}`);
+    }
+    return true;
+  },
+
   // === Regions & Genres ===
   async availableRegions(): Promise<any> {
     const headers = await this.authHeaders();
@@ -513,31 +549,28 @@ export const catalogService = {
 
   async getSongsByArtist(artistId: string): Promise<Song[]> {
     try {
-      const collections = await catalogService.listCollectionsByArtist(
-        artistId
-      );
+      const headers = await this.authHeaders();
+      // Request songs directly with filters: artist_ids, state=Publicado, limit=100
+      // This avoids the N+1 problem of fetching collections then songs for each collection
+      const params = new URLSearchParams({
+        artist_ids: artistId,
+        state: "Publicado",
+        limit: "100",
+      });
+      
+      const url = `${CATALOG_SERVICE_URL}/songs?${params.toString()}`;
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+        headers,
+      });
 
-      // Validar que collections.items no sea null o undefined
-      if (!collections || !Array.isArray(collections.items)) {
-        console.warn(
-          "No collections found or invalid format for artist:",
-          artistId
-        );
+      const data = await handleJsonResponse(res);
+
+      if (data && data.items && Array.isArray(data.items)) {
+        return data.items;
+      } else {
         return [];
       }
-
-      const songsByCollection = await Promise.all(
-        collections.items.map(async (collection: any) => {
-          const response = await catalogService.listCollectionSongs(
-            collection.id
-          );
-
-          return Array.isArray(response?.items) ? response.items : [];
-        })
-      );
-
-      // Aplanar el array de canciones por colección
-      return songsByCollection.flat();
     } catch (error) {
       console.error("Error fetching songs by artist:", error);
       throw error;
