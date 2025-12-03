@@ -1,4 +1,4 @@
-import Svg, {Rect, Path, Polyline, Line, Defs, ClipPath,Image as SvgImage,G, Circle} from "react-native-svg";
+import Svg, { Rect, Path, Polyline, Line, Defs, ClipPath, Image as SvgImage, G, Circle } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "@/constants/colors";
 import { Text, View } from "react-native";
@@ -18,7 +18,7 @@ function HomeIcon({ color, active }: { color: string; active?: boolean }) {
       </Svg>
     );
   }
-  
+
   // Versión outline (inactiva)
   return (
     <Svg width="22" height="24" viewBox="0 0 28 30" fill="none">
@@ -54,7 +54,7 @@ function SearchIcon({ color, size, active }: { color: string; size?: number; act
       </Svg>
     );
   }
-  
+
   // Versión normal sin círculo (inactiva)
   return (
     <Svg width={size || 24} height={size || 24} viewBox="0 0 30 30" fill="none">
@@ -123,7 +123,7 @@ function CreateIcon({ color }: { color: string }) {
   );
 }
 
-const ICON_PLAYLIST_COLOR ="#B3B3B3"
+const ICON_PLAYLIST_COLOR = "#B3B3B3"
 
 function MusicalNoteIcon({ color = ICON_PLAYLIST_COLOR, size = 20 }: { color?: string; size?: number }) {
   return (
@@ -295,8 +295,8 @@ function UnknownSongIcon({
           C11 11.4477 11.4477 11 12 11
           C12.5523 11 13 11.4477 13 12Z
         "
-        fill={fill} 
-        stroke={color} 
+        fill={fill}
+        stroke={color}
         strokeWidth={bold ? 2 : 0.5}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -441,13 +441,13 @@ function HistoryIcon({
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-      d="M12,6a1,1,0,0,0-1,1v5a1,1,0,0,0,.293.707l3,3a1,1,0,0,0,1.414-1.414L13,11.586V7A1,1,0,0,0,12,6Z
+        d="M12,6a1,1,0,0,0-1,1v5a1,1,0,0,0,.293.707l3,3a1,1,0,0,0,1.414-1.414L13,11.586V7A1,1,0,0,0,12,6Z
       M23.812,10.132A12,12,0,0,0,3.578,3.415V1a1,1,0,0,0-2,0V5a2,2,0,0,0,2,2h4a1,1,0,0,0,0-2H4.827a9.99,9.99,0,1,1-2.835,7.878A.982.982,0,0,0,1,12a1.007,1.007,0,0,0-1,1.1,12,12,0,1,0,23.808-2.969Z"
-      fill={color}
-      stroke={color}
-      strokeWidth={0.2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
+        fill={color}
+        stroke={color}
+        strokeWidth={0.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </Svg>
   );
@@ -479,70 +479,30 @@ function ArtistIcon({
 }: {
   color?: string;
   size?: number;
-}){
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-  <Circle cx="12" cy="7" r="3" stroke={color} strokeWidth={2} />
-  <Circle
-    cx="18"
-    cy="18"
-    r="2"
-    stroke={color}
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  />
-  <Path
-    d="M12.341 20H6a2 2 0 0 1-2-2a4 4 0 0 1 4-4h5.528M20 18v-7l2 2"
-    stroke={color}
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  />
-</Svg>
-  )
-}
-
-function UncheckedIcon({
-  color = ICON_PLAYLIST_COLOR,
-  size = 24,
-}: {
-  color?: string;
-  size?: number;
-}) {return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M16,2 L16,16 L2,16 L2,2 L16,2 L16,2 Z M16,0 L2,0 C0.9,0 0,0.9 0,2 L0,16 C0,17.1 0.9,18 2,18 L16,18 C17.1,18 18,17.1 18,16 L18,2 C18,0.9 17.1,0 16,0 L16,0 L16,0 Z"
-        stroke={color}
-        strokeWidth={1}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill={color}
-      />
-    </Svg>
-  );
-}
-
-function CheckedIcon({
-  color = ICON_PLAYLIST_COLOR,
-  size = 24,
-}: {
-  color?: string;
-  size?: number;
 }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M4.9,7.1 L3.5,8.5 L8,13 L18,3 L16.6,1.6 L8,10.2 L4.9,7.1 L4.9,7.1 Z M16,16 L2,16 L2,2 L12,2 L12,0 L2,0 C0.9,0 0,0.9 0,2 L0,16 C0,17.1 0.9,18 2,18 L16,18 C17.1,18 18,17.1 18,16 L18,8 L16,8 L16,16 L16,16 Z"
+      <Circle cx="12" cy="7" r="3" stroke={color} strokeWidth={2} />
+      <Circle
+        cx="18"
+        cy="18"
+        r="2"
         stroke={color}
-        strokeWidth={1}
+        strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
-        fill={color}
       />
-      </Svg>
-  );
+      <Path
+        d="M12.341 20H6a2 2 0 0 1-2-2a4 4 0 0 1 4-4h5.528M20 18v-7l2 2"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  )
 }
+
 function DragHandleIcon({
   color = ICON_PLAYLIST_COLOR,
   size = 24,
@@ -570,21 +530,21 @@ function DragHandleIcon({
 function BellIcon({ size = 24, color = ICON_PLAYLIST_COLOR, unreadCount = 0 }: { size?: number; color?: string; unreadCount?: number }) {
   const hasUnread = unreadCount > 0;
   const displayCount = unreadCount > 9 ? "9+" : String(unreadCount);
-  
+
   return (
     <View style={{ position: 'relative' }}>
       <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
         <Path
           d="M18 8C18 6.4087 17.3679 4.88258 16.2426 3.75736C15.1174 2.63214 13.5913 2 12 2C10.4087 2 8.88258 2.63214 7.75736 3.75736C6.63214 4.88258 6 6.4087 6 8C6 15 3 17 3 17H21C21 17 18 15 18 8Z"
-          stroke={ hasUnread ? "#fff" : color }
+          stroke={hasUnread ? "#fff" : color}
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
-          fill={ hasUnread ? "#fff" : "none" }
+          fill={hasUnread ? "#fff" : "none"}
         />
         <Path
           d="M13.73 21C13.5542 21.3031 13.3019 21.5547 12.9982 21.7295C12.6946 21.9044 12.3504 21.9965 12 21.9965C11.6496 21.9965 11.3054 21.9044 11.0018 21.7295C10.6982 21.5547 10.4458 21.3031 10.27 21"
-          stroke={ hasUnread ? "#fff" : color }
+          stroke={hasUnread ? "#fff" : color}
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -624,4 +584,16 @@ function BellIcon({ size = 24, color = ICON_PLAYLIST_COLOR, unreadCount = 0 }: {
   );
 }
 
-export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon, HistoryIcon, DeleteHistoryIcon, ArtistIcon, UncheckedIcon, CheckedIcon, DragHandleIcon, BellIcon };
+function AutoplayIcon({
+  color = ICON_PLAYLIST_COLOR,
+  size = 24,
+}: {
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Ionicons name="sparkles-sharp" size={size} color={color} />
+  );
+}
+
+export { HomeIcon, SearchIcon, LibraryIcon, CreateIcon, MusicalNoteIcon, ShareIcon, LockIcon, GlobalIcon, DeleteIcon, EditIcon, MenuIcon, UnknownSongIcon, FavoriteIcon, TrashIcon, BookmarkIcon, HistoryIcon, DeleteHistoryIcon, ArtistIcon, DragHandleIcon, BellIcon, AutoplayIcon };
