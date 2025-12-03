@@ -3,7 +3,7 @@ import { View, TouchableOpacity, StyleSheet } from "react-native";
 import AppText from "@/components/AppText";
 import { Song } from "@/types/song";
 import { COLORS } from "@/constants/colors";
-import { Feather, Octicons } from "@expo/vector-icons";
+import { Feather, Octicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { isSongBlocked, getScheduledDisplayText } from "@/utils/songValidation";
 import { useUser } from "@/context/user-context";
 import EqualizerBars from "@/components/ui/EqualizerBars";
@@ -72,6 +72,9 @@ const TrackItem: React.FC<Props> = ({
             ]} numberOfLines={1}>
               {song.title}
             </AppText>
+            {song.has_video && (
+              <MaterialCommunityIcons name="video" size={16} color={COLORS.secondary} style={{ marginLeft: 6 }} />
+            )}
             {scheduledText && (
               <View style={[styles.statusBadge, song.anticipated ? styles.anticipatedBadge : styles.scheduledBadge]}>
                 <AppText style={styles.statusText}>{scheduledText}</AppText>

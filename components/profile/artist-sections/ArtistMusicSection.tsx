@@ -7,7 +7,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
-import { Feather, Octicons } from "@expo/vector-icons";
+import { Feather, Octicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { Share } from "react-native";
 import AppText from "@/components/AppText";
@@ -458,16 +458,23 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           )}
         </View>
         <View style={styles.songInfo}>
-          <AppText 
-            weight="medium" 
-            style={[
-              styles.songTitle, 
-              isBlocked && styles.textBlocked,
-              isCurrentSong && styles.songTitlePlaying
-            ]}
-          >
-            {song.title}
-          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <AppText 
+              weight="medium" 
+              style={[
+                styles.songTitle, 
+                isBlocked && styles.textBlocked,
+                isCurrentSong && styles.songTitlePlaying,
+                { flexShrink: 1 } // Allow text to shrink if needed
+              ]}
+              numberOfLines={1}
+            >
+              {song.title}
+            </AppText>
+            {song.has_video && (
+              <MaterialCommunityIcons name="video" size={16} color={COLORS.secondary} style={{ marginLeft: 6 }} />
+            )}
+          </View>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             {props.playCountMap && props.playCountMap[song.id] !== undefined && (
               <AppText style={[styles.songPlays, isBlocked && styles.textBlocked]}>
