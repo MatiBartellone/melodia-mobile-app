@@ -6,6 +6,7 @@ export interface PlaybackUrlResult {
   songId: string;
   url: string | null;
   expiresIn?: number | null;
+  source?: string | null;
 }
 
 export class PlaybackUrlManager {
@@ -29,9 +30,9 @@ export class PlaybackUrlManager {
    * Find playback URL for a specific song using backend window queries
    */
   async findPlaybackUrl(
-    songId: string, 
-    userId?: string, 
-    options: { 
+    songId: string,
+    userId?: string,
+    options: {
       expandWindow?: boolean;
       useCache?: boolean;
     } = {}
@@ -120,6 +121,7 @@ export class PlaybackUrlManager {
             songId: item.item_id,
             url: item.playback || null,
             expiresIn: item.expires_in || null,
+            source: item.source || null,
           });
         }
       }
@@ -211,8 +213,8 @@ export const playbackUrlManager = new PlaybackUrlManager();
 
 // Legacy export for compatibility
 export async function findPlaybackUrlForSong(
-  songId: string, 
-  userId?: string, 
+  songId: string,
+  userId?: string,
   expandWindow: boolean = false
 ): Promise<string | null> {
   return await playbackUrlManager.findPlaybackUrl(songId, userId, { expandWindow });
