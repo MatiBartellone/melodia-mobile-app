@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useContext } from "react";
 import { View, StyleSheet, TouchableOpacity, Image, Modal,Share } from "react-native";
 import { Feather, MaterialCommunityIcons, MaterialIcons, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -9,6 +9,7 @@ import LikeButton from "@/components/buttons/LikeButton";
 import RepeatButton from "@/components/buttons/RepeatButton";
 
 import { usePlayerManager } from "@/hooks/usePlayerManager";
+import PlayerContext from "@/context/player-context";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePlaylists } from "@/context/playlist-context";
 import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
@@ -49,6 +50,8 @@ interface FullScreenPlayerProps {
   playlistsVisible: boolean;
   source?: string | null;
   isSkippingUnavailable?: boolean;
+  // Video Props
+  hasVideo?: boolean;
 }
 
 export default function FullScreenPlayer({
@@ -73,8 +76,10 @@ export default function FullScreenPlayer({
   playlistsVisible,
   source,
   isSkippingUnavailable = false,
+  hasVideo = false,
 }: FullScreenPlayerProps) {
   const { user: currentUser } = useUser();
+  const { isVideoMode, setIsVideoMode } = useContext(PlayerContext);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const insets = useSafeAreaInsets();
@@ -97,9 +102,6 @@ export default function FullScreenPlayer({
   const MELODIA_SONG_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/collection/";
   const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
   
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  const videoRef = useRef<Video>(null);
-  const [videoStatus, setVideoStatus] = useState<any>({});
   // Listen to player state changes to update repeat mode
   useEffect(() => {
     if (newPlayer.addStateChangeListener) {
@@ -136,96 +138,10 @@ export default function FullScreenPlayer({
     }
   }, [newPlayer]);
 
-  // Fetch video URL when song changes (prefetch, independent of visibility)
-  useEffect(() => {
-    let active = true;
-    const fetchVideo = async () => {
-      if (!state?.currentSongId) {
-        if (active) setVideoUrl(null);
-        return;
-      }
-
-      try {
-        // Check if song has video
-        const song = await catalogService.getSongById(state.currentSongId);
-        if (song.has_video) {
-           const videoData = await playbackService.getSongVideo(state.currentSongId);
-           if (active && videoData.playback) {
-             setVideoUrl(videoData.playback);
-           }
-        } else {
-           if (active) setVideoUrl(null);
-        }
-      } catch (e) {
-        console.warn("Error fetching video:", e);
-        if (active) setVideoUrl(null);
-      }
-    };
-
-    fetchVideo();
-    return () => { active = false; };
-  }, [state?.currentSongId]); // Removed 'visible' dependency
-
-  const lastSeekTime = useRef<number>(0);
-
-  // Sync video with audio
-  useEffect(() => {
-    if (videoRef.current && videoUrl) {
-      if (isPlaying) {
-        videoRef.current.playAsync();
-      } else {
-        videoRef.current.pauseAsync();
-      }
-    }
-  }, [isPlaying, videoUrl]);
-
-  // Sync position periodically or on significant drift
-  useEffect(() => {
-    const syncVideo = async () => {
-        // Skip sync if we recently seeked manually (prevent fighting)
-        if (Date.now() - lastSeekTime.current < 2000) return;
-
-        if (videoRef.current && videoUrl && isPlaying) {
-            try {
-                const status = await videoRef.current.getStatusAsync();
-                if (status.isLoaded) {
-                    const videoPos = status.positionMillis;
-                    const diff = Math.abs(videoPos - position);
-                    // If drift is more than 500ms, sync
-                    if (diff > 500) {
-                        console.log(`Syncing video: audio=${position}, video=${videoPos}, diff=${diff}`);
-                        await videoRef.current.setPositionAsync(position);
-                    }
-                }
-            } catch (e) {
-                // ignore
-            }
-        }
-    };
-    
-    // Only sync if visible to save resources, or maybe always? 
-    // If hidden, we don't care about sync visual, but we might want it ready.
-    // Let's sync only when visible to avoid background work.
-    if (visible) {
-        syncVideo();
-    }
-  }, [position, visible]); // position updates frequently
-
   // Handle user seek
   const handleManualSeek = async (x: number, width: number) => {
       onSeekEnd(x, width);
-      if (videoRef.current && videoUrl && duration > 0) {
-          const ratio = Math.max(0, Math.min(1, x / width));
-          const ms = Math.floor(ratio * duration);
-          lastSeekTime.current = Date.now(); // Mark seek time
-          try {
-            // Use tolerance for faster seek if possible, though expo-av default is usually fine.
-            // We await this to ensure it happens.
-            await videoRef.current.setPositionAsync(ms, { toleranceMillisBefore: 100, toleranceMillisAfter: 100 });
-          } catch (e) {
-            console.warn("Video seek failed", e);
-          }
-      }
+      // Video seek is handled by parent (PlayerBar) via onSeekEnd -> newPlayer.setPosition
   };
 
   const handleClose = () => {
@@ -474,38 +390,34 @@ export default function FullScreenPlayer({
         {/* Contenido principal */}
         <View style={styles.content}>
           {/* Cover de la canción */}
-          {/* Cover de la canción */}
-          <View style={styles.coverContainer}>
-            <View style={styles.artworkWrapper}>
-                <Image
-                source={
-                    coverUrl
-                    ? { uri: coverUrl }
-                    : require("@/assets/images/melodia-logo-white.png")
-                }
-                style={styles.cover}
-                />
-                {videoUrl && (
-                    <Video
-                        ref={videoRef}
-                        style={[styles.cover, { position: 'absolute', top: 0, left: 0, backgroundColor: 'black', borderRadius: 8 }]}
-                        source={{ uri: videoUrl }}
-                        useNativeControls={false}
-                        resizeMode={ResizeMode.COVER}
-                        isLooping
-                        isMuted={true}
-                        shouldPlay={isPlaying}
-                        onPlaybackStatusUpdate={status => setVideoStatus(() => status)}
-                        onLoad={() => {
-                            // Sync to current audio position on load
-                            if (videoRef.current) {
-                                videoRef.current.setPositionAsync(position);
-                            }
-                        }}
+          <View style={[styles.coverContainer, isVideoMode && styles.coverContainerVideoMode]}>
+            {/* Audio Mode: Show Artwork */}
+            {!isVideoMode && (
+                <View style={styles.artworkWrapper}>
+                    <Image
+                    source={
+                        coverUrl
+                        ? { uri: coverUrl }
+                        : require("@/assets/images/melodia-logo-white.png")
+                    }
+                    style={styles.cover}
                     />
-                )}
-            </View>
+                </View>
+            )}
+            {/* Video Mode: Show Nothing (Video is rendered by PlayerBar behind/above) */}
           </View>
+
+          {/* Video Toggle Button */}
+          {hasVideo && (
+            <TouchableOpacity 
+                style={styles.videoToggleButton}
+                onPress={() => setIsVideoMode(!isVideoMode)}
+            >
+                <AppText style={styles.videoToggleText}>
+                    {isVideoMode ? "Cambiar a audio" : "Cambiar a video"}
+                </AppText>
+            </TouchableOpacity>
+          )}
 
           {/* Información de la canción */}
           <View style={styles.songInfo}>
@@ -961,5 +873,25 @@ const styles = StyleSheet.create({
   artistSeparator: {
     fontSize: 14,
     color: "#b3b3b3",
+  },
+  // Added styles for video toggle button and cover container video mode which were missing in user provided styles but needed for JSX
+  videoToggleButton: {
+    marginTop: 10,
+    marginBottom: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 20,
+    zIndex: 10,
+  },
+  videoToggleText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  coverContainerVideoMode: {
+    height: 250, // Adjusted height for Video Mode (approx 16:9)
+    marginTop: 60, // Push it down a bit
+    marginBottom: 40,
   },
 });
