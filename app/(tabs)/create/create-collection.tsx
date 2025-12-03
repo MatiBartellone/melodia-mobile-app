@@ -16,6 +16,7 @@ import { COLORS } from "@/constants/colors";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { LinearGradient } from 'expo-linear-gradient';
+import { MotiView } from 'moti';
 import { useUser } from "@/context/user-context";
 import ArtistSearch from "@/components/inputs/ArtistSearch";
 import ScrollingText from "@/components/create/ScrollingText";
@@ -432,80 +433,128 @@ export default function CreateCollection() {
         );
       case 5:
         return (
-              <View style={[styles.card, styles.confirmCard]}>
-                <AppText
-                  weight="bold"
-                  style={[styles.stepTitle, { fontSize: 22, marginBottom: 24 }]}
-                >
-                  <Feather
-                    name="check-circle"
-                    size={22}
-                    color="#6024C0"
-                  />{" "}
-                  Confirmá tu colección
-                </AppText>
-                <SummaryRow icon={<Feather name="disc" size={20} color="#fff" />} label="Título:" value={<AppText weight="bold" style={{ color: "#fff" }}>{title}</AppText>} />
-                <SummaryRow icon={<MaterialIcons name="album" size={20} color="#fff" />} label="Tipo:" value={<AppText weight="bold" style={{ color: "#fff" }}>{type}</AppText>} />
-                <SummaryRow icon={<Feather name="users" size={20} color="#fff" />} label="Artistas:" value={
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                    {artists.map((a, i) => (
-                      <AppText key={`summary-artist-${a.id ?? i}`} weight="bold" style={{ backgroundColor: "rgba(96,36,192,0.15)", borderRadius: 8, paddingHorizontal: 8, marginRight: 4, color: "#fff" }}>@{a.username}</AppText>
+          <MotiView
+            from={{ opacity: 0, translateY: 20 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ type: "timing", duration: 500 }}
+            style={{ paddingHorizontal: 4 }}
+          >
+            <AppText weight="bold" style={styles.stepTitle}>
+              Resumen Final
+            </AppText>
+            <AppText style={{ color: "#aaa", marginBottom: 24 }}>
+              Revisá los detalles antes de crear tu colección.
+            </AppText>
+
+            {/* Hero Card */}
+            <LinearGradient
+              colors={["#2a1b3d", "#150a20"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.reviewCard}
+            >
+              <View style={styles.reviewHeader}>
+                <View style={styles.reviewIconContainer}>
+                  {cover ? (
+                    <Image
+                      source={{ uri: cover.uri }}
+                      style={{ width: 60, height: 60, borderRadius: 30 }}
+                    />
+                  ) : (
+                    <MaterialIcons name="album" size={32} color={COLORS.primary ?? "#1DB954"} />
+                  )}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <AppText weight="bold" style={styles.reviewTitle}>
+                    {title}
+                  </AppText>
+                  <AppText style={styles.reviewSubtitle}>
+                    {artists.map((a) => a.username).join(", ")}
+                  </AppText>
+                </View>
+              </View>
+
+              <View style={styles.divider} />
+
+              {/* Metadata Grid */}
+              <View style={styles.reviewGrid}>
+                <View style={styles.reviewItem}>
+                  <AppText style={styles.reviewLabel}>Tipo</AppText>
+                  <View style={styles.reviewValueRow}>
+                    <MaterialIcons name="album" size={14} color="#aaa" />
+                    <AppText style={styles.reviewValue} numberOfLines={1}>
+                      {type.charAt(0).toUpperCase() + type.slice(1)}
+                    </AppText>
+                  </View>
+                </View>
+
+                <View style={styles.reviewItem}>
+                  <AppText style={styles.reviewLabel}>Estado</AppText>
+                  <View style={styles.reviewValueRow}>
+                    <Feather name="flag" size={14} color="#aaa" />
+                    <AppText style={styles.reviewValue} numberOfLines={1}>
+                      {state}
+                    </AppText>
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.divider} />
+
+              <View style={{ gap: 16 }}>
+                <View>
+                  <AppText style={styles.reviewLabel}>Géneros</AppText>
+                  <View style={styles.tagsRow}>
+                    {genres.map((g) => (
+                      <View key={g} style={styles.reviewTag}>
+                        <AppText style={styles.reviewTagText}>{g}</AppText>
+                      </View>
                     ))}
                   </View>
-                } />
-                <SummaryRow icon={<Feather name="music" size={20} color="#fff" />} label="Géneros:" value={
-                  <ScrollingText 
-                    text={genres.join(", ")} 
-                    style={{ color: "#fff", fontWeight: "bold" }}
-                  />
-                } />
-                <SummaryRow icon={<Feather name="globe" size={20} color="#fff" />} label="Regiones:" value={
-                  <ScrollingText 
-                    text={regions.join(", ")} 
-                    style={{ color: "#fff", fontWeight: "bold" }}
-                  />
-                } />
-                <SummaryRow icon={<Feather name="flag" size={20} color="#fff" />} label="Estado:" value={<AppText weight="bold" style={{ color: "#fff" }}>{state}</AppText>} />
-            {cover && (
-              <View style={{ alignItems: "center", marginTop: 24 }}>
-                <Image
-                  source={{ uri: cover.uri }}
-                  style={{
-                    width: 120,
-                    height: 120,
-                    borderRadius: 16,
-                    borderWidth: 2,
-                    borderColor: COLORS.primary ?? "#1DB954",
-                  }}
-                />
-                <AppText style={{ color: "#aaa", marginTop: 8 }}>
-                  Portada seleccionada
-                </AppText>
+                </View>
+
+                <View>
+                  <AppText style={styles.reviewLabel}>Regiones</AppText>
+                  <View style={styles.tagsRow}>
+                    {regions.slice(0, 5).map((r) => (
+                      <View key={r} style={styles.reviewTag}>
+                        <AppText style={styles.reviewTagText}>{r}</AppText>
+                      </View>
+                    ))}
+                    {regions.length > 5 && (
+                      <AppText style={{ color: "#aaa", fontSize: 12, alignSelf: "center" }}>
+                        +{regions.length - 5} más
+                      </AppText>
+                    )}
+                  </View>
+                </View>
               </View>
-            )}
+            </LinearGradient>
+
             <TouchableOpacity
-              style={[
-                styles.primaryBtn,
-                {
-                  marginTop: 32,
-                  flexDirection: "row",
-                  justifyContent: "center",
-                  alignItems: "center",
-                },
-              ]}
+              style={[styles.primaryBtn, { marginTop: 32, opacity: loading ? 0.6 : 1 }]}
               onPress={handleCreate}
               activeOpacity={0.85}
               disabled={loading}
             >
+              <LinearGradient
+                colors={[COLORS.primary ?? "#1DB954", "#1aa34a"]}
+                style={StyleSheet.absoluteFill}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              />
               {loading ? (
-                <ActivityIndicator />
+                <ActivityIndicator color="#fff" />
               ) : (
-                <AppText weight="bold" style={{ color: "#fff", fontSize: 18 }}>
-                  Crear colección
-                </AppText>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, justifyContent: 'center' }}>
+                  <AppText weight="bold" style={{ color: "#fff", fontSize: 18 }}>
+                    Crear colección
+                  </AppText>
+                  <Feather name="check-circle" size={20} color="#fff" />
+                </View>
               )}
             </TouchableOpacity>
-          </View>
+          </MotiView>
         );
       default:
         return null;
@@ -553,7 +602,8 @@ export default function CreateCollection() {
         }
         title="¡Colección creada!"
         message="Tu colección fue creada con éxito."
-        buttonText="OK"
+        buttonText="Continuar"
+        coverUri={cover?.uri}
         onClose={() => {
           setSuccessModal(false);
           router.push("/(tabs)/create");
@@ -771,5 +821,91 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 32,
     alignItems: "center",
+  },
+  reviewCard: {
+    borderRadius: 24,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  reviewHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 24,
+  },
+  reviewIconContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+  },
+  reviewTitle: {
+    fontSize: 20,
+    color: "#fff",
+    marginBottom: 4,
+  },
+  reviewSubtitle: {
+    fontSize: 14,
+    color: "#aaa",
+  },
+  divider: {
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    marginVertical: 20,
+  },
+  reviewGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 16,
+  },
+  reviewItem: {
+    width: "47%",
+    backgroundColor: "rgba(0,0,0,0.2)",
+    padding: 12,
+    borderRadius: 12,
+  },
+  reviewLabel: {
+    fontSize: 12,
+    color: "#888",
+    marginBottom: 6,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  reviewValueRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  reviewValue: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+    flex: 1,
+  },
+  tagsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  reviewTag: {
+    backgroundColor: "rgba(255,255,255,0.1)",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 100,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.05)",
+  },
+  reviewTagText: {
+    color: "#ddd",
+    fontSize: 12,
   },
 });
