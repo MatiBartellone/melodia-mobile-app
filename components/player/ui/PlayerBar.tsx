@@ -232,9 +232,19 @@ export default function PlayerBar() {
   }, []);
 
   return (
-    <View style={[styles.container, { bottom: bottomOffset, zIndex: 50 }]} pointerEvents="box-none">
+    <View 
+      style={[
+        styles.container, 
+        { 
+          bottom: modalVisible ? 0 : bottomOffset, 
+          top: modalVisible ? 0 : undefined,
+          zIndex: 9999 
+        }
+      ]} 
+      pointerEvents="box-none"
+    >
       {/* PlayerBar con márgenes laterales */}
-      <View style={styles.playerBarWrapper}>
+      <View style={[styles.playerBarWrapper, { opacity: modalVisible ? 0 : 1 }]} pointerEvents={modalVisible ? 'none' : 'auto'}>
         <LinearGradient
           colors={['#451396ff', COLORS.primary]}
           start={{ x: 0, y: 0 }}

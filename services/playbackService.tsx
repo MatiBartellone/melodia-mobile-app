@@ -242,6 +242,14 @@ async deletePlaybackHistory(): Promise<void> {
   });
   if (!res.ok) throw new Error(`Playback deletePlaybackHistory failed: ${res.status}|${await res.text()}`);
   return;
+},
+
+async getSongVideo(songId: string): Promise<PlaybackItemResponse> {
+  const res = await fetchWithAuth(`${PLAYBACK_BASE}/songs/${encodeURIComponent(songId)}/video`, {
+    method: "GET",
+  });
+  if (!res.ok) throw new Error(`Playback getSongVideo failed: ${res.status}|${await res.text()}`);
+  return res.json();
 }
 
 };

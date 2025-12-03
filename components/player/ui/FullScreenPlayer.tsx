@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { View, StyleSheet, TouchableOpacity, Image, Modal,Share } from "react-native";
 import { Feather, MaterialCommunityIcons, MaterialIcons, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -24,6 +24,8 @@ import catalogService from "@/services/catalogService";
 import { set } from "date-fns";
 import notificationsService from "@/services/notificationsService";
 import { orchestratorService } from "@/services/orchestratorService";
+import { Video, ResizeMode } from 'expo-av';
+import playbackService from "@/services/playbackService";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -94,6 +96,10 @@ export default function FullScreenPlayer({
   const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL  || "https://melodia-is2.vercel.app";
   const MELODIA_SONG_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/collection/";
   const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
+  
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const videoRef = useRef<Video>(null);
+  const [videoStatus, setVideoStatus] = useState<any>({});
   // Listen to player state changes to update repeat mode
   useEffect(() => {
     if (newPlayer.addStateChangeListener) {
@@ -129,6 +135,98 @@ export default function FullScreenPlayer({
       return unsubscribe;
     }
   }, [newPlayer]);
+
+  // Fetch video URL when song changes (prefetch, independent of visibility)
+  useEffect(() => {
+    let active = true;
+    const fetchVideo = async () => {
+      if (!state?.currentSongId) {
+        if (active) setVideoUrl(null);
+        return;
+      }
+
+      try {
+        // Check if song has video
+        const song = await catalogService.getSongById(state.currentSongId);
+        if (song.has_video) {
+           const videoData = await playbackService.getSongVideo(state.currentSongId);
+           if (active && videoData.playback) {
+             setVideoUrl(videoData.playback);
+           }
+        } else {
+           if (active) setVideoUrl(null);
+        }
+      } catch (e) {
+        console.warn("Error fetching video:", e);
+        if (active) setVideoUrl(null);
+      }
+    };
+
+    fetchVideo();
+    return () => { active = false; };
+  }, [state?.currentSongId]); // Removed 'visible' dependency
+
+  const lastSeekTime = useRef<number>(0);
+
+  // Sync video with audio
+  useEffect(() => {
+    if (videoRef.current && videoUrl) {
+      if (isPlaying) {
+        videoRef.current.playAsync();
+      } else {
+        videoRef.current.pauseAsync();
+      }
+    }
+  }, [isPlaying, videoUrl]);
+
+  // Sync position periodically or on significant drift
+  useEffect(() => {
+    const syncVideo = async () => {
+        // Skip sync if we recently seeked manually (prevent fighting)
+        if (Date.now() - lastSeekTime.current < 2000) return;
+
+        if (videoRef.current && videoUrl && isPlaying) {
+            try {
+                const status = await videoRef.current.getStatusAsync();
+                if (status.isLoaded) {
+                    const videoPos = status.positionMillis;
+                    const diff = Math.abs(videoPos - position);
+                    // If drift is more than 500ms, sync
+                    if (diff > 500) {
+                        console.log(`Syncing video: audio=${position}, video=${videoPos}, diff=${diff}`);
+                        await videoRef.current.setPositionAsync(position);
+                    }
+                }
+            } catch (e) {
+                // ignore
+            }
+        }
+    };
+    
+    // Only sync if visible to save resources, or maybe always? 
+    // If hidden, we don't care about sync visual, but we might want it ready.
+    // Let's sync only when visible to avoid background work.
+    if (visible) {
+        syncVideo();
+    }
+  }, [position, visible]); // position updates frequently
+
+  // Handle user seek
+  const handleManualSeek = async (x: number, width: number) => {
+      onSeekEnd(x, width);
+      if (videoRef.current && videoUrl && duration > 0) {
+          const ratio = Math.max(0, Math.min(1, x / width));
+          const ms = Math.floor(ratio * duration);
+          lastSeekTime.current = Date.now(); // Mark seek time
+          try {
+            // Use tolerance for faster seek if possible, though expo-av default is usually fine.
+            // We await this to ensure it happens.
+            await videoRef.current.setPositionAsync(ms, { toleranceMillisBefore: 100, toleranceMillisAfter: 100 });
+          } catch (e) {
+            console.warn("Video seek failed", e);
+          }
+      }
+  };
 
   const handleClose = () => {
     onClose();
@@ -316,7 +414,17 @@ export default function FullScreenPlayer({
 
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={handleClose} statusBarTranslucent>
+    <View 
+      style={[
+        styles.container, 
+        StyleSheet.absoluteFill, 
+        { 
+          opacity: visible ? 1 : 0,
+          zIndex: visible ? 100 : -1 
+        }
+      ]} 
+      pointerEvents={visible ? 'auto' : 'none'}
+    >
       <LinearGradient
         colors={["#0B0B0B", "#1a0b2e", "#6024C0"]}
         start={{ x: 0, y: 0 }}
@@ -366,15 +474,37 @@ export default function FullScreenPlayer({
         {/* Contenido principal */}
         <View style={styles.content}>
           {/* Cover de la canción */}
+          {/* Cover de la canción */}
           <View style={styles.coverContainer}>
-            <Image
-              source={
-                coverUrl
-                  ? { uri: coverUrl }
-                  : require("@/assets/images/melodia-logo-white.png")
-              }
-              style={styles.cover}
-            />
+            <View style={styles.artworkWrapper}>
+                <Image
+                source={
+                    coverUrl
+                    ? { uri: coverUrl }
+                    : require("@/assets/images/melodia-logo-white.png")
+                }
+                style={styles.cover}
+                />
+                {videoUrl && (
+                    <Video
+                        ref={videoRef}
+                        style={[styles.cover, { position: 'absolute', top: 0, left: 0, backgroundColor: 'black', borderRadius: 8 }]}
+                        source={{ uri: videoUrl }}
+                        useNativeControls={false}
+                        resizeMode={ResizeMode.COVER}
+                        isLooping
+                        isMuted={true}
+                        shouldPlay={isPlaying}
+                        onPlaybackStatusUpdate={status => setVideoStatus(() => status)}
+                        onLoad={() => {
+                            // Sync to current audio position on load
+                            if (videoRef.current) {
+                                videoRef.current.setPositionAsync(position);
+                            }
+                        }}
+                    />
+                )}
+            </View>
           </View>
 
           {/* Información de la canción */}
@@ -414,7 +544,7 @@ export default function FullScreenPlayer({
                   onSeekMove(evt.nativeEvent.locationX, barWidth)
                 }
                 onResponderRelease={(evt) =>
-                  onSeekEnd(evt.nativeEvent.locationX, barWidth)
+                  handleManualSeek(evt.nativeEvent.locationX, barWidth)
                 }
               >
                 <View style={styles.progressBarBackground}>
@@ -581,7 +711,7 @@ export default function FullScreenPlayer({
         isVisible={queueOpen}
         onClose={() => setQueueOpen(false)}
       />
-    </Modal>
+    </View>
   );
 }
 
@@ -626,8 +756,12 @@ const styles = StyleSheet.create({
   },
   coverContainer: {
     marginTop: 20,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 350, // Fixed height container
   },
-  cover: {
+  artworkWrapper: {
     width: 330,
     height: 330,
     borderRadius: 8,
@@ -636,6 +770,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 16,
     elevation: 12,
+    position: 'relative',
+  },
+  cover: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 8,
   },
   songInfo: {
     flexDirection: "row",
