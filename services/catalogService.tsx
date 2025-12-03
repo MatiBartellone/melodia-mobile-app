@@ -1,5 +1,6 @@
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
+import * as FileSystem from 'expo-file-system/legacy';
 
 import Constants from "expo-constants";
 import { createUnknownSong, Song } from "@/types/song";
@@ -702,6 +703,8 @@ export const catalogService = {
     return await handleJsonResponse(res);
   },
 
+// ... (inside catalogService object)
+
   async generateCover(prompt: string): Promise<string> {
     const headers = await this.authHeaders();
     const res = await fetchWithAuth(`${CATALOG_SERVICE_URL}/ai/generate-cover`, {
@@ -715,14 +718,43 @@ export const catalogService = {
     }
     
     const blob = await res.blob();
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        resolve(reader.result as string);
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
+    
+    // Convert blob to base64 to write to file
+    const reader = new FileReader();
+    const base64Promise = new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+            const result = reader.result as string;
+            // Remove data:image/jpeg;base64, prefix
+            const base64 = result.split(',')[1];
+            resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
     });
+    
+    const base64Data = await base64Promise;
+    
+    // Save to temp file using legacy FileSystem API
+    if (FileSystem.cacheDirectory) {
+        try {
+            const filename = `cover_${Date.now()}.jpg`;
+            const fileUri = `${FileSystem.cacheDirectory}${filename}`;
+            
+            await FileSystem.writeAsStringAsync(fileUri, base64Data, {
+                encoding: 'base64',
+            });
+            console.log("Saved cover to:", fileUri);
+            return fileUri;
+        } catch (e) {
+            console.error("Error saving file:", e);
+        }
+    } else {
+        console.log("FileSystem.cacheDirectory is not available");
+    }
+    
+    // Fallback if FileSystem is not available
+    console.log("Using base64 fallback");
+    return `data:image/jpeg;base64,${base64Data}`;
   },
 
   async getAristsSimilarByArtist(artistId: string): Promise<ArtistSimilar[]> {

@@ -40,7 +40,29 @@ export default function FastCompleteInput() {
       });
     } catch (error: any) {
       console.error("Error generating metadata:", error);
-      Alert.alert("Error", error.message || "No se pudo generar la metadata. Intenta de nuevo.");
+      Alert.alert(
+        "Algo salió mal",
+        "No pudimos generar sugerencias. Vamos a intentarlo manualmente.",
+        [
+          {
+            text: "Continuar",
+            onPress: () => {
+              const initialData = { title: prompt };
+              if (type === "song") {
+                router.push({
+                  pathname: "/(tabs)/create/upload-song",
+                  params: { initialData: JSON.stringify(initialData) },
+                });
+              } else {
+                router.push({
+                  pathname: "/(tabs)/create/create-collection",
+                  params: { initialData: JSON.stringify(initialData) },
+                });
+              }
+            },
+          },
+        ]
+      );
     } finally {
       setLoading(false);
     }
