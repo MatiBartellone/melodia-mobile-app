@@ -309,6 +309,42 @@ export const catalogService = {
     return await handleJsonResponse(res);
   },
 
+
+  // Upload video for a song (multipart/form-data)
+  async uploadVideo(
+    songId: string,
+    file: { uri: string; name: string; type: string }
+  ): Promise<any> {
+    if (file.type !== "video/mp4") {
+      throw new Error("invalid-mime|expected video/mp4");
+    }
+
+    const token = await getAccessToken();
+    const form = new FormData();
+    // @ts-ignore
+    form.append("file", { uri: file.uri, name: file.name, type: file.type });
+
+    const headers: Record<string, string> = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      Accept: "application/json",
+    };
+
+    const res = await fetchWithAuth(
+      `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songId)}/video`,
+      {
+        method: "POST",
+        headers,
+        body: form as any,
+      }
+    );
+
+    if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`Error uploading video: ${text}`);
+    }
+    return true;
+  },
+
   // === Regions & Genres ===
   async availableRegions(): Promise<any> {
     const headers = await this.authHeaders();
