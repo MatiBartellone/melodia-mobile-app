@@ -28,7 +28,13 @@ interface PlaylistMetadaHeaderProps {
     inLibrary?: boolean;
     isLoadingLibrary?: boolean;
     onBackPress?: () => void;
+    subtitle?: string; // Para Made For You playlists
 }
+
+const isMadeForYouPlaylist = (playlist: Playlist): boolean => {
+  return playlist.playlist_type === "discover_weekly" || 
+         (playlist.playlist_type?.startsWith("daily_mix_") ?? false);
+};
 
 export default function PlaylistMetadaHeader({
     playlist,
@@ -53,7 +59,10 @@ export default function PlaylistMetadaHeader({
     inLibrary = false,
     isLoadingLibrary = false,
     onBackPress,
+    subtitle
 }: PlaylistMetadaHeaderProps) {
+  const isMadeForYou = isMadeForYouPlaylist(playlist);
+  
   return (
     <>
     {isSortable && (
@@ -67,8 +76,10 @@ export default function PlaylistMetadaHeader({
       playlist={playlist} 
       isSortable={isSortable}
       onBackPress={onBackPress}
+      subtitle={subtitle}
     />
-    {user?.id === ownerUser?.id && playlist.name !== "Tus me gusta" && (
+    {/* Ocultar PlaylistActions para Made For You y Tus me gusta */}
+    {user?.id === ownerUser?.id && playlist.name !== "Tus me gusta" && !isMadeForYou && (
       <PlaylistActions
         playlist={playlist}
         onTogglePrivacy={onTogglePrivacy}

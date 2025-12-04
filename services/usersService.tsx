@@ -5,19 +5,34 @@ const USERS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/users";
 type Opts = { signal?: AbortSignal };
 
 export const usersService = {
-  async searchUsers(query: string, page = 1, page_size = 10, opts?: Opts) {
+  async searchUsers(query: string, page = 1, page_size = 10, opts?: Opts, type: "artist" | "listener" | "all" = "artist") {
     const params = new URLSearchParams({
-      query,
+      q: query,
       page: String(page),
       page_size: String(page_size),
+      type: type,
     });
-    const url = `${USERS_BASE}/search?${params.toString()}`;
+    // Use Search Service endpoint
+    const SEARCH_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/search/search";
+    const url = `${SEARCH_BASE}?${params.toString()}`;
+    console.log("DEBUG: searchUsers URL:", url); 
+    
     const res = await fetchWithAuth(url, { signal: opts?.signal });
     if (!res.ok) {
       console.error("Error fetching users:", res.status, await res.text());
       return null;
     }
-    return res.json();
+    const data = await res.json();
+    
+    // Map SearchResponse to expected format
+    // SearchItem.title corresponds to username/name
+    const users = data.results.map((item: any) => ({
+      id: item.id,
+      username: item.title,
+      profile_photo: item.image_url
+    }));
+
+    return { users };
   },
 
   async followUser(userId: string): Promise<string | null> {

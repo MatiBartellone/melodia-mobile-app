@@ -6,6 +6,7 @@ export interface Playlist {
     cant_songs: number;
     owner_id: string;
     owner_name?: string;
+    playlist_type?: string; // "discover_weekly", "daily_mix_01", etc.
 }
 export interface PlaylistList {
     playlists: Playlist[];

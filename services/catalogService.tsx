@@ -1,5 +1,6 @@
 import fetchWithAuth from "@/utils/fetchWithAuth";
 import * as SecureStore from "expo-secure-store";
+import * as FileSystem from 'expo-file-system/legacy';
 
 import Constants from "expo-constants";
 import { createUnknownSong, Song } from "@/types/song";
@@ -309,6 +310,42 @@ export const catalogService = {
     return await handleJsonResponse(res);
   },
 
+
+  // Upload video for a song (multipart/form-data)
+  async uploadVideo(
+    songId: string,
+    file: { uri: string; name: string; type: string }
+  ): Promise<any> {
+    if (file.type !== "video/mp4") {
+      throw new Error("invalid-mime|expected video/mp4");
+    }
+
+    const token = await getAccessToken();
+    const form = new FormData();
+    // @ts-ignore
+    form.append("file", { uri: file.uri, name: file.name, type: file.type });
+
+    const headers: Record<string, string> = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      Accept: "application/json",
+    };
+
+    const res = await fetchWithAuth(
+      `${CATALOG_SERVICE_URL}/songs/${encodeURIComponent(songId)}/video`,
+      {
+        method: "POST",
+        headers,
+        body: form as any,
+      }
+    );
+
+    if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`Error uploading video: ${text}`);
+    }
+    return true;
+  },
+
   // === Regions & Genres ===
   async availableRegions(): Promise<any> {
     const headers = await this.authHeaders();
@@ -513,31 +550,28 @@ export const catalogService = {
 
   async getSongsByArtist(artistId: string): Promise<Song[]> {
     try {
-      const collections = await catalogService.listCollectionsByArtist(
-        artistId
-      );
+      const headers = await this.authHeaders();
+      // Request songs directly with filters: artist_ids, state=Publicado, limit=100
+      // This avoids the N+1 problem of fetching collections then songs for each collection
+      const params = new URLSearchParams({
+        artist_ids: artistId,
+        state: "Publicado",
+        limit: "100",
+      });
+      
+      const url = `${CATALOG_SERVICE_URL}/songs?${params.toString()}`;
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+        headers,
+      });
 
-      // Validar que collections.items no sea null o undefined
-      if (!collections || !Array.isArray(collections.items)) {
-        console.warn(
-          "No collections found or invalid format for artist:",
-          artistId
-        );
+      const data = await handleJsonResponse(res);
+
+      if (data && data.items && Array.isArray(data.items)) {
+        return data.items;
+      } else {
         return [];
       }
-
-      const songsByCollection = await Promise.all(
-        collections.items.map(async (collection: any) => {
-          const response = await catalogService.listCollectionSongs(
-            collection.id
-          );
-
-          return Array.isArray(response?.items) ? response.items : [];
-        })
-      );
-
-      // Aplanar el array de canciones por colección
-      return songsByCollection.flat();
     } catch (error) {
       console.error("Error fetching songs by artist:", error);
       throw error;
@@ -632,9 +666,9 @@ export const catalogService = {
   },
 
   async listNewReleasesFromArtists(artistIds: string[], page?: number, limit?: number): Promise<[NewReleasesFromArtistsResponse]> {
-    var endpoint = `${CATALOG_SERVICE_URL}/collection/new-releases-from-artists`;
+    var endpoint = `${CATALOG_SERVICE_URL}/collection/new-releases-from-artists?t=${Date.now()}`;
     if (page !== undefined && limit !== undefined) {
-      endpoint += `?page=${page}&limit=${limit}`;
+      endpoint += `&page=${page}&limit=${limit}`;
     }
     const res = await fetchWithAuth(endpoint, {
       method: "POST",
@@ -646,9 +680,9 @@ export const catalogService = {
   },
 
   async listUpcomingReleasesFromArtists(artistIds: string[], page?: number, limit?: number): Promise<[NewReleasesFromArtistsResponse]> {
-    var endpoint = `${CATALOG_SERVICE_URL}/collection/upcoming-releases-from-artists`;
+    var endpoint = `${CATALOG_SERVICE_URL}/collection/upcoming-releases-from-artists?t=${Date.now()}`;
     if (page !== undefined && limit !== undefined) {
-      endpoint += `?page=${page}&limit=${limit}`;
+      endpoint += `&page=${page}&limit=${limit}`;
     }
     const res = await fetchWithAuth(endpoint, {
       method: "POST",
@@ -657,6 +691,70 @@ export const catalogService = {
     });
     if (!res.ok) throw new Error("Error fetching upcoming releases from artists");
     return await res.json(); // NewReleasesFromArtistsResponse[]
+  },
+
+  async suggestMetadata(prompt: string, type: string): Promise<any> {
+    const headers = await this.authHeaders();
+    const res = await fetchWithAuth(`${CATALOG_SERVICE_URL}/songs/suggest-metadata`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt, type }),
+    });
+    return await handleJsonResponse(res);
+  },
+
+// ... (inside catalogService object)
+
+  async generateCover(prompt: string): Promise<string> {
+    const headers = await this.authHeaders();
+    const res = await fetchWithAuth(`${CATALOG_SERVICE_URL}/ai/generate-cover`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt }),
+    });
+    
+    if (!res.ok) {
+        throw new Error("Failed to generate cover");
+    }
+    
+    const blob = await res.blob();
+    
+    // Convert blob to base64 to write to file
+    const reader = new FileReader();
+    const base64Promise = new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+            const result = reader.result as string;
+            // Remove data:image/jpeg;base64, prefix
+            const base64 = result.split(',')[1];
+            resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+    
+    const base64Data = await base64Promise;
+    
+    // Save to temp file using legacy FileSystem API
+    if (FileSystem.cacheDirectory) {
+        try {
+            const filename = `cover_${Date.now()}.jpg`;
+            const fileUri = `${FileSystem.cacheDirectory}${filename}`;
+            
+            await FileSystem.writeAsStringAsync(fileUri, base64Data, {
+                encoding: 'base64',
+            });
+            console.log("Saved cover to:", fileUri);
+            return fileUri;
+        } catch (e) {
+            console.error("Error saving file:", e);
+        }
+    } else {
+        console.log("FileSystem.cacheDirectory is not available");
+    }
+    
+    // Fallback if FileSystem is not available
+    console.log("Using base64 fallback");
+    return `data:image/jpeg;base64,${base64Data}`;
   },
 
   async getAristsSimilarByArtist(artistId: string): Promise<ArtistSimilar[]> {

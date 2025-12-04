@@ -46,12 +46,11 @@ export default function LibraryScreen() {
     lastOffsetRef,
   } = useLibrary();
 
-  // Refrescar biblioteca al entrar a la página
+  // Refrescar biblioteca al entrar a la página SOLO si está vacía
   useFocusEffect(
     React.useCallback(() => {
-      refresh();
       refreshLibraryIds();
-    }, [refresh, refreshLibraryIds])
+    }, [refreshLibraryIds])
   );
 
   const handleItemPress = (item: LibraryItem) => {
