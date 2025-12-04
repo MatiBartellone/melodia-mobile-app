@@ -141,8 +141,15 @@ export default function SearchScreen() {
     extrapolate: "clamp",
   });
 
-  const handleGenrePress = (genre: { code: string, name: string }) => {
-    console.log(genre);
+  const handleGenrePress = (genre: { code: string, name: string }, colors: readonly [string, string]) => {
+    router.push({
+      pathname: "/(tabs)/search/genre/[id]",
+      params: {
+        id: genre.code,
+        name: genre.name,
+        colors: colors.join(',')
+      }
+    });
   };
 
   const handleArtistPress = (artistId: string) => {
@@ -324,7 +331,7 @@ export default function SearchScreen() {
                     <TouchableOpacity
                       key={genre.code}
                       style={styles.genreCard}
-                      onPress={() => handleGenrePress(genre)}
+                      onPress={() => handleGenrePress(genre, colors)}
                       activeOpacity={0.9}
                     >
                       <LinearGradient
