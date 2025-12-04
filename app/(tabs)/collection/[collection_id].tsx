@@ -68,15 +68,15 @@ export default function CollectionScreen() {
   const [isShuffleActive, setIsShuffleActive] = useState(false);
   const [isPresaved, setIsPresaved] = useState(false);
   const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
-  
+
   const { isInLibrary, addToLibrary, removeFromLibrary } = useLibraryContext();
   const inLibrary = isInLibrary(collection_id);
-  
+
   // Sincronizar isPresaved con inLibrary
   useEffect(() => {
     setIsPresaved(inLibrary);
   }, [inLibrary]);
-  
+
   const { addLikedSong, removeLikedSong, isLikedSong, refreshLikedSongs, addPlaylist, updatePlaylist } =
     usePlaylists();
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -85,7 +85,7 @@ export default function CollectionScreen() {
   const [slidePanelVisiblePlaylistCreate, setSlidePanelVisiblePlaylistCreate] = useState(false);
   const [shareCurrentSongVisible, setShareCurrentSongVisible] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
-  
+
   const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL || "https://melodia-is2.vercel.app";
   const MELODIA_SONG_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/collection/";
 
@@ -99,7 +99,7 @@ export default function CollectionScreen() {
   const [currentSongId, setCurrentSongId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
   const [showToast, setShowToast] = useState(false);
-  
+
   // Estados y referencias para el header sticky
   const scrollY = useRef(new Animated.Value(0)).current;
   const [stickyHeaderVisible, setStickyHeaderVisible] = useState(false);
@@ -157,8 +157,8 @@ export default function CollectionScreen() {
         const items: Song[] = Array.isArray(res)
           ? res
           : Array.isArray(res?.items)
-          ? res.items
-          : [];
+            ? res.items
+            : [];
         if (!mounted) return;
         setSongs(items);
       } catch {
@@ -195,22 +195,18 @@ export default function CollectionScreen() {
   }, [player]);
 
   const handleBack = () => {
-    if (params.from) {
-      router.replace(params.from as any);
-    } else {
-      router.replace("/(tabs)"); // fallback a home/tab principal
-    }
+    router.back();
   };
 
   const handleLikeToggle = async (song: Song) => {
     try {
       const isCurrentlyLiked = isLikedSong(song.id);
-      
+
       if (isCurrentlyLiked) {
         removeLikedSong(song.id);
       } else {
         addLikedSong(song.id, user);
-        
+
         // Encolar tarea de métrica de like solo cuando se hace like (no unlike)
         try {
           const taskPayload = {
@@ -227,7 +223,7 @@ export default function CollectionScreen() {
             max_attempts: 3,
             timeout: 30,
           };
-          
+
           console.log("Enqueuing like-song task:", taskPayload);
           await orchestratorService.enqueueTask(taskPayload);
         } catch (metricsError) {
@@ -256,8 +252,8 @@ export default function CollectionScreen() {
       const items: Song[] = Array.isArray(res)
         ? res
         : Array.isArray(res?.items)
-        ? res.items
-        : [];
+          ? res.items
+          : [];
       setSongs(items);
 
       // Forzar una re-renderización completa navegando a la misma ruta
@@ -284,8 +280,8 @@ export default function CollectionScreen() {
       allSongs = Array.isArray(res)
         ? res
         : Array.isArray(res?.items)
-        ? res.items
-        : [];
+          ? res.items
+          : [];
     } catch (e) {
       console.warn(
         "CollectionScreen: No se pudieron obtener canciones para Play All",
@@ -311,13 +307,13 @@ export default function CollectionScreen() {
     // Orden final (respetar shuffle si está activo)
     const ordered = isShuffleActive
       ? (() => {
-          const a = ids.slice();
-          for (let i = a.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [a[i], a[j]] = [a[j], a[i]];
-          }
-          return a;
-        })()
+        const a = ids.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      })()
       : ids.slice(); // usar copia para asegurar que no mutamos accidentalmente estado global
 
     const type = (collection.type || "coleccion").toString().toLowerCase();
@@ -445,7 +441,7 @@ export default function CollectionScreen() {
   // FIX: Si la fecha programada ya pasó, considerar como NO programado aunque el estado diga lo contrario
   const isCollectionScheduled = React.useMemo(() => {
     if (isScheduled) return true;
-    
+
     const stateScheduled = (collection?.state ?? "").toLowerCase() === "programado";
     if (!stateScheduled) return false;
 
@@ -457,7 +453,7 @@ export default function CollectionScreen() {
         return false; // Ya pasó la fecha, mostrar como publicado
       }
     }
-    
+
     return true;
   }, [isScheduled, collection]);
 
@@ -478,11 +474,11 @@ export default function CollectionScreen() {
           />
         ) : (
           <CollectionHeader collection={collection} onBackPress={handleBack} onArtistPress={(id) =>
-              router.push({
-                pathname: "/user/[user_id]",
-                params: { user_id: id },
-              })
-            }/>
+            router.push({
+              pathname: "/user/[user_id]",
+              params: { user_id: id },
+            })
+          } />
         )}
 
         <View style={styles.tracksHeader}>
@@ -501,7 +497,7 @@ export default function CollectionScreen() {
                 style={[styles.addBtn, inLibrary && styles.addBtnActive]}
                 onPress={async () => {
                   if (isLoadingLibrary) return;
-                  
+
                   setIsLoadingLibrary(true);
                   try {
                     if (!inLibrary) {
@@ -543,7 +539,7 @@ export default function CollectionScreen() {
               <TouchableOpacity
                 onPress={async () => {
                   if (isLoadingLibrary) return;
-                  
+
                   setIsLoadingLibrary(true);
                   try {
                     if (!inLibrary) {
@@ -607,7 +603,7 @@ export default function CollectionScreen() {
               <View style={styles.playIconContainer}>
                 <TouchableOpacity onPress={handlePlayPause}>
                   {isPlaying &&
-                  currentSource ===
+                    currentSource ===
                     `${(collection?.type || "coleccion")
                       .toString()
                       .toLowerCase()} ${collection?.title || ""}`.trim() ? (
@@ -689,7 +685,7 @@ export default function CollectionScreen() {
 
         <Modal visible transparent animationType="fade" onRequestClose={handleBack}>
           <Pressable style={styles.modalOverlay} onPress={handleBack}>
-            <Pressable style={styles.modalCard} onPress={() => {}}>
+            <Pressable style={styles.modalCard} onPress={() => { }}>
               <View style={styles.modalImageContainer}>
                 <ImageBackground
                   source={require("@/assets/images/dark-background.png")}
@@ -874,7 +870,7 @@ export default function CollectionScreen() {
             if (!selectedSong) return;
             try {
               await playlistService.addSongToPlaylist(playlist.id, selectedSong.id, user);
-              const updatedPlaylist = {...playlist, cant_songs: playlist.cant_songs+1};
+              const updatedPlaylist = { ...playlist, cant_songs: playlist.cant_songs + 1 };
               setPlaylistsVisible(false);
               setToastMessage("Canción agregada a la playlist");
               setShowToast(true);
@@ -920,12 +916,12 @@ export default function CollectionScreen() {
             if (!selectedSong || !user) return;
             try {
               await notificationsService.sendNotificationForSharedSong(
-                user.id??"",
+                user.id ?? "",
                 user.username,
                 selectedSong.title || "Canción en Melodía",
                 friendId,
                 selectedSong.cover_url || null,
-                selectedSong.collection_id??""
+                selectedSong.collection_id ?? ""
               );
             } catch (error: any) {
               console.error("Error sharing song with friend:", error);
@@ -937,7 +933,7 @@ export default function CollectionScreen() {
             if (!selectedSong || !user) return;
             const link = MELODIA_SONG_REDIRECTION_WEB_URL + selectedSong.collection_id;
             const songTitle = selectedSong.title || "Canción en Melodía";
-            
+
             try {
               const result = await Share.share({
                 message: `Escuchá esta canción: ${songTitle}\n${link}`,
@@ -947,7 +943,7 @@ export default function CollectionScreen() {
               if (result.action === Share.sharedAction) {
                 setToastMessage("Compartida recientemente");
                 setShowToast(true);
-                
+
                 const taskPayload = {
                   endpoint: `${METRICS_URL}/share-song`,
                   method: 'POST',
@@ -989,67 +985,67 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  loadingContainer: { 
-    flex: 1, 
-    justifyContent: "center", 
-    alignItems: "center", 
-    backgroundColor: "#0B0B0B" 
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#0B0B0B"
   },
-  skeletonWrapper: { 
-    width: "100%", 
-    alignItems: "center", 
-    paddingTop: 24 
+  skeletonWrapper: {
+    width: "100%",
+    alignItems: "center",
+    paddingTop: 24
   },
-  skeletonHeader: { 
-    width: "43%", 
-    aspectRatio: 1, 
-    backgroundColor: "#1E1E1E", 
-    marginBottom: 12, 
-    alignSelf: "center", 
-    marginTop: -20, 
-    borderRadius: 8 
+  skeletonHeader: {
+    width: "43%",
+    aspectRatio: 1,
+    backgroundColor: "#1E1E1E",
+    marginBottom: 12,
+    alignSelf: "center",
+    marginTop: -20,
+    borderRadius: 8
   },
-  skeletonList: { 
-    width: "100%", 
-    paddingHorizontal: 16, 
-    marginTop: 12 
+  skeletonList: {
+    width: "100%",
+    paddingHorizontal: 16,
+    marginTop: 12
   },
-  skeletonItem: { 
-    width: "86%", 
-    height: 48, 
-    backgroundColor: "#232323", 
-    borderRadius: 8, 
-    marginBottom: 20, 
-    alignSelf: "center" 
+  skeletonItem: {
+    width: "86%",
+    height: 48,
+    backgroundColor: "#232323",
+    borderRadius: 8,
+    marginBottom: 20,
+    alignSelf: "center"
   },
-  modalOverlay: { 
-    flex: 1, 
-    backgroundColor: "rgba(0,0,0,0.6)", 
-    justifyContent: "center", 
-    alignItems: "center", 
-    paddingHorizontal: 20 
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 20
   },
-  modalCard: { 
-    width: "100%", 
-    maxWidth: 320, 
-    height: 240, 
-    backgroundColor: "transparent", 
-    padding: 0, 
-    borderRadius: 12, 
-    alignItems: "center", 
-    justifyContent: "center", 
-    overflow: 'hidden' 
+  modalCard: {
+    width: "100%",
+    maxWidth: 320,
+    height: 240,
+    backgroundColor: "transparent",
+    padding: 0,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: 'hidden'
   },
-  modalImageContainer: { 
-    width: "100%", 
-    height: "100%", 
-    justifyContent: "center", 
-    alignItems: "center" 
+  modalImageContainer: {
+    width: "100%",
+    height: "100%",
+    justifyContent: "center",
+    alignItems: "center"
   },
-  modalBg: { 
-    width: "100%", 
-    height: "100%", 
-    justifyContent: "center", 
+  modalBg: {
+    width: "100%",
+    height: "100%",
+    justifyContent: "center",
     alignItems: "center"
   },
   modalContent: {
@@ -1059,31 +1055,31 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  modalTitle: { 
-    color: COLORS.textPrimary, 
-    fontSize: 18, 
-    marginBottom: 10, 
-    textAlign: "center", 
-    paddingHorizontal: 8 
+  modalTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 18,
+    marginBottom: 10,
+    textAlign: "center",
+    paddingHorizontal: 8
   },
-  modalText: { 
-    color: "#ccc", 
-    textAlign: "center", 
-    marginBottom: 16, 
-    fontSize: 14, 
-    lineHeight: 20, 
-    paddingHorizontal: 12, 
-    flexWrap: "wrap" 
+  modalText: {
+    color: "#ccc",
+    textAlign: "center",
+    marginBottom: 16,
+    fontSize: 14,
+    lineHeight: 20,
+    paddingHorizontal: 12,
+    flexWrap: "wrap"
   },
-  modalButton: { 
-    backgroundColor: "rgba(34, 34, 34, 0.9)", 
-    paddingVertical: 12, 
-    paddingHorizontal: 26, 
-    borderRadius: 8 
+  modalButton: {
+    backgroundColor: "rgba(34, 34, 34, 0.9)",
+    paddingVertical: 12,
+    paddingHorizontal: 26,
+    borderRadius: 8
   },
-  modalButtonText: { 
-    color: COLORS.textPrimary, 
-    fontWeight: "600" 
+  modalButtonText: {
+    color: COLORS.textPrimary,
+    fontWeight: "600"
   },
   stickyHeader: {
     position: 'absolute',

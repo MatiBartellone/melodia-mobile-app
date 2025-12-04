@@ -123,7 +123,7 @@ export default function GenreCollectionsScreen() {
                 end={{ x: 0, y: 1 }}
                 style={styles.header}
             >
-                <TouchableOpacity onPress={() => router.replace("/(tabs)/search")} style={styles.backButton}>
+                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
                     <Feather name="arrow-left" size={24} color={COLORS.textPrimary} />
                 </TouchableOpacity>
                 <AppText weight="bold" style={styles.headerTitle}>{name || 'Género'}</AppText>
