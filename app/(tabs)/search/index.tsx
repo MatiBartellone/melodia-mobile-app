@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { router } from 'expo-router';
 import { View, StyleSheet, ScrollView, Animated, TouchableOpacity, Dimensions, FlatList, Image } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
@@ -197,12 +198,21 @@ export default function SearchScreen() {
           username={user.username}
           photo={user.profilePhoto}
           right={
-            <AppText
-              weight="bold"
-              style={{ color: COLORS.textPrimary, fontSize: 24 }}
-            >
-              Buscar
-            </AppText>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flex: 1 }}>
+              <AppText
+                weight="bold"
+                style={{ color: COLORS.textPrimary, fontSize: 24 }}
+              >
+                Buscar
+              </AppText>
+              <TouchableOpacity
+                onPress={() => router.push("/(tabs)/search/audio-recognition")}
+                style={styles.micButton}
+                activeOpacity={0.8}
+              >
+                <Feather name="mic" size={20} color="#fff" />
+              </TouchableOpacity>
+            </View>
           }
         />
       </Animated.View>
@@ -457,5 +467,18 @@ const styles = StyleSheet.create({
   genreText: {
     fontSize: 16,
     color: '#fff',
+  },
+  micButton: {
+    backgroundColor: COLORS.secondary,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: COLORS.secondary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
   },
 });
