@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from "react";
-import { router } from 'expo-router';
+import React, { useState, useRef, useEffect, useCallback } from "react";
+import { router, useFocusEffect } from 'expo-router';
 import { View, StyleSheet, ScrollView, Animated, TouchableOpacity, Dimensions, FlatList, Image } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import Header from "@/components/tabs/Header";
@@ -14,6 +14,8 @@ import usersService from "@/services/usersService";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { LinearGradient } from "expo-linear-gradient";
 import { Skeleton } from "moti/skeleton";
+import { playlistService } from "@/services/playlistService";
+import { Playlist } from "@/types/playlist";
 
 const { width } = Dimensions.get("window");
 const COLUMN_COUNT = 2;
@@ -49,9 +51,13 @@ export default function SearchScreen() {
   const [searchText, setSearchText] = useState("");
   const [genres, setGenres] = useState<{ code: string, name: string }[]>([]);
   const [suggestedArtists, setSuggestedArtists] = useState<any[]>([]);
+  const [thematicPlaylists, setThematicPlaylists] = useState<Playlist[]>([]);
   const [loadingGenres, setLoadingGenres] = useState(true);
   const [loadingArtists, setLoadingArtists] = useState(true);
-
+  const [loadingPlaylists, setLoadingPlaylists] = useState(true);
+  const [showHiddenPlaylists, setShowHiddenPlaylists] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedPlaylists, setSelectedPlaylists] = useState<Set<string>>(new Set());
   const [preferredGenres, setPreferredGenres] = useState<string[]>([]);
   const [preferredGenreSongs, setPreferredGenreSongs] = useState<any[]>([]);
   const [loadingPreferredGenres, setLoadingPreferredGenres] = useState(true);
@@ -61,6 +67,13 @@ export default function SearchScreen() {
     loadSuggestedArtists();
     loadPreferredGenreSongs();
   }, []);
+
+  // Recargar playlists temáticas cada vez que la pantalla se enfoque
+  useFocusEffect(
+    useCallback(() => {
+      loadThematicPlaylists();
+    }, [])
+  );
 
   const loadGenres = async () => {
     try {
@@ -122,6 +135,18 @@ export default function SearchScreen() {
       console.error("Error loading suggested artists:", error);
     } finally {
       setLoadingArtists(false);
+    }
+  };
+
+  const loadThematicPlaylists = async () => {
+    try {
+      setLoadingPlaylists(true);
+      const data = await playlistService.getThematicPlaylists();
+      setThematicPlaylists(data);
+    } catch (error) {
+      console.error("Error loading thematic playlists:", error);
+    } finally {
+      setLoadingPlaylists(false);
     }
   };
 
@@ -216,6 +241,95 @@ export default function SearchScreen() {
     });
   };
 
+  const handlePlaylistPress = (playlistId: string) => {
+    router.push({
+      pathname: "/(tabs-alt)/playlist/[playlistId]",
+      params: { playlistId }
+    });
+  };
+
+  const handleToggleHidePlaylist = async (playlistId: string) => {
+    try {
+      await playlistService.toggle_hide_thematic_playlist(playlistId);
+      // Recargar las playlists después de cambiar el estado
+      await loadThematicPlaylists();
+      setToast({
+        visible: true,
+        message: "Playlist actualizada correctamente",
+        type: "success"
+      });
+      setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 2000);
+    } catch (error) {
+      console.error("Error toggling hide playlist:", error);
+      setToast({
+        visible: true,
+        message: "Error al actualizar la playlist",
+        type: "error"
+      });
+      setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 2000);
+    }
+  };
+
+  const handleToggleSelection = (playlistId: string) => {
+    const newSelected = new Set(selectedPlaylists);
+    if (newSelected.has(playlistId)) {
+      newSelected.delete(playlistId);
+    } else {
+      newSelected.add(playlistId);
+    }
+    setSelectedPlaylists(newSelected);
+  };
+
+  const handleConfirmHide = async () => {
+    if (selectedPlaylists.size === 0) {
+      setToast({
+        visible: true,
+        message: "Selecciona al menos una playlist",
+        type: "error"
+      });
+      setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 2000);
+      return;
+    }
+
+    try {
+      // Ocultar todas las playlists seleccionadas
+      await Promise.all(
+        Array.from(selectedPlaylists).map(playlistId =>
+          playlistService.toggle_hide_thematic_playlist(playlistId)
+        )
+      );
+
+      // Recargar las playlists
+      await loadThematicPlaylists();
+
+      setToast({
+        visible: true,
+        message: `${selectedPlaylists.size} playlist(s) ocultada(s)`,
+        type: "success"
+      });
+      setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 2000);
+
+      // Limpiar selección y salir del modo selección
+      setSelectedPlaylists(new Set());
+      setSelectionMode(false);
+      setShowHiddenPlaylists(false);
+    } catch (error) {
+      console.error("Error hiding playlists:", error);
+      setToast({
+        visible: true,
+        message: "Error al ocultar las playlists",
+        type: "error"
+      });
+      setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 2000);
+    }
+  };
+
+  const handleCancelSelection = () => {
+    setSelectedPlaylists(new Set());
+    setSelectionMode(false);
+    setShowHiddenPlaylists(false);
+  };
+
   const renderArtistItem = ({ item }: { item: any }) => (
     <TouchableOpacity
       style={styles.artistCard}
@@ -235,6 +349,72 @@ export default function SearchScreen() {
         </View>
       )}
       <AppText style={styles.artistName} numberOfLines={1}>{item.username || item.name}</AppText>
+    </TouchableOpacity>
+  );
+
+  const renderPlaylistItem = ({ item }: { item: Playlist }) => {
+    const isSelected = selectedPlaylists.has(item.id);
+
+    return (
+      <TouchableOpacity
+        style={styles.playlistCard}
+        onPress={() => selectionMode ? handleToggleSelection(item.id) : handlePlaylistPress(item.id)}
+        activeOpacity={0.8}
+      >
+        <View style={styles.playlistImageContainer}>
+          {item.frontpage_image_url ? (
+            <Image
+              source={{ uri: item.frontpage_image_url }}
+              style={styles.playlistImage}
+            />
+          ) : (
+            <View style={[styles.playlistImage, styles.playlistPlaceholder]}>
+              <Feather name="music" size={40} color="#fff" />
+            </View>
+          )}
+          {selectionMode && (
+            <View style={styles.selectionOverlay}>
+              <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
+                {isSelected && <Feather name="check" size={16} color="#fff" />}
+              </View>
+            </View>
+          )}
+        </View>
+        <AppText style={styles.playlistName} numberOfLines={2}>{item.name}</AppText>
+        <AppText style={styles.playlistSongs} numberOfLines={1}>
+          {item.cant_songs} {item.cant_songs === 1 ? 'canción' : 'canciones'}
+        </AppText>
+      </TouchableOpacity>
+    );
+  };
+
+  const renderHiddenPlaylistItem = ({ item }: { item: Playlist }) => (
+    <TouchableOpacity
+      style={styles.hiddenPlaylistCard}
+      onPress={() => handleToggleHidePlaylist(item.id)}
+      activeOpacity={0.8}
+    >
+      <View style={styles.hiddenOverlay}>
+        {item.frontpage_image_url ? (
+          <Image
+            source={{ uri: item.frontpage_image_url }}
+            style={styles.playlistImage}
+          />
+        ) : (
+          <View style={[styles.playlistImage, styles.playlistPlaceholder]}>
+            <Feather name="music" size={40} color="#fff" />
+          </View>
+        )}
+        <View style={styles.hiddenBadge}>
+          <Feather name="eye-off" size={16} color="#fff" />
+        </View>
+      </View>
+      <View style={styles.hiddenTextContainer}>
+        <AppText style={styles.playlistName} numberOfLines={2}>{item.name}</AppText>
+        <AppText style={styles.hiddenLabel} numberOfLines={1}>
+          Oculta • Toca para mostrar
+        </AppText>
+      </View>
     </TouchableOpacity>
   );
 
@@ -488,11 +668,136 @@ export default function SearchScreen() {
             </View>
           ) : null}
 
+          {/* Thematic Playlists Section */}
+          {loadingPlaylists ? (
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <AppText weight="bold" style={styles.sectionTitle}>
+                  Playlists Temáticas
+                </AppText>
+              </View>
+              <View style={styles.playlistsList}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  {[...Array(5)].map((_, index) => (
+                    <View key={`skeleton-playlist-${index}`} style={styles.playlistCard}>
+                      <Skeleton
+                        colorMode="dark"
+                        radius={8}
+                        height={140}
+                        width={140}
+                        backgroundColor="rgba(255,255,255,0.1)"
+                      />
+                      <View style={{ marginTop: 8 }}>
+                        <Skeleton
+                          colorMode="dark"
+                          radius={4}
+                          height={14}
+                          width={120}
+                          backgroundColor="rgba(255,255,255,0.1)"
+                        />
+                      </View>
+                      <View style={{ marginTop: 4 }}>
+                        <Skeleton
+                          colorMode="dark"
+                          radius={4}
+                          height={12}
+                          width={80}
+                          backgroundColor="rgba(255,255,255,0.1)"
+                        />
+                      </View>
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            </View>
+          ) : thematicPlaylists.length > 0 ? (
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <AppText weight="bold" style={styles.sectionTitle}>
+                  Playlists Temáticas
+                </AppText>
+                {!selectionMode && (
+                  <View style={{ position: 'relative' }}>
+                    <TouchableOpacity
+                      onPress={() => {
+                        setSelectionMode(true);
+                        setShowHiddenPlaylists(true);
+                      }}
+                      style={styles.moreButton}
+                      activeOpacity={0.7}
+                    >
+                      <Feather name="more-horizontal" size={24} color={COLORS.textSecondary} />
+                    </TouchableOpacity>
+                    {thematicPlaylists.filter(p => p.hidden).length > 0 && (
+                      <View style={styles.hiddenBadgeIndicator}>
+                        <AppText style={styles.hiddenBadgeText}>
+                          {thematicPlaylists.filter(p => p.hidden).length}
+                        </AppText>
+                      </View>
+                    )}
+                  </View>
+                )}
+              </View>
+
+              {selectionMode && (
+                <View style={styles.selectionContainer}>
+                  <AppText style={styles.selectionHint}>
+                    Selecciona las playlists que deseas ocultar
+                  </AppText>
+                  <View style={styles.selectionActions}>
+                    <TouchableOpacity
+                      onPress={handleCancelSelection}
+                      style={styles.cancelButton}
+                      activeOpacity={0.7}
+                    >
+                      <AppText weight="medium" style={styles.cancelButtonText}>Cancelar</AppText>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={handleConfirmHide}
+                      style={styles.confirmButton}
+                      activeOpacity={0.7}
+                    >
+                      <Feather name="eye-off" size={16} color="#fff" style={{ marginRight: 6 }} />
+                      <AppText weight="medium" style={styles.confirmButtonText}>
+                        Ocultar {selectedPlaylists.size > 0 ? `(${selectedPlaylists.size})` : ''}
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
+
+              {/* Playlists visibles */}
+              <FlatList
+                data={thematicPlaylists.filter(p => !p.hidden)}
+                renderItem={renderPlaylistItem}
+                keyExtractor={(item) => item.id}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.playlistsList}
+              />
+
+              {/* Playlists ocultas - se muestran cuando se pulsan los 3 puntos */}
+              {showHiddenPlaylists && thematicPlaylists.filter(p => p.hidden).length > 0 && (
+                <View style={styles.hiddenPlaylistsSection}>
+                  <AppText weight="medium" style={styles.hiddenSectionTitle}>
+                    Playlists Ocultas
+                  </AppText>
+                  <FlatList
+                    data={thematicPlaylists.filter(p => p.hidden)}
+                    renderItem={renderHiddenPlaylistItem}
+                    keyExtractor={(item) => item.id}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.playlistsList}
+                  />
+                </View>
+              )}
+            </View>
+          ) : null}
+
           <AppText weight="bold" style={styles.sectionTitle}>
             Todos los géneros
-          </AppText>
-
-          <View style={styles.grid}>
+          </AppText>          <View style={styles.grid}>
             {loadingGenres ? (
               <>
                 {[...Array(8)].map((_, index) => (
@@ -591,6 +896,79 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginBottom: 16,
   },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  moreButton: {
+    padding: 4,
+  },
+  selectionContainer: {
+    marginBottom: 16,
+  },
+  selectionActions: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  cancelButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  cancelButtonText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+  },
+  confirmButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    backgroundColor: COLORS.melodiaPrimary,
+  },
+  confirmButtonText: {
+    color: '#fff',
+    fontSize: 14,
+  },
+  selectionHint: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    fontStyle: 'italic',
+  },
+  playlistImageContainer: {
+    position: 'relative',
+  },
+  selectionOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkbox: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: '#fff',
+    backgroundColor: 'transparent',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkboxSelected: {
+    backgroundColor: COLORS.melodiaPrimary,
+    borderColor: COLORS.melodiaPrimary,
+  },
   artistsList: {
     paddingRight: 20,
   },
@@ -620,6 +998,86 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.textPrimary,
     textAlign: 'center',
+  },
+  playlistsList: {
+    paddingRight: 20,
+  },
+  playlistCard: {
+    marginRight: 16,
+    width: 140,
+  },
+  playlistImage: {
+    width: 140,
+    height: 140,
+    borderRadius: 8,
+    marginBottom: 8,
+    backgroundColor: '#333',
+  },
+  playlistPlaceholder: {
+    backgroundColor: COLORS.secondary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  playlistName: {
+    fontSize: 14,
+    color: COLORS.textPrimary,
+    fontWeight: '600',
+  },
+  playlistSongs: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  hiddenPlaylistsSection: {
+    marginTop: 20,
+  },
+  hiddenSectionTitle: {
+    fontSize: 16,
+    color: COLORS.textSecondary,
+    marginBottom: 12,
+  },
+  hiddenPlaylistCard: {
+    marginRight: 16,
+    width: 140,
+  },
+  hiddenOverlay: {
+    position: 'relative',
+  },
+  hiddenBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    borderRadius: 12,
+    padding: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  hiddenTextContainer: {
+    marginTop: 8,
+  },
+  hiddenLabel: {
+    fontSize: 11,
+    color: COLORS.melodiaPrimary,
+    marginTop: 2,
+    fontStyle: 'italic',
+  },
+  hiddenBadgeIndicator: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: COLORS.melodiaPrimary,
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  hiddenBadgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
   grid: {
     flexDirection: 'row',
