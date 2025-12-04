@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import catalogService from "@/services/catalogService";
 import usersService from "@/services/usersService";
 import { LinearGradient } from "expo-linear-gradient";
+import { Skeleton } from "moti/skeleton";
 
 const { width } = Dimensions.get("window");
 const COLUMN_COUNT = 2;
@@ -45,6 +46,8 @@ export default function SearchScreen() {
   const [searchText, setSearchText] = useState("");
   const [genres, setGenres] = useState<{ code: string, name: string }[]>([]);
   const [suggestedArtists, setSuggestedArtists] = useState<any[]>([]);
+  const [loadingGenres, setLoadingGenres] = useState(true);
+  const [loadingArtists, setLoadingArtists] = useState(true);
 
   useEffect(() => {
     loadGenres();
@@ -53,19 +56,26 @@ export default function SearchScreen() {
 
   const loadGenres = async () => {
     try {
+      setLoadingGenres(true);
       const data = await catalogService.availableGenres();
       if (data && Array.isArray(data)) {
         setGenres(data);
       }
     } catch (error) {
       console.error("Error loading genres:", error);
+    } finally {
+      setLoadingGenres(false);
     }
   };
 
   const loadSuggestedArtists = async () => {
-    if (!user || !user.id) return;
+    if (!user || !user.id) {
+      setLoadingArtists(false);
+      return;
+    }
 
     try {
+      setLoadingArtists(true);
       const followingData = await usersService.getFollowing(user.id, 'artist');
       const following = followingData.follows || [];
       const followingIds = new Set(following.map((f: any) => f.id));
@@ -102,6 +112,8 @@ export default function SearchScreen() {
 
     } catch (error) {
       console.error("Error loading suggested artists:", error);
+    } finally {
+      setLoadingArtists(false);
     }
   };
 
@@ -238,7 +250,38 @@ export default function SearchScreen() {
         </View>
 
         <View style={styles.content}>
-          {suggestedArtists.length > 0 && (
+          {/* Suggested Artists Section */}
+          {loadingArtists ? (
+            <View style={styles.section}>
+              <AppText weight="bold" style={styles.sectionTitle}>
+                Artistas que te podrían gustar
+              </AppText>
+              <View style={styles.artistsList}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  {[...Array(5)].map((_, index) => (
+                    <View key={`skeleton-artist-${index}`} style={styles.artistCard}>
+                      <Skeleton
+                        colorMode="dark"
+                        radius={50}
+                        height={100}
+                        width={100}
+                        backgroundColor="rgba(255,255,255,0.1)"
+                      />
+                      <View style={{ marginTop: 8 }}>
+                        <Skeleton
+                          colorMode="dark"
+                          radius={4}
+                          height={14}
+                          width={80}
+                          backgroundColor="rgba(255,255,255,0.1)"
+                        />
+                      </View>
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            </View>
+          ) : suggestedArtists.length > 0 ? (
             <View style={styles.section}>
               <AppText weight="bold" style={styles.sectionTitle}>
                 Artistas que te podrían gustar
@@ -252,35 +295,53 @@ export default function SearchScreen() {
                 contentContainerStyle={styles.artistsList}
               />
             </View>
-          )}
+          ) : null}
 
           <AppText weight="bold" style={styles.sectionTitle}>
             Todos los géneros
           </AppText>
 
           <View style={styles.grid}>
-            {genres.map((genre, index) => {
-              const colors = GENRE_COLORS[index % GENRE_COLORS.length];
-              return (
-                <TouchableOpacity
-                  key={genre.code}
-                  style={styles.genreCard}
-                  onPress={() => handleGenrePress(genre)}
-                  activeOpacity={0.9}
-                >
-                  <LinearGradient
-                    colors={colors}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.genreGradient}
-                  >
-                    <AppText weight="bold" style={styles.genreText}>
-                      {genre.name}
-                    </AppText>
-                  </LinearGradient>
-                </TouchableOpacity>
-              );
-            })}
+            {loadingGenres ? (
+              <>
+                {[...Array(8)].map((_, index) => (
+                  <View key={`skeleton-genre-${index}`} style={styles.genreCard}>
+                    <Skeleton
+                      colorMode="dark"
+                      radius={8}
+                      height={100}
+                      width={ITEM_WIDTH}
+                      backgroundColor="rgba(255,255,255,0.1)"
+                    />
+                  </View>
+                ))}
+              </>
+            ) : (
+              <>
+                {genres.map((genre, index) => {
+                  const colors = GENRE_COLORS[index % GENRE_COLORS.length];
+                  return (
+                    <TouchableOpacity
+                      key={genre.code}
+                      style={styles.genreCard}
+                      onPress={() => handleGenrePress(genre)}
+                      activeOpacity={0.9}
+                    >
+                      <LinearGradient
+                        colors={colors}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.genreGradient}
+                      >
+                        <AppText weight="bold" style={styles.genreText}>
+                          {genre.name}
+                        </AppText>
+                      </LinearGradient>
+                    </TouchableOpacity>
+                  );
+                })}
+              </>
+            )}
           </View>
         </View>
       </ScrollView>
@@ -290,7 +351,7 @@ export default function SearchScreen() {
         message={toast.message}
         type={toast.type}
       />
-    </View>
+    </View >
   );
 }
 
