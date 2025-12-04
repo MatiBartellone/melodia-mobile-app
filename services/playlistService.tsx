@@ -359,4 +359,23 @@ export const playlistService = {
     return data;
   },
 
+  async getThematicPlaylists(): Promise<Playlist[]> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/thematic-playlists/`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Playlists Temáticas");
+    }
+    const data = await response.json();
+    return data.playlists || [];
+  },
+
+  async toggle_hide_thematic_playlist(playlistId: string): Promise<void> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/thematic-playlists/${playlistId}/toggle-hide`, {
+      method: "PATCH",
+    });
+    if (!response.ok) {
+      await formatError(response, "Error al ocultar/mostrar la playlist temática");
+    }
+    return;
+  },
+  
 };
