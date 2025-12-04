@@ -43,20 +43,20 @@ export const usersService = {
       return null;
     }
 
-      const data = await res.json();
-      return data.message;
-    },
+    const data = await res.json();
+    return data.message;
+  },
 
-  async getPublicUser(userId: string) : Promise<PublicUser> {
-      const res = await fetchWithAuth(`${USERS_BASE}/${userId}`);
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw { status: res.status, ...err };
-      }
-      let data = await res.json();
-      data.id = userId;
-      return data;
-    },
+  async getPublicUser(userId: string): Promise<PublicUser> {
+    const res = await fetchWithAuth(`${USERS_BASE}/${userId}`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw { status: res.status, ...err };
+    }
+    let data = await res.json();
+    data.id = userId;
+    return data;
+  },
 
   async getMyProfile(): Promise<User> {
     const res = await fetchWithAuth(`${USERS_BASE}/me`);
@@ -155,18 +155,50 @@ export const usersService = {
     }
   },
 
+  async patchUserPreferenceAutoplay() {
+    try {
+      const url = `${USERS_BASE}/preferences/autoplay`;
+      const res = await fetchWithAuth(url, { method: "PATCH" });
+      if (!res.ok) {
+        console.error("Error patching user preference autoplay:", res.status, await res.text());
+        return null;
+      }
+      const data = await res.json();
+      return data;
+    } catch (error) {
+      console.error("Error in patchUserPreferenceAutoplay:", error);
+      return null;
+    }
+  },
+
+  async getUserPreferenceAutoplay() {
+    try {
+      const url = `${USERS_BASE}/preferences/autoplay`;
+      const res = await fetchWithAuth(url);
+      if (!res.ok) {
+        console.error("Error fetching user preference autoplay:", res.status, await res.text());
+        return null;
+      }
+      const data = await res.json();
+      return data;
+    } catch (error) {
+      console.error("Error in getUserPreferenceAutoplay:", error);
+      return null;
+    }
+  },
+
   async getNotificationPreferences(): Promise<Record<string, boolean> | null> {
     try {
       const url = `${USERS_BASE}/preferences/notifications`;
       const res = await fetchWithAuth(url, {
         method: "GET",
       });
-      
+
       if (!res.ok) {
         console.error("Error fetching notification preferences:", await res.text());
         return null;
       }
-      
+
       const data = await res.json();
       return data;
     } catch (error) {
@@ -185,12 +217,12 @@ export const usersService = {
         },
         body: JSON.stringify(preferences),
       });
-      
+
       if (!res.ok) {
         console.error("Error updating notification preferences:", res.status, await res.text());
         return false;
       }
-      
+
       return true;
     } catch (error) {
       console.error("Error in updateNotificationPreferences:", error);
@@ -204,12 +236,12 @@ export const usersService = {
       const res = await fetchWithAuth(url, {
         method: "GET",
       });
-      
+
       if (!res.ok) {
         console.error("Error fetching muted artists:", await res.text());
         return [];
       }
-      
+
       const data = await res.json();
       return data.mutedArtists || [];
     } catch (error) {
@@ -224,12 +256,12 @@ export const usersService = {
       const res = await fetchWithAuth(url, {
         method: "PUT",
       });
-      
+
       if (!res.ok) {
         console.error("Error muting artist:", res.status, await res.text());
         return false;
       }
-      
+
       return true;
     } catch (error) {
       console.error("Error in muteArtist:", error);
@@ -243,12 +275,12 @@ export const usersService = {
       const res = await fetchWithAuth(url, {
         method: "DELETE",
       });
-      
+
       if (!res.ok) {
         console.error("Error unmuting artist:", res.status, await res.text());
         return false;
       }
-      
+
       return true;
     } catch (error) {
       console.error("Error in unmuteArtist:", error);
@@ -269,11 +301,11 @@ export const usersService = {
 
   async getFriends(userId: string) {
     try {
-      const [{follows: followers}, {follows: followings}] = await Promise.all([
+      const [{ follows: followers }, { follows: followings }] = await Promise.all([
         usersService.getFollowers(userId),
         usersService.getFollowing(userId),
       ]);
-  
+
       if (!Array.isArray(followers) || !Array.isArray(followings)) {
         return [];
       }
@@ -288,5 +320,5 @@ export const usersService = {
     }
   }
 };
-  
+
 export default usersService;
