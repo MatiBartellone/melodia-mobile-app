@@ -703,6 +703,41 @@ export const catalogService = {
     return await handleJsonResponse(res);
   },
 
+  async recognizeAudio(uri: string): Promise<{ title: string; artist: string; album?: string } | null> {
+    const token = await getAccessToken();
+    const form = new FormData();
+    
+    // @ts-ignore
+    form.append("file", {
+      uri: uri,
+      name: "recording.m4a",
+      type: "audio/m4a",
+    });
+
+    const headers: Record<string, string> = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      Accept: "application/json",
+    };
+
+    try {
+      const res = await fetchWithAuth(`${CATALOG_SERVICE_URL}/recognize`, {
+        method: "POST",
+        headers,
+        body: form as any,
+      });
+
+      if (!res.ok) {
+        console.error("Recognition failed", await res.text());
+        return null;
+      }
+
+      return await res.json();
+    } catch (e) {
+      console.error("Error recognizing audio", e);
+      return null;
+    }
+  },
+
 // ... (inside catalogService object)
 
   async generateCover(prompt: string): Promise<string> {
