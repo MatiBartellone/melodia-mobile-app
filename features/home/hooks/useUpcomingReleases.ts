@@ -14,7 +14,7 @@ export function useUpcomingReleases() {
   const [hasMore, setHasMore] = useState(true);
   const [followingArtists, setFollowingArtists] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(0);
-  
+
   const lastOffsetRef = useRef(0);
   const loadingRef = useRef(false);
 
@@ -30,18 +30,18 @@ export function useUpcomingReleases() {
 
   const mapReleaseToCard = useCallback((rel: NewReleasesFromArtistsResponse): HomeCard => (
     {
-    id: `upcoming-release-${rel.collection_id}`,
-    collection_id: rel.collection_id,
-    title: rel.title,
-    imageUrl: rel.cover_url || undefined,
-    subtitle: Array.isArray(rel.artists_names) ? rel.artists_names[0] : undefined,
-    isUpcomingRelease: true, // Nueva propiedad para identificar próximos lanzamientos
-    songsIds: Array.isArray(rel.songs_id) ? rel.songs_id : [],
-    scheduled_date: rel.scheduled_date, // Para la cuenta regresiva
-  }), []);
+      id: `upcoming-release-${rel.collection_id}`,
+      collection_id: rel.collection_id,
+      title: rel.title,
+      imageUrl: rel.cover_url || undefined,
+      subtitle: Array.isArray(rel.artists_names) ? rel.artists_names[0] : undefined,
+      isUpcomingRelease: true, // Nueva propiedad para identificar próximos lanzamientos
+      songsIds: Array.isArray(rel.songs_id) ? rel.songs_id : [],
+      scheduled_date: rel.scheduled_date, // Para la cuenta regresiva
+    }), []);
 
   const followingArtistsRef = useRef<string[]>([]);
-  
+
   const loadFollowingArtists = useCallback(async () => {
     try {
       const me = await usersService.getMyProfile();
@@ -51,12 +51,12 @@ export function useUpcomingReleases() {
         followingArtistsRef.current = [];
         return [];
       }
-      
+
       const followingRaw = await usersService.getFollowing(myId, "artist");
       const artists: string[] = Array.isArray(followingRaw.follows)
         ? followingRaw.follows.map((f: any) => f.id).filter(Boolean)
         : [];
-      
+
       setFollowingArtists(artists);
       followingArtistsRef.current = artists;
       return artists;
@@ -72,14 +72,14 @@ export function useUpcomingReleases() {
     if (loadingRef.current) {
       return;
     }
-    
+
     loadingRef.current = true;
     setIsLoading(true);
     setError(null);
-    
+
     // Forzar esqueletos por un momento para que se vean
     setItems([]);
-    
+
     try {
       let artists = followingArtistsRef.current;
       if (artists.length === 0) {
@@ -99,14 +99,21 @@ export function useUpcomingReleases() {
         0,
         ITEMS_PER_PAGE
       );
-      
+
       const releasesArray = Array.isArray(data) ? data : [];
-      
+
+      // Filtrar lanzamientos que ya pasaron (por si el backend tiene delay en actualizar)
+      const now = new Date();
+      const validReleases = releasesArray.filter(r => {
+        if (!r.scheduled_date) return true;
+        return new Date(r.scheduled_date) > now;
+      });
+
       // Pequeño delay para mostrar esqueletos
       await new Promise(resolve => setTimeout(resolve, 300));
-      
-      setItems(releasesArray);
-      setHasMore(releasesArray.length >= ITEMS_PER_PAGE);
+
+      setItems(validReleases);
+      setHasMore(validReleases.length >= ITEMS_PER_PAGE);
       setCurrentPage(0);
     } catch (e) {
       setError(e instanceof Error ? e : new Error(String(e)));
@@ -119,7 +126,7 @@ export function useUpcomingReleases() {
 
   const loadMore = useCallback(async () => {
     if (!hasMore || isFetchingMore || followingArtistsRef.current.length === 0) return;
-    
+
     setIsFetchingMore(true);
     try {
       const nextPage = currentPage + 1;
@@ -128,7 +135,7 @@ export function useUpcomingReleases() {
         nextPage,
         ITEMS_PER_PAGE
       );
-      
+
       const moreArray = Array.isArray(more) ? more : [];
       setItems((prev) => [...prev, ...moreArray]);
       setHasMore(moreArray.length >= ITEMS_PER_PAGE);
@@ -158,10 +165,18 @@ export function useUpcomingReleases() {
         0,
         ITEMS_PER_PAGE
       );
-      
+
       const releasesArray = Array.isArray(data) ? data : [];
-      setItems(releasesArray);
-      setHasMore(releasesArray.length >= ITEMS_PER_PAGE);
+
+      // Filtrar lanzamientos que ya pasaron
+      const now = new Date();
+      const validReleases = releasesArray.filter(r => {
+        if (!r.scheduled_date) return true;
+        return new Date(r.scheduled_date) > now;
+      });
+
+      setItems(validReleases);
+      setHasMore(validReleases.length >= ITEMS_PER_PAGE);
       setCurrentPage(0);
     } catch (e) {
       console.error("useUpcomingReleases: refresh error", e);
@@ -185,7 +200,7 @@ export function useUpcomingReleases() {
     };
   }, [loadInitialReleases, resetState]);
 
-  const section: HomeSection | null = 
+  const section: HomeSection | null =
     isLoading && items.length === 0 ? {
       title: "Próximos Lanzamientos",
       cards: buildSkeletonCards(),

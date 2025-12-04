@@ -666,9 +666,9 @@ export const catalogService = {
   },
 
   async listNewReleasesFromArtists(artistIds: string[], page?: number, limit?: number): Promise<[NewReleasesFromArtistsResponse]> {
-    var endpoint = `${CATALOG_SERVICE_URL}/collection/new-releases-from-artists`;
+    var endpoint = `${CATALOG_SERVICE_URL}/collection/new-releases-from-artists?t=${Date.now()}`;
     if (page !== undefined && limit !== undefined) {
-      endpoint += `?page=${page}&limit=${limit}`;
+      endpoint += `&page=${page}&limit=${limit}`;
     }
     const res = await fetchWithAuth(endpoint, {
       method: "POST",
@@ -680,9 +680,9 @@ export const catalogService = {
   },
 
   async listUpcomingReleasesFromArtists(artistIds: string[], page?: number, limit?: number): Promise<[NewReleasesFromArtistsResponse]> {
-    var endpoint = `${CATALOG_SERVICE_URL}/collection/upcoming-releases-from-artists`;
+    var endpoint = `${CATALOG_SERVICE_URL}/collection/upcoming-releases-from-artists?t=${Date.now()}`;
     if (page !== undefined && limit !== undefined) {
-      endpoint += `?page=${page}&limit=${limit}`;
+      endpoint += `&page=${page}&limit=${limit}`;
     }
     const res = await fetchWithAuth(endpoint, {
       method: "POST",

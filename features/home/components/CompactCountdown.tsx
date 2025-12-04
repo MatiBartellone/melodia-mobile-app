@@ -1,13 +1,14 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { COLORS } from "@/constants/colors";
 import { Feather } from "@expo/vector-icons";
 
 interface CompactCountdownProps {
   targetDate: string; // ISO string
+  onFinish?: () => void;
 }
 
-const CompactCountdown: React.FC<CompactCountdownProps> = ({ targetDate }) => {
+const CompactCountdown: React.FC<CompactCountdownProps> = ({ targetDate, onFinish }) => {
   const targetMs = useMemo(() => {
     return Date.parse(targetDate) || 0;
   }, [targetDate]);
@@ -16,18 +17,25 @@ const CompactCountdown: React.FC<CompactCountdownProps> = ({ targetDate }) => {
     targetMs ? Math.max(0, targetMs - Date.now()) : 0
   );
 
+  const hasFinishedRef = useRef(false);
+
   useEffect(() => {
     if (!targetMs) return;
     
     const tick = () => {
       const rem = Math.max(0, targetMs - Date.now());
       setLeftMs(rem);
+
+      if (rem === 0 && !hasFinishedRef.current) {
+        hasFinishedRef.current = true;
+        onFinish?.();
+      }
     };
     
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [targetMs]);
+  }, [targetMs, onFinish]);
 
   if (!targetMs || leftMs <= 0) return null;
 
