@@ -15,15 +15,13 @@ export const usersService = {
     // Use Search Service endpoint
     const SEARCH_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/search/search";
     const url = `${SEARCH_BASE}?${params.toString()}`;
-    console.log("DEBUG: searchUsers URL:", url); 
-    
     const res = await fetchWithAuth(url, { signal: opts?.signal });
     if (!res.ok) {
       console.error("Error fetching users:", res.status, await res.text());
       return null;
     }
     const data = await res.json();
-    
+
     // Map SearchResponse to expected format
     // SearchItem.title corresponds to username/name
     const users = data.results.map((item: any) => ({
@@ -291,11 +289,43 @@ export const usersService = {
   async updatePreferredGenres(genres: string[]): Promise<boolean> {
     try {
       const url = `${USERS_BASE}/preferences/genres`;
-      console.log("updatePreferredGenres called with:", genres);
+      const res = await fetchWithAuth(url, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ genres }),
+      });
+
+      if (!res.ok) {
+        console.error("Error updating preferred genres:", res.status, await res.text());
+        return false;
+      }
+
       return true;
     } catch (error) {
       console.error("Error in updatePreferredGenres:", error);
       return false;
+    }
+  },
+
+  async getPreferredGenres(): Promise<string[]> {
+    try {
+      const url = `${USERS_BASE}/preferences/genres`;
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+      });
+
+      if (!res.ok) {
+        console.error("Error fetching preferred genres:", res.status, await res.text());
+        return [];
+      }
+
+      const data = await res.json();
+      return data.genres || [];
+    } catch (error) {
+      console.error("Error in getPreferredGenres:", error);
+      return [];
     }
   },
 
