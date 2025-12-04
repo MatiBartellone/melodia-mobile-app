@@ -5,6 +5,7 @@ import { useUser } from './user-context';
 import playbackService from '@/services/playbackService';
 import { authService } from '@/services/authService';
 import { PlaybackProgressTracker } from '@/components/player/utils/PlaybackProgressTracker';
+import { mediaNotificationService } from '@/services/mediaNotificationService';
 
 interface PlayerContextValue {
   playerManager: PlayerManager | null;
@@ -74,9 +75,24 @@ export const PlayerProvider = ({ children } : { children: React.ReactNode }) => 
     // Initialize tracker when player is set up
     const tracker = new PlaybackProgressTracker(playerManager, user);
 
+    // Initialize media notification service
+    try {
+      console.log('PlayerProvider: Initializing media notification service');
+      mediaNotificationService.initialize(playerManager);
+    } catch (error) {
+      console.warn('PlayerProvider: Failed to initialize media notification service:', error);
+    }
+
     return () => {
       // Cleanup tracker
       tracker.destroy();
+      
+      // Cleanup media notification service
+      try {
+        mediaNotificationService.destroy();
+      } catch (error) {
+        console.warn('PlayerProvider: Failed to cleanup media notification service:', error);
+      }
     };
   }, [playerManager, isPlayerReady]);
 
