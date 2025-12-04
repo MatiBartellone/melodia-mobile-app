@@ -214,8 +214,7 @@ export const catalogService = {
     // quick client-side mime check (coincide con handler)
     if (!allowedAudioMimes.includes(file.type)) {
       throw new Error(
-        `invalid-mime|expected one of ${allowedAudioMimes.join(", ")}, got: ${
-          file.type
+        `invalid-mime|expected one of ${allowedAudioMimes.join(", ")}, got: ${file.type
         }`
       );
     }
@@ -340,8 +339,8 @@ export const catalogService = {
     );
 
     if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`Error uploading video: ${text}`);
+      const text = await res.text();
+      throw new Error(`Error uploading video: ${text}`);
     }
     return true;
   },
@@ -512,11 +511,11 @@ export const catalogService = {
     query: string,
     type?: string,
     opts?: { signal?: AbortSignal },
-    filters?: { state?: string; [key: string]: any }
+    filters?: { state?: string;[key: string]: any }
   ) {
-  let url = `${CATALOG_SERVICE_URL}/items?q=${encodeURIComponent(query)}`;
+    let url = `${CATALOG_SERVICE_URL}/items?q=${encodeURIComponent(query)}`;
     if (type) url += `&type=${encodeURIComponent(type)}`;
-    
+
     // Add additional filters
     if (filters) {
       Object.entries(filters).forEach(([key, value]) => {
@@ -525,7 +524,7 @@ export const catalogService = {
         }
       });
     }
-    
+
     const res = await fetchWithAuth(url, { signal: opts?.signal });
     if (!res.ok) {
       console.error("Error searching catalog", await res.text());
@@ -558,7 +557,7 @@ export const catalogService = {
         state: "Publicado",
         limit: "100",
       });
-      
+
       const url = `${CATALOG_SERVICE_URL}/songs?${params.toString()}`;
       const res = await fetchWithAuth(url, {
         method: "GET",
@@ -598,6 +597,35 @@ export const catalogService = {
       return collections.items;
     } catch (error) {
       console.error("Error fetching albums by artist:", error);
+      throw error;
+    }
+  },
+
+  async getCollectionsByGenre(
+    genre: string,
+    page: number = 1,
+    limit: number = 20
+  ): Promise<any> {
+    try {
+      const headers = await this.authHeaders();
+      const params = new URLSearchParams({
+        q: "",
+        type: "collection",
+        genres: genre,
+        state: "Publicado",
+        page: page.toString(),
+        limit: limit.toString(),
+      });
+
+      const url = `${CATALOG_SERVICE_URL}/items?${params.toString()}`;
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+        headers,
+      });
+
+      return await handleJsonResponse(res);
+    } catch (error) {
+      console.error("Error fetching collections by genre:", error);
       throw error;
     }
   },
@@ -706,7 +734,7 @@ export const catalogService = {
   async recognizeAudio(uri: string): Promise<{ title: string; artist: string; album?: string } | null> {
     const token = await getAccessToken();
     const form = new FormData();
-    
+
     // @ts-ignore
     form.append("file", {
       uri: uri,
@@ -738,7 +766,7 @@ export const catalogService = {
     }
   },
 
-// ... (inside catalogService object)
+  // ... (inside catalogService object)
 
   async generateCover(prompt: string): Promise<string> {
     const headers = await this.authHeaders();
@@ -747,46 +775,46 @@ export const catalogService = {
       headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify({ prompt }),
     });
-    
+
     if (!res.ok) {
-        throw new Error("Failed to generate cover");
+      throw new Error("Failed to generate cover");
     }
-    
+
     const blob = await res.blob();
-    
+
     // Convert blob to base64 to write to file
     const reader = new FileReader();
     const base64Promise = new Promise<string>((resolve, reject) => {
-        reader.onload = () => {
-            const result = reader.result as string;
-            // Remove data:image/jpeg;base64, prefix
-            const base64 = result.split(',')[1];
-            resolve(base64);
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
+      reader.onload = () => {
+        const result = reader.result as string;
+        // Remove data:image/jpeg;base64, prefix
+        const base64 = result.split(',')[1];
+        resolve(base64);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
     });
-    
+
     const base64Data = await base64Promise;
-    
+
     // Save to temp file using legacy FileSystem API
     if (FileSystem.cacheDirectory) {
-        try {
-            const filename = `cover_${Date.now()}.jpg`;
-            const fileUri = `${FileSystem.cacheDirectory}${filename}`;
-            
-            await FileSystem.writeAsStringAsync(fileUri, base64Data, {
-                encoding: 'base64',
-            });
-            console.log("Saved cover to:", fileUri);
-            return fileUri;
-        } catch (e) {
-            console.error("Error saving file:", e);
-        }
+      try {
+        const filename = `cover_${Date.now()}.jpg`;
+        const fileUri = `${FileSystem.cacheDirectory}${filename}`;
+
+        await FileSystem.writeAsStringAsync(fileUri, base64Data, {
+          encoding: 'base64',
+        });
+        console.log("Saved cover to:", fileUri);
+        return fileUri;
+      } catch (e) {
+        console.error("Error saving file:", e);
+      }
     } else {
-        console.log("FileSystem.cacheDirectory is not available");
+      console.log("FileSystem.cacheDirectory is not available");
     }
-    
+
     // Fallback if FileSystem is not available
     console.log("Using base64 fallback");
     return `data:image/jpeg;base64,${base64Data}`;
@@ -817,7 +845,7 @@ export const catalogService = {
         limit: "1",
       });
       const url = `${CATALOG_SERVICE_URL}/songs?${params.toString()}`;
-      
+
       const res = await fetchWithAuth(url, {
         method: "GET",
         headers,
@@ -852,7 +880,7 @@ export const catalogService = {
         limit: limit.toString(),
       });
       const url = `${CATALOG_SERVICE_URL}/songs?${params.toString()}`;
-      
+
       const res = await fetchWithAuth(url, {
         method: "GET",
         headers,
@@ -871,7 +899,7 @@ export const catalogService = {
       return [];
     }
   }
- 
+
 };
 
 export default catalogService;
