@@ -1,4 +1,4 @@
-import { Slot } from "expo-router";
+import { Stack } from "expo-router";
 import { View, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -167,7 +167,7 @@ export default function RootLayout() {
                       <NotificationPreferencesProvider>
                         <View style={{ flex: 1 }}>
                           <LoadingSpinnerWrapper />
-                          <Slot />
+                          <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
                         </View>
                       </NotificationPreferencesProvider>
                     </BottomSheetModalProvider>

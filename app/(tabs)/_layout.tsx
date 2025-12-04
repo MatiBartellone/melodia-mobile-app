@@ -1,4 +1,4 @@
-import { router, Tabs, useFocusEffect } from "expo-router";
+import { Slot, router, useFocusEffect } from "expo-router";
 import CustomTabBar from "@/components/tabs/TabBar";
 import { StatusBar } from "expo-status-bar";
 import { View, StyleSheet } from "react-native";
@@ -13,8 +13,8 @@ import { useHasTrack } from '@/hooks/useHasTrack';
 
 
 export const TopBarMenuContext = createContext({
-  open: () => {},
-  close: () => {},
+  open: () => { },
+  close: () => { },
 });
 
 export default function TabsLayout() {
@@ -83,11 +83,11 @@ export default function TabsLayout() {
     >
       <View style={styles.container}>
         <StatusBar style="light" translucent />
-        <Tabs
-          screenOptions={{ headerShown: false }}
-          tabBar={(props) => <CustomTabBar {...props} />}
-        />
-  {useHasTrack() ? <PlayerBar /> : null}
+        <View style={styles.content}>
+          <Slot />
+        </View>
+        {useHasTrack() ? <PlayerBar /> : null}
+        <CustomTabBar />
         {/* Overlay y TopBarMenu */}
         {topBarVisible && (
           <>
@@ -115,5 +115,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  content: {
+    flex: 1,
   },
 });
