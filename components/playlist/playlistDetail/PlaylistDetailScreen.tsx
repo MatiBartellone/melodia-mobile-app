@@ -13,7 +13,13 @@ import { usePaginatedSortablePlaylistSongs } from "./orderUtils/usePaginatedSort
 import ShareSlidePanel from "@/components/ShareSlidePanel";
 
 
-export default function PlaylistDetailScreen({playlistId}: {playlistId: string}) {
+export default function PlaylistDetailScreen({
+  playlistId,
+  madeForYouSubtitle
+}: {
+  playlistId: string;
+  madeForYouSubtitle?: string;
+}) {
   const state = usePlaylistDetail(playlistId);
   const sortableState = usePaginatedSortablePlaylistSongs(playlistId);
   const {showToast} = usePlaylists();
@@ -121,6 +127,7 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         }}
         inLibrary={state.inLibrary}
         isLoadingLibrary={state.isLoadingLibrary}
+        madeForYouSubtitle={madeForYouSubtitle}
         onBackPress={handleBack}
       />
 

@@ -11,12 +11,20 @@ interface PlaylistHeaderProps {
   playlist: Playlist;
   isSortable?: boolean;
   onBackPress?: () => void;
+  subtitle?: string; // Para "Made For You" playlists
 }
 
-export default function PlaylistHeader({ playlist, isSortable = false, onBackPress }: PlaylistHeaderProps) {
+const isMadeForYouPlaylist = (playlist: Playlist): boolean => {
+  return playlist.playlist_type === "discover_weekly" || 
+         (playlist.playlist_type?.startsWith("daily_mix_") ?? false);
+};
+
+export default function PlaylistHeader({ playlist, isSortable = false, onBackPress, subtitle }: PlaylistHeaderProps) {
   const insets = useSafeAreaInsets();
   const coverUri = playlist.frontpage_image_url || null;
 
+  const isMadeForYou = isMadeForYouPlaylist(playlist);
+  
   return (
     <LinearGradient
       colors={[COLORS.tertiary, COLORS.background]}
@@ -41,12 +49,19 @@ export default function PlaylistHeader({ playlist, isSortable = false, onBackPre
           <MusicalNoteIcon color={COLORS.textSecondary} size={80} />
         </View>
       )}
-      <View style={styles.meta}>
+      <View style={styles.meta}>  
+
+      {!isMadeForYou && (
         <AppText weight="bold" style={styles.title} numberOfLines={2}>
           {playlist.name}
         </AppText>
+      )}
 
-        <View style={styles.infoRow}>
+      {isMadeForYou && subtitle ? (
+        <AppText style={styles.madeForYouSubtitle}>{subtitle}</AppText>
+      ) : (
+        !isMadeForYou && (
+          <View style={styles.infoRow}>
           <AppText style={styles.detailText}>
             {playlist.cant_songs} {playlist.cant_songs === 1 ? 'canción' : 'canciones'}
           </AppText>
@@ -55,8 +70,12 @@ export default function PlaylistHeader({ playlist, isSortable = false, onBackPre
             {playlist.public ? "Pública" : "Privada"}
           </AppText>
         </View>
+        )
+      )}
+
       </View>
     </LinearGradient>
+    
   );
 }
 
@@ -109,5 +128,14 @@ const styles = StyleSheet.create({
   dot: { 
     marginHorizontal: 8, 
     color: COLORS.textSecondary 
+  },
+
+  madeForYouSubtitle: { 
+    color: COLORS.textSecondary, 
+    marginTop: 12, 
+    fontSize: 13,
+    textAlign: "left",
+    paddingHorizontal: 0,
+    lineHeight: 18,
   },
 });

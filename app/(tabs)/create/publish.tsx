@@ -22,6 +22,8 @@ import ConfirmModal from "@/components/create/ConfirmModal";
 import CollectionCard from "@/components/create/CollectionCard";
 import { useUser } from "@/context/user-context";
 import catalogService from "@/services/catalogService";
+import { MotiView } from "moti";
+import { LinearGradient } from "expo-linear-gradient";
 
 
 export default function Publish() {
@@ -151,7 +153,12 @@ export default function Publish() {
     switch (step) {
       case 1:
         return (
-          <View style={styles.card}>
+          <MotiView
+            from={{ opacity: 0, translateX: -20 }}
+            animate={{ opacity: 1, translateX: 0 }}
+            transition={{ type: "timing", duration: 300 }}
+            style={{ paddingHorizontal: 20 }}
+          >
             <AppText weight="bold" style={styles.stepTitle}>
               Seleccioná el álbum a publicar
             </AppText>
@@ -189,16 +196,23 @@ export default function Publish() {
                   }}
                 />
               )}
-          </View>
+          </MotiView>
         );
       case 2:
         return (
-          <View style={styles.card}>
+          <MotiView
+            from={{ opacity: 0, translateX: -20 }}
+            animate={{ opacity: 1, translateX: 0 }}
+            transition={{ type: "timing", duration: 300 }}
+            style={{ paddingHorizontal: 20 }}
+          >
             <AppText weight="bold" style={styles.stepTitle}>
               ¿Cuándo querés publicar el álbum?
             </AppText>
             <View style={{ marginBottom: 12 }}>
-              <AppText style={{ color: "#aaa" }}>Elegí si querés publicar ahora o asignar una fecha de lanzamiento pasada.</AppText>
+            <AppText style={{ color: "#aaa", marginBottom: 24 }}>
+              Elegí si querés publicar ahora o asignar una fecha de lanzamiento pasada.
+            </AppText>
               <View style={{ flexDirection: "column", gap: 12, marginTop: 12 }}>
                 <TouchableOpacity
                   style={[styles.optionBtnFull, publishNow ? styles.optionBtnActive : null]}
@@ -299,7 +313,7 @@ export default function Publish() {
                 </ScrollView>
               </View>
             )}
-          </View>
+          </MotiView>
         );
       default:
         return null;
@@ -446,25 +460,37 @@ const styles = StyleSheet.create({
   optionBtnFull: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.06)",
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
+    backgroundColor: "#1A1A1A",
+    borderRadius: 16,
+    paddingVertical: 20,
+    paddingHorizontal: 24,
     width: "100%",
     justifyContent: "flex-start",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
   },
   optionBtnActive: {
-    backgroundColor: COLORS.primary ?? "#1DB954",
+    backgroundColor: "rgba(29,185,84,0.08)",
+    borderColor: COLORS.primary ?? "#1DB954",
+    shadowColor: COLORS.primary ?? "#1DB954",
+    shadowOpacity: 0.2,
+    shadowRadius: 15,
   },
   dateBtn: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 18,
-    backgroundColor: "rgba(255,255,255,0.06)",
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    marginTop: 24,
+    backgroundColor: "#1A1A1A",
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 24,
     alignSelf: "flex-start",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
   },
   navRow: {
     flexDirection: "row",
@@ -490,6 +516,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     flex: 1,
+  },
+  dateCard: {
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderRadius: 16,
+    padding: 24,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    marginTop: 24,
+  },
+  dateCardActive: {
+    borderColor: COLORS.primary ?? "#1DB954",
+    backgroundColor: "rgba(29,185,84,0.05)",
   },
 });
 

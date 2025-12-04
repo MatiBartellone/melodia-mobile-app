@@ -12,6 +12,11 @@ export interface HomeCard {
   isUpcomingRelease?: boolean;
   songsIds?: string[];
   scheduled_date?: string; // Para la cuenta regresiva
+  
+  // Para Made For You
+  isMadeForYou?: boolean;
+  madeForYouType?: "discover_weekly" | "daily_mix";
+  badge?: string;
 }
 
 export interface HomeSection {

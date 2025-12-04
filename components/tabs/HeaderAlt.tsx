@@ -13,20 +13,19 @@ type Props = {
   onPress?: () => void;
 };
 
-export default function HeaderAlt({ title, backTo,transparent,backgroundColor ,onPress}: Props) {
+export default function HeaderAlt({ title, backTo, transparent, backgroundColor, onPress }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
   const handleBack = () => {
-    if (backTo) router.push(backTo as any);
-    else {router.back();
-    onPress?.();}
+    router.back();
+    onPress?.();
   };
 
-  const headerStyle =[
+  const headerStyle = [
     styles.header,
     { paddingTop: insets.top },
-    transparent ? {backgroundColor:"transparent"}:backgroundColor ? { backgroundColor } : null,
+    transparent ? { backgroundColor: "transparent" } : backgroundColor ? { backgroundColor } : null,
   ];
 
   return (
@@ -35,14 +34,14 @@ export default function HeaderAlt({ title, backTo,transparent,backgroundColor ,o
         <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
           <Feather name="arrow-left" size={24} color="#fff" />
         </TouchableOpacity>
-        {title ?(
+        {title ? (
           <AppText weight="medium" style={styles.title}>
             {title}
           </AppText>
-        ) :(
+        ) : (
           <View style={styles.titlePlaceholder} />
         )}
-        
+
         <View style={styles.rightSpace} />
       </View>
     </View>

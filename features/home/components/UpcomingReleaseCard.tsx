@@ -16,9 +16,10 @@ const CARD_WIDTH = 140; // Mismo tamaño que HomeCard
 interface Props {
   card: HomeCardType;
   onPress: (card: HomeCardType) => void;
+  onCountdownEnd?: () => void;
 }
 
-const UpcomingReleaseCard: React.FC<Props> = ({ card, onPress }) => {
+const UpcomingReleaseCard: React.FC<Props> = ({ card, onPress, onCountdownEnd }) => {
   const handlePress = () => {
     onPress(card);
   };
@@ -72,7 +73,10 @@ const UpcomingReleaseCard: React.FC<Props> = ({ card, onPress }) => {
         {/* Reloj de cuenta regresiva en la esquina superior derecha */}
         {card.scheduled_date && (
           <View style={styles.countdownContainer}>
-            <CompactCountdown targetDate={card.scheduled_date} />
+            <CompactCountdown 
+              targetDate={card.scheduled_date} 
+              onFinish={onCountdownEnd}
+            />
           </View>
         )}
       </View>

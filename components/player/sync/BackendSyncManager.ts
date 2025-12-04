@@ -15,7 +15,7 @@ export class BackendSyncManager {
   async syncQueue(): Promise<{ queue: string[]; currentIndex: number; currentPositionMs: number; sources: string[] }> {
     try {
       const queueResponse = await playbackService.getQueue(this.userId);
-      
+
       return {
         queue: queueResponse?.items || [],
         currentIndex: queueResponse?.current_index ?? 0,
@@ -82,7 +82,7 @@ export class BackendSyncManager {
     }
   }
 
-  async next(behavior?: string): Promise<{ item_id: string; playback?: string | null }> {
+  async next(behavior?: string): Promise<{ item_id: string; playback?: string | null; source?: string | null; current_index?: number }> {
     try {
       return await playbackService.next(this.userId, behavior);
     } catch (error) {
@@ -91,7 +91,7 @@ export class BackendSyncManager {
     }
   }
 
-  async prev(): Promise<{ item_id: string; playback?: string | null }> {
+  async prev(): Promise<{ item_id: string; playback?: string | null; source?: string | null; current_index?: number }> {
     try {
       return await playbackService.prev(this.userId);
     } catch (error) {
@@ -108,10 +108,10 @@ export class BackendSyncManager {
     try {
       console.log('BackendSyncManager: Reordering queue from index', currentIndex + 1, '(instant reorder)');
       console.log('BackendSyncManager: New order:', newOrderFromCurrent);
-      
+
       // Use the new reorder endpoint for instant atomic operation
       await playbackService.reorder(this.userId, { items: newOrderFromCurrent });
-      
+
       console.log('BackendSyncManager: Queue reordered successfully (instant)');
     } catch (error) {
       console.warn('BackendSyncManager: Failed to reorder queue', error);
@@ -126,10 +126,10 @@ export class BackendSyncManager {
   async clearQueueFromCurrent(currentIndex: number): Promise<void> {
     try {
       console.log('BackendSyncManager: Clearing queue from index', currentIndex + 1, '(instant clear)');
-      
+
       // Use the new clear endpoint for instant operation
       await playbackService.clear(this.userId);
-      
+
       console.log('BackendSyncManager: Queue cleared successfully (instant)');
     } catch (error) {
       console.warn('BackendSyncManager: Failed to clear queue', error);
@@ -152,7 +152,7 @@ export class BackendSyncManager {
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       try {
         const { currentIndex } = await this.syncQueue();
-        
+
         if (currentIndex === expectedIndex) {
           return; // Successfully synced
         }
@@ -169,7 +169,7 @@ export class BackendSyncManager {
         await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
       }
     }
-    
+
     throw new Error(`Failed to sync backend after ${maxRetries} attempts`);
   }
 

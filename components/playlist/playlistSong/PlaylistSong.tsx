@@ -1,11 +1,11 @@
 import { Song } from "@/types/song";
-import { TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View, Image } from "react-native";
 import AppText from "@/components/AppText";
 import { StyleSheet } from "react-native";
 import { COLORS } from "@/constants/colors";
 import { isSongBlocked, getScheduledDisplayText } from "@/utils/songValidation";
 import { useUser } from "@/context/user-context";
-import { Feather, Octicons } from "@expo/vector-icons";
+import { Feather, Octicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import EqualizerBars from "@/components/ui/EqualizerBars";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { usePlaylists } from "@/context/playlist-context";
@@ -47,13 +47,15 @@ export default function PlaylistSong({ song, index, playlistName, onSongOptionsP
               />
             </View>
           ) : (
-            <AppText style={[styles.trackNumber, isBlocked && styles.textDisabled]}>
-              {index !== undefined ? (index + 1).toString().padStart(2, '0') : '01'}
-            </AppText>
+            <Image 
+              source={{ uri: song.cover_url || 'https://via.placeholder.com/48' }}
+              style={styles.songCover}
+            />
           )}
         </View>
         
         <View style={styles.info}>
+
           <View style={styles.titleContainer}>
             <AppText style={[
               styles.title, 
@@ -62,10 +64,8 @@ export default function PlaylistSong({ song, index, playlistName, onSongOptionsP
             ]} numberOfLines={1}>
               {song.title}
             </AppText>
-            {scheduledText && (
-              <View style={[styles.statusBadge, song.anticipated ? styles.anticipatedBadge : styles.scheduledBadge]}>
-                <AppText style={styles.statusText}>{scheduledText}</AppText>
-              </View>
+            {song.has_video && (
+              <MaterialCommunityIcons name="video" size={16} color={COLORS.secondary} style={{ marginLeft: 6 }} />
             )}
           </View>
 
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   leftSection: {
-    width: 32,
+    width: 48,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
@@ -212,6 +212,11 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 10,
     fontWeight: "600",
+  },
+  songCover: {
+    width: 48,
+    height: 48,
+    borderRadius: 4,
   },
 });
   

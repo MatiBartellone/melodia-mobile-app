@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Image, StyleSheet, Animated, Dimensions }
 import * as Haptics from 'expo-haptics';
 import { COLORS } from '@/constants/colors';
 import { Swipeable } from 'react-native-gesture-handler';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { SearchItem } from '../types';
 import { MusicalNoteIcon } from '@/utils/icons';
 
@@ -107,6 +107,9 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
               <Text style={[s.title, isScheduledSong && { color: '#555' }]} numberOfLines={1}>
                 {item.title ?? '—'}
               </Text>
+              {item.hasVideo && (
+                <MaterialCommunityIcons name="video" size={16} color={COLORS.secondary} style={{ marginLeft: 6 }} />
+              )}
               {hasStatus && (
                 <View style={[
                   s.statusBadge,
@@ -208,6 +211,9 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
               <Text style={[s.title, (item.type === 'song' && !canPlay) && { color: '#555' }]} numberOfLines={1}>
                 {item.title ?? '—'}
               </Text>
+              {item.hasVideo && (
+                <MaterialCommunityIcons name="video" size={16} color={COLORS.secondary} style={{ marginLeft: 6 }} />
+              )}
               {item.metadata?.statusLabel && (
                 <View style={[
                   s.statusBadge,

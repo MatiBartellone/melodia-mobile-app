@@ -85,9 +85,12 @@ export default function ArtistProfileView({
   const [currentSongId, setCurrentSongId] = useState<string | null>(null);
   const player = usePlayerManager();
 
+  const [isLoadingSongs, setIsLoadingSongs] = useState(true);
+
   // Cargar canciones populares del artista
   useEffect(() => {
     const fetchSongs = async () => {
+      setIsLoadingSongs(true);
       try {
         if (!user.id) return;
         // 1. Todas las canciones del artista (orden de publicación) - incluye donde aparece
@@ -170,6 +173,8 @@ export default function ArtistProfileView({
         setPopularSongs([]);
         setPlayCountMap({});
         console.warn("Error fetching artist songs", err);
+      } finally {
+        setIsLoadingSongs(false);
       }
     };
 
@@ -258,6 +263,7 @@ export default function ArtistProfileView({
             isPlaying={isPlaying}
             modalState={modalState}
             setModalState={setModalState}
+            isLoadingSongs={isLoadingSongs}
           />
         );
       case "informacion":
