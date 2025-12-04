@@ -341,7 +341,7 @@ export default function FullScreenPlayer({
               // Parse "categoria nombre..." -> categoria upper, nombre en su forma original
               const [first, ...rest] = s.split(' ');
               const category = (first || '').toUpperCase();
-              const allowed = ['ARTISTA', 'PLAYLIST', 'COLECCION', 'ALBUM', 'BUSCADOR'];
+              const allowed = ['ARTISTA', 'PLAYLIST', 'COLECCION', 'ALBUM', 'BUSCADOR', 'RADIO'];
               const categoryUpper = allowed.includes(category) ? category : category;
               const sourceName = rest.join(' ').trim();
               
@@ -349,7 +349,7 @@ export default function FullScreenPlayer({
                 <View style={styles.headerTexts}>
                   <AppText style={styles.headerTitle}>{`REPRODUCIENDO DESDE ${categoryUpper}`}</AppText>
                   {sourceName ? (
-                    <AppText style={styles.headerSubtitle}>{sourceName}</AppText>
+                    <AppText weight="medium" style={styles.headerSubtitle}>{sourceName}</AppText>
                   ) : null}
                 </View>
               );

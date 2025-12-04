@@ -4,6 +4,7 @@ import fetchWithAuth from "@/utils/fetchWithAuth";
 import catalogService from "./catalogService";
 import { orchestratorService } from "./orchestratorService";
 import { User } from "@/types/user";
+import { recommendationsService } from "./recommendationsService";
 
 type Opts = { signal?: AbortSignal };
 const PLAYLISTS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/playlists";
@@ -140,6 +141,16 @@ export const playlistService = {
       };
 
       await orchestratorService.enqueueTask(taskPayload);
+      // Trigger incremental recommendations refresh (non-blocking)
+      try {
+        recommendationsService.refreshFromActivity({
+          user_id: currentUser?.id ?? "",
+          event_type: "like",
+          item_id: songId,
+        }).catch((e) => console.warn("refreshFromActivity failed:", e));
+      } catch (e) {
+        console.warn("refreshFromActivity error:", e);
+      }
     } catch (error) {
       console.error("Error enqueuing task for save-song:", error);
     }

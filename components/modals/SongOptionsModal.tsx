@@ -15,8 +15,9 @@ interface SongOptionsModalProps {
   onLike: () => void;
   onAddToPlaylist: () => void;
   onAddToQueue: () => void;
-  onGoToAlbum: () => void;
+  onGoToAlbum?: () => void;
   onGoToArtist?: () => void;
+  onGoToRadio?: () => void;
   isLiked: boolean;
 }
 
@@ -31,6 +32,7 @@ export default function SongOptionsModal({
   onAddToQueue,
   onGoToAlbum,
   onGoToArtist,
+  onGoToRadio,
   isLiked,
 }: SongOptionsModalProps) {
   if (!song) return null;
@@ -86,16 +88,25 @@ export default function SongOptionsModal({
           <AppText style={styles.modalOptionText}>Añadir a la cola</AppText>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.modalOption} onPress={onGoToAlbum}>
-          <Feather name="disc" size={20} color={COLORS.textPrimary} />
-          <AppText style={styles.modalOptionText}>Ir al álbum</AppText>
-        </TouchableOpacity>
+        {onGoToAlbum && (
+          <TouchableOpacity style={styles.modalOption} onPress={onGoToAlbum}>
+            <Feather name="disc" size={20} color={COLORS.textPrimary} />
+            <AppText style={styles.modalOptionText}>Ir al álbum</AppText>
+          </TouchableOpacity>
+        )}
 
         {showGoToArtist && onGoToArtist && (
           <TouchableOpacity style={styles.modalOption} onPress={onGoToArtist}>
             <Feather name="user" size={20} color={COLORS.textPrimary} />
             <AppText style={styles.modalOptionText}>Ir al artista</AppText>
           </TouchableOpacity>
+        )}
+
+        {onGoToRadio && (
+          <TouchableOpacity style={styles.modalOption} onPress={onGoToRadio}>
+            <Feather name="radio" size={20} color={COLORS.textPrimary} />
+            <AppText style={styles.modalOptionText}>Iniciar radio de la canción</AppText>
+          </TouchableOpacity>        
         )}
       </View>
     </BottomSheetModal>
