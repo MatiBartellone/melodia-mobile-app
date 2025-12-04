@@ -21,7 +21,7 @@ const GENRES = [
     { id: "JAZZ", label: "Jazz", color: "#9a7061ff", icon: { lib: "MaterialCommunityIcons", name: "saxophone" as const } },
     { id: "CUMBIA", label: "Cumbia", color: "#e91e63ff", icon: { lib: "Ionicons", name: "heart" as const } },
     { id: "METAL", label: "Metal", color: "#e9e9e9ff", icon: { lib: "MaterialCommunityIcons", name: "guitar-electric" as const } },
-    { id: "FOLK", label: "Folk", color: "#8d6e63ff", icon: { lib: "MaterialCommunityIcons", name: "guitar-acoustic" as const } },
+    // { id: "FOLK", label: "Folk", color: "#8d6e63ff", icon: { lib: "MaterialCommunityIcons", name: "guitar-acoustic" as const } },
 ];
 
 const MAX_SELECTION = 5;
