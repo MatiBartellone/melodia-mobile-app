@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { router, useFocusEffect } from 'expo-router';
 import { View, StyleSheet, ScrollView, Animated, TouchableOpacity, Dimensions, FlatList, Image } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
@@ -11,6 +11,7 @@ import SearchBar from "@/components/SearchBar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import catalogService from "@/services/catalogService";
 import usersService from "@/services/usersService";
+import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { LinearGradient } from "expo-linear-gradient";
 import { Skeleton } from "moti/skeleton";
 import { playlistService } from "@/services/playlistService";
@@ -38,6 +39,7 @@ export default function SearchScreen() {
   const { user } = useUser();
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
+  const playerManager = usePlayerManager();
 
   const bottomPadding = insets.bottom + TAB_BAR_HEIGHT + PLAYER_BAR_OFFSET + PLAYER_BAR_HEIGHT + EXTRA_SPACE;
 
@@ -56,10 +58,14 @@ export default function SearchScreen() {
   const [showHiddenPlaylists, setShowHiddenPlaylists] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedPlaylists, setSelectedPlaylists] = useState<Set<string>>(new Set());
+  const [preferredGenres, setPreferredGenres] = useState<string[]>([]);
+  const [preferredGenreSongs, setPreferredGenreSongs] = useState<any[]>([]);
+  const [loadingPreferredGenres, setLoadingPreferredGenres] = useState(true);
 
   useEffect(() => {
     loadGenres();
     loadSuggestedArtists();
+    loadPreferredGenreSongs();
   }, []);
 
   // Recargar playlists temáticas cada vez que la pantalla se enfoque
@@ -141,6 +147,55 @@ export default function SearchScreen() {
       console.error("Error loading thematic playlists:", error);
     } finally {
       setLoadingPlaylists(false);
+    }
+  };
+
+  const loadPreferredGenreSongs = async () => {
+    try {
+      setLoadingPreferredGenres(true);
+      console.log("[PreferredGenres] Starting to load songs...");
+
+      const userGenres = await usersService.getPreferredGenres();
+      console.log("[PreferredGenres] User genres from API:", userGenres);
+      setPreferredGenres(userGenres);
+
+      if (userGenres.length === 0) {
+        console.log("[PreferredGenres] No genres found, skipping songs fetch");
+        setPreferredGenreSongs([]);
+        return;
+      }
+
+      const numGenres = userGenres.length;
+      const basePerGenre = 2;
+      const extraNeeded = Math.max(0, 10 - (numGenres * basePerGenre));
+      const extraPerGenre = Math.ceil(extraNeeded / numGenres);
+      const songsPerGenre = basePerGenre + extraPerGenre;
+
+      console.log(`[PreferredGenres] Fetching ${songsPerGenre} songs per genre for ${numGenres} genres`);
+
+      const allSongs: any[] = [];
+      for (const genreCode of userGenres) {
+        try {
+          const data = await catalogService.getSongsByGenre(genreCode, 1, songsPerGenre, "-popularity");
+          if (data?.items) {
+            allSongs.push(...data.items);
+          }
+        } catch (e) {
+          console.warn(`[PreferredGenres] Error loading songs for genre ${genreCode}:`, e);
+        }
+      }
+
+      const uniqueSongs = allSongs
+        .filter((s, i, arr) => arr.findIndex(x => x.id === s.id) === i)
+        .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+        .slice(0, 10);
+
+      console.log("[PreferredGenres] Final songs:", uniqueSongs.length);
+      setPreferredGenreSongs(uniqueSongs);
+    } catch (error) {
+      console.error("[PreferredGenres] Error:", error);
+    } finally {
+      setLoadingPreferredGenres(false);
     }
   };
 
@@ -299,7 +354,7 @@ export default function SearchScreen() {
 
   const renderPlaylistItem = ({ item }: { item: Playlist }) => {
     const isSelected = selectedPlaylists.has(item.id);
-    
+
     return (
       <TouchableOpacity
         style={styles.playlistCard}
@@ -391,7 +446,13 @@ export default function SearchScreen() {
                 style={styles.micButton}
                 activeOpacity={0.8}
               >
-                <Feather name="mic" size={20} color="#fff" />
+                <Ionicons name="mic-outline" size={26} color="#fff" />
+                <Ionicons
+                  name="sparkles"
+                  size={12}
+                  color={COLORS.melodiaSecondary}
+                  style={{ position: 'absolute', top: 5, right: 5 }}
+                />
               </TouchableOpacity>
             </View>
           }
@@ -448,6 +509,118 @@ export default function SearchScreen() {
         </View>
 
         <View style={styles.content}>
+          {/* Preferred Genres Section - Skeleton while loading */}
+          {loadingPreferredGenres && (
+            <View style={styles.section}>
+              <AppText weight="bold" style={styles.sectionTitle}>
+                Basado en tus géneros favoritos
+              </AppText>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {[...Array(5)].map((_, index) => (
+                  <View key={`skeleton-song-${index}`} style={styles.songCard}>
+                    <Skeleton
+                      colorMode="dark"
+                      radius={50}
+                      height={100}
+                      width={100}
+                      backgroundColor="rgba(255,255,255,0.1)"
+                    />
+                    <View style={{ marginTop: 8 }}>
+                      <Skeleton
+                        colorMode="dark"
+                        radius={4}
+                        height={13}
+                        width={80}
+                        backgroundColor="rgba(255,255,255,0.1)"
+                      />
+                    </View>
+                    <View style={{ marginTop: 4 }}>
+                      <Skeleton
+                        colorMode="dark"
+                        radius={4}
+                        height={11}
+                        width={60}
+                        backgroundColor="rgba(255,255,255,0.1)"
+                      />
+                    </View>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          {/* Preferred Genres Section - Content */}
+          {!loadingPreferredGenres && preferredGenreSongs.length > 0 && (
+            <View style={styles.section}>
+              <AppText weight="bold" style={styles.sectionTitle}>
+                Basado en tus géneros favoritos
+              </AppText>
+              <FlatList
+                data={preferredGenreSongs}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={styles.songCard}
+                    onPress={async () => {
+                      console.log("[SongCard] onPress triggered, song:", item.title);
+                      if (playerManager.isReady) {
+                        try {
+                          await playerManager.playSongById(item.id, "Tus Géneros Favoritos");
+                          console.log("[SongCard] Play started successfully");
+                        } catch (err) {
+                          console.error("[SongCard] Play error:", err);
+                        }
+                      } else {
+                        console.warn("[SongCard] PlayerManager not ready");
+                      }
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <View style={styles.songImageContainer}>
+                      {item.cover_url ? (
+                        <Image
+                          source={{ uri: item.cover_url }}
+                          style={styles.songImage}
+                        />
+                      ) : (
+                        <View style={[styles.songImage, styles.songImagePlaceholder]}>
+                          <Feather name="music" size={32} color="#666" />
+                        </View>
+                      )}
+                      <View style={styles.vinylHole} />
+                      <View style={styles.songPlayOverlay}>
+                        <Ionicons name="play" size={24} color="rgba(255,255,255,0.9)" />
+                      </View>
+                      {item.genres?.[0] && (() => {
+                        const genreIndex = genres.findIndex(g => g.code === item.genres[0]);
+                        const colorIndex = genreIndex >= 0 ? genreIndex : 0;
+                        return (
+                          <View style={[
+                            styles.genreTag,
+                            { backgroundColor: GENRE_COLORS[colorIndex % GENRE_COLORS.length][1] }
+                          ]}>
+                            <AppText style={styles.genreTagText}>{item.genres[0]}</AppText>
+                          </View>
+                        );
+                      })()}
+                    </View>
+                    <AppText style={styles.songTitle} numberOfLines={1}>
+                      {item.title}
+                    </AppText>
+                    {(item.artists_names?.[0] || item.artist) && (
+                      <AppText style={styles.songArtist} numberOfLines={1}>
+                        {item.artists_names?.[0] || item.artist}
+                      </AppText>
+                    )}
+                  </TouchableOpacity>
+                )}
+                keyExtractor={(item) => item.id}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.songsList}
+              />
+            </View>
+          )}
+
           {/* Suggested Artists Section */}
           {loadingArtists ? (
             <View style={styles.section}>
@@ -565,7 +738,7 @@ export default function SearchScreen() {
                   </View>
                 )}
               </View>
-              
+
               {selectionMode && (
                 <View style={styles.selectionContainer}>
                   <AppText style={styles.selectionHint}>
@@ -621,7 +794,7 @@ export default function SearchScreen() {
               )}
             </View>
           ) : null}
-          
+
           <AppText weight="bold" style={styles.sectionTitle}>
             Todos los géneros
           </AppText>          <View style={styles.grid}>
@@ -928,16 +1101,79 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   micButton: {
-    backgroundColor: COLORS.secondary,
     width: 44,
     height: 44,
-    borderRadius: 22,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: COLORS.secondary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    marginRight: 12,
+  },
+  songsList: {
+    paddingRight: 20,
+  },
+  songCard: {
+    width: 100,
+    marginRight: 16,
+    alignItems: 'center',
+  },
+  songImageContainer: {
+    position: 'relative',
+    width: 100,
+    height: 100,
+    marginBottom: 8,
+  },
+  songImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#222',
+  },
+  songImagePlaceholder: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  vinylHole: {
+    position: 'absolute',
+    top: 42,
+    left: 42,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: COLORS.background,
+    borderWidth: 2,
+    borderColor: '#333',
+  },
+  songPlayOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 50,
+  },
+  songTitle: {
+    fontSize: 13,
+    color: COLORS.textPrimary,
+    marginBottom: 2,
+  },
+  songArtist: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+  },
+  genreTag: {
+    position: 'absolute',
+    top: 4,
+    left: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  genreTagText: {
+    fontSize: 9,
+    color: '#fff',
+    textTransform: 'uppercase',
+    fontWeight: '600',
   },
 });

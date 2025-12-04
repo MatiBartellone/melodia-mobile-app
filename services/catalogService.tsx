@@ -630,6 +630,35 @@ export const catalogService = {
     }
   },
 
+  async getSongsByGenre(
+    genre: string,
+    page: number = 1,
+    limit: number = 20,
+    sort: string = "-popularity"  // Default: most popular first
+  ): Promise<any> {
+    try {
+      const headers = await this.authHeaders();
+      const params = new URLSearchParams({
+        genres: genre,
+        state: "Publicado",
+        sort: sort,
+        page: page.toString(),
+        limit: limit.toString(),
+      });
+
+      const url = `${CATALOG_SERVICE_URL}/songs?${params.toString()}`;
+      const res = await fetchWithAuth(url, {
+        method: "GET",
+        headers,
+      });
+
+      return await handleJsonResponse(res);
+    } catch (error) {
+      console.error("Error fetching songs by genre:", error);
+      throw error;
+    }
+  },
+
   async setArtistPick(
     artistId: string,
     collectionId: string,
