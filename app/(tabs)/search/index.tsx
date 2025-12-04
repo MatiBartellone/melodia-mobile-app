@@ -266,7 +266,13 @@ export default function SearchScreen() {
                 style={styles.micButton}
                 activeOpacity={0.8}
               >
-                <Feather name="mic" size={20} color="#fff" />
+                <Ionicons name="mic-outline" size={26} color="#fff" />
+                <Ionicons
+                  name="sparkles"
+                  size={12}
+                  color={COLORS.melodiaSecondary}
+                  style={{ position: 'absolute', top: 5, right: 5 }}
+                />
               </TouchableOpacity>
             </View>
           }
@@ -378,7 +384,7 @@ export default function SearchScreen() {
                       console.log("[SongCard] onPress triggered, song:", item.title);
                       if (playerManager.isReady) {
                         try {
-                          await playerManager.playSongById(item.id, "Tus géneros favoritos");
+                          await playerManager.playSongById(item.id, "Tus Géneros Favoritos");
                           console.log("[SongCard] Play started successfully");
                         } catch (err) {
                           console.error("[SongCard] Play error:", err);
@@ -637,17 +643,11 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   micButton: {
-    backgroundColor: COLORS.secondary,
     width: 44,
     height: 44,
-    borderRadius: 22,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: COLORS.secondary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    marginRight: 12,
   },
   songsList: {
     paddingRight: 20,
