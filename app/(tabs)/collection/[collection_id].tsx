@@ -442,7 +442,24 @@ export default function CollectionScreen() {
   );
 
   // Check if the collection is scheduled either by URL parameter or by collection state
-  const isCollectionScheduled = isScheduled || (collection?.state ?? "").toLowerCase() === "programado";
+  // FIX: Si la fecha programada ya pasó, considerar como NO programado aunque el estado diga lo contrario
+  const isCollectionScheduled = React.useMemo(() => {
+    if (isScheduled) return true;
+    
+    const stateScheduled = (collection?.state ?? "").toLowerCase() === "programado";
+    if (!stateScheduled) return false;
+
+    // Si dice programado, verificar fecha
+    if (collection?.scheduled_date) {
+      const scheduledTime = new Date(collection.scheduled_date).getTime();
+      const now = Date.now();
+      if (scheduledTime <= now) {
+        return false; // Ya pasó la fecha, mostrar como publicado
+      }
+    }
+    
+    return true;
+  }, [isScheduled, collection]);
 
   const renderHeader = React.useMemo(() => {
     return (

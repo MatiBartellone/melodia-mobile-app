@@ -1,11 +1,18 @@
-import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Image, FlatList, ActivityIndicator, TouchableOpacity, Modal, TextInput, Alert, ScrollView } from "react-native";
+import React, { useEffect, useState, useRef } from "react";
+import { View, StyleSheet, Image, FlatList, ActivityIndicator, TouchableOpacity, Animated, Dimensions } from "react-native";
 import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import catalogService from "@/services/catalogService";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
+import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import TrackItem from "@/components/collections/TrackItem";
+import { Song } from "@/types/song";
+import { usePlayerManager } from "@/hooks/usePlayerManager";
+import { isSongBlocked } from "@/utils/songValidation";
+import SimpleToast from "@/components/toasts/SimpleToast";
 
 function formatDurationMs(ms: any) {
   if (ms == null) return "--:--";
@@ -17,24 +24,99 @@ function formatDurationMs(ms: any) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
+const { width } = Dimensions.get("window");
+const HEADER_HEIGHT = 350;
+const STICKY_HEADER_HEIGHT = 90;
+
 export default function CollectionDetail() {
   const params = useLocalSearchParams();
   const router = useRouter();
   const id = params.id as string;
   const [loading, setLoading] = useState(true);
   const [collection, setCollection] = useState<any | null>(null);
-  const [songs, setSongs] = useState<any[]>([]);
-  const [editingTrackId, setEditingTrackId] = useState<string | null>(null);
-  const [editingTrackValue, setEditingTrackValue] = useState<string>("");
-  // edit handled in separate screen
+  const [songs, setSongs] = useState<Song[]>([]);
   const { user } = useUser();
+  
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [stickyHeaderVisible, setStickyHeaderVisible] = useState(false);
+  const player = usePlayerManager();
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentSource, setCurrentSource] = useState<string | null>(null);
+  const [currentSongId, setCurrentSongId] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState("");
+  const [showToast, setShowToast] = useState(false);
+
+  useEffect(() => {
+    if (!showToast) return;
+    const t = setTimeout(() => setShowToast(false), 1400);
+    return () => clearTimeout(t);
+  }, [showToast]);
+
+  useEffect(() => {
+    const updatePlayerState = () => {
+      const state = player.getState?.();
+      setIsPlaying(state?.isPlaying || false);
+      setCurrentSource(state?.currentSource || null);
+      setCurrentSongId(state?.currentSongId || null);
+    };
+
+    const removeListener = player.addStateChangeListener?.(updatePlayerState);
+    updatePlayerState();
+    return () => {
+      removeListener?.();
+    };
+  }, [player]);
+
+  const handleTrackPress = async (song: Song, index: number) => {
+    if (!collection) return;
+    const type = (collection.type || "coleccion").toString().toLowerCase();
+    const source = `${type} ${collection.title || ""}`.trim();
+    try {
+      const state = player.getState?.();
+      const currentSource = state?.currentSource || null;
+      if (currentSource === source) {
+        const queue = state?.queueItems || [];
+        const idxInQueue = queue.indexOf(song.id);
+        if (idxInQueue >= 0) {
+          await player.setCurrent(idxInQueue, 0);
+          await player.play();
+          return;
+        }
+      }
+      const availableSongs = songs.filter(
+        (s) => !isSongBlocked(s, user.country)
+      );
+      const songIds = availableSongs.map((s) => s.id);
+      const targetIndex = songIds.indexOf(song.id);
+      if (targetIndex >= 0) {
+        await player.loadQueue(songIds, targetIndex, source);
+        await player.play();
+      } else {
+        await player.loadQueue([song.id], 0, source);
+        await player.play();
+      }
+    } catch (e) {
+      console.warn("CollectionDetail: Failed to handle track press", e);
+      setToastMessage("No se pudo reproducir la canción");
+      setShowToast(true);
+    }
+  };
+
+  useEffect(() => {
+    const listener = scrollY.addListener(({ value }) => {
+      const shouldShow = value > 250;
+      if (shouldShow !== stickyHeaderVisible) {
+        setStickyHeaderVisible(shouldShow);
+      }
+    });
+    return () => scrollY.removeListener(listener);
+  }, [scrollY, stickyHeaderVisible]);
 
   useEffect(() => {
     let active = true;
     (async () => {
       if (!id) return;
       setLoading(true);
-      // Try to fetch collection row metadata from artist collections (no single collection endpoint available)
       try {
         if (user?.id) {
           const colsRes = await catalogService.listCollectionsByArtist(user.id);
@@ -46,7 +128,7 @@ export default function CollectionDetail() {
         // ignore
       }
       try {
-  const songsRes = await catalogService.listCollectionSongs(id);
+        const songsRes = await catalogService.listCollectionSongs(id);
         let items: any[] = [];
         if (songsRes) {
           if (Array.isArray(songsRes.items)) items = songsRes.items;
@@ -59,15 +141,17 @@ export default function CollectionDetail() {
           artists: s.artists_names || s.artists || [],
           track_number: typeof s.track_number === 'number' ? s.track_number : undefined,
           _orig_index: i,
+          cover: s.cover || collection?.cover, // Fallback to collection cover
         }));
-        // sort by track_number ascending; undefined track_number go to the end and keep original order
+        
         norm.sort((a, b) => {
           if (a.track_number == null && b.track_number == null) return a._orig_index - b._orig_index;
           if (a.track_number == null) return 1;
           if (b.track_number == null) return -1;
           return a.track_number - b.track_number;
         });
-        if (active) setSongs(norm.map(({ _orig_index, ...rest }) => rest));
+        
+        if (active) setSongs(norm.map(({ _orig_index, ...rest }) => rest) as unknown as Song[]);
       } catch (err) {
         console.error("Failed to load songs for detail", err);
         if (active) setSongs([]);
@@ -76,81 +160,133 @@ export default function CollectionDetail() {
       }
     })();
     return () => { active = false };
-  }, [id]);
+  }, [id, user?.id]);
 
   const renderHeader = () => {
-    if (loading) {
-      return <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />;
-    }
-
     if (!collection) return null;
 
     return (
-      <View style={styles.header}> 
+      <View style={styles.headerContainer}>
+        <LinearGradient
+          colors={['rgba(96, 36, 192, 0.3)', 'transparent']}
+          style={StyleSheet.absoluteFill}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+        />
+        
         <View style={styles.coverContainer}>
-          <View style={styles.coverCard}>
-            {collection.cover ? (
-              <Image source={{ uri: collection.cover }} style={styles.headerCover} resizeMode="cover" />
-            ) : (
-              <View style={[styles.headerCover, styles.coverPlaceholder]}>
-                <AppText style={{ color: '#666' }}>No cover</AppText>
+          {collection.cover ? (
+            <Image source={{ uri: collection.cover }} style={styles.coverImage} />
+          ) : (
+            <View style={[styles.coverImage, styles.coverPlaceholder]}>
+              <Feather name="image" size={48} color="#666" />
+            </View>
+          )}
+        </View>
+
+        <View style={styles.infoContainer}>
+          <AppText weight="bold" style={styles.title}>{collection.title}</AppText>
+          <AppText style={styles.artist}>{(collection.artists_names || collection.artists || []).join(", ")}</AppText>
+          
+          <View style={styles.metaRow}>
+            <View style={styles.pill}>
+              <AppText style={styles.pillText}>{collection.type || 'Álbum'}</AppText>
+            </View>
+            <View style={[styles.pill, { backgroundColor: 'rgba(29,185,84,0.1)' }]}>
+              <AppText style={[styles.pillText, { color: '#1DB954' }]}>{collection.state || 'Borrador'}</AppText>
+            </View>
+            {collection.scheduled_date && (
+              <View style={styles.pill}>
+                <Feather name="calendar" size={10} color="#aaa" style={{ marginRight: 4 }} />
+                <AppText style={styles.pillText}>
+                  {new Date(collection.scheduled_date).toLocaleDateString()}
+                </AppText>
               </View>
             )}
           </View>
-          {/* Edit handled in separate screen */}
-        </View>
 
-        <View style={styles.titleBlock}>
-          <AppText weight="bold" style={styles.titleText}>{collection.title}</AppText>
-          <AppText style={styles.artistsText}>{(collection.artists_names || collection.artists || []).join(", ")}</AppText>
-          {collection.description ? (
-            <AppText style={{ color: '#ccc', marginTop: 8 }}>{collection.description}</AppText>
-          ) : null}
-
-          <View style={styles.metaRow}>
-            <AppText style={styles.metaPill}>{collection.type}</AppText>
-            {Array.isArray(collection.genres) && collection.genres.map((g: string) => (
-              <AppText key={g} style={styles.metaPill}>{String(g).toLowerCase()}</AppText>
-            ))}
-            {collection.published_at ? (
-              <AppText style={styles.metaPill}>Publicada: {new Date(collection.published_at).toLocaleDateString()}</AppText>
-            ) : collection.scheduled_date ? (
-              <AppText style={styles.metaPill}>Programada: {new Date(collection.scheduled_date).toLocaleDateString()}</AppText>
-            ) : collection.state && collection.state.toLowerCase().includes('program') ? (
-              <AppText style={styles.metaPill}>Programada</AppText>
-            ) : null}
-          </View>
-
-          <View style={{ marginTop: 10, alignSelf: 'flex-start' }}>
-            <TouchableOpacity onPress={() => router.push({ pathname: `/create/my-content/edit/${encodeURIComponent(collection.id)}` } as any)} style={styles.editBtn}>
-              <AppText style={{ color: '#fff', fontSize: 14 }}>Editar</AppText>
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity 
+            style={styles.editBtn}
+            onPress={() => router.push({ pathname: `/create/my-content/edit/${encodeURIComponent(collection.id)}` } as any)}
+          >
+            <Feather name="edit-2" size={16} color="#fff" style={{ marginRight: 8 }} />
+            <AppText weight="bold" style={{ color: '#fff' }}>Editar Colección</AppText>
+          </TouchableOpacity>
         </View>
       </View>
     );
   };
 
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator color={COLORS.primary} size="large" />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      <HeaderAlt transparent />
-      <FlatList
+      {/* Sticky Header */}
+      {stickyHeaderVisible && (
+        <Animated.View style={[styles.stickyHeader, { opacity: 1 }]}>
+          <LinearGradient
+            colors={[COLORS.background, 'rgba(18,18,18,0.95)']}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.stickyContent}>
+            <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+              <Feather name="arrow-left" size={24} color="#fff" />
+            </TouchableOpacity>
+            <AppText weight="bold" style={styles.stickyTitle} numberOfLines={1}>
+              {collection?.title}
+            </AppText>
+          </View>
+        </Animated.View>
+      )}
+
+      {!stickyHeaderVisible && (
+        <View style={styles.absoluteHeader}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <Feather name="arrow-left" size={24} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      <Animated.FlatList
         data={songs}
         keyExtractor={(s) => s.id}
-        style={styles.scroll}
-        contentContainerStyle={{ paddingBottom: 20 }}
+        contentContainerStyle={{ paddingBottom: 100 }}
         ListHeaderComponent={renderHeader}
-        renderItem={({ item, index }) => (
-          <View style={styles.songRow}>
-            <AppText style={styles.trackIndex}>{item.track_number ?? index + 1}</AppText>
-            <View style={{ flex: 1 }}>
-              <AppText style={styles.songTitle}>{item.title}</AppText>
-              <AppText style={styles.songMeta}>{(item.artists || []).join(", ")}</AppText>
-            </View>
-            <AppText style={styles.songDuration}>{formatDurationMs(item.duration_ms)}</AppText>
-          </View>
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
         )}
+        scrollEventThrottle={16}
+        renderItem={({ item, index }) => {
+          const type = (collection?.type || "coleccion").toString().toLowerCase();
+          const expectedSource = `${type} ${collection?.title || ""}`.trim();
+          const isFromThisCollection = currentSource === expectedSource;
+          const isCurrentlyPlaying = isFromThisCollection && currentSongId === item.id;
+
+          return (
+            <TrackItem
+              song={item}
+              index={index}
+              collectionState={(collection?.state ?? '').toLowerCase()}
+              onPress={() => handleTrackPress(item, index)}
+              isCurrentlyPlaying={isCurrentlyPlaying}
+              isPlaying={isPlaying}
+            />
+          );
+        }}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <AppText style={{ color: '#666' }}>No hay canciones en esta colección.</AppText>
+          </View>
+        }
       />
+      <SimpleToast message={toastMessage} visible={showToast} bottom={100} />
     </View>
   );
 }
@@ -160,39 +296,117 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  scroll: {
-    flex: 1,
-    backgroundColor: COLORS.background,
+  absoluteHeader: {
+    position: 'absolute',
+    top: 50,
+    left: 16,
+    zIndex: 10,
+  },
+  stickyHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 90,
+    zIndex: 20,
+    paddingTop: 40,
     paddingHorizontal: 16,
-    paddingTop: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.05)',
   },
-  header: { marginBottom: 12, alignItems: 'flex-start' },
-  headerCover: { width: 220, height: 220, borderRadius: 8, overflow: 'hidden' },
-  coverContainer: { alignItems: 'center', justifyContent: 'center', width: '100%' },
-  coverPlaceholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#111' },
-  coverCard: {
+  stickyContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 50,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 16,
+  },
+  stickyTitle: {
+    color: '#fff',
+    fontSize: 18,
+    flex: 1,
+  },
+  headerContainer: {
+    paddingTop: 80,
+    paddingBottom: 32,
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  coverContainer: {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 8,
+    marginBottom: 24,
+  },
+  coverImage: {
+    width: 200,
+    height: 200,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.03)',
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    // subtle shadow but not a solid block
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 4,
-    marginBottom: 6,
   },
-  titleBlock: { marginTop: 12 },
-  titleText: { fontSize: 24, color: '#fff' },
-  artistsText: { color: '#ccc', marginTop: 6 },
-  metaRow: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
-  metaPill: { color: '#999', backgroundColor: 'rgba(255,255,255,0.02)', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, marginRight: 8 },
-  songRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.02)' },
-  trackIndex: { color: '#aaa', width: 28 },
-  songTitle: { color: '#fff', fontSize: 16 },
-  songMeta: { color: '#999', fontSize: 12 },
-  songDuration: { color: '#aaa', marginLeft: 12, width: 64, textAlign: 'right' },
-  editBtn: { paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 8, minWidth: 92, alignItems: 'center' }
+  coverPlaceholder: {
+    backgroundColor: '#222',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  infoContainer: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  title: {
+    fontSize: 24,
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  artist: {
+    fontSize: 16,
+    color: '#aaa',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginBottom: 24,
+  },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 100,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.05)',
+  },
+  pillText: {
+    color: '#ccc',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 100,
+  },
+  emptyState: {
+    padding: 32,
+    alignItems: 'center',
+  },
 });

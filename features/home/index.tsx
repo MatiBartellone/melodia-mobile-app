@@ -199,6 +199,11 @@ const HomePage: React.FC = () => {
         onCardPress={handleCardPress}
         onToast={handleToast}
         paginatedSections={paginatedSections}
+        onCountdownEnd={() => {
+          console.log("Countdown ended, refreshing sections...");
+          refreshAllSections.current.upcomingReleasesRefresh?.();
+          refreshAllSections.current.newReleasesRefresh?.();
+        }}
       />
       
       {/* Agregar FriendsActivityFeed como último componente si hay usuario */}
