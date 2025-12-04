@@ -509,6 +509,180 @@ export default function SearchScreen() {
         </View>
 
         <View style={styles.content}>
+          {/* Thematic Playlists Section */}
+          {loadingPlaylists ? (
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <AppText weight="bold" style={[styles.sectionTitle, { marginBottom: 0 }]}>
+                  Playlists temáticas
+                </AppText>
+              </View>
+              <View style={styles.playlistsList}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  {[...Array(5)].map((_, index) => (
+                    <View key={`skeleton-playlist-${index}`} style={styles.playlistCard}>
+                      <Skeleton
+                        colorMode="dark"
+                        radius={8}
+                        height={140}
+                        width={140}
+                        backgroundColor="rgba(255,255,255,0.1)"
+                      />
+                      <View style={{ marginTop: 8 }}>
+                        <Skeleton
+                          colorMode="dark"
+                          radius={4}
+                          height={14}
+                          width={120}
+                          backgroundColor="rgba(255,255,255,0.1)"
+                        />
+                      </View>
+                      <View style={{ marginTop: 4 }}>
+                        <Skeleton
+                          colorMode="dark"
+                          radius={4}
+                          height={12}
+                          width={80}
+                          backgroundColor="rgba(255,255,255,0.1)"
+                        />
+                      </View>
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            </View>
+          ) : thematicPlaylists.length > 0 ? (
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <AppText weight="bold" style={[styles.sectionTitle, { marginBottom: 0 }]}>
+                  Playlists temáticas
+                </AppText>
+                {!selectionMode && (
+                  <View style={{ position: 'relative' }}>
+                    <TouchableOpacity
+                      onPress={() => {
+                        setSelectionMode(true);
+                        setShowHiddenPlaylists(true);
+                      }}
+                      style={styles.moreButton}
+                      activeOpacity={0.7}
+                    >
+                      <Feather name="more-horizontal" size={24} color={COLORS.textSecondary} />
+                    </TouchableOpacity>
+                    {thematicPlaylists.filter(p => p.hidden).length > 0 && (
+                      <View style={styles.hiddenBadgeIndicator}>
+                        <AppText style={styles.hiddenBadgeText}>
+                          {thematicPlaylists.filter(p => p.hidden).length}
+                        </AppText>
+                      </View>
+                    )}
+                  </View>
+                )}
+              </View>
+
+              {selectionMode && (
+                <View style={styles.selectionContainer}>
+                  <AppText style={styles.selectionHint}>
+                    Selecciona las playlists que deseas ocultar
+                  </AppText>
+                  <View style={styles.selectionActions}>
+                    <TouchableOpacity
+                      onPress={handleCancelSelection}
+                      style={styles.cancelButton}
+                      activeOpacity={0.7}
+                    >
+                      <AppText weight="medium" style={styles.cancelButtonText}>Cancelar</AppText>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={handleConfirmHide}
+                      style={styles.confirmButton}
+                      activeOpacity={0.7}
+                    >
+                      <Feather name="eye-off" size={16} color="#fff" style={{ marginRight: 6 }} />
+                      <AppText weight="medium" style={styles.confirmButtonText}>
+                        Ocultar {selectedPlaylists.size > 0 ? `(${selectedPlaylists.size})` : ''}
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
+
+              {/* Playlists visibles */}
+              <FlatList
+                data={thematicPlaylists.filter(p => !p.hidden)}
+                renderItem={renderPlaylistItem}
+                keyExtractor={(item) => item.id}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.playlistsList}
+              />
+
+              {/* Playlists ocultas - se muestran cuando se pulsan los 3 puntos */}
+              {showHiddenPlaylists && thematicPlaylists.filter(p => p.hidden).length > 0 && (
+                <View style={styles.hiddenPlaylistsSection}>
+                  <AppText weight="medium" style={styles.hiddenSectionTitle}>
+                    Playlists Ocultas
+                  </AppText>
+                  <FlatList
+                    data={thematicPlaylists.filter(p => p.hidden)}
+                    renderItem={renderHiddenPlaylistItem}
+                    keyExtractor={(item) => item.id}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.playlistsList}
+                  />
+                </View>
+              )}
+            </View>
+          ) : null}
+
+          {/* Suggested Artists Section */}
+          {loadingArtists ? (
+            <View style={styles.section}>
+              <AppText weight="bold" style={styles.sectionTitle}>
+                Artistas que te podrían gustar
+              </AppText>
+              <View style={styles.artistsList}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  {[...Array(5)].map((_, index) => (
+                    <View key={`skeleton-artist-${index}`} style={styles.artistCard}>
+                      <Skeleton
+                        colorMode="dark"
+                        radius={50}
+                        height={100}
+                        width={100}
+                        backgroundColor="rgba(255,255,255,0.1)"
+                      />
+                      <View style={{ marginTop: 8 }}>
+                        <Skeleton
+                          colorMode="dark"
+                          radius={4}
+                          height={14}
+                          width={80}
+                          backgroundColor="rgba(255,255,255,0.1)"
+                        />
+                      </View>
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            </View>
+          ) : suggestedArtists.length > 0 ? (
+            <View style={styles.section}>
+              <AppText weight="bold" style={styles.sectionTitle}>
+                Artistas que te podrían gustar
+              </AppText>
+              <FlatList
+                data={suggestedArtists}
+                renderItem={renderArtistItem}
+                keyExtractor={(item) => item.id}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.artistsList}
+              />
+            </View>
+          ) : null}
+
           {/* Preferred Genres Section - Skeleton while loading */}
           {loadingPreferredGenres && (
             <View style={styles.section}>
@@ -620,180 +794,6 @@ export default function SearchScreen() {
               />
             </View>
           )}
-
-          {/* Suggested Artists Section */}
-          {loadingArtists ? (
-            <View style={styles.section}>
-              <AppText weight="bold" style={styles.sectionTitle}>
-                Artistas que te podrían gustar
-              </AppText>
-              <View style={styles.artistsList}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  {[...Array(5)].map((_, index) => (
-                    <View key={`skeleton-artist-${index}`} style={styles.artistCard}>
-                      <Skeleton
-                        colorMode="dark"
-                        radius={50}
-                        height={100}
-                        width={100}
-                        backgroundColor="rgba(255,255,255,0.1)"
-                      />
-                      <View style={{ marginTop: 8 }}>
-                        <Skeleton
-                          colorMode="dark"
-                          radius={4}
-                          height={14}
-                          width={80}
-                          backgroundColor="rgba(255,255,255,0.1)"
-                        />
-                      </View>
-                    </View>
-                  ))}
-                </ScrollView>
-              </View>
-            </View>
-          ) : suggestedArtists.length > 0 ? (
-            <View style={styles.section}>
-              <AppText weight="bold" style={styles.sectionTitle}>
-                Artistas que te podrían gustar
-              </AppText>
-              <FlatList
-                data={suggestedArtists}
-                renderItem={renderArtistItem}
-                keyExtractor={(item) => item.id}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.artistsList}
-              />
-            </View>
-          ) : null}
-
-          {/* Thematic Playlists Section */}
-          {loadingPlaylists ? (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <AppText weight="bold" style={styles.sectionTitle}>
-                  Playlists Temáticas
-                </AppText>
-              </View>
-              <View style={styles.playlistsList}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  {[...Array(5)].map((_, index) => (
-                    <View key={`skeleton-playlist-${index}`} style={styles.playlistCard}>
-                      <Skeleton
-                        colorMode="dark"
-                        radius={8}
-                        height={140}
-                        width={140}
-                        backgroundColor="rgba(255,255,255,0.1)"
-                      />
-                      <View style={{ marginTop: 8 }}>
-                        <Skeleton
-                          colorMode="dark"
-                          radius={4}
-                          height={14}
-                          width={120}
-                          backgroundColor="rgba(255,255,255,0.1)"
-                        />
-                      </View>
-                      <View style={{ marginTop: 4 }}>
-                        <Skeleton
-                          colorMode="dark"
-                          radius={4}
-                          height={12}
-                          width={80}
-                          backgroundColor="rgba(255,255,255,0.1)"
-                        />
-                      </View>
-                    </View>
-                  ))}
-                </ScrollView>
-              </View>
-            </View>
-          ) : thematicPlaylists.length > 0 ? (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <AppText weight="bold" style={styles.sectionTitle}>
-                  Playlists Temáticas
-                </AppText>
-                {!selectionMode && (
-                  <View style={{ position: 'relative' }}>
-                    <TouchableOpacity
-                      onPress={() => {
-                        setSelectionMode(true);
-                        setShowHiddenPlaylists(true);
-                      }}
-                      style={styles.moreButton}
-                      activeOpacity={0.7}
-                    >
-                      <Feather name="more-horizontal" size={24} color={COLORS.textSecondary} />
-                    </TouchableOpacity>
-                    {thematicPlaylists.filter(p => p.hidden).length > 0 && (
-                      <View style={styles.hiddenBadgeIndicator}>
-                        <AppText style={styles.hiddenBadgeText}>
-                          {thematicPlaylists.filter(p => p.hidden).length}
-                        </AppText>
-                      </View>
-                    )}
-                  </View>
-                )}
-              </View>
-
-              {selectionMode && (
-                <View style={styles.selectionContainer}>
-                  <AppText style={styles.selectionHint}>
-                    Selecciona las playlists que deseas ocultar
-                  </AppText>
-                  <View style={styles.selectionActions}>
-                    <TouchableOpacity
-                      onPress={handleCancelSelection}
-                      style={styles.cancelButton}
-                      activeOpacity={0.7}
-                    >
-                      <AppText weight="medium" style={styles.cancelButtonText}>Cancelar</AppText>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={handleConfirmHide}
-                      style={styles.confirmButton}
-                      activeOpacity={0.7}
-                    >
-                      <Feather name="eye-off" size={16} color="#fff" style={{ marginRight: 6 }} />
-                      <AppText weight="medium" style={styles.confirmButtonText}>
-                        Ocultar {selectedPlaylists.size > 0 ? `(${selectedPlaylists.size})` : ''}
-                      </AppText>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              )}
-
-              {/* Playlists visibles */}
-              <FlatList
-                data={thematicPlaylists.filter(p => !p.hidden)}
-                renderItem={renderPlaylistItem}
-                keyExtractor={(item) => item.id}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.playlistsList}
-              />
-
-              {/* Playlists ocultas - se muestran cuando se pulsan los 3 puntos */}
-              {showHiddenPlaylists && thematicPlaylists.filter(p => p.hidden).length > 0 && (
-                <View style={styles.hiddenPlaylistsSection}>
-                  <AppText weight="medium" style={styles.hiddenSectionTitle}>
-                    Playlists Ocultas
-                  </AppText>
-                  <FlatList
-                    data={thematicPlaylists.filter(p => p.hidden)}
-                    renderItem={renderHiddenPlaylistItem}
-                    keyExtractor={(item) => item.id}
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.playlistsList}
-                  />
-                </View>
-              )}
-            </View>
-          ) : null}
 
           <AppText weight="bold" style={styles.sectionTitle}>
             Todos los géneros
