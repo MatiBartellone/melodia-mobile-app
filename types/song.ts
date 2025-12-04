@@ -15,6 +15,7 @@ export interface Song {
     updated_at: string | null;
     anticipated?: boolean;
     has_video?: boolean;
+    artist?: string;
 }
 
 export function createUnknownSong(id: string): Song {

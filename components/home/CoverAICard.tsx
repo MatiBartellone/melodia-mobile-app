@@ -1,11 +1,10 @@
-import React from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { COLORS } from "@/constants/colors";
 import AppText from "@/components/AppText";
-import BreathingCircle from "@/components/ui/BreathingCircle";
-import { Feather } from "@expo/vector-icons";
+import BreathingCircleHalf from "@/components/ui/BreathingCircleHalf";
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 
 export default function CoverAICard() {
   const handlePress = () => {
@@ -20,22 +19,23 @@ export default function CoverAICard() {
         end={{ x: 1, y: 1 }}
         style={styles.card}
       >
-        <View style={styles.content}>
-          <View style={styles.textContainer}>
-            <View style={styles.titleRow}>
-              <Feather name="mic" size={24} color="#fff" />
-              <AppText weight="bold" style={styles.title}>
-                Cover AI
-              </AppText>
-            </View>
-            <AppText style={styles.subtitle}>
-              Crea versiones únicas de tus canciones favoritas
+        {/* Texto abajo */}
+        <View style={styles.textContainer}>
+          {/* Círculo encima del texto */}
+          <View style={styles.circleWrapperAbove}>
+            <BreathingCircleHalf size={220} color="#fff" />
+          </View>
+
+          <View style={styles.titleRow}>
+            <FontAwesome6 name="wand-magic-sparkles" size={20} color="white" />
+            <AppText weight="bold" style={styles.title}>
+              Cover AI
             </AppText>
           </View>
-          
-          <View style={styles.circleContainer}>
-            <BreathingCircle size={80} color="#fff" />
-          </View>
+
+          <AppText style={styles.subtitle}>
+            Crea versiones únicas de tus canciones favoritas
+          </AppText>
         </View>
       </LinearGradient>
     </TouchableOpacity>
@@ -48,35 +48,42 @@ const styles = StyleSheet.create({
     marginVertical: 12,
     borderRadius: 16,
     overflow: "hidden",
-    minHeight: 140,
+    minHeight: 180,
+    position: "relative",
   },
-  content: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 20,
-  },
+
   textContainer: {
-    flex: 1,
-    marginRight: 16,
+    width: "100%",
+    marginTop: "auto",
+    padding: 20,
+    position: "relative",
   },
+
+  circleWrapperAbove: {
+    position: "absolute",
+    top: -70,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    zIndex: 10,
+  },
+
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: 6,
+    marginTop: 18,
   },
+
   title: {
-    fontSize: 24,
+    fontSize: 26,
     color: "#fff",
     marginLeft: 8,
   },
+
   subtitle: {
     fontSize: 14,
     color: "rgba(255, 255, 255, 0.85)",
     lineHeight: 20,
-  },
-  circleContainer: {
-    alignItems: "center",
-    justifyContent: "center",
   },
 });
