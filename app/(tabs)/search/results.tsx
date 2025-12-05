@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   Text,
   ScrollView,
+  Keyboard,
 } from "react-native";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { useHasTrack } from "@/hooks/useHasTrack";
@@ -15,6 +16,7 @@ import {
   TopResultCard,
   SearchBar,
 } from "@/features/search";
+import SimpleToast from "@/components/toasts/SimpleToast";
 import { SearchItem } from "@/features/search/types";
 import playbackService, { HistoryItem } from "@/services/playbackService";
 import SearchTabs from "./SearchTabs";
@@ -50,6 +52,13 @@ export default function SearchResultsScreen() {
   const [historyItems, setHistoryItems] = React.useState<SearchItem[]>([]);
   const [loadingHistory, setLoadingHistory] = React.useState(false);
   const isHistoryEnabled = ((user.preferences ?? 1) & 1) !== 0;
+  const [toastVisible, setToastVisible] = React.useState(false);
+
+  const handleShowToast = () => {
+    Keyboard.dismiss();
+    setToastVisible(true);
+    setTimeout(() => setToastVisible(false), 2500);
+  };
 
   React.useEffect(() => {
     if (!query) {
@@ -230,6 +239,7 @@ export default function SearchResultsScreen() {
                     console.warn("enqueue failed", e);
                   }
                 }}
+                onShowToast={handleShowToast}
               />
             )}
           </ScrollView>
@@ -267,6 +277,7 @@ export default function SearchResultsScreen() {
                     console.warn("enqueue failed", e);
                   }
                 }}
+                onShowToast={handleShowToast}
               />
             ) : null}
             {hasMore ? (
@@ -288,6 +299,10 @@ export default function SearchResultsScreen() {
           </ScrollView>
         )}
       </View>
+      <SimpleToast
+        visible={toastVisible}
+        message="Se agregó a la cola de reproducción"
+      />
     </View>
   );
 }

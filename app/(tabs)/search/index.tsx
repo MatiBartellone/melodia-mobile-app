@@ -6,7 +6,7 @@ import Header from "@/components/tabs/Header";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { useUser } from "@/context/user-context";
-import Toast from "@/components/toasts/Toast";
+import SimpleToast from "@/components/toasts/SimpleToast";
 import SearchBar from "@/components/SearchBar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import catalogService from "@/services/catalogService";
@@ -46,8 +46,7 @@ export default function SearchScreen() {
   const [toast, setToast] = useState<{
     visible: boolean;
     message: string;
-    type: "error" | "success";
-  }>({ visible: false, message: "", type: "error" });
+  }>({ visible: false, message: "" });
   const [searchText, setSearchText] = useState("");
   const [genres, setGenres] = useState<{ code: string, name: string }[]>([]);
   const [suggestedArtists, setSuggestedArtists] = useState<any[]>([]);
@@ -256,17 +255,15 @@ export default function SearchScreen() {
       setToast({
         visible: true,
         message: "Playlist actualizada correctamente",
-        type: "success"
       });
-      setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 2000);
+      setTimeout(() => setToast({ visible: false, message: "" }), 2000);
     } catch (error) {
       console.error("Error toggling hide playlist:", error);
       setToast({
         visible: true,
         message: "Error al actualizar la playlist",
-        type: "error"
       });
-      setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 2000);
+      setTimeout(() => setToast({ visible: false, message: "" }), 2000);
     }
   };
 
@@ -285,9 +282,8 @@ export default function SearchScreen() {
       setToast({
         visible: true,
         message: "Selecciona al menos una playlist",
-        type: "error"
       });
-      setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 2000);
+      setTimeout(() => setToast({ visible: false, message: "" }), 2000);
       return;
     }
 
@@ -305,9 +301,8 @@ export default function SearchScreen() {
       setToast({
         visible: true,
         message: `${selectedPlaylists.size} playlist(s) ocultada(s)`,
-        type: "success"
       });
-      setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 2000);
+      setTimeout(() => setToast({ visible: false, message: "" }), 2000);
 
       // Limpiar selección y salir del modo selección
       setSelectedPlaylists(new Set());
@@ -318,9 +313,8 @@ export default function SearchScreen() {
       setToast({
         visible: true,
         message: "Error al ocultar las playlists",
-        type: "error"
       });
-      setTimeout(() => setToast({ visible: false, message: "", type: "error" }), 2000);
+      setTimeout(() => setToast({ visible: false, message: "" }), 2000);
     }
   };
 
@@ -842,10 +836,9 @@ export default function SearchScreen() {
         </View>
       </ScrollView>
 
-      <Toast
+      <SimpleToast
         visible={toast.visible}
         message={toast.message}
-        type={toast.type}
       />
     </View >
   );
