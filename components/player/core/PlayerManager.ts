@@ -38,7 +38,8 @@ export interface PlayerState {
 export class PlayerManager {
   private audioManager: AudioManager;
   private backendSyncManager: BackendSyncManager | null = null;
-  
+  private userId: string | null = null;
+
   // Internal state
   private state: PlayerState = {
     isPlaying: false,
@@ -68,8 +69,9 @@ export class PlayerManager {
 
   // Setup and initialization
   initializeForUser(userId: string): void {
+    this.userId = userId;
     this.backendSyncManager = new BackendSyncManager(userId);
-    
+
     // Start position synchronization
     this.startPositionSync();
   }
@@ -77,7 +79,7 @@ export class PlayerManager {
   private setupAudioHandlers(): void {
     // Handle audio status updates
     this.audioManager.addStatusListener(this.handleAudioStatus.bind(this));
-    
+
     // Handle track completion (advance to next)
     this.audioManager.setDidJustFinishHandler(this.handleTrackCompletion.bind(this));
   }
@@ -88,23 +90,23 @@ export class PlayerManager {
     const wasPlaying = this.state.isPlaying;
     const wasLoaded = this.state.isLoaded;
     const wasPosition = this.state.positionMs;
-    
+
     this.state.isPlaying = status.isPlaying || false;
     this.state.isLoaded = status.isLoaded || false;
     this.state.positionMs = status.positionMillis || 0;
     this.state.durationMs = status.durationMillis || 0;
 
     // Notify if any relevant state changed
-    if (wasPlaying !== this.state.isPlaying || 
-        wasLoaded !== this.state.isLoaded || 
-        Math.abs(wasPosition - this.state.positionMs) > 100) { // Only notify position changes > 100ms to avoid spam
+    if (wasPlaying !== this.state.isPlaying ||
+      wasLoaded !== this.state.isLoaded ||
+      Math.abs(wasPosition - this.state.positionMs) > 100) { // Only notify position changes > 100ms to avoid spam
       this.notifyStateChange();
     }
   }
 
   private async handleTrackCompletion(): Promise<void> {
     console.log('PlayerManager: Track completed, repeat mode:', this.state.repeatMode);
-    
+
     try {
       if (this.state.repeatMode === 'one') {
         // Repeat current song - just restart playback
@@ -113,7 +115,7 @@ export class PlayerManager {
         await this.play();
         return;
       }
-      
+
       // For 'none' and 'all' modes, try to advance to next song
       try {
         await this.next();
@@ -180,11 +182,11 @@ export class PlayerManager {
     if (!this.audioManager.hasSound()) {
       throw new Error('PlayerManager: No audio loaded');
     }
-    
+
     // Update state immediately for instant UI feedback
     this.state.isPlaying = true;
     this.notifyStateChange();
-    
+
     try {
       await this.audioManager.play();
     } catch (error) {
@@ -199,11 +201,11 @@ export class PlayerManager {
     if (!this.audioManager.hasSound()) {
       throw new Error('PlayerManager: No audio loaded');
     }
-    
+
     // Update state immediately for instant UI feedback
     this.state.isPlaying = false;
     this.notifyStateChange();
-    
+
     try {
       await this.audioManager.pause();
     } catch (error) {
@@ -237,7 +239,7 @@ export class PlayerManager {
     const currentIndex = modes.indexOf(this.state.repeatMode);
     const nextIndex = (currentIndex + 1) % modes.length;
     const newMode = modes[nextIndex];
-    
+
     this.setRepeatMode(newMode);
     return newMode;
   }
@@ -253,9 +255,9 @@ export class PlayerManager {
       if (this.state.currentSongId && this.state.positionMs > 0) {
         console.log('Posting in history on loadQueue');
         await playbackService.postSongIntoHistory(
-          this.state.currentSongId!, 
-          this.state.positionMs, 
-          this.state.currentSource || 'unknown_id', 
+          this.state.currentSongId!,
+          this.state.positionMs,
+          this.state.currentSource || 'unknown_id',
           this.state.currentSource || 'Desconocido'
         );
       }
@@ -275,14 +277,14 @@ export class PlayerManager {
 
       // Update backend - load queue
       const response = await this.backendSyncManager.loadQueue(songIds, index, source);
-      
+
       // Update local state
       this.state.queueItems = response.items || [];
       this.state.currentIndex = response.current_index;
       this.state.currentSongId = this.state.queueItems[this.state.currentIndex] || null;
-      
+
       this.notifyStateChange();
-      
+
       // Ensure backend current is explicitly set to the requested index and synced
       try {
         const setResp = await this.backendSyncManager.setCurrent(index, 0, { suppressSessionAlert: true });
@@ -336,11 +338,11 @@ export class PlayerManager {
 
     try {
       const response = await this.backendSyncManager.enqueue([songId], source);
-      
+
       // Update local state
       this.state.queueItems = response.items || [];
       this.state.currentIndex = response.current_index;
-      
+
       this.notifyStateChange();
     } catch (error) {
       console.warn('PlayerManager: Failed to add to queue', error);
@@ -355,13 +357,13 @@ export class PlayerManager {
 
     try {
       console.log('PlayerManager: Playing song by ID:', songId);
-      
+
       // Create a single-song queue and play it
-  await this.loadQueue([songId], 0, source);
-      
+      await this.loadQueue([songId], 0, source);
+
       // Start playback
       await this.play();
-      
+
       return true;
     } catch (error) {
       console.warn('PlayerManager: Failed to play song by ID', songId, error);
@@ -376,7 +378,7 @@ export class PlayerManager {
 
     try {
       await this.backendSyncManager.removeFromQueue(index);
-      
+
       // Re-sync state from backend
       await this.syncFromBackend();
     } catch (error) {
@@ -394,25 +396,25 @@ export class PlayerManager {
       if (this.state.currentSongId && this.state.positionMs > 0 && positionMs == 0) {
         console.debug('Posting in history on setCurrent');
         await playbackService.postSongIntoHistory(
-          this.state.currentSongId!, 
-          this.state.positionMs, 
-          this.state.currentSource || 'unknown_id', 
+          this.state.currentSongId!,
+          this.state.positionMs,
+          this.state.currentSource || 'unknown_id',
           this.state.currentSource || 'Desconocido'
         );
       }
       const response = await this.backendSyncManager.setCurrent(index, positionMs);
-      
+
       // Update local state
       this.state.queueItems = response.items || [];
       this.state.currentIndex = response.current_index;
       this.state.currentSongId = this.state.queueItems[this.state.currentIndex] || null;
-      
+
       // Update current source based on the new index
       const sources = response.sources || [];
       this.state.currentSource = sources.length > this.state.currentIndex ? (sources[this.state.currentIndex] || null) : null;
-      
+
       this.notifyStateChange();
-      
+
       // Load the new current track
       if (this.state.currentSongId) {
         await this.loadCurrentTrack();
@@ -435,12 +437,12 @@ export class PlayerManager {
     try {
       const currentIndex = this.state.currentIndex || 0;
       console.log('PlayerManager: Reordering queue from current position:', currentIndex);
-      
+
       await this.backendSyncManager.reorderQueueFromCurrent(newOrderFromCurrent, currentIndex);
-      
+
       // Re-sync state from backend
       await this.syncFromBackend();
-      
+
       console.log('PlayerManager: Queue reordered successfully');
     } catch (error) {
       console.warn('PlayerManager: Failed to reorder queue from current', error);
@@ -460,12 +462,12 @@ export class PlayerManager {
     try {
       const currentIndex = this.state.currentIndex || 0;
       console.log('PlayerManager: Clearing queue from current position:', currentIndex);
-      
+
       await this.backendSyncManager.clearQueueFromCurrent(currentIndex);
-      
+
       // Re-sync state from backend
       await this.syncFromBackend();
-      
+
       console.log('PlayerManager: Queue cleared successfully');
     } catch (error) {
       console.warn('PlayerManager: Failed to clear queue from current', error);
@@ -482,23 +484,44 @@ export class PlayerManager {
       if (this.state.currentSongId && this.state.positionMs > 0) {
         console.debug('Posting in history on next');
         await playbackService.postSongIntoHistory(
-          this.state.currentSongId!, 
-          this.state.positionMs, 
-          this.state.currentSource || 'unknown_id', 
+          this.state.currentSongId!,
+          this.state.positionMs,
+          this.state.currentSource || 'unknown_id',
           this.state.currentSource || 'Desconocido'
         );
       }
 
       const response = await this.backendSyncManager.next();
-      
-      // Re-sync full state after navigation to get updated queue
-      await this.syncFromBackend();
-      
-      // Load the new track and always auto-play
-      if (this.state.currentSongId) {
-        await this.loadCurrentTrack();
-        console.log('PlayerManager: Auto-playing after next');
-        await this.play();
+
+      // Update local state directly from response
+      if (response.item_id) {
+        this.state.currentSongId = response.item_id;
+        if (response.source) {
+          this.state.currentSource = response.source;
+        }
+        if (typeof response.current_index === 'number') {
+          this.state.currentIndex = response.current_index;
+        } else if (this.state.currentIndex !== null) {
+          // Fallback if backend doesn't return index (shouldn't happen with new backend)
+          this.state.currentIndex++;
+        }
+
+        this.notifyStateChange();
+
+        // Load the new track using the playback URL from response
+        if (response.playback) {
+          await this.loadTrack(this.state.currentSongId, response.playback, false);
+          this.state.isSkippingUnavailable = false;
+          console.log('PlayerManager: Auto-playing after next');
+          await this.play();
+        } else {
+          // Fallback to loadCurrentTrack if playback url missing (shouldn't happen)
+          await this.loadCurrentTrack();
+          await this.play();
+        }
+      } else {
+        // End of queue or error
+        console.log('PlayerManager: Next returned no item');
       }
     } catch (error) {
       console.warn('PlayerManager: Failed to advance to next', error);
@@ -515,23 +538,39 @@ export class PlayerManager {
       if (this.state.currentSongId && this.state.positionMs > 0) {
         console.debug('Posting in history on prev');
         await playbackService.postSongIntoHistory(
-          this.state.currentSongId!, 
-          this.state.positionMs, 
-          this.state.currentSource || 'unknown_id', 
+          this.state.currentSongId!,
+          this.state.positionMs,
+          this.state.currentSource || 'unknown_id',
           this.state.currentSource || 'Desconocido'
         );
       }
 
       const response = await this.backendSyncManager.prev();
-      
-      // Re-sync full state after navigation
-      await this.syncFromBackend();
-      
-      // Load the new track and always auto-play
-      if (this.state.currentSongId) {
-        await this.loadCurrentTrack();
-        console.log('PlayerManager: Auto-playing after prev');
-        await this.play();
+
+      // Update local state directly from response
+      if (response.item_id) {
+        this.state.currentSongId = response.item_id;
+        if (response.source) {
+          this.state.currentSource = response.source;
+        }
+        if (typeof response.current_index === 'number') {
+          this.state.currentIndex = response.current_index;
+        } else if (this.state.currentIndex !== null) {
+          this.state.currentIndex = Math.max(0, this.state.currentIndex - 1);
+        }
+
+        this.notifyStateChange();
+
+        // Load the new track using the playback URL from response
+        if (response.playback) {
+          await this.loadTrack(this.state.currentSongId, response.playback, false);
+          this.state.isSkippingUnavailable = false;
+          console.log('PlayerManager: Auto-playing after prev');
+          await this.play();
+        } else {
+          await this.loadCurrentTrack();
+          await this.play();
+        }
       }
     } catch (error) {
       console.warn('PlayerManager: Failed to go to previous', error);
@@ -545,22 +584,22 @@ export class PlayerManager {
       await this.audioManager.createSound(playbackUrl, shouldPlay);
       this.state.currentSongId = songId;
       this.notifyStateChange();
-      
+
       // Fetch and set metadata for the loaded track
       try {
         const metadata = await catalogService.getSongById(songId);
-        
+
         // Extract artist names and IDs
-        const artistNames = metadata.artists_names && metadata.artists_names.length > 0 
-          ? metadata.artists_names 
+        const artistNames = metadata.artists_names && metadata.artists_names.length > 0
+          ? metadata.artists_names
           : (metadata.artist ? [metadata.artist] : null);
-        
+
         const artist = artistNames ? artistNames.join(', ') : null;
 
         // Extract artist IDs - try different possible field names
         let artistIds = null;
         let artistId = null;
-        
+
         if (metadata.artists_ids && metadata.artists_ids.length > 0) {
           artistIds = metadata.artists_ids;
           artistId = artistIds[0];
@@ -574,7 +613,7 @@ export class PlayerManager {
           artistIds = metadata.artists.map((a: any) => a.id || a).filter(Boolean);
           artistId = artistIds.length > 0 ? artistIds[0] : null;
         }
-        
+
         this.setMetadata({
           title: metadata.title || null,
           artist: artist,
@@ -643,11 +682,11 @@ export class PlayerManager {
     try {
       // Get queue state to restore position
       const { currentPositionMs } = await this.backendSyncManager.syncQueue();
-      
+
       // Try to get playback URL from backend for the current item (prev/next window around current)
       const window = await this.backendSyncManager.getWindow(0, 1);
       let currentItem = window.items.find(item => item.item_id === this.state.currentSongId);
-      
+
       console.debug('PlayerManager: loadCurrentTrack window:', window.items.length, 'items, currentSongId:', this.state.currentSongId);
 
       // Fallback: widen the window around the current item
@@ -660,15 +699,15 @@ export class PlayerManager {
           console.warn('PlayerManager: Current item not found in window(s)');
         }
       }
-      
+
       if (currentItem && currentItem.playback) {
         await this.loadTrack(this.state.currentSongId, currentItem.playback, false);
         // capture source from window if available
         this.state.currentSource = (currentItem as any).source ?? null;
-        
+
         // Reset skipping state if we successfully loaded
         this.state.isSkippingUnavailable = false;
-        
+
         // Restore position if available
         if (currentPositionMs > 0) {
           console.log('PlayerManager: Restoring position to', currentPositionMs, 'ms');
@@ -689,22 +728,22 @@ export class PlayerManager {
   private async loadCurrentTrackWithRetry(maxRetries: number = 1): Promise<void> {
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       await this.loadCurrentTrack();
-      
+
       // If we're already handling an unavailable song, let that process handle it
       if (this.state.isSkippingUnavailable) {
         console.debug('PlayerManager: Skipping retry as unavailable song handling is in progress');
         return;
       }
-      
+
       // Give a moment for audio to initialize after loadTrack
       await new Promise(r => setTimeout(r, 100));
-      
+
       // Check if we successfully loaded a track (audio manager has sound)
       if (this.audioManager.hasSound()) {
         console.debug('PlayerManager: Track loaded successfully on attempt', attempt + 1);
         return; // Track loaded successfully
       }
-      
+
       if (attempt < maxRetries) {
         console.log('PlayerManager: Retry loadCurrentTrack attempt', attempt + 1);
         await new Promise(r => setTimeout(r, 500)); // Wait before retry
@@ -731,27 +770,27 @@ export class PlayerManager {
 
   private async handleUnavailableSong(): Promise<void> {
     console.log('PlayerManager: Handling unavailable song, attempting to skip to next available');
-    
+
     // Set skipping state to show loading in UI
     this.state.isSkippingUnavailable = true;
     this.notifyStateChange();
-    
+
     const maxSkips = 10; // Prevent infinite loops
     let skipCount = 0;
-    
+
     try {
       while (skipCount < maxSkips) {
         // Try to advance to next song
         try {
           await this.next();
-          
+
           // Give a small delay for the backend to process
           await new Promise(resolve => setTimeout(resolve, 300));
-          
+
           // If next() succeeded, try to load the new current track
           if (this.state.currentSongId) {
             await this.loadCurrentTrack();
-            
+
             // Check if it loaded successfully
             if (this.audioManager.hasSound()) {
               console.log('PlayerManager: Successfully skipped to next available song');
@@ -762,94 +801,64 @@ export class PlayerManager {
           }
         } catch (nextError) {
           console.warn('PlayerManager: Failed to skip to next song', nextError);
-          
+
           // If we're at the end of the queue and repeat is 'all', try to restart from beginning
           if (this.state.repeatMode === 'all' && this.state.queueItems.length > 0) {
             try {
               console.log('PlayerManager: Trying to restart from beginning due to repeat all');
               await this.setCurrent(0);
-              await this.loadCurrentTrack();
-              if (this.audioManager.hasSound()) {
-                this.state.isSkippingUnavailable = false;
-                this.notifyStateChange();
-                return;
-              }
+              return;
             } catch (restartError) {
-              console.warn('PlayerManager: Failed to restart from beginning', restartError);
+              console.warn('PlayerManager: Failed to restart queue', restartError);
             }
           }
           break;
         }
-        
         skipCount++;
-        console.log(`PlayerManager: Skip attempt ${skipCount}, still looking for available song`);
       }
-      
-      // If we couldn't find any available songs, stop trying
-      console.warn('PlayerManager: Could not find any available songs after', skipCount, 'attempts');
+
+      // If we exhausted retries
+      console.warn('PlayerManager: Failed to find available song after', skipCount, 'skips');
       this.state.isSkippingUnavailable = false;
-      this.state.isPlaying = false;
       this.notifyStateChange();
-      
     } catch (error) {
-      console.error('PlayerManager: Error during unavailable song handling', error);
+      console.warn('PlayerManager: Error in handleUnavailableSong', error);
       this.state.isSkippingUnavailable = false;
-      this.state.isPlaying = false;
       this.notifyStateChange();
     }
   }
 
   private async syncFromBackend(): Promise<void> {
-    if (!this.backendSyncManager) {
-      return;
-    }
-
+    if (!this.backendSyncManager) return;
     try {
       const { queue, currentIndex, sources } = await this.backendSyncManager.syncQueue();
-      
       this.state.queueItems = queue;
       this.state.currentIndex = currentIndex;
       this.state.currentSongId = queue[currentIndex] || null;
-      this.state.currentSource = sources && sources.length > currentIndex ? (sources[currentIndex] || null) : null;
-
-      console.log('PlayerManager: Synced from backend', { size: queue.length, currentIndex, currentSongId: this.state.currentSongId, currentSource: this.state.currentSource });
-      
+      this.state.currentSource = (sources && sources.length > currentIndex) ? (sources[currentIndex] || null) : null;
       this.notifyStateChange();
     } catch (error) {
       console.warn('PlayerManager: Failed to sync from backend', error);
     }
   }
 
-  // Position synchronization methods
-  startPositionSync(): void {
-    if (!this.backendSyncManager) {
-      console.warn('PlayerManager: Cannot start position sync - not initialized for user');
-      return;
+  private startPositionSync(): void {
+    if (this.positionSyncStopFn) {
+      this.positionSyncStopFn();
     }
 
-    // Stop any existing sync
-    this.stopPositionSync();
-
-    // Start periodic position sync every 5 seconds
-    this.positionSyncStopFn = this.backendSyncManager.startPeriodicPositionSync(
-      () => {
-        // Only sync if we have a loaded track and it's playing
-        if (this.state.isLoaded && this.state.isPlaying && this.state.positionMs > 0) {
+    if (this.backendSyncManager) {
+      this.positionSyncStopFn = this.backendSyncManager.startPeriodicPositionSync(() => {
+        if (this.state.isPlaying) {
+          // Return current position from audio manager if playing
+          // We can't easily get exact position synchronously from audioManager without tracking it
+          // But we can return the last known position + elapsed time?
+          // For now, just return null to skip sync if we can't get it, or rely on state.positionMs
+          // updated by status updates.
           return this.state.positionMs;
         }
         return null;
-      },
-      5000 // 5 second interval
-    );
-
-    console.log('PlayerManager: Position sync started');
-  }
-
-  stopPositionSync(): void {
-    if (this.positionSyncStopFn) {
-      this.positionSyncStopFn();
-      this.positionSyncStopFn = null;
-      console.log('PlayerManager: Position sync stopped');
+      });
     }
   }
 }

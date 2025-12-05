@@ -5,7 +5,7 @@ import { StyleSheet } from "react-native";
 import { COLORS } from "@/constants/colors";
 import { isSongBlocked, getScheduledDisplayText } from "@/utils/songValidation";
 import { useUser } from "@/context/user-context";
-import { Feather, Octicons } from "@expo/vector-icons";
+import { Feather, Octicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import EqualizerBars from "@/components/ui/EqualizerBars";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { usePlaylists } from "@/context/playlist-context";
@@ -55,6 +55,7 @@ export default function PlaylistSong({ song, index, playlistName, onSongOptionsP
         </View>
         
         <View style={styles.info}>
+
           <View style={styles.titleContainer}>
             <AppText style={[
               styles.title, 
@@ -63,10 +64,8 @@ export default function PlaylistSong({ song, index, playlistName, onSongOptionsP
             ]} numberOfLines={1}>
               {song.title}
             </AppText>
-            {scheduledText && (
-              <View style={[styles.statusBadge, song.anticipated ? styles.anticipatedBadge : styles.scheduledBadge]}>
-                <AppText style={styles.statusText}>{scheduledText}</AppText>
-              </View>
+            {song.has_video && (
+              <MaterialCommunityIcons name="video" size={16} color={COLORS.secondary} style={{ marginLeft: 6 }} />
             )}
           </View>
 

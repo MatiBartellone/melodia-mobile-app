@@ -17,6 +17,7 @@ interface HomeSectionProps {
   isFetchingMore?: boolean;
   hasMore?: boolean;
   lastOffsetRef?: React.RefObject<number>;
+  onCountdownEnd?: () => void;
 }
 
 const HomeSection: React.FC<HomeSectionProps> = ({ 
@@ -26,7 +27,8 @@ const HomeSection: React.FC<HomeSectionProps> = ({
   onEndReached,
   isFetchingMore,
   hasMore,
-  lastOffsetRef
+  lastOffsetRef,
+  onCountdownEnd
 }) => {
   const internalOffsetRef = useRef(0);
   const activeOffsetRef = lastOffsetRef || internalOffsetRef;
@@ -92,7 +94,11 @@ const HomeSection: React.FC<HomeSectionProps> = ({
           item.isNewRelease ? (
             <NewReleaseCard card={item} onPress={onCardPress} onToast={onToast} />
           ) : item.isUpcomingRelease ? (
-            <UpcomingReleaseCard card={item} onPress={onCardPress} />
+            <UpcomingReleaseCard 
+              card={item} 
+              onPress={onCardPress} 
+              onCountdownEnd={onCountdownEnd}
+            />
           ) : item.isMadeForYou ? (
             <MadeForYouCard card={item} onPress={onCardPress} />
           ) : (

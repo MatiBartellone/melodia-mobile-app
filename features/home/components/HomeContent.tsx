@@ -16,9 +16,10 @@ interface HomeContentProps {
   onCardPress: (card: HomeCard) => void;
   onToast?: (message: string) => void;
   paginatedSections?: Record<string, SectionPaginationProps>;
+  onCountdownEnd?: () => void;
 }
 
-const HomeContent: React.FC<HomeContentProps> = ({ sections, onCardPress, onToast, paginatedSections }) => {
+const HomeContent: React.FC<HomeContentProps> = ({ sections, onCardPress, onToast, paginatedSections, onCountdownEnd }) => {
   return (
         <View style={styles.content}>
       {sections.map((section) => {
@@ -33,6 +34,7 @@ const HomeContent: React.FC<HomeContentProps> = ({ sections, onCardPress, onToas
             isFetchingMore={pagination?.isFetchingMore}
             hasMore={pagination?.hasMore}
             lastOffsetRef={pagination?.lastOffsetRef}
+            onCountdownEnd={onCountdownEnd}
           />
         );
       })}

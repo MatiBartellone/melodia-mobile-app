@@ -7,7 +7,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
-import { Feather, Octicons } from "@expo/vector-icons";
+import { Feather, Octicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { Share } from "react-native";
 import AppText from "@/components/AppText";
@@ -28,6 +28,8 @@ import SimpleToast from "@/components/toasts/SimpleToast";
 import { useUser } from "@/context/user-context";
 import EqualizerBars from "@/components/ui/EqualizerBars";
 import SongOptionsModal from "@/components/modals/SongOptionsModal";
+import SongSkeleton from "@/components/skeletons/SongSkeleton";
+import AlbumSkeleton from "@/components/skeletons/AlbumSkeleton";
 
 function formatDuration(ms: number) {
   if (!ms || isNaN(ms)) return "0:00";
@@ -56,6 +58,7 @@ export interface ArtistMusicSectionProps {
   isPlaying?: boolean;
   modalState: ModalState;
   setModalState: React.Dispatch<React.SetStateAction<ModalState>>;
+  isLoadingSongs?: boolean;
 }
 
 export function ArtistMusicSection(props: ArtistMusicSectionProps) {
@@ -70,6 +73,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     isPlaying = false,
     modalState,
     setModalState,
+    isLoadingSongs = false,
   } = props;
   const { user: currentUser } = useUser();
   const [isPopularExpanded, setIsPopularExpanded] = useState(false);
@@ -431,9 +435,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     }
   };
 
-  if (loading) {
-    return <ActivityIndicator size="large" color={COLORS.secondary} />;
-  }
+
 
   // Reproducir una canción al hacer click
   const handlePlaySong = async (song: Song) => {
@@ -495,16 +497,23 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           )}
         </View>
         <View style={styles.songInfo}>
-          <AppText 
-            weight="medium" 
-            style={[
-              styles.songTitle, 
-              isBlocked && styles.textBlocked,
-              isCurrentSong && styles.songTitlePlaying
-            ]}
-          >
-            {song.title}
-          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <AppText 
+              weight="medium" 
+              style={[
+                styles.songTitle, 
+                isBlocked && styles.textBlocked,
+                isCurrentSong && styles.songTitlePlaying,
+                { flexShrink: 1 } // Allow text to shrink if needed
+              ]}
+              numberOfLines={1}
+            >
+              {song.title}
+            </AppText>
+            {song.has_video && (
+              <MaterialCommunityIcons name="video" size={16} color={COLORS.secondary} style={{ marginLeft: 6 }} />
+            )}
+          </View>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             {props.playCountMap && props.playCountMap[song.id] !== undefined && (
               <AppText style={[styles.songPlays, isBlocked && styles.textBlocked]}>
@@ -790,7 +799,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
   return (
     <View style={styles.container}>
       {/* Popular */}
-      {popularSongs.length > 0 && (
+      {(popularSongs.length > 0 || isLoadingSongs) && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <AppText weight="bold" style={styles.sectionTitle}>
@@ -798,11 +807,18 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
             </AppText>
           </View>
 
-          {getVisiblePopularSongs().map((song, index) => {
-            const isLastVisible =
-              !isPopularExpanded && index === 4 && hasMorePopularSongs;
-            return renderSongItem(song, index, true, isLastVisible);
-          })}
+          {isLoadingSongs ? (
+            // Render 5 skeletons
+            Array.from({ length: 5 }).map((_, index) => (
+              <SongSkeleton key={`skeleton-${index}`} />
+            ))
+          ) : (
+            getVisiblePopularSongs().map((song, index) => {
+              const isLastVisible =
+                !isPopularExpanded && index === 4 && hasMorePopularSongs;
+              return renderSongItem(song, index, true, isLastVisible);
+            })
+          )}
 
           {hasMorePopularSongs && (
             <TouchableOpacity
@@ -965,61 +981,70 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           )}
         </View>
 
-        {discography.length === 0 && (
-          <View style={styles.emptyContainer}>
-            <View style={styles.emptyContent}>
-              <AppText style={styles.emptyTitle}>
-                {isOwnProfile
-                  ? "Aún no tienes canciones ni álbumes publicados"
-                  : "Este artista aún no tiene canciones ni álbumes publicados"}
-              </AppText>
-              <AppText style={styles.emptySubtitle}>
-                {isOwnProfile
-                  ? "Crea contenido para que tus fans puedan disfrutar de tu música"
-                  : "Vuelve más tarde para ver si hay nuevo contenido disponible"}
-              </AppText>
-              {isOwnProfile && (
-                <TouchableOpacity
-                  style={styles.addInfoButton}
-                  onPress={() => {
-                    router.push("/(tabs)/create");
-                  }}
-                >
-                  <AppText style={styles.addInfoButtonText}>
-                    Crear contenido
+        {loading ? (
+          // Render 3 skeletons
+          Array.from({ length: 3 }).map((_, index) => (
+            <AlbumSkeleton key={`album-skeleton-${index}`} />
+          ))
+        ) : (
+          <>
+            {discography.length === 0 && (
+              <View style={styles.emptyContainer}>
+                <View style={styles.emptyContent}>
+                  <AppText style={styles.emptyTitle}>
+                    {isOwnProfile
+                      ? "Aún no tienes canciones ni álbumes publicados"
+                      : "Este artista aún no tiene canciones ni álbumes publicados"}
                   </AppText>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        )}
+                  <AppText style={styles.emptySubtitle}>
+                    {isOwnProfile
+                      ? "Crea contenido para que tus fans puedan disfrutar de tu música"
+                      : "Vuelve más tarde para ver si hay nuevo contenido disponible"}
+                  </AppText>
+                  {isOwnProfile && (
+                    <TouchableOpacity
+                      style={styles.addInfoButton}
+                      onPress={() => {
+                        router.push("/(tabs)/create");
+                      }}
+                    >
+                      <AppText style={styles.addInfoButtonText}>
+                        Crear contenido
+                      </AppText>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+            )}
 
-        {getVisibleDiscography().map((album, idx) =>
-          renderAlbumItem(album, idx)
-        )}
+            {getVisibleDiscography().map((album, idx) =>
+              renderAlbumItem(album, idx)
+            )}
 
-        {discography.length > 0 && (
-          <TouchableOpacity
-            style={styles.discographyButton}
-            onPress={() =>
-              router.push({
-                pathname: "/artist/[artist_id]/discography",
-                params: {
-                  artist_id: user.id,
-                  publishedDiscography: JSON.stringify(
-                    discography.filter(
-                      (c) => c.state?.toLowerCase() === "publicado"
-                    )
-                  ),
-                  isOwnProfile: isOwnProfile ? "true" : "false",
-                },
-              })
-            }
-          >
-            <AppText style={styles.discographyButtonText}>
-              Ver discografía
-            </AppText>
-          </TouchableOpacity>
+            {discography.length > 0 && (
+              <TouchableOpacity
+                style={styles.discographyButton}
+                onPress={() =>
+                  router.push({
+                    pathname: "/artist/[artist_id]/discography",
+                    params: {
+                      artist_id: user.id,
+                      publishedDiscography: JSON.stringify(
+                        discography.filter(
+                          (c) => c.state?.toLowerCase() === "publicado"
+                        )
+                      ),
+                      isOwnProfile: isOwnProfile ? "true" : "false",
+                    },
+                  })
+                }
+              >
+                <AppText style={styles.discographyButtonText}>
+                  Ver discografía
+                </AppText>
+              </TouchableOpacity>
+            )}
+          </>
         )}
       </View>
       {/* About */}
@@ -1038,7 +1063,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
           />
       </View>
       {/* Appears On */}
-      {collabs.length > 0 && (
+      {(collabs.length > 0 || loading) && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <AppText weight="bold" style={styles.sectionTitle}>
@@ -1046,14 +1071,26 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
             </AppText>
           </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.appearsOnScrollContainer}
-            style={styles.appearsOnScroll}
-          >
-            {collabs.map(renderAppearsOnItem)}
-          </ScrollView>
+          {loading ? (
+            <View style={{ flexDirection: 'row' }}>
+              {Array.from({ length: 3 }).map((_, index) => (
+                <View key={`collab-skeleton-${index}`} style={{ marginRight: 16 }}>
+                  <View style={{ width: 140, height: 140, backgroundColor: '#2A2A2A', borderRadius: 8, marginBottom: 8 }} />
+                  <View style={{ width: 100, height: 16, backgroundColor: '#2A2A2A', borderRadius: 4, marginBottom: 4 }} />
+                  <View style={{ width: 80, height: 12, backgroundColor: '#2A2A2A', borderRadius: 4 }} />
+                </View>
+              ))}
+            </View>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.appearsOnScrollContainer}
+              style={styles.appearsOnScroll}
+            >
+              {collabs.map(renderAppearsOnItem)}
+            </ScrollView>
+          )}
         </View>
       )}
       {/* Similar Artists */}

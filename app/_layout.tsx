@@ -1,4 +1,4 @@
-import { Slot } from "expo-router";
+import { Stack } from "expo-router";
 import { View, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -108,8 +108,16 @@ export default function RootLayout() {
   useEffect(() => {
     const handleDeepLink = ({ url }: { url: string }) => {
       console.log("Deep link recibido:", url);
-      const { path, queryParams } = Linking.parse(url);
-      console.log("Parsed ->", path, queryParams);
+      const { path, queryParams, hostname } = Linking.parse(url);
+      console.log("Parsed ->", { path, hostname, queryParams });
+
+      if ((path === "reset-password" || hostname === "reset-password") && queryParams?.token) {
+        router.push({
+          pathname: "/(auth)/new_password" as any,
+          params: { token: queryParams.token as string }
+        });
+        return;
+      }
 
       if (path) {
         const [maybeTabs, target, id] = path.split("/");
@@ -167,7 +175,7 @@ export default function RootLayout() {
                       <NotificationPreferencesProvider>
                         <View style={{ flex: 1 }}>
                           <LoadingSpinnerWrapper />
-                          <Slot />
+                          <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
                         </View>
                       </NotificationPreferencesProvider>
                     </BottomSheetModalProvider>

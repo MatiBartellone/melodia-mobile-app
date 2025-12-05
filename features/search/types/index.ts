@@ -11,6 +11,7 @@ export type SearchItem = {
   collection?: string;
   cover_url?: string;
   duration_ms?: number;
+  hasVideo?: boolean;
   metadata?: {
     state?: string;
     anticipated?: boolean;

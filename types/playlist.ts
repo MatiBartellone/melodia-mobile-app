@@ -7,6 +7,7 @@ export interface Playlist {
     owner_id: string;
     owner_name?: string;
     playlist_type?: string; // "discover_weekly", "daily_mix_01", etc.
+    hidden?: boolean;
 }
 export interface PlaylistList {
     playlists: Playlist[];

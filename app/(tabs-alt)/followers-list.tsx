@@ -112,7 +112,7 @@ export default function FollowersListScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.push(`/(tabs-alt)/user/${userId}`)} style={styles.backBtn}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Feather name="arrow-left" size={24} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{title}</Text>
@@ -123,8 +123,8 @@ export default function FollowersListScreen() {
       ) : error ? (
         <View style={styles.centered}><Text style={{ color: 'red' }}>{error}</Text></View>
       ) : (
-        <ScrollView 
-          style={{ flex: 1 }} 
+        <ScrollView
+          style={{ flex: 1 }}
           contentContainerStyle={{ padding: 16, paddingBottom: 220 }}
           showsVerticalScrollIndicator={false}
         >

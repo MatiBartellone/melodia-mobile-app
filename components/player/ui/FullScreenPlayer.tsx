@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { View, StyleSheet, TouchableOpacity, Image, Modal,Share } from "react-native";
+import React, { useState, useEffect, useRef, useContext } from "react";
+import { View, StyleSheet, TouchableOpacity, Image, Modal, Share } from "react-native";
 import { Feather, MaterialCommunityIcons, MaterialIcons, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { COLORS } from "@/constants/colors";
@@ -9,6 +9,7 @@ import LikeButton from "@/components/buttons/LikeButton";
 import RepeatButton from "@/components/buttons/RepeatButton";
 
 import { usePlayerManager } from "@/hooks/usePlayerManager";
+import PlayerContext from "@/context/player-context";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePlaylists } from "@/context/playlist-context";
 import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
@@ -24,6 +25,10 @@ import catalogService from "@/services/catalogService";
 import { set } from "date-fns";
 import notificationsService from "@/services/notificationsService";
 import { orchestratorService } from "@/services/orchestratorService";
+import PlayerOptionsMenu from "./PlayerOptionsMenu";
+import { Video, ResizeMode } from 'expo-av';
+import usersService from "@/services/usersService";
+import playbackService from "@/services/playbackService";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -47,6 +52,8 @@ interface FullScreenPlayerProps {
   playlistsVisible: boolean;
   source?: string | null;
   isSkippingUnavailable?: boolean;
+  // Video Props
+  hasVideo?: boolean;
 }
 
 export default function FullScreenPlayer({
@@ -71,14 +78,16 @@ export default function FullScreenPlayer({
   playlistsVisible,
   source,
   isSkippingUnavailable = false,
+  hasVideo = false,
 }: FullScreenPlayerProps) {
   const { user: currentUser } = useUser();
+  const { isVideoMode, setIsVideoMode } = useContext(PlayerContext);
   const [toastVisible, setToastVisible] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const insets = useSafeAreaInsets();
   const newPlayer = usePlayerManager();
   const [queueOpen, setQueueOpen] = React.useState(false);
-  const { addPlaylist , updatePlaylist} = usePlaylists();
+  const { addPlaylist, updatePlaylist } = usePlaylists();
   const [repeatMode, setRepeatMode] = useState<RepeatMode>('none');
   const [currentSongArtistIds, setCurrentSongArtistIds] = useState<string[] | null>(null);
   const [currentSongArtistNames, setCurrentSongArtistNames] = useState<string[] | null>(null);
@@ -87,26 +96,29 @@ export default function FullScreenPlayer({
   const progress = duration > 0 ? position / duration : 0;
   const state = newPlayer.getState();
   const { likedSongPressed } = usePlaylists();
-  const [slidePanelVisiblePlaylistCreate,setSlidePanelVisiblePlaylistCreate] = useState(false);
+  const [slidePanelVisiblePlaylistCreate, setSlidePanelVisiblePlaylistCreate] = useState(false);
   const [shareCurrentSongVisible, setShareCurrentSongVisible] = useState(false);
+  const [optionsMenuVisible, setOptionsMenuVisible] = useState(false);
+  const [autoplayEnabled, setAutoplayEnabled] = useState(false);
   const [currentCollectionId, setCurrentCollectionId] = useState<string | null>(null);
   const [newPlaylistName, setNewPlaylistName] = useState("");
-  const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL  || "https://melodia-is2.vercel.app";
+  const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL || "https://melodia-is2.vercel.app";
   const MELODIA_SONG_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/collection/";
   const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
+
   // Listen to player state changes to update repeat mode
   useEffect(() => {
     if (newPlayer.addStateChangeListener) {
       const unsubscribe = newPlayer.addStateChangeListener((playerState) => {
         setRepeatMode(playerState.repeatMode);
       });
-      
+
       // Set initial state
       const currentState = newPlayer.getState();
       if (currentState) {
         setRepeatMode(currentState.repeatMode);
       }
-      
+
       return unsubscribe;
     }
   }, [newPlayer]);
@@ -129,6 +141,12 @@ export default function FullScreenPlayer({
       return unsubscribe;
     }
   }, [newPlayer]);
+
+  // Handle user seek
+  const handleManualSeek = async (x: number, width: number) => {
+    onSeekEnd(x, width);
+    // Video seek is handled by parent (PlayerBar) via onSeekEnd -> newPlayer.setPosition
+  };
 
   const handleClose = () => {
     onClose();
@@ -153,7 +171,7 @@ export default function FullScreenPlayer({
     if (!state?.currentSongId || !currentCollectionId || !currentUser) return;
     const link = MELODIA_SONG_REDIRECTION_WEB_URL + currentCollectionId;
     const songTitle = state?.metadata?.title || "Canción en Melodía";
-    
+
     try {
       const result = await Share.share({
         message: `Escuchá esta canción: ${songTitle}\n${link}`,
@@ -162,7 +180,7 @@ export default function FullScreenPlayer({
 
       if (result.action === Share.sharedAction) {
         showToast("Compartida recientemente");
-        
+
         // Enviar métrica de compartir canción
         const taskPayload = {
           endpoint: `${METRICS_URL}/share-song`,
@@ -200,12 +218,12 @@ export default function FullScreenPlayer({
     if (!currentUser || !state?.currentSongId || !currentCollectionId) return;
     try {
       await notificationsService.sendNotificationForSharedSong(
-        currentUser.id??"",
+        currentUser.id ?? "",
         currentUser.username,
         state?.metadata?.title || "Canción en Melodía",
         friendId,
         state?.metadata?.coverUrl || null,
-      currentCollectionId
+        currentCollectionId
       );
       showToast("Canción compartida con éxito");
     } catch (error: any) {
@@ -217,7 +235,7 @@ export default function FullScreenPlayer({
     if (!currentSongArtistIds || artistIndex >= currentSongArtistIds.length) {
       return;
     }
-    
+
     const artistId = currentSongArtistIds[artistIndex];
     if (!artistId) {
       return;
@@ -225,7 +243,7 @@ export default function FullScreenPlayer({
 
     // Close the full screen player first
     handleClose();
-    
+
     // Navigate to specific artist profile
     router.push({
       pathname: "/user/[user_id]",
@@ -241,7 +259,7 @@ export default function FullScreenPlayer({
         </AppText>
       );
     }
-    
+
     if (!currentSongArtistNames || currentSongArtistNames.length === 0) {
       return (
         <AppText weight="bold" style={styles.artistName} numberOfLines={1}>
@@ -276,7 +294,7 @@ export default function FullScreenPlayer({
       <View style={styles.multipleArtistsContainer}>
         {currentSongArtistNames.map((artistName, index) => (
           <View key={index} style={styles.artistItemContainer}>
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => handleSpecificArtistPress(index)}
               style={styles.individualArtistTouchable}
             >
@@ -316,7 +334,17 @@ export default function FullScreenPlayer({
 
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={handleClose} statusBarTranslucent>
+    <View
+      style={[
+        styles.container,
+        StyleSheet.absoluteFill,
+        {
+          opacity: visible ? 1 : 0,
+          zIndex: visible ? 100 : -1
+        }
+      ]}
+      pointerEvents={visible ? 'auto' : 'none'}
+    >
       <LinearGradient
         colors={["#0B0B0B", "#1a0b2e", "#6024C0"]}
         start={{ x: 0, y: 0 }}
@@ -342,9 +370,14 @@ export default function FullScreenPlayer({
               const [first, ...rest] = s.split(' ');
               const category = (first || '').toUpperCase();
               const allowed = ['ARTISTA', 'PLAYLIST', 'COLECCION', 'ALBUM', 'BUSCADOR', 'RADIO'];
-              const categoryUpper = allowed.includes(category) ? category : category;
-              const sourceName = rest.join(' ').trim();
-              
+              let categoryUpper = allowed.includes(category) ? category : category;
+              let sourceName = rest.join(' ').trim();
+
+              if (category === 'AUTO') {
+                categoryUpper = '';
+                sourceName = 'Auto Play';
+              }
+
               return (
                 <View style={styles.headerTexts}>
                   <AppText style={styles.headerTitle}>{`REPRODUCIENDO DESDE ${categoryUpper}`}</AppText>
@@ -356,8 +389,12 @@ export default function FullScreenPlayer({
             })()}
           </View>
           <TouchableOpacity style={styles.headerButton} onPress={() => {
-            // setPlaylistsVisible(true);
-            // setSlidePanelVisiblePlaylistCreate(false);
+            setOptionsMenuVisible(true);
+            usersService.getUserPreferenceAutoplay().then((data) => {
+              if (data && data.autoplayEnabled !== undefined) {
+                setAutoplayEnabled(data.autoplayEnabled);
+              }
+            });
           }}>
             <Feather name="more-horizontal" size={24} color="#fff" />
           </TouchableOpacity>
@@ -366,16 +403,34 @@ export default function FullScreenPlayer({
         {/* Contenido principal */}
         <View style={styles.content}>
           {/* Cover de la canción */}
-          <View style={styles.coverContainer}>
-            <Image
-              source={
-                coverUrl
-                  ? { uri: coverUrl }
-                  : require("@/assets/images/melodia-logo-white.png")
-              }
-              style={styles.cover}
-            />
+          <View style={[styles.coverContainer, isVideoMode && styles.coverContainerVideoMode]}>
+            {/* Audio Mode: Show Artwork */}
+            {!isVideoMode && (
+              <View style={styles.artworkWrapper}>
+                <Image
+                  source={
+                    coverUrl
+                      ? { uri: coverUrl }
+                      : require("@/assets/images/melodia-logo-white.png")
+                  }
+                  style={styles.cover}
+                />
+              </View>
+            )}
+            {/* Video Mode: Show Nothing (Video is rendered by PlayerBar behind/above) */}
           </View>
+
+          {/* Video Toggle Button */}
+          {hasVideo && (
+            <TouchableOpacity
+              style={styles.videoToggleButton}
+              onPress={() => setIsVideoMode(!isVideoMode)}
+            >
+              <AppText style={styles.videoToggleText}>
+                {isVideoMode ? "Cambiar a audio" : "Cambiar a video"}
+              </AppText>
+            </TouchableOpacity>
+          )}
 
           {/* Información de la canción */}
           <View style={styles.songInfo}>
@@ -414,7 +469,7 @@ export default function FullScreenPlayer({
                   onSeekMove(evt.nativeEvent.locationX, barWidth)
                 }
                 onResponderRelease={(evt) =>
-                  onSeekEnd(evt.nativeEvent.locationX, barWidth)
+                  handleManualSeek(evt.nativeEvent.locationX, barWidth)
                 }
               >
                 <View style={styles.progressBarBackground}>
@@ -527,31 +582,31 @@ export default function FullScreenPlayer({
 
         <TouchableOpacity
           style={styles.playlistButton}
-          onPress={() => {setPlaylistsVisible(true); setSlidePanelVisiblePlaylistCreate(false); }}
+          onPress={() => { setPlaylistsVisible(true); setSlidePanelVisiblePlaylistCreate(false); }}
         >
           <MaterialIcons name="playlist-add" size={24} color="#fff" />
         </TouchableOpacity>
 
 
       </LinearGradient>
-      <PlaylistsSlidePanel 
-        playlistsVisible={playlistsVisible} 
+      <PlaylistsSlidePanel
+        playlistsVisible={playlistsVisible}
         onPlaylistsClose={() => {
           setPlaylistsVisible(false);
           setSlidePanelVisiblePlaylistCreate(false);
         }}
         setSlidePanelPlaylistCreateVisible={setSlidePanelVisiblePlaylistCreate}
         onPlaylistPress={async (playlist) => {
-          try{
+          try {
             await playlistService.addSongToPlaylist(playlist.id, state?.currentSongId ?? "", currentUser);
-            const updatedPlaylist = {...playlist, cant_songs: playlist.cant_songs+1};
+            const updatedPlaylist = { ...playlist, cant_songs: playlist.cant_songs + 1 };
             setToastMessage("Canción agregada a playlist");
             setToastVisible(true);
             setTimeout(() => {
               setToastVisible(false);
               updatePlaylist(updatedPlaylist);
             }, 1500);
-          }catch(e: any){
+          } catch (e: any) {
             setToastMessage(e.message || "Error al agregar canción a playlist");
             setToastVisible(true);
             setTimeout(() => {
@@ -575,13 +630,34 @@ export default function FullScreenPlayer({
         setNewPlaylistName={setNewPlaylistName}
         handleCreatePlaylist={handleCreatePlaylist}
       />
-      
+
       {/* New Queue Bottom Sheet */}
       <QueueBottomSheetNew
         isVisible={queueOpen}
         onClose={() => setQueueOpen(false)}
       />
-    </Modal>
+
+      <PlayerOptionsMenu
+        isVisible={optionsMenuVisible}
+        onClose={() => setOptionsMenuVisible(false)}
+        onGoToArtist={() => {
+          if (currentSongArtistIds && currentSongArtistIds.length > 0) {
+            handleSpecificArtistPress(0);
+          }
+        }}
+        onAddToPlaylist={() => {
+          setPlaylistsVisible(true);
+          setSlidePanelVisiblePlaylistCreate(false);
+        }}
+        onShare={handleShareSong}
+        autoplayEnabled={autoplayEnabled}
+        onToggleAutoplay={async () => {
+          const newState = !autoplayEnabled;
+          setAutoplayEnabled(newState);
+          await usersService.patchUserPreferenceAutoplay();
+        }}
+      />
+    </View>
   );
 }
 
@@ -626,8 +702,12 @@ const styles = StyleSheet.create({
   },
   coverContainer: {
     marginTop: 20,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 350, // Fixed height container
   },
-  cover: {
+  artworkWrapper: {
     width: 330,
     height: 330,
     borderRadius: 8,
@@ -636,6 +716,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 16,
     elevation: 12,
+    position: 'relative',
+  },
+  cover: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 8,
   },
   songInfo: {
     flexDirection: "row",
@@ -821,5 +907,25 @@ const styles = StyleSheet.create({
   artistSeparator: {
     fontSize: 14,
     color: "#b3b3b3",
+  },
+  // Added styles for video toggle button and cover container video mode which were missing in user provided styles but needed for JSX
+  videoToggleButton: {
+    marginTop: 10,
+    marginBottom: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 20,
+    zIndex: 10,
+  },
+  videoToggleText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  coverContainerVideoMode: {
+    height: 250, // Adjusted height for Video Mode (approx 16:9)
+    marginTop: 60, // Push it down a bit
+    marginBottom: 40,
   },
 });
