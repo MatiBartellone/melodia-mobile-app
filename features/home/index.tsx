@@ -13,6 +13,7 @@ import { useFocusEffect, router } from "expo-router";
 import SimpleToast from "@/components/toasts/SimpleToast";
 import { getCurrentUserId } from "@/utils/currentUser";
 import FriendsActivityFeed from "@/components/home/FriendsActivityFeed";
+import CoverAICard from "@/components/home/CoverAICard";
 
 const HomePage: React.FC = () => {
   const [toastMessage, setToastMessage] = useState("");
@@ -194,6 +195,9 @@ const HomePage: React.FC = () => {
       contentContainerStyle={{ paddingBottom: bottomPadding }}
       showsVerticalScrollIndicator={false}
     >
+      {/* Cover AI Card - Always at the top */}
+      <CoverAICard />
+      
       <HomeContent
         sections={composedSections}
         onCardPress={handleCardPress}
