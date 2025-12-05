@@ -391,7 +391,7 @@ export default function QueueBottomSheet({ visible, onClose }: Props) {
 
         <View style={styles.content}>
           <View style={styles.headerRow}>
-            <AppText style={styles.title}>Cola de reproducción</AppText>
+            <AppText weight="bold" style={styles.title}>Cola de reproducción</AppText>
             <View style={{ width: 56, alignItems: 'flex-end', paddingRight: 8 }}>
               <Pressable
                 disabled={!canClear}
@@ -507,7 +507,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: 'bold',
     color: '#fff',
     paddingHorizontal: 16,
     paddingVertical: 8,
