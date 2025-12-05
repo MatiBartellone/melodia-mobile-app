@@ -7,6 +7,7 @@ import {
   PanResponder,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const { height: screenHeight, width: screenWidth } = Dimensions.get("window");
 
@@ -25,7 +26,8 @@ export default function SlidePanel({
   panelHeight,
   children,
 }: SlidePanelProps) {
-  const defaultMarginTop = 10; 
+  const insets = useSafeAreaInsets();
+  const defaultMarginTop = 10;
   const height =
     panelHeight ??
     (direction === "bottom" ? screenHeight - defaultMarginTop : screenHeight);
@@ -42,8 +44,8 @@ export default function SlidePanel({
             ? 0
             : screenHeight - height
           : direction === "top"
-          ? -height
-          : screenHeight,
+            ? -height
+            : screenHeight,
       duration: 250,
       useNativeDriver: true,
     }).start();
@@ -100,7 +102,7 @@ export default function SlidePanel({
             borderTopRightRadius: direction === "bottom" ? 20 : 0,
             borderBottomLeftRadius: direction === "top" ? 20 : 0,
             borderBottomRightRadius: direction === "top" ? 20 : 0,
-          
+            paddingBottom: direction === "bottom" ? 80 + insets.bottom : 20,
             bottom: 0,
             left: 0,
             right: 0,

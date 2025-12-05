@@ -4,6 +4,7 @@ import { Playlist } from "@/types/playlist";
 import { StyleProp, ViewStyle } from "react-native";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
+import { PlaylistsProvider } from "@/context/playlist-context";
 export default function PlaylistsSlidePanel(
   {
     playlistsVisible,
@@ -41,14 +42,16 @@ export default function PlaylistsSlidePanel(
       <AppText style={{ color: COLORS.textPrimary, fontSize: 12, marginBottom: 12, textAlign: "center" }}>
         Selecciona una Playlist o crea una nueva.
       </AppText>
-      <PlaylistsManager
-        handlePlaylistPress={(playlist) => {
+      <PlaylistsProvider excludeMadeForYou={true}>
+        <PlaylistsManager
+          handlePlaylistPress={(playlist) => {
 
-          onPlaylistPress(playlist);
-        }}
-        setSlidePanelPlaylistCreateVisible={setSlidePanelPlaylistCreateVisible}
-        playlistCardStyle={playlistCardStyle}
-      />
+            onPlaylistPress(playlist);
+          }}
+          setSlidePanelPlaylistCreateVisible={setSlidePanelPlaylistCreateVisible}
+          playlistCardStyle={playlistCardStyle}
+        />
+      </PlaylistsProvider>
     </SlidePanel>
   );
 }
