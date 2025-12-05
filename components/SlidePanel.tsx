@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   },
   panel: {
     position: "absolute",
-    backgroundColor: "#111",
+    backgroundColor: "#0B0B0B",
     zIndex: 20,
     padding: 20,
   },

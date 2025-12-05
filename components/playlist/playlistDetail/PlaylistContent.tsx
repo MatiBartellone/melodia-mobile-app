@@ -13,6 +13,7 @@ export default function PlaylistContent({
   ownerUser,
   songs,
   loadingMoreSongs,
+  refreshing,
   onShare,
   onSave,
   onTogglePrivacy,
@@ -37,6 +38,7 @@ export default function PlaylistContent({
   ownerUser: PublicUser | null;
   songs: Song[];
   loadingMoreSongs: boolean;
+  refreshing: boolean;
   onShare: () => void;
   onSave: () => void;
   onTogglePrivacy: () => void;
@@ -89,6 +91,7 @@ export default function PlaylistContent({
       ) : (
       <SongList
         loadingMore={loadingMoreSongs}
+        refreshing={refreshing}
         songs={songs}
         cantSongs={playlist.cant_songs}
         onAddSong={onAddSong}

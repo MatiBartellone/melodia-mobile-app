@@ -17,9 +17,10 @@ interface SongListProps {
   refreshPlaylistSongs: () => void;
   ListHeaderComponent?: ReactNode;    
   loadingMore?: boolean;
+  refreshing: boolean;
 }
   
-  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, onSongPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent, loadingMore }: SongListProps) {
+  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, onSongPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent, loadingMore, refreshing }: SongListProps) {
     if (cantSongs === 0) {
       return (
         <View style={styles.emptyWrapper}>
@@ -50,7 +51,7 @@ interface SongListProps {
       keyExtractor={(item) => item.id.toString()}
       renderItem={renderSong}
       contentContainerStyle={styles.container}
-      refreshing={false}
+      refreshing={refreshing}
       onRefresh={refreshPlaylistSongs}
       onScroll={({ nativeEvent }) => {
         const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;

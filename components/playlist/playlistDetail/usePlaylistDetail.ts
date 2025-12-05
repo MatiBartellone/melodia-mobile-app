@@ -32,6 +32,7 @@ export function usePlaylistDetail(playlistId: string) {
     usePlaylists();
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [slidePanelVisible, setSlidePanelVisible] = useState(false);
   const [showSearchView, setShowSearchView] = useState(false);
   const [showEditPlaylistData, setShowEditPlaylistData] = useState(false);
@@ -82,6 +83,26 @@ export function usePlaylistDetail(playlistId: string) {
     };
     fetchData();
   }, [playlistId]);
+
+  const refreshPlaylistMetadata = async () => {
+    try {
+      setRefreshing(true);
+      const data = await playlistService.getPlaylistById(playlistId);
+      const ownerUserResponse = await usersService.fetchUserById(
+        data.owner_id
+      );
+      setOwnerUser(ownerUserResponse);
+      setPlaylist(data);
+      await refreshPlaylistSongs();
+    } catch (error: any) {
+      showToast(
+        error.message || "Error al recargar la playlist",
+        "error"
+      );
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
 
   const handleDelete = () => {
@@ -430,6 +451,7 @@ export function usePlaylistDetail(playlistId: string) {
     playlist,
     songs,
     loading,
+    refreshing,
     visible: slidePanelVisible,
     showSearchView,
     query,  
@@ -469,6 +491,7 @@ export function usePlaylistDetail(playlistId: string) {
     loadingSongs,
     loadingMorePlaylistSongs,
     refreshPlaylistSongs,
+    refreshPlaylistMetadata,
     showSharePanel,
     setShowSharePanel,
     handleSharePlaylistOnExternalApp,

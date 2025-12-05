@@ -13,7 +13,6 @@ import InputContainer from "@/components/InputContainer";
 import { useRouter, useFocusEffect } from "expo-router";
 import { playlistService } from "@/services/playlistService";
 import { usePlaylists } from "@/context/playlist-context";
-import { SearchIcon } from "@/utils/icons";
 import { useLibrary } from "@/features/library/hooks/useLibrary";
 import LibraryContent from "@/features/library/components/LibraryContent";
 import { LibraryItem } from "@/features/library/types";
@@ -107,14 +106,6 @@ export default function LibraryScreen() {
             >
             +
             </AppText>
-          </TouchableOpacity>
-        }
-        secondRightCorner={
-          <TouchableOpacity
-            onPress={() => console.log("Página de búsqueda")}
-            style={styles.headerButton}
-          >
-            <SearchIcon color={COLORS.textPrimary} size={21} />
           </TouchableOpacity>
         }
         right={
