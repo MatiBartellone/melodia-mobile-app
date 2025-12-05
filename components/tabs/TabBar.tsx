@@ -74,7 +74,11 @@ function CustomTabBar({ state }: any = {}) {
             key={tab.label}
             accessibilityRole="button"
             accessibilityState={isFocused ? { selected: true } : {}}
-            onPress={() => router.push(tab.route as any)}
+            onPress={() => {
+              if (!isFocused) {
+                router.push(tab.route as any);
+              }
+            }}
             style={styles.tabItem}
             activeOpacity={0.7}
           >
