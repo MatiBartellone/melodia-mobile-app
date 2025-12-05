@@ -653,6 +653,12 @@ export class PlayerManager {
     this.notifyMetadataChange();
   }
 
+  // Public API - Source/Context update
+  updateSource(source: string | null): void {
+    this.state.currentSource = source;
+    this.notifyStateChange();
+  }
+
   // Public API - State access
   getState(): PlayerState {
     return { ...this.state };

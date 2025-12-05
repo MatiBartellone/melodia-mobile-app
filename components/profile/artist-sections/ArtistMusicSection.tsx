@@ -15,6 +15,7 @@ import { COLORS } from "@/constants/colors";
 import ArtistSummaryCard from "./ArtistSummaryCard";
 import { catalogService } from "@/services/catalogService";
 import usersService from "@/services/usersService";
+import { recommendationsService } from "@/services/recommendationsService";
 import type { Song } from "@/types/song";
 import type { Collection } from "@/types/collection";
 import { playlistService } from "@/services/playlistService";
@@ -371,15 +372,51 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
     });
   };
 
-  const handleGoToArtist = () => {
+
+  const handleGoToRadio = async () => {
     if (!modalState.selectedSong) return;
-    // Navigate to the first artist of the song
-    // Since we don't have artists_ids in Song type, we navigate to the current artist profile
-    closeOptionsModal();
-    router.push({
-      pathname: "/user/[user_id]",
-      params: { user_id: user.id },
-    });
+    
+    try {
+      closeOptionsModal();
+      
+      const source = `radio de ${modalState.selectedSong.title}`;
+      const currentState = player.getState();
+      const isAlreadyPlaying = currentState?.currentSongId === modalState.selectedSong.id && currentState?.isPlaying;
+      
+      // 1. Generar la radio en background
+      const radioData = await recommendationsService.createSongRadio(modalState.selectedSong.id, 50);
+      
+      // 2. Configurar la cola dependiendo del estado actual
+      if (isAlreadyPlaying) {
+        // Si ya está sonando, solo actualizar la cola sin interrumpir
+        await player.clearQueueFromCurrent();
+        
+        for (const songId of radioData.song_ids) {
+          await player.addToQueue(songId, source);
+        }
+        
+        // Actualizar el contexto DESPUÉS de cargar la cola para evitar que el backend lo sobrescriba
+        player.updateSource(source);
+      } else {
+        // Si no está sonando, cargar y reproducir
+        await player.loadQueue([modalState.selectedSong.id], 0, source);
+        await player.play();
+        
+        // Luego agregar el resto de la radio
+        if (radioData.song_ids.length > 0) {
+          await player.clearQueueFromCurrent();
+          
+          for (const songId of radioData.song_ids) {
+            await player.addToQueue(songId, source);
+          }
+        }
+      }
+      
+    } catch (error: any) {
+      console.error("Error creating song radio:", error);
+      setToastMessage(error.message || "Error al crear la radio");
+      setShowToast(true);
+    }
   };
 
   const handleCreatePlaylist = async (newPlaylistName: string) => {
@@ -1090,6 +1127,7 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         onAddToPlaylist={handleAddToPlaylist}
         onAddToQueue={handleAddToQueue}
         onGoToAlbum={handleGoToAlbum}
+        onGoToRadio={handleGoToRadio}
         isLiked={modalState.selectedSong ? isLikedSong(modalState.selectedSong.id) : false}
       />
       

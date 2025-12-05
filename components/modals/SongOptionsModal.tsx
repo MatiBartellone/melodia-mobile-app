@@ -1,6 +1,5 @@
-import React from "react";
 import { View, Image, TouchableOpacity, StyleSheet } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import BottomSheetModal from "./BottomSheetModal";
 import AppText from "../AppText";
 import { COLORS } from "@/constants/colors";
@@ -11,13 +10,16 @@ interface SongOptionsModalProps {
   onClose: () => void;
   song: Song | null;
   showGoToArtist?: boolean;
-  onShare: () => void;
-  onLike: () => void;
-  onAddToPlaylist: () => void;
-  onAddToQueue: () => void;
-  onGoToAlbum: () => void;
+  onShare?: () => void;
+  onLike?: () => void;
+  onAddToPlaylist?: () => void;
+  onAddToQueue?: () => void;
+  onGoToAlbum?: () => void;
   onGoToArtist?: () => void;
-  isLiked: boolean;
+  onGoToRadio?: () => void;
+  isLiked?: boolean;
+  autoplayEnabled?: boolean;
+  onToggleAutoplay?: () => void;
 }
 
 export default function SongOptionsModal({
@@ -31,7 +33,10 @@ export default function SongOptionsModal({
   onAddToQueue,
   onGoToAlbum,
   onGoToArtist,
-  isLiked,
+  onGoToRadio,
+  isLiked = false,
+  autoplayEnabled,
+  onToggleAutoplay,
 }: SongOptionsModalProps) {
   if (!song) return null;
 
@@ -60,41 +65,71 @@ export default function SongOptionsModal({
         <View style={styles.divider} />
 
         {/* Options */}
-        <TouchableOpacity style={styles.modalOption} onPress={onShare}>
-          <Feather name="share" size={20} color={COLORS.textPrimary} />
-          <AppText style={styles.modalOptionText}>Compartir canción</AppText>
-        </TouchableOpacity>
+        {onShare && (
+          <TouchableOpacity style={styles.modalOption} onPress={onShare}>
+            <Feather name="share" size={20} color={COLORS.textPrimary} />
+            <AppText style={styles.modalOptionText}>Compartir canción</AppText>
+          </TouchableOpacity>
+        )}
 
-        <TouchableOpacity style={styles.modalOption} onPress={onLike}>
-          <Feather 
-            name={isLiked ? "check-circle" : "heart"} 
-            size={20} 
-            color={COLORS.textPrimary} 
-          />
-          <AppText style={styles.modalOptionText}>
-            {isLiked ? "Quitar de me gusta" : "Me gusta"}
-          </AppText>
-        </TouchableOpacity>
+        {onLike && (
+          <TouchableOpacity style={styles.modalOption} onPress={onLike}>
+            <Feather 
+              name={isLiked ? "check-circle" : "heart"} 
+              size={20} 
+              color={COLORS.textPrimary} 
+            />
+            <AppText style={styles.modalOptionText}>
+              {isLiked ? "Quitar de me gusta" : "Me gusta"}
+            </AppText>
+          </TouchableOpacity>
+        )}
 
-        <TouchableOpacity style={styles.modalOption} onPress={onAddToPlaylist}>
-          <Feather name="list" size={20} color={COLORS.textPrimary} />
-          <AppText style={styles.modalOptionText}>Añadir a playlist</AppText>
-        </TouchableOpacity>
+        {onAddToPlaylist && (
+          <TouchableOpacity style={styles.modalOption} onPress={onAddToPlaylist}>
+            <Feather name="list" size={20} color={COLORS.textPrimary} />
+            <AppText style={styles.modalOptionText}>Añadir a playlist</AppText>
+          </TouchableOpacity>
+        )}
 
-        <TouchableOpacity style={styles.modalOption} onPress={onAddToQueue}>
-          <Feather name="plus-square" size={20} color={COLORS.textPrimary} />
-          <AppText style={styles.modalOptionText}>Añadir a la cola</AppText>
-        </TouchableOpacity>
+        {onAddToQueue && (
+          <TouchableOpacity style={styles.modalOption} onPress={onAddToQueue}>
+            <Feather name="plus-square" size={20} color={COLORS.textPrimary} />
+            <AppText style={styles.modalOptionText}>Añadir a la cola</AppText>
+          </TouchableOpacity>
+        )}
 
-        <TouchableOpacity style={styles.modalOption} onPress={onGoToAlbum}>
-          <Feather name="disc" size={20} color={COLORS.textPrimary} />
-          <AppText style={styles.modalOptionText}>Ir al álbum</AppText>
-        </TouchableOpacity>
+        {onGoToAlbum && (
+          <TouchableOpacity style={styles.modalOption} onPress={onGoToAlbum}>
+            <Feather name="disc" size={20} color={COLORS.textPrimary} />
+            <AppText style={styles.modalOptionText}>Ir al álbum</AppText>
+          </TouchableOpacity>
+        )}
 
         {showGoToArtist && onGoToArtist && (
           <TouchableOpacity style={styles.modalOption} onPress={onGoToArtist}>
             <Feather name="user" size={20} color={COLORS.textPrimary} />
             <AppText style={styles.modalOptionText}>Ir al artista</AppText>
+          </TouchableOpacity>
+        )}
+
+        {onGoToRadio && (
+          <TouchableOpacity style={styles.modalOption} onPress={onGoToRadio}>
+            <Feather name="radio" size={20} color={COLORS.textPrimary} />
+            <AppText style={styles.modalOptionText}>Iniciar radio de la canción</AppText>
+          </TouchableOpacity>        
+        )}
+
+        {onToggleAutoplay !== undefined && (
+          <TouchableOpacity style={styles.modalOption} onPress={onToggleAutoplay}>
+            <Ionicons 
+              name={autoplayEnabled ? "sparkles-sharp" : "sparkles-outline"}
+              size={20} 
+              color={COLORS.textPrimary} 
+            />
+            <AppText style={styles.modalOptionText}>
+              {autoplayEnabled ? "Desactivar Autoplay" : "Activar Autoplay"}
+            </AppText>
           </TouchableOpacity>
         )}
       </View>

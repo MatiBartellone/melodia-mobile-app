@@ -37,6 +37,19 @@ interface MadeForYouResponse {
   total_items: number;
 }
 
+interface SongRadio {
+  id: string;
+  type: string;
+  seed_song_id: string;
+  seed_song_title: string;
+  seed_artist_name: string;
+  title: string;
+  description: string;
+  songs: any[];
+  song_ids: string[];
+  song_count: number;
+}
+
 const formatError = async (response: Response, errorMessage: string) => {
   try {
     const errorData = await response.json();
@@ -134,6 +147,37 @@ export const recommendationsService = {
     });
     if (!response.ok) {
       await formatError(response, "Error al regenerar Daily Mixes");
+    }
+    const data = await response.json();
+    return data;
+  },
+
+  /**
+   * Refresh incremental de recomendaciones basado en actividad del usuario.
+   * event: { user_id, event_type: 'like'|'play'|'follow', item_id, metadata? }
+   */
+  async refreshFromActivity(event: { user_id: string; event_type: string; item_id: string; metadata?: Record<string, any>; }): Promise<any> {
+    const response = await fetchWithAuth(`${RECOMMENDATIONS_BASE}/made-for-you/refresh-from-activity`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(event),
+    });
+    if (!response.ok) {
+      await formatError(response, "Error al refresh_from_activity");
+    }
+    return response.json();
+  },
+
+  /**
+   * Genera radio desde una canción semilla
+   */
+  async createSongRadio(songId: string, targetCount: number = 50): Promise<SongRadio> {
+    const response = await fetchWithAuth(
+      `${RECOMMENDATIONS_BASE}/radio/song/${songId}?target_count=${targetCount}`,
+      { method: "POST" }
+    );
+    if (!response.ok) {
+      await formatError(response, "Error al crear radio de canción");
     }
     const data = await response.json();
     return data;

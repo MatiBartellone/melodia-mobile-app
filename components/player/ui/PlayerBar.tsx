@@ -12,6 +12,7 @@ import { Skeleton } from "moti/skeleton";
 import { Video, ResizeMode } from 'expo-av';
 import playbackService from "@/services/playbackService";
 import FullScreenPlayer from "./FullScreenPlayer";
+import AppText from "@/components/AppText";
 
 const HARD_CODED_SONG_ID = "68e168a2d0e30f33747725ec";
 const HARD_CODED_COLLECTION_ID = "68e1689cd0e30f33747725eb";
@@ -394,12 +395,12 @@ export default function PlayerBar() {
                 </View>
 
                 <View style={styles.meta}>
-                  <Text numberOfLines={1} style={styles.title}>
+                  <AppText weight="medium" numberOfLines={1} style={styles.title}>
                     {songTitle || 'Título'}
-                  </Text>
-                  <Text numberOfLines={1} style={styles.artist}>
+                  </AppText>
+                  <AppText numberOfLines={1} style={styles.artist}>
                     {artistName}
-                  </Text>
+                  </AppText>
                 </View>
               </>
             )}
@@ -571,7 +572,6 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 13,
     marginBottom: 2,
-    fontWeight: "600",
   },
   artist: {
     color: "#bdbdbd",

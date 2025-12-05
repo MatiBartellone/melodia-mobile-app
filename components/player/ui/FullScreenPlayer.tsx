@@ -7,6 +7,7 @@ import AppText from "@/components/AppText";
 import SimpleToast from "@/components/toasts/SimpleToast";
 import LikeButton from "@/components/buttons/LikeButton";
 import RepeatButton from "@/components/buttons/RepeatButton";
+import SongOptionsModal from "@/components/modals/SongOptionsModal";
 
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import PlayerContext from "@/context/player-context";
@@ -18,17 +19,17 @@ import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
 import { RepeatMode } from "@/components/player/core/PlayerManager";
 import { useRouter } from "expo-router";
 import QueueBottomSheetNew from "./QueueBottomSheetNew";
-import { useUser } from "@/context/user-context";
 import ShareSlidePanel from "@/components/ShareSlidePanel";
 import * as Clipboard from "expo-clipboard";
 import catalogService from "@/services/catalogService";
 import { set } from "date-fns";
 import notificationsService from "@/services/notificationsService";
 import { orchestratorService } from "@/services/orchestratorService";
-import PlayerOptionsMenu from "./PlayerOptionsMenu";
 import { Video, ResizeMode } from 'expo-av';
 import usersService from "@/services/usersService";
 import playbackService from "@/services/playbackService";
+import { useUser } from "@/context/user-context";
+import { recommendationsService } from "@/services/recommendationsService";
 
 interface FullScreenPlayerProps {
   visible: boolean;
@@ -59,7 +60,7 @@ interface FullScreenPlayerProps {
 export default function FullScreenPlayer({
   visible,
   onClose,
-  songTitle,
+  songTitle: initialSongTitle,
   artistName,
   coverUrl,
   isPlaying,
@@ -100,6 +101,7 @@ export default function FullScreenPlayer({
   const [shareCurrentSongVisible, setShareCurrentSongVisible] = useState(false);
   const [optionsMenuVisible, setOptionsMenuVisible] = useState(false);
   const [autoplayEnabled, setAutoplayEnabled] = useState(false);
+  const [currentAlbumId, setCurrentAlbumId] = useState<string | null>(null);
   const [currentCollectionId, setCurrentCollectionId] = useState<string | null>(null);
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL || "https://melodia-is2.vercel.app";
@@ -141,6 +143,22 @@ export default function FullScreenPlayer({
       return unsubscribe;
     }
   }, [newPlayer]);
+
+  // Fetch album ID when song changes
+  useEffect(() => {
+    const fetchAlbumId = async () => {
+      if (state?.currentSongId) {
+        try {
+          const song = await catalogService.getSongById(state.currentSongId);
+          setCurrentAlbumId(song.collection_id || null);
+        } catch (error) {
+          console.error("Error fetching album ID:", error);
+          setCurrentAlbumId(null);
+        }
+      }
+    };
+    fetchAlbumId();
+  }, [state?.currentSongId]);
 
   // Handle user seek
   const handleManualSeek = async (x: number, width: number) => {
@@ -332,6 +350,58 @@ export default function FullScreenPlayer({
     }
   };
 
+  const handleGoToRadio = async () => {
+    if (!state?.currentSongId) return;
+    
+    try {
+      setOptionsMenuVisible(false);
+      
+      const songTitle = state.metadata?.title || initialSongTitle;
+      const source = `radio de ${songTitle}`;
+      const currentState = newPlayer.getState();
+      const isAlreadyPlaying = currentState?.currentSongId === state.currentSongId && currentState?.isPlaying;
+      
+      // 1. Generar la radio en background
+      const radioData = await recommendationsService.createSongRadio(state.currentSongId, 50);
+      
+      // 2. Configurar la cola dependiendo del estado actual
+      if (isAlreadyPlaying) {
+        // Si ya está sonando, solo actualizar la cola sin interrumpir
+        await newPlayer.clearQueueFromCurrent();
+        
+        for (const songId of radioData.song_ids) {
+          await newPlayer.addToQueue(songId, source);
+        }
+        
+        // Actualizar el contexto DESPUÉS de cargar la cola para evitar que el backend lo sobrescriba
+        newPlayer.updateSource(source);
+      } else {
+        // Si no está sonando, cargar y reproducir
+        await newPlayer.loadQueue([state.currentSongId], 0, source);
+        await newPlayer.play();
+        
+        // Luego agregar el resto de la radio
+        if (radioData.song_ids.length > 0) {
+          await newPlayer.clearQueueFromCurrent();
+          
+          for (const songId of radioData.song_ids) {
+            await newPlayer.addToQueue(songId, source);
+          }
+        }
+      }
+      
+      handleClose();
+      
+    } catch (error: any) {
+      console.error("Error creating song radio:", error);
+      setToastMessage(error.message || "Error al crear la radio");
+      setToastVisible(true);
+      setTimeout(() => {
+        setToastVisible(false);
+      }, 1500);
+    }
+  };
+
 
   return (
     <View
@@ -369,7 +439,7 @@ export default function FullScreenPlayer({
               // Parse "categoria nombre..." -> categoria upper, nombre en su forma original
               const [first, ...rest] = s.split(' ');
               const category = (first || '').toUpperCase();
-              const allowed = ['ARTISTA', 'PLAYLIST', 'COLECCION', 'ALBUM', 'BUSCADOR'];
+              const allowed = ['ARTISTA', 'PLAYLIST', 'COLECCION', 'ALBUM', 'BUSCADOR', 'RADIO'];
               let categoryUpper = allowed.includes(category) ? category : category;
               let sourceName = rest.join(' ').trim();
 
@@ -382,19 +452,22 @@ export default function FullScreenPlayer({
                 <View style={styles.headerTexts}>
                   <AppText style={styles.headerTitle}>{`REPRODUCIENDO DESDE ${categoryUpper}`}</AppText>
                   {sourceName ? (
-                    <AppText style={styles.headerSubtitle}>{sourceName}</AppText>
+                    <AppText weight="medium" style={styles.headerSubtitle}>{sourceName}</AppText>
                   ) : null}
                 </View>
               );
             })()}
           </View>
-          <TouchableOpacity style={styles.headerButton} onPress={() => {
-            setOptionsMenuVisible(true);
-            usersService.getUserPreferenceAutoplay().then((data) => {
+          <TouchableOpacity style={styles.headerButton} onPress={async () => {
+            try {
+              const data = await usersService.getUserPreferenceAutoplay();
               if (data && data.autoplayEnabled !== undefined) {
                 setAutoplayEnabled(data.autoplayEnabled);
               }
-            });
+            } catch (error) {
+              console.error("Error fetching autoplay preference:", error);
+            }
+            setOptionsMenuVisible(true);
           }}>
             <Feather name="more-horizontal" size={24} color="#fff" />
           </TouchableOpacity>
@@ -436,7 +509,7 @@ export default function FullScreenPlayer({
           <View style={styles.songInfo}>
             <View style={styles.songTextContainer}>
               <AppText weight="bold" style={styles.songTitle} numberOfLines={2}>
-                {isSkippingUnavailable ? "Buscando canción disponible..." : songTitle}
+                {isSkippingUnavailable ? "Buscando canción disponible..." : initialSongTitle}
               </AppText>
               <View style={styles.artistTouchable}>
                 {renderArtistNames()}
@@ -637,19 +710,30 @@ export default function FullScreenPlayer({
         onClose={() => setQueueOpen(false)}
       />
 
-      <PlayerOptionsMenu
-        isVisible={optionsMenuVisible}
+      <SongOptionsModal
+        visible={optionsMenuVisible}
         onClose={() => setOptionsMenuVisible(false)}
+        song={state?.currentSongId ? {
+          id: state.currentSongId,
+          title: state.metadata?.title || initialSongTitle,
+          artists_names: currentSongArtistNames || [artistName],
+          cover_url: state.metadata?.coverUrl || coverUrl,
+        } as any : null}
         onGoToArtist={() => {
+          setOptionsMenuVisible(false);
           if (currentSongArtistIds && currentSongArtistIds.length > 0) {
             handleSpecificArtistPress(0);
           }
         }}
-        onAddToPlaylist={() => {
-          setPlaylistsVisible(true);
-          setSlidePanelVisiblePlaylistCreate(false);
-        }}
-        onShare={handleShareSong}
+        onGoToAlbum={currentAlbumId ? () => {
+          setOptionsMenuVisible(false);
+          handleClose();
+          router.push({
+            pathname: "/collection/[collection_id]",
+            params: { collection_id: currentAlbumId }
+          });
+        } : undefined}
+        onGoToRadio={handleGoToRadio}
         autoplayEnabled={autoplayEnabled}
         onToggleAutoplay={async () => {
           const newState = !autoplayEnabled;

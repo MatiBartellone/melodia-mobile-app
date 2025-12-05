@@ -1,4 +1,5 @@
 import { orchestratorService } from "@/services/orchestratorService";
+import { recommendationsService } from "@/services/recommendationsService";
 import { PlayerManager, PlayerState } from "../core/PlayerManager";
 import { User } from "@/types/user";
 
@@ -86,6 +87,16 @@ export class PlaybackProgressTracker {
 
       await orchestratorService.enqueueTask(taskPayload);
       console.log(`${DESIRED_PROGRESS_PERCENTAGE}% completion event tracked for song: ${songId}`);
+      // Trigger incremental recommendations refresh (non-blocking)
+      try {
+        recommendationsService.refreshFromActivity({
+          user_id: this.user.id,
+          event_type: "play",
+          item_id: songId,
+        }).catch((e) => console.warn("refreshFromActivity failed:", e));
+      } catch (e) {
+        console.warn("refreshFromActivity error:", e);
+      }
     } catch (error) {
       console.error(`Failed to track ${DESIRED_PROGRESS_PERCENTAGE}% completion event:`, error);
     }

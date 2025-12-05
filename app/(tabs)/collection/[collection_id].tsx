@@ -30,6 +30,7 @@ import { usePlaylists } from "@/context/playlist-context";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { useLibraryContext } from "@/context/library-context";
 import { orchestratorService } from "@/services/orchestratorService";
+import { recommendationsService } from "@/services/recommendationsService";
 import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
 import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
 import ShareSlidePanel from "@/components/ShareSlidePanel";
@@ -216,7 +217,7 @@ export default function CollectionScreen() {
               "Content-Type": "application/json",
             },
             payload: {
-              user_id: user.id,
+              user_id: user?.id ?? "",
               song_id: song.id,
               region: user.country || "AR",
             },
@@ -226,6 +227,16 @@ export default function CollectionScreen() {
 
           console.log("Enqueuing like-song task:", taskPayload);
           await orchestratorService.enqueueTask(taskPayload);
+          // Trigger incremental recommendations refresh (non-blocking)
+          try {
+            recommendationsService.refreshFromActivity({
+              user_id: user?.id ?? "",
+              event_type: "like",
+              item_id: song.id,
+            }).catch((e) => console.warn("refreshFromActivity failed:", e));
+          } catch (e) {
+            console.warn("refreshFromActivity error:", e);
+          }
         } catch (metricsError) {
           console.warn("Failed to enqueue like-song metric:", metricsError);
           // No fallar la operación principal si falla la métrica
@@ -236,6 +247,52 @@ export default function CollectionScreen() {
       await refreshLikedSongs();
     } catch (error) {
       console.error("Error updating like status:", error);
+    }
+  };
+
+  const handleGoToRadio = async () => {
+    if (!selectedSong) return;
+    
+    try {
+      setIsModalVisible(false);
+      
+      const source = `radio de ${selectedSong.title}`;
+      const currentState = player.getState();
+      const isAlreadyPlaying = currentState?.currentSongId === selectedSong.id && currentState?.isPlaying;
+      
+      // 1. Generar la radio en background
+      const radioData = await recommendationsService.createSongRadio(selectedSong.id, 50);
+      
+      // 2. Configurar la cola dependiendo del estado actual
+      if (isAlreadyPlaying) {
+        // Si ya está sonando, solo actualizar la cola sin interrumpir
+        await player.clearQueueFromCurrent();
+        
+        for (const songId of radioData.song_ids) {
+          await player.addToQueue(songId, source);
+        }
+        
+        // Actualizar el contexto DESPUÉS de cargar la cola para evitar que el backend lo sobrescriba
+        player.updateSource(source);
+      } else {
+        // Si no está sonando, cargar y reproducir
+        await player.loadQueue([selectedSong.id], 0, source);
+        await player.play();
+        
+        // Luego agregar el resto de la radio
+        if (radioData.song_ids.length > 0) {
+          await player.clearQueueFromCurrent();
+          
+          for (const songId of radioData.song_ids) {
+            await player.addToQueue(songId, source);
+          }
+        }
+      }
+      
+    } catch (error: any) {
+      console.error("Error creating song radio:", error);
+      setToastMessage(error.message || "Error al crear la radio");
+      setShowToast(true);
     }
   };
 
@@ -348,7 +405,7 @@ export default function CollectionScreen() {
           "Content-Type": "application/json",
         },
         payload: {
-          user_id: user.id,
+          user_id: user?.id ?? "",
           playlist_id: collection_id,
           region: user.country || "AR",
         },
@@ -842,14 +899,6 @@ export default function CollectionScreen() {
             setShowToast(true);
           }
         }}
-        onGoToAlbum={() => {
-          if (!selectedSong?.collection_id) return;
-          setIsModalVisible(false);
-          router.push({
-            pathname: "/(tabs)/collection/[collection_id]",
-            params: { collection_id: selectedSong.collection_id },
-          });
-        }}
         onGoToArtist={() => {
           if (!selectedSong || !collection?.artists_ids?.[0]) return;
           setIsModalVisible(false);
@@ -858,6 +907,7 @@ export default function CollectionScreen() {
             params: { user_id: collection.artists_ids[0] },
           });
         }}
+        onGoToRadio={handleGoToRadio}
         isLiked={selectedSong ? isLikedSong(selectedSong.id) : false}
       />
 
@@ -951,7 +1001,7 @@ export default function CollectionScreen() {
                     'Content-Type': 'application/json',
                   },
                   payload: {
-                    user_id: user.id,
+                    user_id: user?.id ?? "",
                     song_id: selectedSong.id,
                     region: user.country || 'AR',
                   },
