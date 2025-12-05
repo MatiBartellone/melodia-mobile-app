@@ -30,9 +30,10 @@ export const playlistService = {
     opts?: Opts, 
     page = 1, 
     page_size = 10,
-    mine = false)
+    mine = false,
+    exclude_made_for_you = false)
       : Promise<PlaylistList> {
-    const url = `${PLAYLISTS_BASE}/playlist/search?playlist_name=${encodeURIComponent(query)}&mine=${mine}&page=${page}&page_size=${page_size}`;
+    const url = `${PLAYLISTS_BASE}/playlist/search?playlist_name=${encodeURIComponent(query)}&mine=${mine}&page=${page}&page_size=${page_size}&exclude_made_for_you=${exclude_made_for_you}`;
     const response = await fetchWithAuth(url, { signal: opts?.signal });
     if (!response.ok) {
       console.error('Error fetching playlists');
