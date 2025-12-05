@@ -291,7 +291,7 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
               {/* Queue info */}
               <View style={styles.queueInfo}>
                 <AppText style={styles.queueInfoText}>
-                  {queueItems.length} {queueItems.length === 1 ? 'canción' : 'canciones'} en cola
+                  {allQueueItems.length} {allQueueItems.length === 1 ? 'canción' : 'canciones'} en cola
                 </AppText>
               </View>
 
