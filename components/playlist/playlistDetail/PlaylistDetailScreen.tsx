@@ -12,18 +12,25 @@ import EditPlaylistDataSlidePanel from "./customSlidePanel/EditPlaylistDataSlide
 import { usePaginatedSortablePlaylistSongs } from "./orderUtils/usePaginatedSortablePlaylistSongs";
 import ShareSlidePanel from "@/components/ShareSlidePanel";
 
-
 export default function PlaylistDetailScreen({
   playlistId,
+  refreshTrigger,
   madeForYouSubtitle
 }: {
   playlistId: string;
+  refreshTrigger?: number;
   madeForYouSubtitle?: string;
 }) {
   const state = usePlaylistDetail(playlistId);
   const sortableState = usePaginatedSortablePlaylistSongs(playlistId);
   const {showToast} = usePlaylists();
   const router = useRouter();
+
+  React.useEffect(() => {
+    if (refreshTrigger && refreshTrigger > 0) {
+      state.refreshPlaylistMetadata();
+    }
+  }, [refreshTrigger]);
 
   React.useEffect(() => {
     console.log('[PlaylistDetailScreen] sortingMode changed:', sortableState.sortingMode);
@@ -93,6 +100,7 @@ export default function PlaylistDetailScreen({
     <View style={styles.container}>
       <PlaylistContent
         loadingMoreSongs={state.loadingMorePlaylistSongs}
+        refreshing={state.refreshing}
         playlist={state.playlist}
         ownerUser={state.ownerUser}
         songs={displaySongs}
@@ -112,7 +120,7 @@ export default function PlaylistDetailScreen({
         isPlaying={state.isPlaying}
         currentSource={state.currentSource}
         loadMorePlaylistSongs={state.loadMorePlaylistSongs}
-        refreshPlaylistSongs={state.refreshPlaylistSongs}
+        refreshPlaylistSongs={state.refreshPlaylistMetadata}
         onSortPress={() => sortableState.startSortingMode()}
         sortingMode={sortableState.sortingMode}
         onOrderChange={sortableState.onOrderChange}

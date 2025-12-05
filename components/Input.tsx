@@ -15,6 +15,7 @@ type Props = {
   helperText?: string | React.ReactNode;
   error?: string;
   isValidUsername?: (username: string) => boolean;
+  textAlign?: "left" | "center" | "right";
 };
 
 export default function Input({
@@ -28,6 +29,7 @@ export default function Input({
   helperText,
   error,
   isValidUsername = () => false,
+  textAlign = "left",
 }: Props) {
   const [showPassword, setShowPassword] = useState(false);
 
@@ -64,6 +66,7 @@ export default function Input({
             styles.input,
             { opacity: value ? 1 : 0.5 },
             { fontFamily: "CircularStd-Book" },
+            { textAlign: textAlign },
           ]}
           placeholder={placeholder}
           placeholderTextColor="#ccc"

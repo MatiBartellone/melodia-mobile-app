@@ -17,11 +17,13 @@ interface SongListProps {
   refreshPlaylistSongs: () => void;
   ListHeaderComponent?: ReactNode;    
   loadingMore?: boolean;
+  refreshing: boolean;
   isSortable?: boolean;
   playlistName?: string;
 }
   
-  export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, onSongPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent, loadingMore, isSortable = false, playlistName }: SongListProps) {
+export default function SongList({ songs, onAddSong, cantSongs, onSongOptionsPress, onSongPress, loadMorePlaylistSongs, refreshPlaylistSongs, ListHeaderComponent, loadingMore, isSortable = false, playlistName ,refreshing }: SongListProps) {
+
     if (cantSongs === 0) {
       return (
         <View style={styles.emptyWrapper}>
@@ -54,7 +56,7 @@ interface SongListProps {
       keyExtractor={(item) => item.id.toString()}
       renderItem={renderSong}
       contentContainerStyle={[styles.container, isSortable && styles.containerSorting]}
-      refreshing={false}
+      refreshing={refreshing}
       onRefresh={refreshPlaylistSongs}
       onScroll={({ nativeEvent }) => {
         const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
