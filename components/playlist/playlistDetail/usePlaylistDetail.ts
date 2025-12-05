@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, Share } from "react-native";
 import { useRouter } from "expo-router";
 import { playlistService } from "@/services/playlistService";
+import { useLibraryContext } from "@/context/library-context";
 import { catalogService } from "@/services/catalogService";
 import { usePlaylists } from "@/context/playlist-context";
 import { Playlist } from "@/types/playlist";
@@ -21,6 +22,8 @@ import {
 import { usePaginatedPlaylistSongs } from "./usePaginatedPlaylistSongs";
 import { isSongBlocked } from "@/utils/songValidation";
 import { orchestratorService } from "@/services/orchestratorService";
+import notificationsService from "@/services/notificationsService";
+import { useRecommendations } from "./useRecommendations";
 
 const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
 
@@ -45,7 +48,9 @@ export function usePlaylistDetail(playlistId: string) {
   const { user } = useUser();
   const player = usePlayerManager();
   const [isShuffleActive, setIsShuffleActive] = useState(false);
-  const [isPlaying,setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentSource, setCurrentSource] = useState<string | null>(null);
+  const [currentSongId, setCurrentSongId] = useState<string | null>(null);
   const {
     songs,
     loading: loadingSongs,
@@ -58,6 +63,26 @@ export function usePlaylistDetail(playlistId: string) {
     reset:resetPlaylistSongs
   } = usePaginatedPlaylistSongs(playlistId);
   const [showSharePanel, setShowSharePanel] = useState(false);
+  const { isInLibrary, addToLibrary, removeFromLibrary } = useLibraryContext();
+  const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
+  const inLibrary = isInLibrary(playlistId);
+
+  useEffect(() => {
+    const updatePlayerState = () => {
+      const state = player.getState?.();
+      setIsPlaying(state?.isPlaying || false);
+      setCurrentSource(state?.currentSource || null);
+      setCurrentSongId(state?.currentSongId || null);
+    };
+
+    const removeListener = player.addStateChangeListener?.(updatePlayerState);
+    updatePlayerState();
+    
+    return () => {
+      removeListener?.();
+    };
+  }, [player]);
+
   useEffect(() => {
     if (!playlistId) {
       setLoading(false);
@@ -216,6 +241,36 @@ export function usePlaylistDetail(playlistId: string) {
     }
   };
 
+  const handleRecommendationPress = async (song: Song) => {
+    console.log("Recommendation pressed:", song.title);
+    if (!playlist) return;
+    try {
+      let addedSongId;
+      if (playlist.id === likedSongsPlaylistId) {
+        console.log("Adding recommended song to favorites");
+        if (await addLikedSong(song.id, user)) {
+          addedSongId = song.id;
+        } else {
+          throw new Error("La canción ya está en favoritos");
+        }
+      } else {
+        console.log("Adding recommended song to playlist");
+        addedSongId = (await playlistService.addSongToPlaylist(
+          playlist.id,
+          song.id,
+          user
+        )).song_id;
+      }
+
+      const addedSong = await catalogService.getSongsByIds([addedSongId]);
+      updateCurrentPlaylistFromAddition(playlist, addedSong[0]);
+      showToast(`Canción "${song.title}" agregada`, "success");
+    } catch (error: any) {
+      console.log("Error adding recommended song to playlist");
+      showToast(error.message || "Error al agregar canción", "error");
+    }
+  };
+
   const handleReproducePlaylist = async () => {
     if (!playlist || !user) return;
     let allSongIds: string[] = songs.map(s => s.id);
@@ -274,7 +329,7 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handleSharePlaylistOnExternalApp = async () => {
-    if (!playlist) return;
+    if (!playlist || !user) return;
     const link = MELODIA_PLAYLIST_REDIRECTION_WEB_URL + playlist.id;
     
     try {
@@ -285,6 +340,23 @@ export function usePlaylistDetail(playlistId: string) {
 
       if (result.action === Share.sharedAction) {
         showToast("Playlist compartida", "success");
+        
+        // Enviar métrica de compartir playlist
+        const taskPayload = {
+          endpoint: `${METRICS_URL}/share-playlist`,
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          payload: {
+            user_id: user.id,
+            playlist_id: playlist.id,
+            region: user.country || 'AR',
+          },
+          max_attempts: 3,
+          timeout: 30,
+        };
+        await orchestratorService.enqueueTask(taskPayload);
       } else if (result.action === Share.dismissedAction) {
         console.log("Share dismissed");
       }
@@ -295,9 +367,21 @@ export function usePlaylistDetail(playlistId: string) {
   };
 
   const handleShareWithFriend = async (friendId: string) => {
-    if (!playlist) return;
+    if (!playlist || !user) return;
     console.log("compartiendo con un amigo: ", friendId);
-    showToast("Funcionalidad en desarrollo", "error");
+    try{
+      await notificationsService.sendNotificationForSharedPlaylist(
+        user?.id??"",
+        user?.username??"",
+        playlist.name,
+        friendId,
+        playlist.frontpage_image_url || null,
+        playlist.id
+      );
+      showToast("Playlist compartida con éxito", "success");
+    } catch (error: any) {
+      showToast(error.message || "Error al compartir la playlist", "error");
+    }
   }
 
   const shouldIEditPlaylist = () => {
@@ -383,6 +467,24 @@ export function usePlaylistDetail(playlistId: string) {
     }
   };
 
+  const handleSavePlaylistOnLibrary = async () => {
+    if (!playlist) return;
+    
+    setIsLoadingLibrary(true);
+    try {
+      if (inLibrary) {
+        await removeFromLibrary(playlistId);
+        showToast("Playlist eliminada de tu biblioteca", "success");
+      } else {
+        await addToLibrary(playlistId);
+        showToast("Playlist agregada a tu biblioteca", "success");
+      }
+    } catch (error: any) {
+      showToast(error.message || "Error al actualizar la biblioteca", "error");
+    } finally {
+      setIsLoadingLibrary(false);
+    }
+  };
 
   useEffect(() => {
     if (!player) return;
@@ -483,6 +585,8 @@ export function usePlaylistDetail(playlistId: string) {
     isPublicPlaylist,
     isPlaying,
     setIsPlaying,
+    currentSource,
+    currentSongId,
     isShuffleActive,
     setIsShuffleActive,
     handlePlayPause,
@@ -497,5 +601,13 @@ export function usePlaylistDetail(playlistId: string) {
     handleSharePlaylistOnExternalApp,
     handleSharePlaylistCopyLink,
     handleShareWithFriend,
+    handleSavePlaylistOnLibrary,
+    inLibrary,
+    isLoadingLibrary,
+    // Recommendations disabled for regular playlists
+    // recommendations,
+    // loadingRecommendations,
+    // errorRecommendations,
+    // handleRecommendationPress,
   };
 }

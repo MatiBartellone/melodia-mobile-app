@@ -6,14 +6,28 @@ import {
   Animated,
   Dimensions,
   TouchableOpacity,
+  Share,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import ArtistProfileView from "./ArtistProfileView";
 import ArtistNavBar from "./ArtistNavBar";
 import { User } from "@/types/user";
+import { Song } from "@/types/song";
+import PlaylistsSlidePanel from "@/components/playlist/PlaylistsSlidePanel";
+import CreatePlaylistModal from "@/components/playlist/CreatePlaylistModal";
+import ShareSlidePanel from "@/components/ShareSlidePanel";
+import SimpleToast from "@/components/toasts/SimpleToast";
+import { playlistService } from "@/services/playlistService";
+import { useUser } from "@/context/user-context";
+import { orchestratorService } from "@/services/orchestratorService";
+
+const MELODIA_WEB_URL = process.env.EXPO_PUBLIC_MELODIA_WEB_URL || "https://melodia-is2.vercel.app";
+const MELODIA_SONG_REDIRECTION_WEB_URL = MELODIA_WEB_URL + "/open/collection/";
+const METRICS_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + '/metrics';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 const BANNER_HEIGHT = SCREEN_HEIGHT * 0.30;
@@ -26,6 +40,13 @@ interface ArtistUserProfileProps {
   isOwnProfile: boolean;
 }
 
+interface ModalState {
+  playlistsVisible: boolean;
+  createPlaylistVisible: boolean;
+  shareVisible: boolean;
+  selectedSong: Song | null;
+}
+
 export default function ArtistUserProfile({
   insets,
   onBack,
@@ -33,8 +54,20 @@ export default function ArtistUserProfile({
   user,
   isOwnProfile,
 }: ArtistUserProfileProps) {
+  const { user: currentUser } = useUser();
   const scrollY = useRef(new Animated.Value(0)).current;
   const [activeTab, setActiveTab] = useState('musica');
+  const [newPlaylistName, setNewPlaylistName] = useState("");
+  const [toastMessage, setToastMessage] = useState("");
+  const [showToast, setShowToast] = useState(false);
+  
+  // Estado para manejar los modales/panels a nivel de este componente
+  const [modalState, setModalState] = useState<ModalState>({
+    playlistsVisible: false,
+    createPlaylistVisible: false,
+    shareVisible: false,
+    selectedSong: null,
+  });
 
   // Handlers específicos del artista
   const handleMoreOptions = () => console.log("Más opciones");
@@ -45,6 +78,74 @@ export default function ArtistUserProfile({
   const handleShuffle = () => {
     // La lógica real está implementada en ArtistProfileView (handleShufflePress)
     console.log("Shuffle function called - handled by ArtistProfileView");
+  };
+  
+  // Handlers para los modales
+  const handleShareSongCopyLink = async () => {
+    if (!modalState.selectedSong) return;
+    const link = MELODIA_SONG_REDIRECTION_WEB_URL + modalState.selectedSong.collection_id;
+    await Clipboard.setStringAsync(link);
+    setToastMessage("Enlace copiado al portapapeles");
+    setShowToast(true);
+  };
+
+  const handleShareSongOnExternalApp = async () => {
+    if (!modalState.selectedSong || !currentUser) return;
+    const link = MELODIA_SONG_REDIRECTION_WEB_URL + modalState.selectedSong.collection_id;
+    const songTitle = modalState.selectedSong.title || "Canción en Melodía";
+    
+    try {
+      const result = await Share.share({
+        message: `Escuchá esta canción: ${songTitle}\n${link}`,
+        title: songTitle
+      });
+
+      if (result.action === Share.sharedAction) {
+        setToastMessage("Compartida recientemente");
+        setShowToast(true);
+        
+        const taskPayload = {
+          endpoint: `${METRICS_URL}/share-song`,
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          payload: {
+            user_id: currentUser.id,
+            song_id: modalState.selectedSong.id,
+            region: currentUser.country || 'AR',
+          },
+          max_attempts: 3,
+          timeout: 30,
+        };
+        await orchestratorService.enqueueTask(taskPayload);
+      }
+    } catch (error: any) {
+      await Clipboard.setStringAsync(link);
+      setToastMessage("Enlace copiado al portapapeles");
+      setShowToast(true);
+    }
+  };
+
+  const handleShareWithFriend = (friendId: string) => {
+    console.log("Compartir canción con amigo ID:", friendId);
+    setToastMessage("Funcionalidad de compartir con amigos próximamente");
+    setShowToast(true);
+  };
+
+  const handleCreatePlaylist = async (name: string) => {
+    try {
+      const newPlaylist = await playlistService.createPlaylist(name);
+      setNewPlaylistName("");
+      setToastMessage("Playlist creada exitosamente");
+      setShowToast(true);
+    } catch (error: any) {
+      console.error("Error creando playlist:", error);
+      setToastMessage(error.message || "Error al crear playlist");
+      setShowToast(true);
+    } finally {
+      setModalState(prev => ({ ...prev, createPlaylistVisible: false }));
+    }
   };
 
   // Configuración de animaciones para el header principal
@@ -154,8 +255,50 @@ export default function ArtistUserProfile({
           onTabChange={setActiveTab}
           navBarOriginalOpacity={navBarOriginalOpacity}
           isOwnProfile={isOwnProfile}
+          modalState={modalState}
+          setModalState={setModalState}
         />
       </ScrollView>
+      
+      {/* Modales/Panels renderizados FUERA del ScrollView para evitar VirtualizedList anidado */}
+      <PlaylistsSlidePanel 
+        playlistsVisible={modalState.playlistsVisible} 
+        onPlaylistsClose={() => {
+          setModalState(prev => ({ ...prev, playlistsVisible: false, createPlaylistVisible: false }));
+        }}
+        setSlidePanelPlaylistCreateVisible={(visible) => setModalState(prev => ({ ...prev, createPlaylistVisible: visible }))}
+        onPlaylistPress={async (playlist) => {
+          try {
+            if (!modalState.selectedSong) return;
+            await playlistService.addSongToPlaylist(playlist.id, modalState.selectedSong.id, currentUser);
+            setModalState(prev => ({ ...prev, playlistsVisible: false }));
+            setToastMessage("Canción agregada a playlist");
+            setShowToast(true);
+          } catch(e: any) {
+            setToastMessage(e.message || "Error al agregar canción a playlist");
+            setShowToast(true);
+          }
+        }}
+      />
+      
+      <ShareSlidePanel
+        visible={modalState.shareVisible}
+        setSlidePanelVisible={(visible) => setModalState(prev => ({ ...prev, shareVisible: visible }))}
+        onCopyLink={handleShareSongCopyLink}
+        onShareExternally={handleShareSongOnExternalApp}
+        onShareWithFriend={handleShareWithFriend}
+        itemPhotoUrl={modalState.selectedSong?.cover_url || null}
+      />
+      
+      <CreatePlaylistModal
+        slidePanelVisiblePlaylistCreate={modalState.createPlaylistVisible}
+        setSlidePanelVisiblePlaylistCreate={(visible) => setModalState(prev => ({ ...prev, createPlaylistVisible: visible }))}
+        newPlaylistName={newPlaylistName}
+        setNewPlaylistName={setNewPlaylistName}
+        handleCreatePlaylist={handleCreatePlaylist}
+      />
+      
+      <SimpleToast message={toastMessage} visible={showToast} bottom={150} />
     </View>
   );
 }

@@ -74,22 +74,27 @@ export default function DiscographyScreen() {
     const fetchPopularDiscography = async () => {
       try {
         const response = await metricsService.getTopCollectionsByArtist(artist_id);
-        
+
         if (!response || !Array.isArray(response.top_items) || response.top_items.length === 0) {
           setPopularDiscography([]);
           return;
         }
-        
-        // Extraer los IDs de las colecciones más populares
-        const collectionIds = response.top_items
-          .filter((item: any) => item.count > 0) // Filtrar solo las que tienen reproducciones
-          .map((item: any) => item.item_id);
-        
+
+        // Verificar si todas las colecciones tienen count <= 0
+        const allCountsZeroOrLess = response.top_items.every((item: any) => item.count <= 0);
+
+        // Si todas tienen count <= 0, usar el orden original
+        const collectionIds = allCountsZeroOrLess
+          ? response.top_items.map((item: any) => item.item_id)
+          : response.top_items
+              .filter((item: any) => item.count > 0) // Filtrar solo las que tienen reproducciones
+              .map((item: any) => item.item_id);
+
         if (collectionIds.length === 0) {
           setPopularDiscography([]);
           return;
         }
-        
+
         // Obtener los detalles de las colecciones
         const collections = await Promise.all(
           collectionIds.map(async (id: string) => {
@@ -101,25 +106,24 @@ export default function DiscographyScreen() {
             }
           })
         );
-        
+
         // Filtrar solo las colecciones válidas y publicadas
         const validCollections = collections
           .filter(Boolean)
-          .filter((collection: any) => 
-            collection && 
-            collection.state && 
-            collection.state.toLowerCase() === 'publicado'
+          .filter(
+            (collection: any) =>
+              collection && collection.state && collection.state.toLowerCase() === "publicado"
           );
-        
+
         if (isMounted) setPopularDiscography(validCollections);
       } catch (e) {
         if (isMounted) setPopularDiscography([]);
         console.warn("Error fetching popular discography", e);
       }
     };
-    
+
     if (artist_id) fetchPopularDiscography();
-    
+
     return () => {
       isMounted = false;
     };

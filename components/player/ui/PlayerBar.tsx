@@ -1,12 +1,16 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback, useContext } from "react";
 import { View, Text, Image, StyleSheet, TouchableOpacity, ActivityIndicator, Linking, Pressable } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
 import { usePlayerManager } from '@/hooks/usePlayerManager';
+import PlayerContext from '@/context/player-context';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { COLORS } from "@/constants/colors";
+import { Skeleton } from "moti/skeleton";
+import { Video, ResizeMode } from 'expo-av';
+import playbackService from "@/services/playbackService";
 import FullScreenPlayer from "./FullScreenPlayer";
 
 const HARD_CODED_SONG_ID = "68e168a2d0e30f33747725ec";
@@ -15,6 +19,7 @@ const HARD_CODED_COLLECTION_ID = "68e1689cd0e30f33747725eb";
 export default function PlayerBar() {
   const insets = useSafeAreaInsets();
   const newPlayer = usePlayerManager();
+  const { isVideoMode, setIsVideoMode } = useContext(PlayerContext);
   const PLAYER_BAR_HEIGHT = 56;
   const TAB_BAR_HEIGHT = 48; // Altura aproximada de la TabBar
   // place player above the TabBar, not flush with bottom
@@ -41,6 +46,79 @@ export default function PlayerBar() {
   const soundRef = useRef<any>(null);
   const [usingNewSystem, setUsingNewSystem] = useState(true); // Always true now
   const [playlistsVisible, setPlaylistsVisible] = useState<boolean>(false);
+  
+  // Video State
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const videoRef = useRef<Video>(null);
+  const [videoStatus, setVideoStatus] = useState<any>({});
+
+  // Fetch Video URL
+  useEffect(() => {
+    let active = true;
+    const currentSongId = newPlayer.getState()?.currentSongId;
+    
+    const fetchVideo = async () => {
+      if (!currentSongId) {
+        if (active) setVideoUrl(null);
+        return;
+      }
+      
+      // Don't reset video mode here, let it persist globally
+      // if (active) setIsVideoMode(false);
+
+      try {
+        const video = await playbackService.getSongVideo(currentSongId);
+        if (active) {
+            if (video && video.playback) {
+                setVideoUrl(video.playback);
+            } else {
+                setVideoUrl(null);
+            }
+        }
+      } catch (error) {
+        console.warn("Failed to fetch video", error);
+        if (active) setVideoUrl(null);
+      }
+    };
+
+    fetchVideo();
+    return () => { active = false; };
+  }, [newPlayer.getState()?.currentSongId]);
+
+  // Sync Video Position
+  useEffect(() => {
+    const syncVideo = async () => {
+        if (videoRef.current && videoUrl && isPlaying) {
+            try {
+                const status = await videoRef.current.getStatusAsync();
+                if (status.isLoaded) {
+                    const videoPos = status.positionMillis;
+                    const diff = Math.abs(videoPos - position);
+                    if (diff > 500) {
+                        await videoRef.current.setPositionAsync(position);
+                    }
+                }
+            } catch (e) {
+                // ignore
+            }
+        }
+    };
+    
+    if (isPlaying && videoUrl) {
+        syncVideo();
+    }
+  }, [position, isPlaying, videoUrl]);
+
+  // Play/Pause Video
+  useEffect(() => {
+    if (videoRef.current && videoUrl) {
+      if (isPlaying) {
+        videoRef.current.playAsync();
+      } else {
+        videoRef.current.pauseAsync();
+      }
+    }
+  }, [isPlaying, videoUrl]);
 
   useEffect(() => {
     let mounted = true;
@@ -207,6 +285,15 @@ export default function PlayerBar() {
     setPosition(ms);
     
     try {
+      // Sync Video if available
+      if (videoRef.current && videoUrl) {
+        try {
+            await videoRef.current.setPositionAsync(ms, { toleranceMillisBefore: 100, toleranceMillisAfter: 100 });
+        } catch (e) {
+            console.warn("Video seek failed", e);
+        }
+      }
+
       // Always use new system - legacy removed
       console.log("PlayerBar: seek using new system");
       if (!newPlayer.isReady) {
@@ -231,9 +318,19 @@ export default function PlayerBar() {
   }, []);
 
   return (
-    <View style={[styles.container, { bottom: bottomOffset, zIndex: 50 }]} pointerEvents="box-none">
+    <View 
+      style={[
+        styles.container, 
+        { 
+          bottom: modalVisible ? 0 : bottomOffset, 
+          top: modalVisible ? 0 : undefined,
+          zIndex: 9999 
+        }
+      ]} 
+      pointerEvents="box-none"
+    >
       {/* PlayerBar con márgenes laterales */}
-      <View style={styles.playerBarWrapper}>
+      <View style={[styles.playerBarWrapper, { opacity: modalVisible ? 0 : 1 }]} pointerEvents={modalVisible ? 'none' : 'auto'}>
         <LinearGradient
           colors={['#451396ff', COLORS.primary]}
           start={{ x: 0, y: 0 }}
@@ -248,13 +345,54 @@ export default function PlayerBar() {
             }} 
             style={styles.content}
           >
-            {isLoadingNewSong || isSkippingUnavailable ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="small" color="#fff" />
-              </View>
+            {isLoadingNewSong || isSkippingUnavailable || !songTitle || songTitle === 'Título' ? (
+              <>
+                {/* Skeleton para la portada */}
+                <View style={styles.coverContainer}>
+                  <Skeleton
+                    colorMode="dark"
+                    radius={6}
+                    height={40}
+                    width={40}
+                    backgroundColor="rgba(255,255,255,0.15)"
+                  />
+                </View>
+                {/* Skeleton para la metadata */}
+                <View style={styles.meta}>
+                  <View style={{ marginBottom: 6 }}>
+                    <Skeleton
+                      colorMode="dark"
+                      width={120}
+                      height={16}
+                      radius={4}
+                      backgroundColor="rgba(255,255,255,0.2)"
+                    />
+                  </View>
+                  <View>
+                    <Skeleton
+                      colorMode="dark"
+                      width={80}
+                      height={12}
+                      radius={4}
+                      backgroundColor="rgba(255,255,255,0.1)"
+                    />
+                  </View>
+                </View>
+              </>
             ) : (
               <>
-                <Image source={coverUrl ? { uri: coverUrl } : require("@/assets/images/melodia-logo-white.png")} style={styles.cover} />
+                {/* Cover / Video Container */}
+                <View style={[
+                  styles.coverContainer, 
+                  // If video mode and we have a video, make it wider
+                  (isVideoMode && videoUrl) && { width: 70, marginRight: 12 } 
+                ]}>
+                  <Image 
+                    source={coverUrl ? { uri: coverUrl } : require("@/assets/images/melodia-logo-white.png")} 
+                    style={[styles.cover, { opacity: (isVideoMode && videoUrl) ? 0 : 1 }]} 
+                  />
+                </View>
+
                 <View style={styles.meta}>
                   <Text numberOfLines={1} style={styles.title}>
                     {songTitle || 'Título'}
@@ -265,7 +403,17 @@ export default function PlayerBar() {
                 </View>
               </>
             )}
-            {isLoadingNewSong || isSkippingUnavailable ? null : (
+            {isLoadingNewSong || isSkippingUnavailable || !songTitle || songTitle === 'Título' ? (
+              <View style={styles.playBtn}>
+                <Skeleton
+                  colorMode="dark"
+                  radius={16}
+                  height={32}
+                  width={32}
+                  backgroundColor="rgba(255,255,255,0.1)"
+                />
+              </View>
+            ) : (
               <TouchableOpacity onPress={togglePlay} style={styles.playBtn}>
                 <MaterialCommunityIcons name={isPlaying ? "pause" : "play"} size={32} color="#fff" />
               </TouchableOpacity>
@@ -286,6 +434,38 @@ export default function PlayerBar() {
         </LinearGradient>
       </View>
 
+      {/* Video Component - Shared between Mini and Full modes */}
+      {videoUrl && (
+        <Video
+            ref={videoRef}
+            style={{
+                position: 'absolute',
+                // Mini Mode: Over the cover art area
+                // Full Mode: Centered in the screen (approximate)
+                top: modalVisible ? (insets.top + 140) : 8, // Increased top offset to center video
+                left: modalVisible ? 0 : 16, // 8 (margin) + 8 (padding) = 16
+                width: modalVisible ? '100%' : 70, // Wider in mini mode if video
+                height: modalVisible ? 250 : 40,
+                zIndex: modalVisible ? 1000 : 20, // Above playerBarWrapper (elevation 8)
+                opacity: isVideoMode ? 1 : 0, // Only visible if in video mode
+                borderRadius: 4,
+                backgroundColor: 'black',
+            }}
+            source={{ uri: videoUrl }}
+            useNativeControls={false}
+            resizeMode={modalVisible ? ResizeMode.CONTAIN : ResizeMode.COVER}
+            isLooping
+            isMuted={true} // ALWAYS MUTE VIDEO to avoid double audio. We rely on main track.
+            shouldPlay={isPlaying}
+            onPlaybackStatusUpdate={status => setVideoStatus(() => status)}
+            onLoad={() => {
+                if (videoRef.current) {
+                    videoRef.current.setPositionAsync(position);
+                }
+            }}
+        />
+      )}
+
       {/* Modal de pantalla completa */}
       <FullScreenPlayer
         visible={modalVisible}
@@ -302,9 +482,7 @@ export default function PlayerBar() {
         onSeekMove={handleSeekMove}
         onSeekEnd={handleSeekEnd}
         isSkippingUnavailable={isSkippingUnavailable}
-  onBarLayout={(layout) => {
-          // support two shapes: a number (width) from the restored FullScreenPlayer
-          // or an object { width, pageX } used by the previous gesture-based implementation
+        onBarLayout={(layout) => {
           if (typeof layout === 'number') {
             setBarWidth(layout);
             barLeftRef.current = 0;
@@ -320,6 +498,8 @@ export default function PlayerBar() {
         setPlaylistsVisible={setPlaylistsVisible}
         playlistsVisible={playlistsVisible}
         source={newPlayer.getState()?.currentSource || null}
+        // Video Props
+        hasVideo={!!videoUrl}
       />
     </View>
   );
@@ -369,7 +549,14 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 4,
+    // marginRight: 16, // Moved to container
+  },
+  coverContainer: {
     marginRight: 16,
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   loadingContainer: {
     flex: 1,

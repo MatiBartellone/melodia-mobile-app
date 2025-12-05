@@ -1,107 +1,245 @@
-import React, { useEffect, useRef } from "react";
-import { Modal, View, StyleSheet, TouchableOpacity, Animated, Easing } from "react-native";
+import React from "react";
+import { Modal, View, StyleSheet, TouchableOpacity, Dimensions, Image } from "react-native";
 import { COLORS } from "@/constants/colors";
 import AppText from "../AppText";
+import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
+import { MotiView, MotiImage } from "moti";
+import { Feather } from "@expo/vector-icons";
+
+const { width, height } = Dimensions.get("window");
 
 export default function ConfirmModal({
   visible,
   icon,
   title,
   message,
-  buttonText = "OK",
+  buttonText = "Continuar",
   onClose,
+  coverUri,
 }: {
   visible: boolean;
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   title: string;
   message: string;
   buttonText?: string;
   onClose: () => void;
+  coverUri?: string;
 }) {
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (visible) {
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 350,
-        easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
-      }).start();
-    } else {
-      fadeAnim.setValue(0);
-    }
-  }, [visible]);
+  if (!visible) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="none">
-      <Animated.View style={[styles.modalBg, { opacity: fadeAnim }]}>
-        <View style={styles.modalCard}>
-          {icon}
-          <AppText weight="bold" style={styles.title}>{title}</AppText>
-          <AppText style={styles.message}>{message}</AppText>
-          <TouchableOpacity style={styles.modalBtn} onPress={onClose}>
-            <AppText weight="bold" style={styles.btnText}>{buttonText}</AppText>
-          </TouchableOpacity>
+    <Modal visible={visible} transparent animationType="fade">
+      <View style={styles.container}>
+        {/* Background Gradient */}
+        <LinearGradient
+          colors={["#000000", "#1a0b2e", "#000000"]}
+          style={StyleSheet.absoluteFill}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+        />
+
+        {/* Background Blurred Image (if cover exists) */}
+        {coverUri && (
+          <MotiImage
+            from={{ opacity: 0 }}
+            animate={{ opacity: 0.3 }}
+            transition={{ duration: 1000 }}
+            source={{ uri: coverUri }}
+            style={[StyleSheet.absoluteFill, { width, height }]}
+            resizeMode="cover"
+            blurRadius={30}
+          />
+        )}
+
+        <View style={styles.content}>
+          {/* Success Icon Animation */}
+          <MotiView
+            from={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", damping: 12 }}
+            style={styles.iconContainer}
+          >
+            <LinearGradient
+              colors={[COLORS.primary ?? "#1DB954", "#1aa34a"]}
+              style={styles.iconCircle}
+            >
+              <Feather name="check" size={40} color="#fff" />
+            </LinearGradient>
+            {/* Pulse Effect */}
+            <MotiView
+              from={{ opacity: 0.5, scale: 1 }}
+              animate={{ opacity: 0, scale: 2 }}
+              transition={{
+                loop: true,
+                type: "timing",
+                duration: 2000,
+                repeatReverse: false,
+              }}
+              style={[styles.pulseCircle, { borderColor: COLORS.primary ?? "#1DB954" }]}
+            />
+          </MotiView>
+
+          {/* Title & Message */}
+          <MotiView
+            from={{ opacity: 0, translateY: 20 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ delay: 300, type: "timing", duration: 500 }}
+            style={{ alignItems: "center" }}
+          >
+            <AppText weight="bold" style={styles.title}>
+              {title}
+            </AppText>
+            <AppText style={styles.message}>{message}</AppText>
+          </MotiView>
+
+          {/* Cover Art Card */}
+          {coverUri && (
+            <MotiView
+              from={{ opacity: 0, scale: 0.9, rotate: "-5deg" }}
+              animate={{ opacity: 1, scale: 1, rotate: "0deg" }}
+              transition={{ delay: 500, type: "spring", damping: 15 }}
+              style={styles.coverCard}
+            >
+              <Image source={{ uri: coverUri }} style={styles.coverImage} />
+              <LinearGradient
+                colors={["transparent", "rgba(0,0,0,0.4)"]}
+                style={StyleSheet.absoluteFill}
+              />
+            </MotiView>
+          )}
+
+          {/* Action Button */}
+          <MotiView
+            from={{ opacity: 0, translateY: 40 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ delay: 800, type: "spring", damping: 15 }}
+            style={styles.bottomContainer}
+          >
+            <TouchableOpacity
+              onPress={onClose}
+              activeOpacity={0.8}
+              style={styles.btnWrapper}
+            >
+              <LinearGradient
+                colors={[COLORS.primary ?? "#1DB954", "#1aa34a"]}
+                style={styles.mainBtn}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              >
+                <AppText weight="bold" style={styles.btnText}>
+                  {buttonText}
+                </AppText>
+                <Feather name="arrow-right" size={20} color="#fff" />
+              </LinearGradient>
+            </TouchableOpacity>
+          </MotiView>
         </View>
-      </Animated.View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  modalBg: {
+  container: {
     flex: 1,
-    backgroundColor: "rgba(4,3,34,0.95)",
+    backgroundColor: "#000",
     justifyContent: "center",
     alignItems: "center",
   },
-  modalCard: {
-    backgroundColor: "#1a0b2e",
-    borderRadius: 24,
-    padding: 36,
+  content: {
+    width: "100%",
+    paddingHorizontal: 32,
     alignItems: "center",
-    width: 340,
-    shadowColor: "#6024C0",
-    shadowOpacity: 0.4,
+    zIndex: 10,
+  },
+  iconContainer: {
+    marginBottom: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: COLORS.primary ?? "#1DB954",
+    shadowOpacity: 0.5,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 8 },
-    borderWidth: 1,
-    borderColor: "rgba(96, 36, 192, 0.3)",
-    elevation: 20,
+    elevation: 10,
+    zIndex: 2,
+  },
+  pulseCircle: {
+    position: "absolute",
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 2,
+    zIndex: 1,
   },
   title: {
     color: "#fff",
-    fontSize: 24,
-    marginTop: 20,
+    fontSize: 32,
     marginBottom: 12,
     textAlign: "center",
-    fontWeight: "700",
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    textShadowColor: "rgba(0,0,0,0.5)",
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
   },
   message: {
-    color: "#bbb",
-    fontSize: 16,
-    marginBottom: 12,
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 18,
+    marginBottom: 40,
     textAlign: "center",
-    lineHeight: 22,
+    lineHeight: 26,
+    maxWidth: "90%",
   },
-  modalBtn: {
-    marginTop: 24,
-    backgroundColor: COLORS.primary ?? "#1DB954",
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 36,
+  coverCard: {
+    width: 220,
+    height: 220,
+    borderRadius: 24,
+    marginBottom: 50,
+    shadowColor: "#000",
+    shadowOpacity: 0.6,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 15 },
+    elevation: 20,
+    backgroundColor: "#222",
+  },
+  coverImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 24,
+  },
+  bottomContainer: {
+    width: "100%",
     alignItems: "center",
-    minWidth: 120,
+  },
+  btnWrapper: {
+    width: "100%",
     shadowColor: COLORS.primary ?? "#1DB954",
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+  },
+  mainBtn: {
+    borderRadius: 20,
+    paddingVertical: 18,
+    paddingHorizontal: 32,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    width: "100%",
   },
   btnText: {
     color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
+    fontSize: 18,
+    fontWeight: "700",
+    letterSpacing: 0.5,
   },
 });

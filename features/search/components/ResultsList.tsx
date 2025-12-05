@@ -1,9 +1,8 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, Image, StyleSheet, Animated, Dimensions } from 'react-native';
+import React, { useRef } from 'react';
+import { View, Text, TouchableOpacity, Image, StyleSheet, Animated, Dimensions, PanResponder } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { COLORS } from '@/constants/colors';
-import { Swipeable } from 'react-native-gesture-handler';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { SearchItem } from '../types';
 import { MusicalNoteIcon } from '@/utils/icons';
 
@@ -12,51 +11,12 @@ type ResultsListProps = {
   onPress?: (i: SearchItem) => void;
   renderRight?: (i: SearchItem) => React.ReactNode;
   onAdd?: (i: SearchItem) => void;
+  onShowToast?: () => void;
 };
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-export default function ResultsList({ items, onPress, renderRight, onAdd }: ResultsListProps) {
-  // Toast state
-  const [showToast, setShowToast] = React.useState(false);
-  const toastOpacity = React.useRef(new Animated.Value(0)).current;
-  const toastTranslateY = React.useRef(new Animated.Value(50)).current;
-
-  // Show toast animation
-  const showToastMessage = () => {
-    setShowToast(true);
-    
-    Animated.parallel([
-      Animated.timing(toastOpacity, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.timing(toastTranslateY, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-    ]).start();
-
-    // Hide after 2.5 seconds
-    setTimeout(() => {
-      Animated.parallel([
-        Animated.timing(toastOpacity, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.timing(toastTranslateY, {
-          toValue: 50,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        setShowToast(false);
-      });
-    }, 2500);
-  };
+export default function ResultsList({ items, onPress, renderRight, onAdd, onShowToast }: ResultsListProps) {
 
   const getImageBorderRadius = (type: string) => {
     if (type === 'listener' || type === 'artist') return 50;
@@ -65,166 +25,124 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
 
   // RowItem is a small component so we can use hooks (ref) per row
   function RowItem({ item }: { item: SearchItem }) {
-    const swipeRef = React.useRef<Swipeable | null>(null);
     const borderRadius = getImageBorderRadius(item.type ?? '');
     const canPlay = item.type !== 'song' || (item.type === 'song' && item.metadata?.canPlay);
     const canAdd = (item?.type === 'song') && canPlay;
 
-    // If the item cannot be added to queue, render a plain row without swipe
-    if (!canAdd) {
-      const hasStatus = item.metadata?.statusLabel;
-      // Solo las canciones programadas (no anticipadas) deben verse deshabilitadas
-      const isScheduledSong = item.type === 'song' && !canPlay && item.metadata?.statusLabel === 'Programada';
-      const isAnticipated = canPlay && item.metadata?.statusLabel === 'Anticipada';
-      
-      return (
-        <TouchableOpacity 
-          style={[
-            s.row,
-            isScheduledSong && {
-              opacity: 0.6, // Solo reducir opacidad para canciones programadas no anticipadas
+    // PanResponder state
+    const translateX = useRef(new Animated.Value(0)).current;
+    const swipeThreshold = 80;
+
+    const panResponder = useRef(
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10,
+        onPanResponderMove: (_, g) => {
+          // Only allow swiping right (positive dx)
+          if (g.dx > 0) {
+            translateX.setValue(Math.min(g.dx, swipeThreshold * 1.5));
+          }
+        },
+        onPanResponderRelease: (_, g) => {
+          if (g.dx > swipeThreshold) {
+            // Trigger add action
+            try {
+              onAdd?.(item);
+              onShowToast?.();
+              Haptics.selectionAsync();
+            } catch (e) {
+              console.warn('onAdd error', e);
             }
-          ]} 
-          onPress={canPlay ? () => onPress?.(item) : undefined}
-          disabled={!canPlay}
-        >
-          {item.image ? (
-            <Image
-              source={{ uri: item.image }}
-              style={[s.img, { borderRadius }]}
-            />
-          ) : (
-            <View style={[s.placeholder, { borderRadius }]}> 
-              {item.type === 'playlist' ? (
-                <MusicalNoteIcon size={28} color="#fff" />
-              ) : (
-                <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
-              )}
-            </View>
-          )}
-          <View style={{ marginLeft: 10, flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-              <Text style={[s.title, isScheduledSong && { color: '#555' }]} numberOfLines={1}>
-                {item.title ?? '—'}
-              </Text>
-              {hasStatus && (
-                <View style={[
-                  s.statusBadge,
-                  isAnticipated ? s.anticipatedBadge : s.scheduledBadge
-                ]}>
-                  <Text style={s.statusText}>
-                    {item.metadata?.statusLabel}
-                  </Text>
-                </View>
-              )}
-            </View>
-            <Text style={[s.sub, isScheduledSong && { color: '#555' }]} numberOfLines={1}>
-              {item.subtitle ?? '—'}
-            </Text>
+            // Animate back
+            Animated.spring(translateX, {
+              toValue: 0,
+              useNativeDriver: true,
+            }).start();
+          } else {
+            // Spring back
+            Animated.spring(translateX, {
+              toValue: 0,
+              useNativeDriver: true,
+            }).start();
+          }
+        },
+      })
+    ).current;
+
+    const renderRowContent = () => (
+      <TouchableOpacity
+        style={[
+          s.row,
+          !canPlay && {
+            opacity: 0.6,
+          }
+        ]}
+        onPress={canPlay ? () => onPress?.(item) : undefined}
+        disabled={!canPlay}
+        activeOpacity={0.7}
+      >
+        {item.image ? (
+          <Image
+            source={{ uri: item.image }}
+            style={[s.img, { borderRadius }]}
+          />
+        ) : (
+          <View style={[s.placeholder, { borderRadius }]}>
+            {item.type === 'playlist' ? (
+              <Feather name="music" size={20} color="#fff" />
+            ) : (
+              <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
+            )}
           </View>
-          {renderRight ? <View style={s.rightContainer}>{renderRight(item)}</View> : null}
-        </TouchableOpacity>
-      );
+        )}
+        <View style={{ marginLeft: 10, flex: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+            <Text style={[s.title, (item.type === 'song' && !canPlay) && { color: '#555' }]} numberOfLines={1}>
+              {item.title ?? '—'}
+            </Text>
+            {item.hasVideo && (
+              <MaterialCommunityIcons name="video" size={16} color={COLORS.secondary} style={{ marginLeft: 6 }} />
+            )}
+            {item.metadata?.statusLabel && (
+              <View style={[
+                s.statusBadge,
+                item.metadata?.statusLabel === 'Anticipada' ? s.anticipatedBadge : s.scheduledBadge
+              ]}>
+                <Text style={s.statusText}>
+                  {item.metadata.statusLabel}
+                </Text>
+              </View>
+            )}
+          </View>
+          <Text style={[s.sub, (item.type === 'song' && !canPlay) && { color: '#555' }]} numberOfLines={1}>
+            {item.subtitle ?? '—'}
+          </Text>
+        </View>
+        {renderRight ? <View style={s.rightContainer}>{renderRight(item)}</View> : null}
+      </TouchableOpacity>
+    );
+
+    if (!canAdd) {
+      return renderRowContent();
     }
 
     return (
-      <Swipeable
-        ref={swipeRef}
-        overshootLeft={false} // Prevent overshooting
-        overshootRight={false} // Prevent overshooting on the right too
-        leftThreshold={80} // Trigger action at 80px
-        rightThreshold={0} // No right swipe
-        friction={2} // Make it harder to swipe (limits distance)
-        useNativeAnimations={true}
-        onSwipeableLeftOpen={() => {
-          // when user swipes right far enough, treat as "add to queue" and close
-          try {
-            onAdd?.(item);
-            // Show toast message
-            showToastMessage();
-            // subtle haptic feedback
-            Haptics.selectionAsync();
-          } catch (e) {
-            console.warn('onAdd error', e);
-          }
-          // close immediately (Swipeable.close handles animation)
-          swipeRef.current?.close();
-        }}
-        renderLeftActions={(progressAnimatedValue, dragAnimatedValue) => {
-          const translateX = dragAnimatedValue.interpolate({
-            inputRange: [0, 80, 80], // Clamp at 80px
-            outputRange: [-80, 0, 0],
-            extrapolate: 'clamp',
-          });
-
-          const scale = progressAnimatedValue.interpolate({
-            inputRange: [0, 1],
-            outputRange: [0.8, 1],
-            extrapolate: 'clamp',
-          });
-
-          return (
-            <View style={s.leftActionContainer}>
-              <Animated.View 
-                style={[
-                  s.leftAction,
-                  {
-                    transform: [{ translateX }],
-                  }
-                ]}
-              >
-                <Feather name="plus" size={18} color="#000" />
-              </Animated.View>
-            </View>
-          );
-        }}
-      >
-        <TouchableOpacity 
-          style={[
-            s.row,
-            !canPlay && {
-              opacity: 0.6, // Solo reducir opacidad para deshabilitado
-            }
-          ]} 
-          onPress={canPlay ? () => onPress?.(item) : undefined}
-          disabled={!canPlay}
-        >
-          {item.image ? (
-            <Image
-              source={{ uri: item.image }}
-              style={[s.img, { borderRadius }]}
-            />
-          ) : (
-            <View style={[s.placeholder, { borderRadius }]}> 
-              {item.type === 'playlist' ? (
-                <Feather name="music" size={20} color="#fff" />
-              ) : (
-                <Text style={s.placeholderLetter}>{(item.title || '—')[0]?.toUpperCase() ?? '—'}</Text>
-              )}
-            </View>
-          )}
-          <View style={{ marginLeft: 10, flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-              <Text style={[s.title, (item.type === 'song' && !canPlay) && { color: '#555' }]} numberOfLines={1}>
-                {item.title ?? '—'}
-              </Text>
-              {item.metadata?.statusLabel && (
-                <View style={[
-                  s.statusBadge,
-                  item.metadata?.statusLabel === 'Anticipada' ? s.anticipatedBadge : s.scheduledBadge
-                ]}>
-                  <Text style={s.statusText}>
-                    {item.metadata.statusLabel}
-                  </Text>
-                </View>
-              )}
-            </View>
-            <Text style={[s.sub, (item.type === 'song' && !canPlay) && { color: '#555' }]} numberOfLines={1}>
-              {item.subtitle ?? '—'}
-            </Text>
+      <View style={s.wrapper}>
+        {/* Background Actions */}
+        <View style={s.actionsContainer}>
+          <View style={s.leftAction}>
+            <Feather name="plus" size={24} color="#fff" />
           </View>
-        </TouchableOpacity>
-      </Swipeable>
+        </View>
+
+        {/* Swipeable Content */}
+        <Animated.View
+          style={[s.swipeableContent, { transform: [{ translateX }] }]}
+          {...panResponder.panHandlers}
+        >
+          {renderRowContent()}
+        </Animated.View>
+      </View>
     );
   }
 
@@ -234,75 +152,40 @@ export default function ResultsList({ items, onPress, renderRight, onAdd }: Resu
       {items.map((item) => (
         <RowItem key={item.id} item={item} />
       ))}
-      
-      {/* Toast Message */}
-      {showToast && (
-        <Animated.View 
-          style={[
-            s.toast,
-            {
-              opacity: toastOpacity,
-              transform: [{ translateY: toastTranslateY }],
-            }
-          ]}
-        >
-          <Feather name="check" size={16} color="#000" style={{ marginRight: 8 }} />
-          <Text style={s.toastText}>
-            Se agregó a la cola de reproducción
-          </Text>
-        </Animated.View>
-      )}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
+  wrapper: {
+    position: "relative",
+    overflow: "hidden",
+  },
+  actionsContainer: {
+    ...StyleSheet.absoluteFillObject,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  leftAction: {
+    backgroundColor: COLORS.secondary,
+    height: "100%",
+    width: "50%", // Enough to cover the swipe area
+    justifyContent: "flex-start",
+    alignItems: "center",
+    flexDirection: "row",
+    paddingHorizontal: 24,
+  },
+  swipeableContent: {
+    backgroundColor: COLORS.background,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 16 },
   img: { width: 50, height: 50 },
   placeholder: { width: 50, height: 50, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center' },
   placeholderLetter: { color: '#fff', fontSize: 24, fontWeight: '400' },
   title: { color: '#fff', fontSize: 16, marginTop: -1 },
   sub: { color: '#bbb', fontSize: 13, marginBottom: -1 },
   rightContainer: { marginLeft: 12, justifyContent: 'center', alignItems: 'center' },
-  leftActionContainer: {
-    width: 80, // Fixed width instead of flex: 1
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  leftAction: { 
-    backgroundColor: COLORS.secondary,
-    justifyContent: 'center', 
-    alignItems: 'center',
-    width: 80,
-    height: '100%',
-    borderRadius: 8,
-    marginVertical: 4,
-  },
-  toast: {
-    position: 'absolute',
-    bottom: 20,
-    left: 16,
-    right: 16,
-    backgroundColor: COLORS.secondary,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    zIndex: 1000,
-    elevation: 5, // Android shadow
-    shadowColor: '#000', // iOS shadow
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-  },
-  toastText: {
-    color: '#000',
-    fontSize: 14,
-    fontWeight: '500',
-    flex: 1,
-  },
-  
+
   // Status badge styles (matching TrackItem design)
   statusBadge: {
     paddingHorizontal: 6,

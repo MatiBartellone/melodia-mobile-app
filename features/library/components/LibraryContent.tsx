@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useState, useMemo } from "react";
 import {
   View,
   StyleSheet,
@@ -12,6 +12,7 @@ import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { LibraryItem } from "../types";
 import LibraryItemCard from "./LibraryItemCard";
+import LibraryFilters, { FilterType } from "./LibraryFilters";
 
 interface LibraryContentProps {
   items: LibraryItem[];
@@ -37,6 +38,24 @@ const LibraryContent: React.FC<LibraryContentProps> = ({
   const internalOffsetRef = useRef(0);
   const activeOffsetRef = lastOffsetRef || internalOffsetRef;
   const insets = useSafeAreaInsets();
+  const [selectedFilter, setSelectedFilter] = useState<FilterType>("all");
+
+  // Filtrar items según el filtro seleccionado
+  const filteredItems = useMemo(() => {
+    if (selectedFilter === "all") return items;
+
+    return items.filter((item) => {
+      if (selectedFilter === "playlist") {
+        return item.type === "playlist";
+      } else {
+        // Filtros de colección: album, ep, single, compilation
+        return (
+          item.type === "collection" &&
+          item.subtitle?.toLowerCase() === selectedFilter
+        );
+      }
+    });
+  }, [items, selectedFilter]);
 
   // Calcular padding bottom para evitar que el player tape el contenido
   const TAB_BAR_HEIGHT = 48;
@@ -81,28 +100,48 @@ const LibraryContent: React.FC<LibraryContentProps> = ({
   }
 
   return (
-    <FlatList
-      data={items}
-      keyExtractor={(item) => item.id}
-      renderItem={({ item }) => (
-        <LibraryItemCard item={item} onPress={onItemPress} />
+    <>
+      <LibraryFilters
+        items={items}
+        selectedFilter={selectedFilter}
+        onFilterChange={setSelectedFilter}
+        isLoading={isLoading && items.length === 0}
+      />
+      {filteredItems.length === 0 ? (
+        <View style={styles.centerContainer}>
+          <AppText style={styles.emptyText}>
+            No hay elementos de este tipo
+          </AppText>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredItems}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <View style={styles.gridItem}>
+              <LibraryItemCard item={item} onPress={onItemPress} />
+            </View>
+          )}
+          numColumns={3}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={[styles.listContent, { paddingBottom: bottomPadding }]}
+          showsVerticalScrollIndicator={false}
+          onEndReached={onEndReached ? handleEndReached : undefined}
+          onEndReachedThreshold={0.5}
+          onScroll={onEndReached ? handleScroll : undefined}
+          scrollEventThrottle={16}
+          refreshing={isLoading}
+          onRefresh={onRefresh}
+          ListFooterComponent={
+            isFetchingMore && hasMore ? (
+              <View style={styles.footer}>
+                <ActivityIndicator size="small" color={COLORS.textSecondary} />
+              </View>
+            ) : null
+          }
+        />
       )}
-      contentContainerStyle={[styles.listContent, { paddingBottom: bottomPadding }]}
-      showsVerticalScrollIndicator={false}
-      onEndReached={onEndReached ? handleEndReached : undefined}
-      onEndReachedThreshold={0.5}
-      onScroll={onEndReached ? handleScroll : undefined}
-      scrollEventThrottle={16}
-      refreshing={isLoading}
-      onRefresh={onRefresh}
-      ListFooterComponent={
-        isFetchingMore && hasMore ? (
-          <View style={styles.footer}>
-            <ActivityIndicator size="small" color={COLORS.textSecondary} />
-          </View>
-        ) : null
-      }
-    />
+    </>
   );
 };
 
@@ -126,6 +165,15 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  row: {
+    justifyContent: 'flex-start',
+    paddingHorizontal: 0,
+    gap: 8,
+  },
+  gridItem: {
+    width: '31.5%',
   },
   footer: {
     paddingVertical: 20,

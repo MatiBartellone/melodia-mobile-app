@@ -25,9 +25,9 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
   const buildSkeletonCards = useCallback((count: number): HomeCard[] => {
     return Array.from({ length: count }, (_, i) => ({
       id: `shortcut-skeleton-${i}`,
-      title: undefined,
-      imageUrl: undefined,
-      subtitle: undefined,
+      title: "",
+      imageUrl: "",
+      subtitle: "",
     }));
   }, []);
 
@@ -73,17 +73,6 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
               artist_id: item.id,
             };
         }
-        case "song": {
-          const song = await catalogService.getSongById(item.id);
-          return {
-            id: `shortcut-song-${item.id}`,
-            title: song.title,
-            imageUrl: song.cover_url || undefined,
-            subtitle: Array.isArray(song.artists_names) ? song.artists_names[0] : undefined,
-            collection_id: song.collection_id || undefined,
-            artist_id: Array.isArray(song.artists_ids) ? song.artists_ids[0] : undefined,
-          };
-        }
         default:
           console.debug("Tipo de shortcut desconocido", item.type_item);
           return null;
@@ -100,15 +89,16 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
     abortRef.current = ac;
     setLoading(true);
     setError(null);
-    setSection(null);
+    // Mostrar número estimado de esqueletos desde el inicio
+    setSection({ title: "Tus Atajos", cards: buildSkeletonCards(8) });
     try {
       const [shortcutsResp, likedIdResp] = await Promise.allSettled([
         metricsService.getShortcutsByUser(),
         playlistService.getLikedSongsPlaylistId(),
       ]);
 
-      const list: ShortcutItem[] = Array.isArray((shortcutsResp as any)?.value?.shortcuts)
-        ? (shortcutsResp as PromiseFulfilledResult<any>).value.shortcuts
+      const list: ShortcutItem[] = Array.isArray((shortcutsResp as any)?.value)
+        ? (shortcutsResp as PromiseFulfilledResult<any>).value
         : [];
 
       const likedId: string | null = likedIdResp.status === "fulfilled" ? likedIdResp.value : null;
@@ -126,6 +116,7 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
 
       setRawShortcuts(list);
 
+      // Mostrar esqueletos con el número correcto desde el inicio
       setSection({ title: "Tus Atajos", cards: buildSkeletonCards(list.length) });
 
       const settled = await Promise.allSettled(
@@ -149,12 +140,16 @@ export function useShortcutsSection(): UseShortcutsSectionResult {
         if (likedCardIdx !== -1) {
           const [likedCard] = cards.splice(likedCardIdx, 1);
           const shuffledRest = shuffle(cards);
-          setSection({ title: "Tus Atajos", cards: [likedCard, ...shuffledRest] });
+          // Máximo 8 elementos: "Tus me gusta" + 7 más
+          const finalCards = [likedCard, ...shuffledRest].slice(0, 8);
+          setSection({ title: "Tus Atajos", cards: finalCards });
         } else {
-          setSection({ title: "Tus Atajos", cards: shuffle(cards) });
+          // Si no encontramos "Tus me gusta", mostrar máximo 8 elementos
+          setSection({ title: "Tus Atajos", cards: shuffle(cards).slice(0, 8) });
         }
       } else {
-        setSection({ title: "Tus Atajos", cards: shuffle(cards) });
+        // Sin "Tus me gusta", mostrar máximo 8 elementos
+        setSection({ title: "Tus Atajos", cards: shuffle(cards).slice(0, 8) });
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error cargando atajos");

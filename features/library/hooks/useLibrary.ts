@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import { LibraryItem, LibraryItemType } from "../types";
 import { playlistService } from "@/services/playlistService";
 import catalogService from "@/services/catalogService";
+import usersService from "@/services/usersService";
 
 const ITEMS_PER_BATCH = 10;
 
@@ -26,12 +27,25 @@ export function useLibrary() {
     try {
       if (type === "playlist") {
         const playlist = await playlistService.getPlaylistById(id);
+        
+        // Obtener el nombre del dueño si no viene en la respuesta
+        let ownerName = playlist.owner_name;
+        if (!ownerName && playlist.owner_id) {
+          try {
+            const owner = await usersService.fetchUserById(playlist.owner_id);
+            ownerName = owner.username || owner.displayName;
+          } catch (e) {
+            console.warn("No se pudo obtener el nombre del dueño de la playlist", e);
+          }
+        }
+        
         return {
           id: playlist.id,
           type: "playlist",
           title: playlist.name,
           imageUrl: playlist.frontpage_image_url || undefined,
           subtitle: `${playlist.cant_songs || 0} canciones`,
+          creator: ownerName || undefined,
           isPublic: playlist.public,
           isLoading: false,
         };
@@ -43,16 +57,29 @@ export function useLibrary() {
           ? new Date(publishedTs || createdTs).getFullYear()
           : undefined;
 
+        // Capitalizar el tipo de colección
+        const collectionType = collection.type 
+          ? collection.type.charAt(0).toUpperCase() + collection.type.slice(1).toLowerCase()
+          : 'Colección';
+
+        // Usar artist_names (sin s en artist) del backend
+        const artistNames = collection.artist_names || collection.artists_names;
+        
+        // Verificar si está programada (estado "scheduled")
+        const isScheduled = collection.state === "scheduled" && !!collection.scheduled_date;
+
         return {
           id: collection.id,
           type: "collection",
           title: collection.title,
           imageUrl: collection.cover_url || undefined,
-          subtitle: Array.isArray(collection.artists_names) 
-            ? collection.artists_names.join(", ") 
+          subtitle: collectionType,
+          creator: Array.isArray(artistNames) 
+            ? artistNames.join(", ") 
             : undefined,
           year,
-          artistNames: collection.artists_names,
+          artistNames: artistNames,
+          isScheduled,
           isLoading: false,
         };
       }

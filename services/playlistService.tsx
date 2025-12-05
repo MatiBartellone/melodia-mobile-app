@@ -332,4 +332,50 @@ export const playlistService = {
     return;
   },
 
+  async getUserMadeForYou(): Promise<any> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/made-for-you`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Made For You");
+    }
+    const data = await response.json();
+    return data;
+  },
+
+  async getDiscoverWeeklyPlaylist(): Promise<any> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/made-for-you/discover-weekly`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Discover Weekly");
+    }
+    const data = await response.json();
+    return data;
+  },
+
+  async getDailyMixesPlaylists(): Promise<any[]> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/made-for-you/daily-mixes`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Daily Mixes");
+    }
+    const data = await response.json();
+    return data;
+  },
+
+  async getThematicPlaylists(): Promise<Playlist[]> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/thematic-playlists/`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Playlists Temáticas");
+    }
+    const data = await response.json();
+    return data.playlists || [];
+  },
+
+  async toggle_hide_thematic_playlist(playlistId: string): Promise<void> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/thematic-playlists/${playlistId}/toggle-hide`, {
+      method: "PATCH",
+    });
+    if (!response.ok) {
+      await formatError(response, "Error al ocultar/mostrar la playlist temática");
+    }
+    return;
+  },
+  
 };

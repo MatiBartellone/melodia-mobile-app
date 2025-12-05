@@ -1,4 +1,4 @@
-import { Tabs } from "expo-router";
+import { Slot } from "expo-router";
 import CustomTabBar from "@/components/tabs/TabBar";
 import { StatusBar } from "expo-status-bar";
 import { View, StyleSheet } from "react-native";
@@ -7,15 +7,15 @@ import { useHasTrack } from '@/hooks/useHasTrack';
 import React from "react";
 import { COLORS } from "@/constants/colors";
 
-export default function TabsLayout() {
+export default function TabsAltLayout() {
   return (
     <View style={styles.container}>
       <StatusBar style="light" translucent />
-      <Tabs
-        screenOptions={{ headerShown: false }}
-        tabBar={(props) => <CustomTabBar {...props} />}
-      />
+      <View style={styles.content}>
+        <Slot />
+      </View>
       {useHasTrack() ? <PlayerBar /> : null}
+      <CustomTabBar />
     </View>
   );
 }
@@ -25,12 +25,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  overlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "fff",
-    zIndex: 10,
+  content: {
+    flex: 1,
   },
 });

@@ -7,8 +7,10 @@ import PreferencesScreenLayout from "@/components/PreferencesScreenLayout";
 import SearchBar from "@/components/SearchBar";
 import { COLORS } from "@/constants/colors";
 import { usersService } from "@/services/usersService";
+import { orchestratorService } from "@/services/orchestratorService";
 import { unifiedSearch } from "@/features/search/services/unifiedSearchService";
 import type { SearchItem } from "@/features/search/types";
+import { useUser } from "@/context/user-context";
 
 interface Artist {
   id: string;
@@ -17,9 +19,11 @@ interface Artist {
 }
 
 const MAX_SELECTION = 3;
+const METRICS_SERVICE_URL = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/metrics";
 
 export default function OnboardingArtistsScreen() {
   const router = useRouter();
+  const { user } = useUser();
   const [selected, setSelected] = useState<string[]>([]);
   const [artists, setArtists] = useState<Artist[]>([]);
   const [searchResults, setSearchResults] = useState<Artist[]>([]);
@@ -41,7 +45,8 @@ export default function OnboardingArtistsScreen() {
         setLoading(true);
         const res = await usersService.listArtists(1, 10);
         if (res && res.artists && Array.isArray(res.artists)) {
-          setArtists(res.artists);
+          const filteredArtists = res.artists.filter((artist: Artist) => artist.id !== user?.id);
+          setArtists(filteredArtists);
           setHasMore(res.artists.length === 10);
         } else {
           console.warn("Unexpected artists response", res);
@@ -58,7 +63,7 @@ export default function OnboardingArtistsScreen() {
     };
 
     fetchArtists();
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     if (debounceRef.current) {
@@ -91,7 +96,7 @@ export default function OnboardingArtistsScreen() {
           id: item.id,
           username: item.title,
           profilePhoto: item.image || item.cover_url,
-        }));
+        })).filter((artist: Artist) => artist.id !== user?.id);
 
         setSearchResults(artistResults);
         setSearchPage(1);
@@ -129,7 +134,33 @@ export default function OnboardingArtistsScreen() {
   const handleContinue = async () => {
     try {
       setSaving(true);
-      await Promise.resolve();
+      if (selected.length > 0) {
+        const followResults = await Promise.allSettled(
+          selected.map((artistId) => usersService.followUser(artistId))
+        );
+
+        const metricTasks = followResults
+          .map((res, idx) => ({ res, artistId: selected[idx] }))
+          .filter((x) => x.res.status === "fulfilled" && (x.res as PromiseFulfilledResult<any>).value !== null)
+          .map(({ artistId }) => ({
+            endpoint: `${METRICS_SERVICE_URL}/follow-user`,
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            payload: {
+              user_id: user?.id,
+              target_user_id: artistId,
+              region: user?.country,
+              target_region: "AR",
+            },
+            max_attempts: 3,
+            timeout: 30,
+          }));
+        if (metricTasks.length > 0) {
+          await Promise.allSettled(metricTasks.map((task) => orchestratorService.enqueueTask(task)));
+        }
+      }
+    } catch (e) {
+      console.warn("OnboardingArtists: follow selected artists failed", e);
     } finally {
       setSaving(false);
       router.push("/(onboarding)/preferences/notifications" as any);
@@ -152,7 +183,7 @@ export default function OnboardingArtistsScreen() {
           id: item.id,
           username: item.title,
           profilePhoto: item.image || item.cover_url,
-        }));
+        })).filter((artist: Artist) => artist.id !== user?.id);
 
         setSearchResults(prev => [...prev, ...artistResults]);
         setSearchPage(nextPage);
@@ -167,7 +198,8 @@ export default function OnboardingArtistsScreen() {
         const res = await usersService.listArtists(nextPage, 10);
         
         if (res && res.artists && Array.isArray(res.artists)) {
-          setArtists(prev => [...prev, ...res.artists]);
+          const filteredArtists = res.artists.filter((artist: Artist) => artist.id !== user?.id);
+          setArtists(prev => [...prev, ...filteredArtists]);
           setCurrentPage(nextPage);
           setHasMore(res.artists.length === 10);
         } else {

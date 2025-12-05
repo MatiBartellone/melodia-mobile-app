@@ -20,6 +20,16 @@ export function useNewReleases() {
   const followingArtistsRef = useRef<string[]>([]);
   const loadingRef = useRef(false);
 
+  const buildSkeletonCards = useCallback((count: number = 6): HomeCard[] => {
+    return Array.from({ length: count }, (_, i) => ({
+      id: `new-release-skeleton-${i}`,
+      title: "",
+      imageUrl: "",
+      subtitle: "",
+      isNewRelease: true,
+    }));
+  }, []);
+
   const mapReleaseToCard = useCallback((rel: NewReleasesFromArtistsResponse): HomeCard => (
     {
     id: `new-release-${rel.collection_id}`,
@@ -99,6 +109,16 @@ export function useNewReleases() {
     }
   }, [loadFollowingArtists]);
 
+  const resetState = useCallback(() => {
+    setItems([]);
+    setIsLoading(true); // Mostrar como cargando para que aparezcan esqueletos
+    setIsFetchingMore(false);
+    setError(null);
+    setHasMore(true);
+    setCurrentPage(0);
+    lastOffsetRef.current = 0;
+  }, []);
+
   const loadMore = useCallback(async () => {
     if (!hasMore || isFetchingMore || followingArtistsRef.current.length === 0) return;
     
@@ -123,6 +143,7 @@ export function useNewReleases() {
   }, [hasMore, isFetchingMore, currentPage]);
 
   const refresh = useCallback(async () => {
+    resetState(); // Mostrar esqueletos inmediatamente
     try {
       let artists = followingArtistsRef.current;
       if (artists.length === 0) {
@@ -132,6 +153,7 @@ export function useNewReleases() {
       if (artists.length === 0) {
         setItems([]);
         setHasMore(false);
+        setIsLoading(false);
         return;
       }
 
@@ -145,29 +167,25 @@ export function useNewReleases() {
       setItems(releasesArray);
       setHasMore(releasesArray.length >= ITEMS_PER_PAGE);
       setCurrentPage(0);
+      setIsLoading(false);
     } catch (e) {
       console.error("useNewReleases: refresh error", e);
+      setIsLoading(false);
     }
-  }, [loadFollowingArtists]);
-
-  const resetState = useCallback(() => {
-    setItems([]);
-    setIsLoading(false);
-    setIsFetchingMore(false);
-    setError(null);
-    setHasMore(true);
-    setCurrentPage(0);
-    lastOffsetRef.current = 0;
-  }, []);
+  }, [loadFollowingArtists, resetState]);
 
   useEffect(() => {
     loadInitialReleases();
   }, []);
 
-  const section: HomeSection | null = items.length > 0 ? {
-    title: "Nuevos Lanzamientos",
-    cards: items.map(mapReleaseToCard),
-  } : null;
+  const section: HomeSection | null = 
+    isLoading && items.length === 0 ? {
+      title: "Nuevos Lanzamientos",
+      cards: buildSkeletonCards(),
+    } : items.length > 0 ? {
+      title: "Nuevos Lanzamientos",
+      cards: items.map(mapReleaseToCard),
+    } : null;
 
   return {
     section,

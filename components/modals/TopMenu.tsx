@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "#0A0A0A99",
-    zIndex: 10,
+    zIndex: 1999,
   },
   topBar: {
     backgroundColor: "#0a0a0aff",
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
     overflow: "hidden",
-    zIndex: 20,
+    zIndex: 2000,
   },
   bg: {
     flex: 1,

@@ -23,6 +23,8 @@ import CollectionCard from "@/components/create/CollectionCard";
 import { useUser } from "@/context/user-context";
 import catalogService from "@/services/catalogService";
 import { orchestratorService } from "../../../services/orchestratorService";
+import { MotiView } from "moti";
+import { LinearGradient } from "expo-linear-gradient";
 
 
 export default function Schedule() {
@@ -128,19 +130,27 @@ export default function Schedule() {
     switch (step) {
       case 1:
       return (
-          <View style={styles.card}>
+          <MotiView
+            from={{ opacity: 0, translateX: -20 }}
+            animate={{ opacity: 1, translateX: 0 }}
+            transition={{ type: "timing", duration: 300 }}
+            style={{ paddingHorizontal: 20 }}
+          >
             <AppText weight="bold" style={styles.stepTitle}>
               Seleccioná el álbum a programar
             </AppText>
-            <AppText style={{ color: "#aaa", marginBottom: 12 }}>
+            <AppText style={{ color: "#aaa", marginBottom: 24 }}>
               Solo se muestran álbumes en borrador con canciones.
             </AppText>
             {loadingAlbums ? (
-              <ActivityIndicator color={COLORS.primary} />
+              <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
             ) : albums.length === 0 ? (
-              <AppText style={{ color: "#aaa", marginTop: 8 }}>
-                No hay álbumes para programar.
-              </AppText>
+              <View style={{ padding: 20, backgroundColor: "rgba(255,255,255,0.05)", borderRadius: 12, alignItems: 'center' }}>
+                <Feather name="folder" size={32} color="#aaa" />
+                <AppText style={{ color: "#aaa", marginTop: 12, textAlign: 'center' }}>
+                  No hay álbumes para programar.
+                </AppText>
+              </View>
             ) : (
                 <FlatList
                 data={albums}
@@ -163,28 +173,40 @@ export default function Schedule() {
                 )}
               />
             )}
-          </View>
+          </MotiView>
         );
       case 2:
         return (
-          <View style={styles.card}>
+          <MotiView
+            from={{ opacity: 0, translateX: -20 }}
+            animate={{ opacity: 1, translateX: 0 }}
+            transition={{ type: "timing", duration: 300 }}
+            style={{ paddingHorizontal: 20 }}
+          >
             <AppText weight="bold" style={styles.stepTitle}>
               ¿Cuándo querés programar el álbum?
             </AppText>
+            <AppText style={{ color: "#aaa", marginBottom: 24 }}>
+              Elegí la fecha y hora de lanzamiento.
+            </AppText>
+
             <TouchableOpacity
-              style={styles.dateBtn}
+              style={[styles.dateCard, scheduleDate && styles.dateCardActive]}
               onPress={() => setCompactPickerVisible(true)}
             >
-              <Feather name="calendar" size={18} color={COLORS.secondary} />
-              <AppText style={{ color: "#fff", marginLeft: 10, fontSize: 16 }}>
+              <Feather name="calendar" size={48} color={scheduleDate ? COLORS.primary : "#aaa"} />
+              <AppText weight="bold" style={{ color: "#fff", fontSize: 20, marginTop: 16 }}>
                 {scheduleDate
-                  ? `${scheduleDate.toLocaleDateString()} ${scheduleDate.toLocaleTimeString(
-                      [],
-                      { hour: "2-digit", minute: "2-digit" }
-                    )}`
-                  : "Elegir fecha y hora"}
+                  ? scheduleDate.toLocaleDateString()
+                  : "Seleccionar Fecha"}
+              </AppText>
+              <AppText style={{ color: "#aaa", fontSize: 16, marginTop: 4 }}>
+                {scheduleDate
+                  ? scheduleDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                  : "y Hora"}
               </AppText>
             </TouchableOpacity>
+
             <CompactDateTimePicker
               visible={compactPickerVisible}
               initial={scheduleDate ?? undefined}
@@ -219,7 +241,7 @@ export default function Schedule() {
                 </ScrollView>
               </View>
             )}
-          </View>
+          </MotiView>
         );
       default:
         return null;
@@ -397,5 +419,25 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     flex: 1,
+  },
+  dateCard: {
+    backgroundColor: "#1A1A1A",
+    borderRadius: 20,
+    padding: 32,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    marginTop: 24,
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 15,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  dateCardActive: {
+    borderColor: COLORS.primary ?? "#1DB954",
+    backgroundColor: "rgba(29,185,84,0.08)",
+    shadowColor: COLORS.primary ?? "#1DB954",
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
   },
 });

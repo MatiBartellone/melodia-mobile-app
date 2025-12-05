@@ -206,7 +206,7 @@ export default function ArtistInformationSection({
         </View>
       )}
 
-      {artistRanking && (
+      {artistRanking && artistRanking > 0 && (
         <View style={styles.rankingCircle}>
           <AppText weight="bold" style={styles.rankingNumber}>{artistRanking}°</AppText>
           <AppText style={styles.rankingText}>en el mundo</AppText>
