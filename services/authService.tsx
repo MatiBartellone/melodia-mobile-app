@@ -235,10 +235,10 @@ export const authService = {
     }
   },
 
-  async getMe() :Promise<AuthInfo>{
+  async getMe(): Promise<AuthInfo> {
     const authRes = await fetchWithAuth(
-        `${AUTH_BASE}/me`
-      );
+      `${AUTH_BASE}/me`
+    );
     const authData = await authRes.json();
     return authData;
   },
@@ -317,7 +317,7 @@ export const authService = {
         },
         body: JSON.stringify(payload),
       });
-      
+
       if (!res.ok) {
         const errorResponse = await res.json();
         const errorMessage = errorResponse.detail || "Error al agregar la contraseña";
@@ -328,6 +328,39 @@ export const authService = {
         console.error("Error adding password:", error.message);
       } else {
         console.error("Unknown error adding password:", error);
+      }
+      throw error;
+    }
+  },
+
+  async resetPassword(token: string, new_password: string) {
+    try {
+      const response = await fetch(`${AUTH_BASE}/reset-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({ token, new_password }),
+      });
+
+      if (!response.ok) {
+        let errorMessage = "Error al restablecer la contraseña";
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.detail || errorData.message || errorMessage;
+        } catch (e) {
+          errorMessage = `Error ${response.status}: ${response.statusText}`;
+        }
+        throw new Error(errorMessage);
+      }
+
+      return await response.json();
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error("Error resetting password:", error.message);
+      } else {
+        console.error("Unknown error resetting password:", error);
       }
       throw error;
     }

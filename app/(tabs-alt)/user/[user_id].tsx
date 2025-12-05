@@ -11,6 +11,7 @@ import { COLORS } from "@/constants/colors";
 import { User } from "@/types/user";
 import usersService from "@/services/usersService";
 import { orchestratorService } from "@/services/orchestratorService";
+import { recommendationsService } from "@/services/recommendationsService";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 
@@ -98,6 +99,19 @@ export default function UserProfileScreen() {
             timeout: 30,
           };
           await orchestratorService.enqueueTask(taskPayload);
+          // If following an artist, trigger recommendations refresh
+          try {
+            if ((userToShow?.role || "") === "artist") {
+              recommendationsService.refreshFromActivity({
+                user_id: currentUser?.id,
+                event_type: "follow",
+                item_id: userToShow?.id || user_id,
+                metadata: { artist_name: userToShow?.username },
+              }).catch((e) => console.warn("refreshFromActivity failed:", e));
+            }
+          } catch (e) {
+            console.warn("refreshFromActivity error:", e);
+          }
         }
       }
       const userData = await usersService.fetchUserById(user_id as string);

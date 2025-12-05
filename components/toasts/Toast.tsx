@@ -5,6 +5,8 @@ import AppText from "../AppText";
 import Feather from "@expo/vector-icons/build/Feather";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { TAB_BAR_HEIGHT, PLAYER_BAR_HEIGHT, PLAYER_BAR_OFFSET } from "@/constants/layout";
+
 export type ToastProps = {
   visible: boolean;
   message: string;
@@ -13,19 +15,18 @@ export type ToastProps = {
 
 export default function Toast({ visible, message, type }: ToastProps) {
   const insets = useSafeAreaInsets();
-  
+
   if (!visible) return null;
-  
+
   const isNeutral = type === "neutral";
-  const PLAYER_BAR_HEIGHT = 24;
-  const TAB_BAR_HEIGHT = 48;
-  const bottomOffset = TAB_BAR_HEIGHT;
-  const toastBottom = bottomOffset + PLAYER_BAR_HEIGHT; // 8px arriba del PlayerBar
-  
+
+  const playerBarTop = (insets.bottom || 0) + TAB_BAR_HEIGHT + PLAYER_BAR_OFFSET + PLAYER_BAR_HEIGHT;
+  const toastBottom = playerBarTop + 16;
+
   return (
     <View style={[
       styles.toast,
-      isNeutral ? { bottom: toastBottom } : styles.toastTop,
+      { bottom: toastBottom },
       { backgroundColor: isNeutral ? "#FFFFFF" : (type === "success" ? COLORS.success : COLORS.error) }
     ]}>
       {!isNeutral && (
@@ -55,9 +56,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "flex-start",
   },
-  toastTop: {
-    top: 100,
-  },
+
   text: {
     color: "#fff",
     fontSize: 14,

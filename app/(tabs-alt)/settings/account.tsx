@@ -27,8 +27,8 @@ import { authService } from "@/services/authService";
 import { REGIONS } from "@/constants/regions";
 import { AntDesign } from "@expo/vector-icons";
 import { useGoogleAuth } from "@/features/auth/hooks/useGoogleAuth";
-import  AddPasswordModal from "@/components/modals/AddPasswordModal";
-import { HistoryIcon, CheckedIcon, UncheckedIcon } from '@/utils/icons';
+import AddPasswordModal from "@/components/modals/AddPasswordModal";
+import { HistoryIcon, AutoplayIcon } from '@/utils/icons';
 import usersService from '@/services/usersService';
 import CustomSwitch from "@/components/CustomSwitch";
 const { width } = Dimensions.get("window");
@@ -80,8 +80,12 @@ export default function AccountScreen() {
   const [historyPaused, setHistoryPaused] = useState(() => (user.preferences !== undefined ? (user.preferences & 1) === 0 : false));
   const [initialHistoryPaused, setInitialHistoryPaused] = useState(() => (user.preferences !== undefined ? (user.preferences & 1) === 0 : false));
 
+  // Preferencia autoplay: bit 6 (64)
+  const [autoplayEnabled, setAutoplayEnabled] = useState(() => (user.preferences !== undefined ? (user.preferences & 64) !== 0 : false));
+  const [initialAutoplayEnabled, setInitialAutoplayEnabled] = useState(() => (user.preferences !== undefined ? (user.preferences & 64) !== 0 : false));
+
   const setPassword = (pwd: string) =>
-  setForm(prev => ({ ...prev, password: pwd }));
+    setForm(prev => ({ ...prev, password: pwd }));
 
   useFocusEffect(
     React.useCallback(() => {
@@ -100,6 +104,8 @@ export default function AccountScreen() {
           });
           setHistoryPaused(user.preferences !== undefined ? (user.preferences & 1) === 0 : false);
           setInitialHistoryPaused(user.preferences !== undefined ? (user.preferences & 1) === 0 : false);
+          setAutoplayEnabled(user.preferences !== undefined ? (user.preferences & 64) !== 0 : false);
+          setInitialAutoplayEnabled(user.preferences !== undefined ? (user.preferences & 64) !== 0 : false);
         } catch (error) {
           // console.error("Error refreshing user data:", error);
         }
@@ -240,6 +246,11 @@ export default function AccountScreen() {
         setInitialHistoryPaused(historyPaused);
       }
 
+      if (autoplayEnabled !== initialAutoplayEnabled) {
+        await usersService.patchUserPreferenceAutoplay();
+        setInitialAutoplayEnabled(autoplayEnabled);
+      }
+
       if (form.email !== user.email) {
         await updateUserEmail(form.email);
       }
@@ -297,6 +308,8 @@ export default function AccountScreen() {
     });
     setHistoryPaused(user.preferences !== undefined ? (user.preferences & 1) === 0 : false);
     setInitialHistoryPaused(user.preferences !== undefined ? (user.preferences & 1) === 0 : false);
+    setAutoplayEnabled(user.preferences !== undefined ? (user.preferences & 64) !== 0 : false);
+    setInitialAutoplayEnabled(user.preferences !== undefined ? (user.preferences & 64) !== 0 : false);
     showToast("Cambios descartados", "neutral");
   };
 
@@ -538,6 +551,20 @@ export default function AccountScreen() {
             />
           </View>
 
+          {/* Opción de Autoplay */}
+          <View style={styles.preferenceRow}>
+            <View style={styles.preferenceContent}>
+              <AutoplayIcon size={22} />
+              <AppText style={styles.preferenceLabel}>
+                Autoplay
+              </AppText>
+            </View>
+            <CustomSwitch
+              value={autoplayEnabled}
+              onValueChange={(value) => setAutoplayEnabled(value)}
+            />
+          </View>
+
           <View style={styles.buttonsContainer}>
             <NextBtn
               onPress={handleSave}
@@ -586,7 +613,7 @@ export default function AccountScreen() {
         onVerify={handleVerifyEmailCode}
         isLoading={verifying}
       />
-      
+
       <AddPasswordModal
         visible={showAddPasswordModal}
         onClose={() => setShowAddPasswordModal(false)}

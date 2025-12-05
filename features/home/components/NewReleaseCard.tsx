@@ -13,7 +13,7 @@ import { MusicalNoteIcon } from "@/utils/icons";
 import { COLORS } from "@/constants/colors";
 import { Skeleton } from "moti/skeleton";
 import { HomeCard as HomeCardType } from "../types";
-import { Feather } from "@expo/vector-icons";
+import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { usePlayerManager } from "@/hooks/usePlayerManager";
 import { handlePlayPauseForQueue } from "@/utils/playback-helpers";
 import { useLibraryContext } from "@/context/library-context";
@@ -30,11 +30,11 @@ const NewReleaseCard: React.FC<NewReleaseCardProps> = ({ card, onPress, style, o
   const { isReady } = player;
   const [isLoadingPlay, setIsLoadingPlay] = useState(false);
   const [isLoadingAdd, setIsLoadingAdd] = useState(false);
-  
+
   const isSkeleton = (!card.imageUrl || card.imageUrl === "") && (!card.title || card.title === "");
-  
+
   const { isInLibrary, addToLibrary, removeFromLibrary } = useLibraryContext();
-  
+
   const inLibrary = card.collection_id ? isInLibrary(card.collection_id) : false;
 
   const handlePlayPress = async () => {
@@ -72,12 +72,12 @@ const NewReleaseCard: React.FC<NewReleaseCardProps> = ({ card, onPress, style, o
     }
 
     if (isLoadingAdd) {
-      return; 
+      return;
     }
 
     try {
       setIsLoadingAdd(true);
-      
+
       if (inLibrary) {
         await removeFromLibrary(card.collection_id);
         onToast?.("Colección eliminada de tu biblioteca");
@@ -94,7 +94,7 @@ const NewReleaseCard: React.FC<NewReleaseCardProps> = ({ card, onPress, style, o
       setIsLoadingAdd(false);
     }
   };
-  
+
   if (isSkeleton) {
     return (
       <View style={[styles.container, style]}>
@@ -106,7 +106,7 @@ const NewReleaseCard: React.FC<NewReleaseCardProps> = ({ card, onPress, style, o
               <View style={styles.imagePlaceholder} />
             </Skeleton>
           </View>
-          
+
           {/* Esqueleto de botones */}
           <View style={styles.buttonsContainer}>
             <View style={styles.button}>
@@ -121,7 +121,7 @@ const NewReleaseCard: React.FC<NewReleaseCardProps> = ({ card, onPress, style, o
             </View>
           </View>
         </View>
-        
+
         {/* Esqueleto de texto */}
         <View style={styles.textContainer}>
           <Skeleton colorMode="light" height={14} width="100%" radius={4}>
@@ -166,7 +166,7 @@ const NewReleaseCard: React.FC<NewReleaseCardProps> = ({ card, onPress, style, o
             {isLoadingPlay ? (
               <ActivityIndicator size="small" color="#fff" />
             ) : (
-              <Feather name="play" size={16} color="#fff" />
+              <MaterialCommunityIcons name="play" size={20} color="#fff" />
             )}
           </TouchableOpacity>
 
@@ -182,10 +182,10 @@ const NewReleaseCard: React.FC<NewReleaseCardProps> = ({ card, onPress, style, o
             {isLoadingAdd ? (
               <ActivityIndicator size="small" color="#fff" />
             ) : (
-              <Feather 
-                name={inLibrary ? "check" : "plus"} 
-                size={16} 
-                color="#fff" 
+              <Feather
+                name={inLibrary ? "check" : "plus"}
+                size={16}
+                color="#fff"
               />
             )}
           </TouchableOpacity>

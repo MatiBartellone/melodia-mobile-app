@@ -271,7 +271,7 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
                   <Feather name="chevron-down" size={24} color="#fff" />
                 </TouchableOpacity>
                 
-                <AppText style={styles.headerTitle}>
+                <AppText weight='bold' style={styles.headerTitle}>
                   Cola de reproducción
                 </AppText>
                 
@@ -379,7 +379,6 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
     color: '#fff',
   },
   queueInfo: {

@@ -38,10 +38,11 @@ export interface UsePlayerManagerReturn {
   // Non-disruptive queue operations
   reorderQueueFromCurrent: (newOrderFromCurrent: string[]) => Promise<void>;
   clearQueueFromCurrent: () => Promise<void>;
-
-  // Metadata
+  
+  // Metadata and source
   setMetadata: (metadata: Partial<PlayerMetadata>) => void;
-
+  updateSource: (source: string | null) => void;
+  
   // Estado y listeners
   getState: () => PlayerState | null;
   getMetadata: () => PlayerMetadata | null;
@@ -130,12 +131,19 @@ export function usePlayerManager(): UsePlayerManagerReturn {
     clearQueueFromCurrent: () =>
       safeCall(() => effectiveManager!.clearQueueFromCurrent()),
 
-    // Metadata
+    // Metadata and source
     setMetadata: (metadata: Partial<PlayerMetadata>) => {
       if (effectiveManager && effectiveReady) {
         effectiveManager.setMetadata(metadata);
       } else {
         console.warn('usePlayerManager: PlayerManager not ready, setMetadata ignored');
+      }
+    },
+    updateSource: (source: string | null) => {
+      if (effectiveManager && effectiveReady) {
+        effectiveManager.updateSource(source);
+      } else {
+        console.warn('usePlayerManager: PlayerManager not ready, updateSource ignored');
       }
     },
 

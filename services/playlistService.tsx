@@ -4,6 +4,7 @@ import fetchWithAuth from "@/utils/fetchWithAuth";
 import catalogService from "./catalogService";
 import { orchestratorService } from "./orchestratorService";
 import { User } from "@/types/user";
+import { recommendationsService } from "./recommendationsService";
 
 type Opts = { signal?: AbortSignal };
 const PLAYLISTS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/playlists";
@@ -140,6 +141,16 @@ export const playlistService = {
       };
 
       await orchestratorService.enqueueTask(taskPayload);
+      // Trigger incremental recommendations refresh (non-blocking)
+      try {
+        recommendationsService.refreshFromActivity({
+          user_id: currentUser?.id ?? "",
+          event_type: "like",
+          item_id: songId,
+        }).catch((e) => console.warn("refreshFromActivity failed:", e));
+      } catch (e) {
+        console.warn("refreshFromActivity error:", e);
+      }
     } catch (error) {
       console.error("Error enqueuing task for save-song:", error);
     }
@@ -359,4 +370,23 @@ export const playlistService = {
     return data;
   },
 
+  async getThematicPlaylists(): Promise<Playlist[]> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/thematic-playlists/`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Playlists Temáticas");
+    }
+    const data = await response.json();
+    return data.playlists || [];
+  },
+
+  async toggle_hide_thematic_playlist(playlistId: string): Promise<void> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/thematic-playlists/${playlistId}/toggle-hide`, {
+      method: "PATCH",
+    });
+    if (!response.ok) {
+      await formatError(response, "Error al ocultar/mostrar la playlist temática");
+    }
+    return;
+  },
+  
 };
