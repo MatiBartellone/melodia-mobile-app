@@ -352,46 +352,46 @@ export default function FullScreenPlayer({
 
   const handleGoToRadio = async () => {
     if (!state?.currentSongId) return;
-    
+
     try {
       setOptionsMenuVisible(false);
-      
+
       const songTitle = state.metadata?.title || initialSongTitle;
       const source = `radio de ${songTitle}`;
       const currentState = newPlayer.getState();
       const isAlreadyPlaying = currentState?.currentSongId === state.currentSongId && currentState?.isPlaying;
-      
+
       // 1. Generar la radio en background
       const radioData = await recommendationsService.createSongRadio(state.currentSongId, 50);
-      
+
       // 2. Configurar la cola dependiendo del estado actual
       if (isAlreadyPlaying) {
         // Si ya está sonando, solo actualizar la cola sin interrumpir
         await newPlayer.clearQueueFromCurrent();
-        
+
         for (const songId of radioData.song_ids) {
           await newPlayer.addToQueue(songId, source);
         }
-        
+
         // Actualizar el contexto DESPUÉS de cargar la cola para evitar que el backend lo sobrescriba
         newPlayer.updateSource(source);
       } else {
         // Si no está sonando, cargar y reproducir
         await newPlayer.loadQueue([state.currentSongId], 0, source);
         await newPlayer.play();
-        
+
         // Luego agregar el resto de la radio
         if (radioData.song_ids.length > 0) {
           await newPlayer.clearQueueFromCurrent();
-          
+
           for (const songId of radioData.song_ids) {
             await newPlayer.addToQueue(songId, source);
           }
         }
       }
-      
+
       handleClose();
-      
+
     } catch (error: any) {
       console.error("Error creating song radio:", error);
       setToastMessage(error.message || "Error al crear la radio");
@@ -629,12 +629,13 @@ export default function FullScreenPlayer({
           onToggle={() => {
             newPlayer.toggleRepeatMode();
           }}
-          style={styles.repeatButton}
+          size={22}
+          style={[styles.repeatButton, { bottom: 56 + insets.bottom, transform: [{ scale: 1.2 }] }]}
         />
 
         {/* Queue button */}
         <TouchableOpacity
-          style={styles.queueButton}
+          style={[styles.queueButton, { bottom: 16 + insets.bottom, transform: [{ scale: 1.2 }] }]}
           onPress={() => setQueueOpen(true)}
         >
           <View style={styles.queueIconContainer}>
@@ -647,17 +648,17 @@ export default function FullScreenPlayer({
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.shareButton, { transform: [{ rotate: '-90deg' }] }]}
+          style={[styles.shareButton, { bottom: 62 + insets.bottom, transform: [{ scale: 1.2 }] }]}
           onPress={handleShareSong}
         >
-          <MaterialCommunityIcons name="export" size={27} color="#fff" />
+          <Feather name="share" size={22} color="#fff" />
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.playlistButton}
+          style={[styles.playlistButton, { bottom: 16 + insets.bottom, transform: [{ scale: 1.2 }] }]}
           onPress={() => { setPlaylistsVisible(true); setSlidePanelVisiblePlaylistCreate(false); }}
         >
-          <MaterialIcons name="playlist-add" size={24} color="#fff" />
+          <MaterialIcons name="playlist-add" size={22} color="#fff" />
         </TouchableOpacity>
 
 
@@ -812,12 +813,12 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "space-between",
     width: "98%",
-    marginTop: 60,
+    marginTop: 24,
   },
   playerControlsContainer: {
-    width: "98%",
+    width: "96%",
     alignItems: "center",
-    paddingBottom: 40,
+    paddingBottom: 16,
   },
   songTextContainer: {
     flex: 1,
@@ -834,8 +835,6 @@ const styles = StyleSheet.create({
   },
   artistTouchable: {
     alignSelf: "flex-start",
-    paddingVertical: 4,
-    paddingHorizontal: 2,
     borderRadius: 4,
   },
   artistNameClickable: {
@@ -849,7 +848,8 @@ const styles = StyleSheet.create({
   },
   progressSection: {
     width: "100%",
-    marginVertical: 16,
+    marginTop: 24,
+    marginBottom: 8,
   },
   progressBarContainer: {
     height: 40,
@@ -897,7 +897,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 200,
     marginTop: -8,
-    marginBottom: 32,
+    marginBottom: 16,
   },
   controlButton: {
     alignItems: "center",
@@ -920,30 +920,26 @@ const styles = StyleSheet.create({
   queueButton: {
     position: "absolute",
     right: 20,
-    bottom: 20,
+    bottom: 16,
     padding: 12,
-    transform: 'scale(1.3)'
   },
   repeatButton: {
     position: "absolute",
     right: 20,
-    bottom: 67,
+    bottom: 56,
     padding: 12,
-    transform: 'scale(1.2)'
   },
   playlistButton: {
     position: "absolute",
     left: 20,
-    bottom: 20,
+    bottom: 16,
     padding: 12,
-    transform: 'scale(1.3)'
   },
   shareButton: {
     position: "absolute",
-    left: 14,
-    bottom: 74,
+    left: 20,
+    bottom: 64,
     padding: 12,
-    transform: 'scale(1.3)'
   },
   queueIconContainer: {
     width: 24,
