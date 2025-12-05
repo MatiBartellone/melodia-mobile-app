@@ -224,7 +224,8 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginBottom: 80,
     textAlign: "center",
-    height: 60,
+    paddingHorizontal: 40,
+    lineHeight: 32,
   },
   buttonContainer: {
     position: "relative",

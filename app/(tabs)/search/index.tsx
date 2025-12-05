@@ -331,7 +331,7 @@ export default function SearchScreen() {
         />
       ) : (
         <View style={[styles.artistImage, styles.artistPlaceholder]}>
-          <AppText style={styles.artistPlaceholderText}>
+          <AppText weight="bold" style={styles.artistPlaceholderText}>
             {(item.username || item.name || "?")[0]?.toUpperCase()}
           </AppText>
         </View>
@@ -368,7 +368,7 @@ export default function SearchScreen() {
             </View>
           )}
         </View>
-        <AppText style={styles.playlistName} numberOfLines={2}>{item.name}</AppText>
+        <AppText weight="bold" style={styles.playlistName} numberOfLines={2}>{item.name}</AppText>
         <AppText style={styles.playlistSongs} numberOfLines={1}>
           {item.cant_songs} {item.cant_songs === 1 ? 'canción' : 'canciones'}
         </AppText>
@@ -558,7 +558,7 @@ export default function SearchScreen() {
                     </TouchableOpacity>
                     {thematicPlaylists.filter(p => p.hidden).length > 0 && (
                       <View style={styles.hiddenBadgeIndicator}>
-                        <AppText style={styles.hiddenBadgeText}>
+                        <AppText weight="bold" style={styles.hiddenBadgeText}>
                           {thematicPlaylists.filter(p => p.hidden).length}
                         </AppText>
                       </View>
@@ -569,7 +569,7 @@ export default function SearchScreen() {
 
               {selectionMode && (
                 <View style={styles.selectionContainer}>
-                  <AppText style={styles.selectionHint}>
+                  <AppText weight="bookItalic" style={styles.selectionHint}>
                     Selecciona las playlists que deseas ocultar
                   </AppText>
                   <View style={styles.selectionActions}>
@@ -755,7 +755,7 @@ export default function SearchScreen() {
                             styles.genreTag,
                             { backgroundColor: GENRE_COLORS[colorIndex % GENRE_COLORS.length][1] }
                           ]}>
-                            <AppText style={styles.genreTagText}>{item.genres[0]}</AppText>
+                            <AppText weight="bold" style={styles.genreTagText}>{item.genres[0]}</AppText>
                           </View>
                         );
                       })()}
@@ -922,7 +922,6 @@ const styles = StyleSheet.create({
   selectionHint: {
     fontSize: 13,
     color: COLORS.textSecondary,
-    fontStyle: 'italic',
   },
   playlistImageContainer: {
     position: 'relative',
@@ -975,7 +974,6 @@ const styles = StyleSheet.create({
   artistPlaceholderText: {
     color: '#fff',
     fontSize: 40,
-    fontWeight: 'bold',
   },
   artistName: {
     fontSize: 14,
@@ -1004,7 +1002,6 @@ const styles = StyleSheet.create({
   playlistName: {
     fontSize: 14,
     color: COLORS.textPrimary,
-    fontWeight: '600',
   },
   playlistSongs: {
     fontSize: 12,
@@ -1060,7 +1057,6 @@ const styles = StyleSheet.create({
   hiddenBadgeText: {
     color: '#fff',
     fontSize: 10,
-    fontWeight: 'bold',
   },
   grid: {
     flexDirection: 'row',
@@ -1157,6 +1153,5 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: '#fff',
     textTransform: 'uppercase',
-    fontWeight: '600',
   },
 });

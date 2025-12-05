@@ -202,7 +202,6 @@ const styles = StyleSheet.create({
       fontSize: 16,
       marginBottom: 12,
       alignSelf: "flex-start",
-      fontWeight: "bold",
   },
   matchCard: {
       flexDirection: "row",
@@ -248,7 +247,6 @@ const styles = StyleSheet.create({
   matchBadgeText: {
       color: COLORS.melodiaSecondary || COLORS.secondary,
       fontSize: 12,
-      fontWeight: "bold",
   },
   playButton: {
       flexDirection: "row",
