@@ -15,11 +15,14 @@ import {
   TopResultCard,
   SearchBar,
 } from "@/features/search";
+import { SearchItem } from "@/features/search/types";
+import playbackService, { HistoryItem } from "@/services/playbackService";
 import SearchTabs from "./SearchTabs";
 import { COLORS } from "@/constants/colors";
 import { router } from "expo-router";
 import { useUser } from "@/context/user-context";
 import { ArrowLeft } from "lucide-react-native";
+import { Feather } from "@expo/vector-icons";
 
 export default function SearchResultsScreen() {
   const { user } = useUser();
@@ -44,6 +47,53 @@ export default function SearchResultsScreen() {
     insets.bottom + (hasTrack ? PLAYER_BAR_HEIGHT + 56 : 48);
   const newPlayer = usePlayerManager();
 
+  const [historyItems, setHistoryItems] = React.useState<SearchItem[]>([]);
+  const [loadingHistory, setLoadingHistory] = React.useState(false);
+  const isHistoryEnabled = ((user.preferences ?? 1) & 1) !== 0;
+
+  React.useEffect(() => {
+    if (!query) {
+      if (isHistoryEnabled) {
+        loadHistory();
+      } else {
+        setHistoryItems([]);
+      }
+    }
+  }, [query, isHistoryEnabled]);
+
+  const loadHistory = async () => {
+    try {
+      setLoadingHistory(true);
+      const history = await playbackService.getPlaybackHistory({ limit: 20 });
+      // Filter duplicates by song_id
+      const uniqueHistory = history.filter((item, index, self) =>
+        self.findIndex(i => i.song.song_id === item.song.song_id) === index
+      );
+
+      const mappedHistory: SearchItem[] = uniqueHistory.map((item: HistoryItem) => ({
+        id: item.song.song_id,
+        type: 'song',
+        title: item.song.title,
+        subtitle: item.song.artists_names?.join(", ") || "Artista desconocido",
+        image: item.song.cover_url,
+        score: 0,
+        artist: item.song.artists_names?.[0],
+        collection: item.song.collection_name,
+        cover_url: item.song.cover_url,
+        duration_ms: item.song.duration_ms,
+        metadata: {
+          canPlay: true,
+          statusLabel: null
+        }
+      }));
+      setHistoryItems(mappedHistory);
+    } catch (error) {
+      console.error("Error loading history:", error);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
   const handleResultPress = async (item: any) => {
     const itemType = (item?.type || '').toString().toLowerCase();
     const rawState = (item?.state || '').toString().toLowerCase();
@@ -57,12 +107,12 @@ export default function SearchResultsScreen() {
         const isScheduledSong = rawState === "programado";
         const isAnticipated = item.metadata?.anticipated || item.anticipated;
         const canPlaySong = !isScheduledSong || isAnticipated;
-        
+
         if (!canPlaySong) {
           console.debug(`Song ${item.title} is scheduled but not anticipated, cannot play`);
           return;
         }
-        
+
         console.debug(`Playing song: ${item.title}`);
         try {
           if (newPlayer.isReady) {
@@ -136,17 +186,53 @@ export default function SearchResultsScreen() {
 
       <View style={styles.content}>
         {!query ? (
-          <View style={{ padding: 16 }}>
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{
+              padding: 16,
+              paddingBottom: scrollBottomPadding,
+            }}
+            showsVerticalScrollIndicator={false}
+          >
             <Text
               style={{
                 color: COLORS.textPrimary,
                 fontWeight: "700",
                 fontSize: 18,
+                marginBottom: 16,
               }}
             >
-              Búsquedas recientes
+              Escuchado recientemente
             </Text>
-          </View>
+            {!isHistoryEnabled ? (
+              <View style={{ padding: 20, alignItems: "center", marginTop: 40 }}>
+                <Feather name="clock" size={48} color={COLORS.textSecondary} style={{ marginBottom: 16 }} />
+                <Text style={{ color: COLORS.textSecondary, textAlign: "center", fontSize: 16 }}>
+                  El historial está desactivado
+                </Text>
+                <Text style={{ color: COLORS.textSecondary, textAlign: "center", fontSize: 14, marginTop: 8, opacity: 0.7 }}>
+                  Actívalo en configuración para ver tus canciones recientes aquí.
+                </Text>
+              </View>
+            ) : loadingHistory ? (
+              <Text style={styles.loadingText}>Cargando...</Text>
+            ) : (
+              <ResultsList
+                items={historyItems}
+                onPress={handleResultPress}
+                onAdd={async (item) => {
+                  try {
+                    if (newPlayer.isReady) {
+                      await newPlayer.addToQueue(item.id, "historial_busqueda");
+                      console.log("Enqueued from history", item.id);
+                    }
+                  } catch (e) {
+                    console.warn("enqueue failed", e);
+                  }
+                }}
+              />
+            )}
+          </ScrollView>
         ) : (
           <ScrollView
             style={{ flex: 1 }}
@@ -207,9 +293,9 @@ export default function SearchResultsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: COLORS.background 
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background
   },
   header: {
     flexDirection: "row",
@@ -233,8 +319,8 @@ const styles = StyleSheet.create({
     borderBottomColor: "#222",
     backgroundColor: "#1F1F1F",
   },
-  content: { 
-    flex: 1 
+  content: {
+    flex: 1
   },
   loadingText: {
     color: COLORS.textSecondary,

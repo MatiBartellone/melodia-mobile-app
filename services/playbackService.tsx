@@ -73,7 +73,7 @@ export interface HistorySong {
   genres: string[];
 }
 
-export interface HistoryItem{
+export interface HistoryItem {
   song: HistorySong;
   played_at: string;
   listened_for_ms: number;
@@ -84,6 +84,7 @@ export interface HistoryItem{
 export interface HistoryFilters {
   listened_from?: string;
   skip?: number;
+  limit?: number;
   collection?: string;
   artist?: string;
   title?: string;
@@ -186,71 +187,71 @@ export const playbackService = {
     return res.json();
   },
 
-async getPlaybackHistory(
-  filters: HistoryFilters = {} 
-): Promise<HistoryItem[]> { 
+  async getPlaybackHistory(
+    filters: HistoryFilters = {}
+  ): Promise<HistoryItem[]> {
 
-  const params = new URLSearchParams();
-  // Solo usar los nombres esperados por el backend
-  const allowedKeys = ["search", "title", "artist", "collection", "listened_from", "skip"];
-  Object.entries(filters).forEach(([key, value]) => {
-    if (!allowedKeys.includes(key)) return;
-    if (value === undefined || value === null) return;
-    // Evitar enviar strings vacíos
-    if (typeof value === 'string' && value.trim() === '') return;
-    params.append(key, value.toString());
-  });
+    const params = new URLSearchParams();
+    // Solo usar los nombres esperados por el backend
+    const allowedKeys = ["search", "title", "artist", "collection", "listened_from", "skip", "limit"];
+    Object.entries(filters).forEach(([key, value]) => {
+      if (!allowedKeys.includes(key)) return;
+      if (value === undefined || value === null) return;
+      // Evitar enviar strings vacíos
+      if (typeof value === 'string' && value.trim() === '') return;
+      params.append(key, value.toString());
+    });
 
-  const queryString = params.toString();
-  const url = `${PLAYBACK_BASE}/history`;
-  const finalUrl = queryString ? `${url}?${queryString}` : url;
-  const response = await fetchWithAuth(finalUrl);
+    const queryString = params.toString();
+    const url = `${PLAYBACK_BASE}/history`;
+    const finalUrl = queryString ? `${url}?${queryString}` : url;
+    const response = await fetchWithAuth(finalUrl);
 
-  if (!response.ok) {
-    throw new Error(`Playback getPlaybackHistory failed: ${response.status}|${await response.text()}`);
+    if (!response.ok) {
+      throw new Error(`Playback getPlaybackHistory failed: ${response.status}|${await response.text()}`);
+    }
+
+    return response.json();
+  },
+
+  async postSongIntoHistory(
+    songId: string,
+    listenedForMs: number,
+    listenedFromId: string,
+    listenedFromName: string
+  ): Promise<void> {
+
+    const payload = {
+      song_id: songId,
+      listened_for_ms: listenedForMs,
+      listened_from_id: listenedFromId,
+      listened_from_name: listenedFromName
+    };
+
+    const res = await fetchWithAuth(`${PLAYBACK_BASE}/history/song`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(`Playback postSongIntoHistory failed: ${res.status}|${await res.text()}`);
+    return;
+  },
+
+  async deletePlaybackHistory(): Promise<void> {
+    const res = await fetchWithAuth(`${PLAYBACK_BASE}/history`, {
+      method: "DELETE",
+    });
+    if (!res.ok) throw new Error(`Playback deletePlaybackHistory failed: ${res.status}|${await res.text()}`);
+    return;
+  },
+
+  async getSongVideo(songId: string): Promise<PlaybackItemResponse> {
+    const res = await fetchWithAuth(`${PLAYBACK_BASE}/songs/${encodeURIComponent(songId)}/video`, {
+      method: "GET",
+    });
+    if (!res.ok) throw new Error(`Playback getSongVideo failed: ${res.status}|${await res.text()}`);
+    return res.json();
   }
-
-  return response.json();
-},
-
-async postSongIntoHistory(
-  songId: string,
-  listenedForMs: number,
-  listenedFromId: string,
-  listenedFromName: string
-): Promise<void> {
-
-  const payload = {
-    song_id: songId,
-    listened_for_ms: listenedForMs,
-    listened_from_id: listenedFromId,
-    listened_from_name: listenedFromName
-  };
-
-  const res = await fetchWithAuth(`${PLAYBACK_BASE}/history/song`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) throw new Error(`Playback postSongIntoHistory failed: ${res.status}|${await res.text()}`);
-  return;
-},
-
-async deletePlaybackHistory(): Promise<void> {
-  const res = await fetchWithAuth(`${PLAYBACK_BASE}/history`, {
-    method: "DELETE",
-  });
-  if (!res.ok) throw new Error(`Playback deletePlaybackHistory failed: ${res.status}|${await res.text()}`);
-  return;
-},
-
-async getSongVideo(songId: string): Promise<PlaybackItemResponse> {
-  const res = await fetchWithAuth(`${PLAYBACK_BASE}/songs/${encodeURIComponent(songId)}/video`, {
-    method: "GET",
-  });
-  if (!res.ok) throw new Error(`Playback getSongVideo failed: ${res.status}|${await res.text()}`);
-  return res.json();
-}
 
 };
 
