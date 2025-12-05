@@ -38,11 +38,11 @@ export interface UsePlayerManagerReturn {
   // Non-disruptive queue operations
   reorderQueueFromCurrent: (newOrderFromCurrent: string[]) => Promise<void>;
   clearQueueFromCurrent: () => Promise<void>;
-  
+
   // Metadata and source
   setMetadata: (metadata: Partial<PlayerMetadata>) => void;
   updateSource: (source: string | null) => void;
-  
+
   // Estado y listeners
   getState: () => PlayerState | null;
   getMetadata: () => PlayerMetadata | null;
@@ -67,7 +67,7 @@ export function usePlayerManager(): UsePlayerManagerReturn {
       return await fn();
     } catch (error) {
       console.warn('usePlayerManager: Operation failed:', error);
-      return fallback as T;
+      throw error; // Rethrow so callers can handle specific errors
     }
   };
 

@@ -514,6 +514,7 @@ export class PlayerManager {
           this.state.isSkippingUnavailable = false;
           console.log('PlayerManager: Auto-playing after next');
           await this.play();
+          this.syncFromBackend().catch(e => console.warn('PlayerManager: Background sync failed', e));
         } else {
           // Fallback to loadCurrentTrack if playback url missing (shouldn't happen)
           await this.loadCurrentTrack();
@@ -828,7 +829,7 @@ export class PlayerManager {
     }
   }
 
-  private async syncFromBackend(): Promise<void> {
+  async syncFromBackend(): Promise<void> {
     if (!this.backendSyncManager) return;
     try {
       const { queue, currentIndex, sources } = await this.backendSyncManager.syncQueue();

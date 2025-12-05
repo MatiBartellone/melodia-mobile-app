@@ -461,8 +461,8 @@ export default function FullScreenPlayer({
           <TouchableOpacity style={styles.headerButton} onPress={async () => {
             try {
               const data = await usersService.getUserPreferenceAutoplay();
-              if (data && data.autoplayEnabled !== undefined) {
-                setAutoplayEnabled(data.autoplayEnabled);
+              if (data && data.autoplay !== undefined) {
+                setAutoplayEnabled(data.autoplay);
               }
             } catch (error) {
               console.error("Error fetching autoplay preference:", error);
@@ -607,12 +607,33 @@ export default function FullScreenPlayer({
                 onPress={async () => {
                   console.log("FullScreenPlayer: next button pressed");
                   try {
+                    // Check if we're at the last song before attempting next
+                    const currentState = newPlayer.getState();
+                    const isAtEnd = currentState?.currentIndex !== null &&
+                      currentState?.queueItems &&
+                      currentState.currentIndex >= currentState.queueItems.length - 1;
+
                     await newPlayer.next();
-                    console.log(
-                      "FullScreenPlayer: next completed successfully"
-                    );
-                  } catch (e) {
+                    console.log("FullScreenPlayer: next completed successfully");
+                  } catch (e: any) {
                     console.warn("FullScreenPlayer: next failed:", e);
+                    // Convert error to string for robust checking
+                    const errorStr = String(e?.message || e || '');
+                    // Show toast when at end of queue (404 means no next item)
+                    if (e?.status === 404 ||
+                      errorStr.includes('end of queue') ||
+                      errorStr.includes('No next') ||
+                      errorStr.includes('404')) {
+                      showToast("Estás al final de la cola. ¡Probá Autoplay para escuchar sin parar!");
+                    } else {
+                      // Fallback: check if we're at the end of the queue
+                      const currentState = newPlayer.getState();
+                      if (currentState?.currentIndex !== null &&
+                        currentState?.queueItems &&
+                        currentState.currentIndex >= currentState.queueItems.length - 1) {
+                        showToast("Estás al final de la cola. ¡Probá Autoplay para escuchar sin parar!");
+                      }
+                    }
                   }
                 }}
                 style={styles.controlButton}

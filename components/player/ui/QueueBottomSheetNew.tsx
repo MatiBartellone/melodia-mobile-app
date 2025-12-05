@@ -32,10 +32,10 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
   const { user } = useUser();
   const playerManager = usePlayerManager();
   const insets = useSafeAreaInsets();
-  
+
   // Animation for slide up effect
   const slideAnimation = React.useRef(new Animated.Value(SCREEN_HEIGHT)).current;
-  
+
   // Queue state
   const [queueItems, setQueueItems] = React.useState<string[]>([]);
   const [songs, setSongs] = React.useState<any[]>([]);
@@ -61,7 +61,7 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
       }).start();
     }
   }, [isVisible, slideAnimation]);
-  
+
   // Load songs data when queue changes
   React.useEffect(() => {
     const loadSongs = async () => {
@@ -74,7 +74,7 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
         console.warn('Failed to load songs:', error);
       }
     };
-    
+
     if (queueItems.length > 0) {
       loadSongs();
     }
@@ -103,7 +103,7 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
     });
 
     return () => {
-      try { stateRemover?.(); } catch (e) {}
+      try { stateRemover?.(); } catch (e) { }
     };
   }, [playerManager.isReady, playerManager.playerManager]);
 
@@ -119,7 +119,7 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
   // Prepare unified queue data - all songs in one list
   const allQueueItems = React.useMemo(() => {
     const allItems = queueItems.slice(currentIndex);
-    
+
     return allItems.map((songId: string, index: number) => ({
       id: songId,
       key: `queue-${songId}-${index}`, // Unique key for each position
@@ -175,18 +175,18 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
     try {
       // Extract only the song IDs from the reordered next songs
       const reorderedNext = data.map(item => item.id);
-      
-      console.log('🔄 Reordering queue from current position:', { 
+
+      console.log('🔄 Reordering queue from current position:', {
         currentIndex,
         reorderedNext: reorderedNext.length,
         newOrder: reorderedNext
       });
-      
+
       // Use the new non-disruptive reorder method
       await playerManager.reorderQueueFromCurrent(reorderedNext);
-      
+
       console.log('🔄 Queue reordered successfully without interrupting playback');
-      
+
     } catch (error) {
       console.warn('Failed to reorder queue:', error);
     }
@@ -209,19 +209,19 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
           style: 'destructive',
           onPress: async () => {
             console.log('🧹 Clearing queue - keep ONLY current song');
-            
+
             // IMMEDIATE UI update - show cleared queue instantly (ONLY current song)
             const currentSong = queueItems[currentIndex];
             const clearedQueue = currentSong ? [currentSong] : [];
-            
+
             // Use React.startTransition to batch the updates and avoid flickering
             React.startTransition(() => {
               setQueueItems(clearedQueue);
               setCurrentIndex(0); // Reset index since current song is now at position 0
             });
-            
+
             console.log('🧹 Queue cleared in UI immediately');
-            
+
             // Backend call - fire and forget for maximum responsiveness
             playerManager.clearQueueFromCurrent().catch(error => {
               console.warn('Failed to clear queue in backend:', error);
@@ -231,7 +231,7 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
                 setQueueItems(state.queueItems || []);
               }
             });
-            
+
             console.log('🧹 Queue clear initiated in backend');
           },
         },
@@ -261,7 +261,7 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
               style={styles.container}
             >
               <StatusBar barStyle="light-content" backgroundColor="#1a1a2e" />
-              
+
               {/* Header */}
               <View style={[styles.header, { paddingTop: insets.top }]}>
                 <TouchableOpacity
@@ -270,20 +270,20 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
                 >
                   <Feather name="chevron-down" size={24} color="#fff" />
                 </TouchableOpacity>
-                
+
                 <AppText weight='bold' style={styles.headerTitle}>
                   Cola de reproducción
                 </AppText>
-                
+
                 <TouchableOpacity
                   onPress={clearQueue}
                   style={styles.headerButton}
                   disabled={queueItems.length <= 1}
                 >
-                  <MaterialIcons 
-                    name="delete-outline" 
-                    size={24} 
-                    color={queueItems.length <= 1 ? "#666" : "#fff"} 
+                  <MaterialIcons
+                    name="delete-outline"
+                    size={24}
+                    color={queueItems.length <= 1 ? "#666" : "#fff"}
                   />
                 </TouchableOpacity>
               </View>
@@ -318,9 +318,9 @@ export default function QueueBottomSheet({ isVisible, onClose }: Props) {
                     allQueueItems[0] ? (
                       <QueueItemRow
                         item={allQueueItems[0]}
-                        onPress={() => {}} // No action on current song press
-                        onRemove={() => {}} // Current song can't be removed
-                        onDrag={() => {}} // Current song can't be dragged
+                        onPress={() => { }} // No action on current song press
+                        onRemove={() => { }} // Current song can't be removed
+                        onDrag={() => { }} // Current song can't be dragged
                         isActive={false}
                         isPlaying={isPlaying}
                         isCurrentSong={true}

@@ -6,6 +6,7 @@ import {
   ImageBackground,
   StyleSheet,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS } from "@/constants/colors";
 
 interface BottomSheetModalProps {
@@ -19,6 +20,8 @@ export default function BottomSheetModal({
   onClose,
   children,
 }: BottomSheetModalProps) {
+  const insets = useSafeAreaInsets();
+
   return (
     <Modal
       visible={visible}
@@ -37,7 +40,9 @@ export default function BottomSheetModal({
           style={styles.container}
           imageStyle={styles.imageStyle}
         >
-          <View style={styles.content}>{children}</View>
+          <View style={[styles.content, { paddingBottom: 24 + insets.bottom }]}>
+            {children}
+          </View>
         </ImageBackground>
       </View>
     </Modal>
