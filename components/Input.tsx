@@ -75,7 +75,6 @@ export default function Input({
           keyboardType={keyboardType}
           autoCapitalize={validationType === "email" ? "none" : "sentences"}
           secureTextEntry={validationType === "password" && !showPassword}
-          textAlign={textAlign}
         />
         {/* Check */}
         {validationType != "password" && validationType != "none" && valid && (
