@@ -501,7 +501,6 @@ export default function SearchScreen() {
             editable={false}
           />
         </View>
-
         <View style={styles.content}>
           {/* Thematic Playlists Section */}
           {loadingPlaylists ? (
@@ -791,7 +790,8 @@ export default function SearchScreen() {
 
           <AppText weight="bold" style={styles.sectionTitle}>
             Todos los géneros
-          </AppText>          <View style={styles.grid}>
+          </AppText>
+          <View style={styles.grid}>
             {loadingGenres ? (
               <>
                 {[...Array(8)].map((_, index) => (
