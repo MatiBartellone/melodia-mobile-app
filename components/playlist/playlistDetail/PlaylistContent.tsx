@@ -13,6 +13,7 @@ export default function PlaylistContent({
   ownerUser,
   songs,
   loadingMoreSongs,
+  refreshing,
   onShare,
   onSave,
   onTogglePrivacy,
@@ -25,6 +26,7 @@ export default function PlaylistContent({
   shouldIEditPlaylist,
   isPublicPlaylist,
   isPlaying,
+  currentSource,
   loadMorePlaylistSongs,
   refreshPlaylistSongs,
   sortingMode,
@@ -32,11 +34,16 @@ export default function PlaylistContent({
   onOrderChange,
   onSortCancel,
   onSortSave,
+  inLibrary = false,
+  isLoadingLibrary = false,
+  madeForYouSubtitle,
+  onBackPress,
 }: {
   playlist: Playlist;
   ownerUser: PublicUser | null;
   songs: Song[];
   loadingMoreSongs: boolean;
+  refreshing: boolean;
   onShare: () => void;
   onSave: () => void;
   onTogglePrivacy: () => void;
@@ -49,6 +56,7 @@ export default function PlaylistContent({
   shouldIEditPlaylist: () => boolean;
   isPublicPlaylist: () => boolean;
   isPlaying: boolean;
+  currentSource: string | null;
   loadMorePlaylistSongs: () => void;
   refreshPlaylistSongs: () => void;
   sortingMode:boolean;
@@ -56,9 +64,21 @@ export default function PlaylistContent({
   onOrderChange: (songs: Song[]) => void;
   onSortCancel: () => void;
   onSortSave: () => void;
+  inLibrary?: boolean;
+  isLoadingLibrary?: boolean;
+  madeForYouSubtitle?: string;
+  onBackPress?: () => void;
 }) {
   const { user } = useUser();
   const { refresh } = usePlaylists();
+
+  const isMadeForYou = playlist.playlist_type === "discover_weekly" || 
+                        (playlist.playlist_type?.startsWith("daily_mix_") ?? false);
+  
+  let subtitle: string | undefined;
+  if (isMadeForYou) {
+    subtitle = madeForYouSubtitle;
+  }
 
   return (
     <View style={styles.container}>
@@ -85,10 +105,13 @@ export default function PlaylistContent({
           user={user}
           onSortCancel={onSortCancel}
           onSortSave={onSortSave}
+          inLibrary={inLibrary}
+          isLoadingLibrary={isLoadingLibrary}
         />
       ) : (
       <SongList
         loadingMore={loadingMoreSongs}
+        refreshing={refreshing}
         songs={songs}
         cantSongs={playlist.cant_songs}
         onAddSong={onAddSong}
@@ -96,6 +119,7 @@ export default function PlaylistContent({
         onSongPress={onSongPress}
         loadMorePlaylistSongs={loadMorePlaylistSongs}
         refreshPlaylistSongs={refreshPlaylistSongs}
+        playlistName={playlist.name}
         ListHeaderComponent={
           <PlaylistMetadaHeader
             playlist={playlist}
@@ -110,9 +134,14 @@ export default function PlaylistContent({
             shouldIEditPlaylist={shouldIEditPlaylist}
             isPublicPlaylist={isPublicPlaylist}
             isPlaying={isPlaying}
+            currentSource={currentSource}
             onSort={onSortPress}
             refresh={refresh}
             user={user}
+            inLibrary={inLibrary}
+            isLoadingLibrary={isLoadingLibrary}
+            subtitle={subtitle}
+            onBackPress={onBackPress}
           />
         }
       />
@@ -122,5 +151,5 @@ export default function PlaylistContent({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0B0B0B", paddingHorizontal: 16, paddingTop: 8 },
+  container: { flex: 1, backgroundColor: "#0B0B0B" },
 });

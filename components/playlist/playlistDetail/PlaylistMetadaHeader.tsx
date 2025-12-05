@@ -1,4 +1,3 @@
-import HeaderAlt from "@/components/tabs/HeaderAlt";
 import PlaylistHeader from "@/components/playlist/playlistDetail/PlaylistHeader";
 import PlaylistActions from "@/components/playlist/playlistDetail/PlaylistActions";
 import ReproductionBar from "@/components/playlist/playlistDetail/ReproductionBar";
@@ -19,13 +18,23 @@ interface PlaylistMetadaHeaderProps {
     shouldIEditPlaylist: () => boolean;
     isPublicPlaylist: () => boolean;
     isPlaying: boolean;
+    currentSource: string | null;
     onSort: () => void;
     refresh: () => void;
     user: PublicUser | null;
     isSortable?: boolean;
     onSortCancel?: () => void;
     onSortSave?: () => void;
+    inLibrary?: boolean;
+    isLoadingLibrary?: boolean;
+    onBackPress?: () => void;
+    subtitle?: string; // Para Made For You playlists
 }
+
+const isMadeForYouPlaylist = (playlist: Playlist): boolean => {
+  return playlist.playlist_type === "discover_weekly" || 
+         (playlist.playlist_type?.startsWith("daily_mix_") ?? false);
+};
 
 export default function PlaylistMetadaHeader({
     playlist,
@@ -40,26 +49,37 @@ export default function PlaylistMetadaHeader({
     shouldIEditPlaylist,
     isPublicPlaylist,
     isPlaying,
+    currentSource,
     onSort,
     refresh,
     user,
     isSortable=false,
     onSortCancel,
-    onSortSave
+    onSortSave,
+    inLibrary = false,
+    isLoadingLibrary = false,
+    onBackPress,
+    subtitle
 }: PlaylistMetadaHeaderProps) {
+  const isMadeForYou = isMadeForYouPlaylist(playlist);
+  
   return (
     <>
-    {isSortable ? (
+    {isSortable && (
       <HeaderSaveOrCancelSorting
         title="Reorganizando"
         onCancel={() => onSortCancel?.()}
         onSave={() => onSortSave?.()}
       />
-    ) : (
-      <HeaderAlt transparent onPress={() => refresh()} />
     )}
-    <PlaylistHeader playlist={playlist} />
-    {user?.id === ownerUser?.id && (
+    <PlaylistHeader 
+      playlist={playlist} 
+      isSortable={isSortable}
+      onBackPress={onBackPress}
+      subtitle={subtitle}
+    />
+    {/* Ocultar PlaylistActions para Made For You y Tus me gusta */}
+    {user?.id === ownerUser?.id && playlist.name !== "Tus me gusta" && !isMadeForYou && (
       <PlaylistActions
         playlist={playlist}
         onTogglePrivacy={onTogglePrivacy}
@@ -77,6 +97,10 @@ export default function PlaylistMetadaHeader({
         shouldIEditPlaylist={shouldIEditPlaylist}
         isPublicPlaylist={isPublicPlaylist}
         isPlaying={isPlaying}
+        currentSource={currentSource}
+        playlist={playlist}
+        inLibrary={inLibrary}
+        isLoadingLibrary={isLoadingLibrary}
       />
       </>
   )

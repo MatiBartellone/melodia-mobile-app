@@ -10,6 +10,7 @@ import {
 import AppText from "@/components/AppText";
 import { FavoriteIcon, MusicalNoteIcon } from "@/utils/icons";
 import { COLORS } from "@/constants/colors";
+import { Skeleton } from "moti/skeleton";
 import { HomeCard as HomeCardType } from "../types";
 
 interface HomeCardProps {
@@ -19,15 +20,34 @@ interface HomeCardProps {
 }
 
 const HomeCard: React.FC<HomeCardProps> = ({ card, onPress, style }) => {
-  const isSkeleton = !card.imageUrl && !card.title && !card.likedSongsPlaylist; // simple heuristic
+  const isSkeleton = (!card.imageUrl || card.imageUrl === "") && (!card.title || card.title === "") && !card.likedSongsPlaylist;
 
   if (isSkeleton) {
     return (
       <View style={[styles.container, style]}>
-        <View style={[styles.image, styles.skeletonBlock]} />
+        <Skeleton
+          colorMode="dark"
+          height={140}
+          width={140}
+          radius={10}
+          backgroundColor="rgba(255,255,255,0.08)"
+        />
         <View style={styles.textContainer}>
-          <View style={[styles.skeletonLine, { width: 120 }]} />
-          <View style={[styles.skeletonLine, { width: 80, marginTop: 6 }]} />
+          <Skeleton
+            colorMode="dark"
+            width={120}
+            height={14}
+            radius={4}
+            backgroundColor="rgba(255,255,255,0.08)"
+          />
+          <View style={{ height: 6 }} />
+          <Skeleton
+            colorMode="dark"
+            width={80}
+            height={12}
+            radius={4}
+            backgroundColor="rgba(255,255,255,0.05)"
+          />
         </View>
       </View>
     );

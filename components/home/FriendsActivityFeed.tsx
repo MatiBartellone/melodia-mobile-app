@@ -18,18 +18,20 @@ import catalogService from "@/services/catalogService";
 import { playlistService } from "@/services/playlistService";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { getCurrentUserId } from "@/utils/currentUser";
 
 const ACTIVITY_FILTERS = [
   { key: "all" as ActivityFilter, label: "Todo" },
   { key: "save_song" as ActivityFilter, label: "Guardados" },
   { key: "follow_user" as ActivityFilter, label: "Seguidos" },
   { key: "like_song" as ActivityFilter, label: "Me gusta" },
+  { key: "play" as ActivityFilter, label: "Reproducciones" },
+  { key: "share" as ActivityFilter, label: "Compartidos" },
 ];
 
 // Configuración del resumen
 const MAX_FRIENDS_TO_PROCESS = 10; // Máximo de amigos para procesar (performance)
-const ACTIVITIES_PER_PAGE = 10;  // Actividades por página
-const MAX_TOTAL_ACTIVITIES = 50;  // Máximo total de actividades
+const MAX_TOTAL_ACTIVITIES = 25;  // Máximo total de actividades a mostrar
 
 interface Props {
   userId: string;
@@ -37,14 +39,12 @@ interface Props {
 
 const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
   const [allActivities, setAllActivities] = useState<FriendActivity[]>([]);
-  const [displayedActivities, setDisplayedActivities] = useState<FriendActivity[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [activeFilter, setActiveFilter] = useState<ActivityFilter>("all");
   const [filteredActivities, setFilteredActivities] = useState<FriendActivity[]>([]);
-  const [currentPage, setCurrentPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
-  const [showEndMessage, setShowEndMessage] = useState(false);
+  
+  // Cache simple en memoria para evitar llamadas repetidas
+  const activityCache = useRef<Map<ActivityFilter, FriendActivity[]>>(new Map());
   
   // Animación para el efecto shimmer
   const shimmerAnim = useRef(new Animated.Value(0)).current;
@@ -56,8 +56,11 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
   }, [userId]);
 
   useEffect(() => {
-    filterActivities();
-  }, [displayedActivities, activeFilter]);
+    // Cuando cambia el filtro, llamar al endpoint con el filtro correspondiente
+    if (userId) {
+      fetchFriendsActivity(activeFilter);
+    }
+  }, [activeFilter]);
 
   // Animación shimmer
   useEffect(() => {
@@ -75,13 +78,41 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
     }
   }, [loading, shimmerAnim]);
 
-  const fetchFriendsActivity = async () => {
+  const fetchFriendsActivity = async (filter: ActivityFilter = "all") => {
+    // Verificar si ya tenemos datos en cache para este filtro
+    if (activityCache.current.has(filter)) {
+      const cachedData = activityCache.current.get(filter)!;
+      setFilteredActivities(cachedData);
+      if (filter === "all") {
+        setAllActivities(cachedData);
+      }
+      return;
+    }
+
+    // Si no tenemos cache para este filtro pero sí para "all", 
+    // mostrar los eventos filtrados de "all" mientras cargamos más
+    if (filter !== "all" && activityCache.current.has("all")) {
+      const allData = activityCache.current.get("all")!;
+      const quickFiltered = allData.filter(activity => {
+        if (filter === "play") {
+          return activity.event_type === "play_song" || activity.event_type === "play_playlist";
+        } else if (filter === "share") {
+          return activity.event_type === "share_song" || activity.event_type === "share_playlist";
+        }
+        return activity.event_type === filter;
+      });
+      
+      // Mostrar inmediatamente lo que tenemos
+      setFilteredActivities(quickFiltered);
+    }
+
     setLoading(true);
     try {
       // Obtener amigos (limitado para performance)
       const friends = await usersService.getFriends(userId);
       if (!friends || friends.length === 0) {
         setAllActivities([]);
+        setFilteredActivities([]);
         setLoading(false);
         return;
       }
@@ -90,22 +121,83 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
       const friendsToProcess = friends.slice(0, MAX_FRIENDS_TO_PROCESS);
       console.log(`Procesando actividad de ${friendsToProcess.length} amigos de ${friends.length} total`);
 
+      // Determinar el tipo de evento a filtrar según el filtro seleccionado
+      let eventTypeFilter: string | undefined = undefined;
+      if (filter === "play") {
+        // Para el filtro "play", necesitamos hacer dos llamadas
+        eventTypeFilter = "play_song"; // Empezaremos con play_song
+      } else if (filter === "share") {
+        // Para el filtro "share", necesitamos hacer dos llamadas
+        eventTypeFilter = "share_song"; // Empezaremos con share_song
+      } else if (filter !== "all") {
+        eventTypeFilter = filter;
+      }
+
       // Obtener actividad de cada amigo
       const friendsActivities: FriendActivity[] = [];
       
       for (const friend of friendsToProcess) {
         try {
-          const activity = await metricsService.getUserActivity(friend.id);
-          if (activity.events && activity.events.length > 0) {
-            const friendActivities = activity.events.map(event => ({
-              ...event,
-              user: {
-                id: friend.id,
-                username: friend.username,
-                profilePhoto: friend.profilePhoto,
-              },
-            }));
-            friendsActivities.push(...friendActivities);
+          if (filter === "play") {
+            // Obtener ambos tipos de eventos de reproducción
+            const [playSongActivity, playPlaylistActivity] = await Promise.all([
+              metricsService.getUserActivity(friend.id, "play_song"),
+              metricsService.getUserActivity(friend.id, "play_playlist"),
+            ]);
+            
+            const combinedEvents = [
+              ...(playSongActivity.events || []),
+              ...(playPlaylistActivity.events || []),
+            ];
+            
+            if (combinedEvents.length > 0) {
+              const friendActivities = combinedEvents.map(event => ({
+                ...event,
+                user: {
+                  id: friend.id,
+                  username: friend.username,
+                  profilePhoto: friend.profilePhoto,
+                },
+              }));
+              friendsActivities.push(...friendActivities);
+            }
+          } else if (filter === "share") {
+            // Obtener ambos tipos de eventos de compartir
+            const [shareSongActivity, sharePlaylistActivity] = await Promise.all([
+              metricsService.getUserActivity(friend.id, "share_song"),
+              metricsService.getUserActivity(friend.id, "share_playlist"),
+            ]);
+            
+            const combinedEvents = [
+              ...(shareSongActivity.events || []),
+              ...(sharePlaylistActivity.events || []),
+            ];
+            
+            if (combinedEvents.length > 0) {
+              const friendActivities = combinedEvents.map(event => ({
+                ...event,
+                user: {
+                  id: friend.id,
+                  username: friend.username,
+                  profilePhoto: friend.profilePhoto,
+                },
+              }));
+              friendsActivities.push(...friendActivities);
+            }
+          } else {
+            // Filtro normal (all, save_song, follow_user, like_song)
+            const activity = await metricsService.getUserActivity(friend.id, eventTypeFilter);
+            if (activity.events && activity.events.length > 0) {
+              const friendActivities = activity.events.map(event => ({
+                ...event,
+                user: {
+                  id: friend.id,
+                  username: friend.username,
+                  profilePhoto: friend.profilePhoto,
+                },
+              }));
+              friendsActivities.push(...friendActivities);
+            }
           }
         } catch (error) {
           console.warn(`Error fetching activity for friend ${friend.id}:`, error);
@@ -118,20 +210,23 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
       );
 
       const recentActivities = friendsActivities.slice(0, MAX_TOTAL_ACTIVITIES);
-      console.log(`Cargando ${recentActivities.length} actividades totales`);
+      console.log(`Cargando ${recentActivities.length} actividades totales para filtro: ${filter}`);
 
       // Enriquecer con información específica
       const enrichedActivities = await enrichActivitiesWithDetails(recentActivities);
       
-      // Establecer actividades y mostrar las primeras
-      setAllActivities(enrichedActivities);
-      setDisplayedActivities(enrichedActivities.slice(0, ACTIVITIES_PER_PAGE));
-      setCurrentPage(0);
-      setHasMore(enrichedActivities.length > ACTIVITIES_PER_PAGE);
-      setShowEndMessage(false);
+      // Guardar en cache
+      activityCache.current.set(filter, enrichedActivities);
+      
+      // Establecer actividades (máximo 25)
+      setFilteredActivities(enrichedActivities);
+      if (filter === "all") {
+        setAllActivities(enrichedActivities);
+      }
     } catch (error) {
       console.error("Error fetching friends activity:", error);
       setAllActivities([]);
+      setFilteredActivities([]);
     } finally {
       setLoading(false);
     }
@@ -144,15 +239,20 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
         try {
           const enriched = { ...activity };
 
-          // Enriquecer información de canciones
-          if (activity.song_id && (activity.event_type === "save_song" || activity.event_type === "like_song")) {
+          // Enriquecer información de canciones para eventos relacionados con canciones
+          if (activity.song_id && (
+            activity.event_type === "save_song" || 
+            activity.event_type === "like_song" ||
+            activity.event_type === "play_song" ||
+            activity.event_type === "share_song"
+          )) {
             try {
               const song = await catalogService.getSongById(activity.song_id);
               enriched.songInfo = {
                 title: song.title || "Canción desconocida",
                 artists_names: song.artists_names || [],
-                collection_id: song.collection_id, // Usar collection_id del response
-                collection_name: song.collection_name, // Incluir nombre de la colección
+                collection_id: song.collection_id,
+                collection_name: song.collection_name,
                 cover: song.cover_url
               };
             } catch (error) {
@@ -173,8 +273,12 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
             }
           }
 
-          // Enriquecer información de playlist
-          if (activity.playlist_id && activity.event_type === "save_song") {
+          // Enriquecer información de playlist para eventos relacionados con playlists
+          if (activity.playlist_id && (
+            activity.event_type === "save_song" ||
+            activity.event_type === "play_playlist" ||
+            activity.event_type === "share_playlist"
+          )) {
             try {
               const playlist = await playlistService.getPlaylistById(activity.playlist_id);
               enriched.playlistInfo = {
@@ -196,62 +300,15 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
     return enrichedActivities;
   };
 
-  const filterActivities = () => {
-    if (activeFilter === "all") {
-      setFilteredActivities(displayedActivities);
-    } else {
-      setFilteredActivities(displayedActivities.filter(activity => activity.event_type === activeFilter));
-    }
-  };
-
-  const loadMoreActivities = () => {
-    if (!hasMore || loadingMore) return;
-    
-    setLoadingMore(true);
-    
-    setTimeout(() => {
-      const nextPage = currentPage + 1;
-      const startIndex = nextPage * ACTIVITIES_PER_PAGE;
-      const endIndex = startIndex + ACTIVITIES_PER_PAGE;
-      
-      const newActivities = allActivities.slice(0, endIndex);
-      setDisplayedActivities(newActivities);
-      setCurrentPage(nextPage);
-      
-      const hasMoreData = endIndex < allActivities.length;
-      setHasMore(hasMoreData);
-      
-      // Mostrar mensaje de fin si no hay más datos
-      if (!hasMoreData) {
-        setShowEndMessage(true);
-        // NO ocultar automáticamente - se mantiene visible
-      } else {
-        setShowEndMessage(false); // Ocultar si hay más datos
-      }
-      
-      setLoadingMore(false);
-    }, 800); // Simular delay de carga
-  };
-
-  const handleScroll = (event: any) => {
-    const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
-    const isCloseToEnd = layoutMeasurement.width + contentOffset.x >= contentSize.width - 50;
-    
-    if (isCloseToEnd && hasMore && !loadingMore) {
-      loadMoreActivities();
-    } else if (isCloseToEnd && !hasMore) {
-      // Mostrar mensaje de fin cuando está al final y no hay más datos
-      setShowEndMessage(true);
-    }
-  };
-
   const handleActivityPress = async (activity: FriendActivity) => {
     try {
       switch (activity.event_type) {
         case "save_song":
-          // Para save_song, determinar si es canción en playlist o colección completa
+        case "play_song":
+        case "share_song":
+          // Para eventos de canciones, determinar si es canción en playlist o colección completa
           if (activity.songInfo && activity.playlistInfo) {
-            // Es una canción guardada en playlist - intentar ir a playlist primero
+            // Es una canción en playlist - intentar ir a playlist primero
             try {
               router.push({
                 pathname: "/(tabs-alt)/playlist/[playlistId]" as any,
@@ -268,7 +325,7 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
               }
             }
           } else if (activity.songInfo) {
-            // Es una colección completa guardada - ir directamente a la colección
+            // Es una colección completa - ir directamente a la colección
             router.push({
               pathname: "/collection/[collection_id]" as any,
               params: { collection_id: activity.songInfo.collection_id },
@@ -281,6 +338,16 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
             router.push({
               pathname: "/collection/[collection_id]" as any,
               params: { collection_id: activity.songInfo.collection_id },
+            });
+          }
+          break;
+        case "play_playlist":
+        case "share_playlist":
+          // Para eventos de playlists, ir a la playlist
+          if (activity.playlist_id) {
+            router.push({
+              pathname: "/(tabs-alt)/playlist/[playlistId]" as any,
+              params: { playlistId: activity.playlist_id },
             });
           }
           break;
@@ -314,8 +381,38 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
           return `Le gustó "${activity.songInfo.title}"${artistsText} · ${timeAgo}`;
         }
         return `Le gustó una canción · ${timeAgo}`;
+      case "play_song":
+        if (activity.songInfo) {
+          const artistsText = activity.songInfo.artists_names.length > 0 
+            ? ` de ${activity.songInfo.artists_names.join(", ")}`
+            : "";
+          return `Reprodujo "${activity.songInfo.title}"${artistsText} · ${timeAgo}`;
+        }
+        return `Reprodujo una canción · ${timeAgo}`;
+      case "play_playlist":
+        if (activity.playlistInfo) {
+          return `Reprodujo "${activity.playlistInfo.title}" · ${timeAgo}`;
+        }
+        return `Reprodujo una playlist · ${timeAgo}`;
+      case "share_song":
+        if (activity.songInfo) {
+          const artistsText = activity.songInfo.artists_names.length > 0 
+            ? ` de ${activity.songInfo.artists_names.join(", ")}`
+            : "";
+          return `Compartió "${activity.songInfo.title}"${artistsText} · ${timeAgo}`;
+        }
+        return `Compartió una canción · ${timeAgo}`;
+      case "share_playlist":
+        if (activity.playlistInfo) {
+          return `Compartió "${activity.playlistInfo.title}" · ${timeAgo}`;
+        }
+        return `Compartió una playlist · ${timeAgo}`;
       case "follow_user":
         if (activity.targetUserInfo) {
+          const currentUserId = getCurrentUserId();
+          if (currentUserId && activity.target_id === currentUserId) {
+            return `Empezó a seguirte · ${timeAgo}`;
+          }
           return `Empezó a seguir a ${activity.targetUserInfo.username} · ${timeAgo}`;
         }
         return `Empezó a seguir a un artista · ${timeAgo}`;
@@ -326,7 +423,9 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
 
   const getTimeAgo = (timestamp: string): string => {
     const now = new Date();
-    const activityTime = new Date(timestamp);
+    // El timestamp viene en UTC sin la 'Z', agregársela para parseo correcto
+    const timestampUTC = timestamp.endsWith('Z') ? timestamp : timestamp + 'Z';
+    const activityTime = new Date(timestampUTC);
     const diffMs = now.getTime() - activityTime.getTime();
     const diffMinutes = Math.floor(diffMs / (1000 * 60));
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
@@ -347,6 +446,12 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
         return "heart";
       case "follow_user":
         return "user-plus";
+      case "play_song":
+      case "play_playlist":
+        return "play-circle";
+      case "share_song":
+      case "share_playlist":
+        return "share-2";
       default:
         return "activity";
     }
@@ -474,14 +579,7 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
               index === 0 && { marginLeft: 16 }, // Solo el primer filtro tiene margen izquierdo
               index === ACTIVITY_FILTERS.length - 1 && { marginRight: 16 } // El último filtro tiene margen derecho
             ]}
-            onPress={() => {
-              setActiveFilter(filter.key);
-              // Resetear paginación cuando cambia el filtro
-              setCurrentPage(0);
-              setDisplayedActivities(allActivities.slice(0, ACTIVITIES_PER_PAGE));
-              setHasMore(allActivities.length > ACTIVITIES_PER_PAGE);
-              setShowEndMessage(false);
-            }}
+            onPress={() => setActiveFilter(filter.key)}
           >
             <AppText
               style={[
@@ -501,16 +599,14 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
         showsHorizontalScrollIndicator={false}
         style={styles.activitiesContainer}
         contentContainerStyle={styles.activitiesContent}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
       >
         {filteredActivities.map((activity, index) => (
           <TouchableOpacity
             key={`${activity.user.id}-${activity.timestamp}-${index}`}
             style={[
               styles.activityCard,
-              index === 0 && { marginLeft: 16 }, // Solo la primera card tiene margen izquierdo
-              index === filteredActivities.length - 1 && { marginRight: loadingMore ? 4 : 16 } // Ajustar margen si hay loading
+              index === 0 && { marginLeft: 16 },
+              index === filteredActivities.length - 1 && { marginRight: 16 }
             ]}
             onPress={() => handleActivityPress(activity)}
           >
@@ -594,19 +690,6 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
             )}
           </TouchableOpacity>
         ))}
-        
-        {/* Loading indicator al final o mensaje de fin */}
-        {loadingMore && (
-          <View style={styles.loadingMoreContainer}>
-            <ActivityIndicator size="small" color={COLORS.secondary} />
-          </View>
-        )}
-        
-        {showEndMessage && (
-          <View style={styles.endMessageContainer}>
-            <AppText style={styles.endMessageText}>¡Has visto toda la actividad!</AppText>
-          </View>
-        )}
       </ScrollView>
     </View>
   );
@@ -615,6 +698,7 @@ const FriendsActivityFeed: React.FC<Props> = ({ userId }) => {
 const styles = StyleSheet.create({
   container: {
     marginBottom: 24,
+    marginTop: 20
   },
   titleContainer: {
     paddingHorizontal: 16,
@@ -659,32 +743,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
     borderRadius: 8,
   },
-  loadingMoreContainer: {
-    width: 60,
-    height: 160,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  endMessageContainer: {
-    width: 140,
-    height: 160,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.secondary,
-    borderStyle: 'dashed',
-  },
-  endMessageText: {
-    fontSize: 12,
-    color: COLORS.secondary,
-    textAlign: 'center',
-    paddingHorizontal: 8,
-    lineHeight: 16,
-  },
   emptyContainer: {
     alignItems: "center",
     paddingVertical: 32,
@@ -724,7 +782,6 @@ const styles = StyleSheet.create({
   },
   filterTextActive: {
     color: "#fff",
-    fontWeight: "600",
   },
   activitiesContainer: {},
   activitiesContent: {

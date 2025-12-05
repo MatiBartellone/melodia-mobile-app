@@ -1,4 +1,4 @@
-export type ActivityEventType = "save_song" | "follow_user" | "like_song";
+export type ActivityEventType = "save_song" | "follow_user" | "like_song" | "play_song" | "play_playlist" | "share_song" | "share_playlist";
 
 export interface RecentUserEvent {
   event_type: ActivityEventType;
@@ -37,4 +37,4 @@ export interface FriendActivity extends RecentUserEvent {
   };
 }
 
-export type ActivityFilter = "all" | "save_song" | "follow_user" | "like_song";
+export type ActivityFilter = "all" | "save_song" | "follow_user" | "like_song" | "play" | "share";

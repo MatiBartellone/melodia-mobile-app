@@ -54,7 +54,7 @@ export const RecentFollowsSection = ({
             </View>
           )}
         <View style={styles.playlistInfo}>
-          <AppText style={{ color: COLORS.textPrimary, fontSize: 14, fontWeight: 'bold' }}>{item.username}</AppText>
+          <AppText weight='bold' style={{ color: COLORS.textPrimary, fontSize: 14 }}>{item.username}</AppText>
           <AppText style={{ color: COLORS.textSecondary, fontSize: 12 }}>{toTitleCase(item.role.toString())}</AppText>
         </View>
       </View>

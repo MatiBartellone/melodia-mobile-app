@@ -4,6 +4,7 @@ import fetchWithAuth from "@/utils/fetchWithAuth";
 import catalogService from "./catalogService";
 import { orchestratorService } from "./orchestratorService";
 import { User } from "@/types/user";
+import { recommendationsService } from "./recommendationsService";
 
 type Opts = { signal?: AbortSignal };
 const PLAYLISTS_BASE = process.env.EXPO_PUBLIC_API_GATEWAY_URL + "/playlists";
@@ -29,9 +30,10 @@ export const playlistService = {
     opts?: Opts, 
     page = 1, 
     page_size = 10,
-    mine = false)
+    mine = false,
+    exclude_made_for_you = false)
       : Promise<PlaylistList> {
-    const url = `${PLAYLISTS_BASE}/playlist/search?playlist_name=${encodeURIComponent(query)}&mine=${mine}&page=${page}&page_size=${page_size}`;
+    const url = `${PLAYLISTS_BASE}/playlist/search?playlist_name=${encodeURIComponent(query)}&mine=${mine}&page=${page}&page_size=${page_size}&exclude_made_for_you=${exclude_made_for_you}`;
     const response = await fetchWithAuth(url, { signal: opts?.signal });
     if (!response.ok) {
       console.error('Error fetching playlists');
@@ -140,6 +142,16 @@ export const playlistService = {
       };
 
       await orchestratorService.enqueueTask(taskPayload);
+      // Trigger incremental recommendations refresh (non-blocking)
+      try {
+        recommendationsService.refreshFromActivity({
+          user_id: currentUser?.id ?? "",
+          event_type: "like",
+          item_id: songId,
+        }).catch((e) => console.warn("refreshFromActivity failed:", e));
+      } catch (e) {
+        console.warn("refreshFromActivity error:", e);
+      }
     } catch (error) {
       console.error("Error enqueuing task for save-song:", error);
     }
@@ -332,4 +344,50 @@ export const playlistService = {
     return;
   },
 
+  async getUserMadeForYou(): Promise<any> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/made-for-you`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Made For You");
+    }
+    const data = await response.json();
+    return data;
+  },
+
+  async getDiscoverWeeklyPlaylist(): Promise<any> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/made-for-you/discover-weekly`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Discover Weekly");
+    }
+    const data = await response.json();
+    return data;
+  },
+
+  async getDailyMixesPlaylists(): Promise<any[]> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/made-for-you/daily-mixes`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Daily Mixes");
+    }
+    const data = await response.json();
+    return data;
+  },
+
+  async getThematicPlaylists(): Promise<Playlist[]> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/thematic-playlists/`);
+    if (!response.ok) {
+      await formatError(response, "Error al obtener Playlists Temáticas");
+    }
+    const data = await response.json();
+    return data.playlists || [];
+  },
+
+  async toggle_hide_thematic_playlist(playlistId: string): Promise<void> {
+    const response = await fetchWithAuth(`${PLAYLISTS_BASE}/thematic-playlists/${playlistId}/toggle-hide`, {
+      method: "PATCH",
+    });
+    if (!response.ok) {
+      await formatError(response, "Error al ocultar/mostrar la playlist temática");
+    }
+    return;
+  },
+  
 };

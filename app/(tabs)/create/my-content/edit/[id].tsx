@@ -245,17 +245,22 @@ export default function EditCollection() {
               const genresArr = (genresEdit && genresEdit.length) ? genresEdit : genres;
               if (regionsArr && regionsArr.length) payload.regions = regionsArr;
               if (genresArr && genresArr.length) payload.genres = genresArr;
-              // include scheduled_date when user picked a publish date in the modal
+              // Handle scheduled_date changes only for scheduled collections
               const originalScheduledDate = collection?.scheduled_date;
-              const hasScheduleDateChanged = publishDate && publishDate.toISOString() !== originalScheduledDate;
+              const isCurrentlyScheduled = isScheduled && collection?.state !== 'Publicado';
+              const hasScheduleDateChanged = publishDate && originalScheduledDate && 
+                publishDate.toISOString() !== originalScheduledDate;
               
               if (publishDate) {
                 payload.scheduled_date = publishDate.toISOString();
               }
               await catalogService.updateCollection(id, payload);
               
-              // If scheduled date changed, reprogram the orchestrator
-              if (hasScheduleDateChanged && publishDate) {
+              // Only reprogram orchestrator if:
+              // 1. Collection is currently scheduled (not published)
+              // 2. User actually changed the scheduled date
+              // 3. We have a valid new publish date
+              if (isCurrentlyScheduled && hasScheduleDateChanged && publishDate) {
                 try {
                   await orchestratorService.scheduleCollectionPublication(id, publishDate);
                   console.log('Orchestrator reprogrammed for new date:', publishDate.toISOString());

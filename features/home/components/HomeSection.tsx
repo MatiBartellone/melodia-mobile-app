@@ -4,8 +4,10 @@ import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { HomeSection as HomeSectionType, HomeCard as HomeCardType } from "../types";
 import HomeCard from "./HomeCard";
+import ShortcutCard from "./ShortcutCard";
 import NewReleaseCard from "./NewReleaseCard";
 import UpcomingReleaseCard from "./UpcomingReleaseCard";
+import MadeForYouCard from "./MadeForYouCard";
 
 interface HomeSectionProps {
   section: HomeSectionType;
@@ -15,6 +17,7 @@ interface HomeSectionProps {
   isFetchingMore?: boolean;
   hasMore?: boolean;
   lastOffsetRef?: React.RefObject<number>;
+  onCountdownEnd?: () => void;
 }
 
 const HomeSection: React.FC<HomeSectionProps> = ({ 
@@ -24,7 +27,8 @@ const HomeSection: React.FC<HomeSectionProps> = ({
   onEndReached,
   isFetchingMore,
   hasMore,
-  lastOffsetRef
+  lastOffsetRef,
+  onCountdownEnd
 }) => {
   const internalOffsetRef = useRef(0);
   const activeOffsetRef = lastOffsetRef || internalOffsetRef;
@@ -43,8 +47,39 @@ const HomeSection: React.FC<HomeSectionProps> = ({
     activeOffsetRef.current = offsetX;
   };
 
+  const isShortcutsSection = section.title === "Tus Atajos";
+
+  // Renderizado en grid para shortcuts (2 columnas)
+  if (isShortcutsSection) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.gridContainer}>
+          <View style={styles.gridColumn}>
+            {section.cards.filter((_, index) => index % 2 === 0).map((item, index) => (
+              <ShortcutCard
+                key={`${section.title}:${item.id || item.collection_id || item.artist_id || 'item'}:${index * 2}`}
+                card={item}
+                onPress={onCardPress}
+              />
+            ))}
+          </View>
+          <View style={styles.gridColumn}>
+            {section.cards.filter((_, index) => index % 2 === 1).map((item, index) => (
+              <ShortcutCard
+                key={`${section.title}:${item.id || item.collection_id || item.artist_id || 'item'}:${index * 2 + 1}`}
+                card={item}
+                onPress={onCardPress}
+              />
+            ))}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  // Renderizado horizontal para el resto de secciones
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { maxHeight: 240 }]}>
       <AppText weight="bold" style={styles.sectionTitle}>
         {section.title}
       </AppText>
@@ -59,13 +94,20 @@ const HomeSection: React.FC<HomeSectionProps> = ({
           item.isNewRelease ? (
             <NewReleaseCard card={item} onPress={onCardPress} onToast={onToast} />
           ) : item.isUpcomingRelease ? (
-            <UpcomingReleaseCard card={item} onPress={onCardPress} />
+            <UpcomingReleaseCard 
+              card={item} 
+              onPress={onCardPress} 
+              onCountdownEnd={onCountdownEnd}
+            />
+          ) : item.isMadeForYou ? (
+            <MadeForYouCard card={item} onPress={onCardPress} />
           ) : (
             <HomeCard card={item} onPress={onCardPress} />
           )
         )}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={{ paddingLeft: 16 }}
+        style={{ paddingRight: 16, height: 190 }}
         onEndReached={onEndReached ? handleEndReached : undefined}
         onEndReachedThreshold={0.5}
         onScroll={onEndReached ? handleScroll : undefined}
@@ -84,7 +126,7 @@ const HomeSection: React.FC<HomeSectionProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 24,
+    marginBottom: 0,
   },
   sectionTitle: {
     fontSize: 20,
@@ -100,6 +142,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
+  },
+  gridContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  gridColumn: {
+    flex: 1,
   },
 });
 

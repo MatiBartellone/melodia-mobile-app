@@ -7,17 +7,17 @@ import { COLORS } from "@/constants/colors";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { usersService } from "@/services/usersService";
 
-// Simple local set of genres. IDs should match backend expectations if possible.
 const GENRES = [
-  { id: "pop", label: "Pop", color: "#5a70ffff", icon: { lib: "Ionicons", name: "musical-notes" as const } },
-  { id: "rock", label: "Rock", color: "#ffd600ff", icon: { lib: "Ionicons", name: "flash" as const } },
-  { id: "hiphop", label: "Hip-Hop", color: "#d831cdff", icon: { lib: "MaterialCommunityIcons", name: "microphone-variant" as const } },
-  { id: "latin", label: "Latin", color: "#ff9800ff", icon: { lib: "MaterialCommunityIcons", name: "party-popper" as const } },
-  { id: "electronic", label: "Electro", color: "#00bcd4ff", icon: { lib: "Ionicons", name: "pulse" as const } },
-  { id: "indie", label: "Indie", color: "#4caf50ff", icon: { lib: "Ionicons", name: "leaf" as const } },
-  { id: "jazz", label: "Jazz", color: "#9a7061ff", icon: { lib: "MaterialCommunityIcons", name: "saxophone" as const } },
-  { id: "rnb", label: "R&B", color: "#e91e63ff", icon: { lib: "Ionicons", name: "heart" as const } },
-  { id: "metal", label: "Metal", color: "#e9e9e9ff", icon: { lib: "MaterialCommunityIcons", name: "guitar-electric" as const } },
+  { id: "POP", label: "Pop", color: "#5a70ffff", icon: { lib: "Ionicons", name: "musical-notes" as const } },
+  { id: "ROCK", label: "Rock", color: "#ffd600ff", icon: { lib: "Ionicons", name: "flash" as const } },
+  { id: "TRAP", label: "Trap", color: "#d831cdff", icon: { lib: "MaterialCommunityIcons", name: "microphone-variant" as const } },
+  { id: "REGGAETON", label: "Reggaeton", color: "#ff9800ff", icon: { lib: "MaterialCommunityIcons", name: "party-popper" as const } },
+  { id: "ELECTRONICA", label: "Electrónica", color: "#00bcd4ff", icon: { lib: "Ionicons", name: "pulse" as const } },
+  { id: "INDIE", label: "Indie", color: "#4caf50ff", icon: { lib: "Ionicons", name: "leaf" as const } },
+  { id: "JAZZ", label: "Jazz", color: "#9a7061ff", icon: { lib: "MaterialCommunityIcons", name: "saxophone" as const } },
+  { id: "CUMBIA", label: "Cumbia", color: "#e91e63ff", icon: { lib: "Ionicons", name: "heart" as const } },
+  { id: "METAL", label: "Metal", color: "#e9e9e9ff", icon: { lib: "MaterialCommunityIcons", name: "guitar-electric" as const } },
+  // { id: "FOLK", label: "Folk", color: "#8d6e63ff", icon: { lib: "MaterialCommunityIcons", name: "guitar-acoustic" as const } },
 ];
 
 const MAX_SELECTION = 5;

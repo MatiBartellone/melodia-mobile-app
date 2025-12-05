@@ -6,12 +6,14 @@ export interface LibraryItem {
   title?: string;
   imageUrl?: string;
   subtitle?: string;
+  creator?: string;
   // Metadatos adicionales según el tipo
   // Para playlists
   isPublic?: boolean;
   // Para colecciones
   year?: number;
   artistNames?: string[];
+  isScheduled?: boolean;
   // Estado de carga
   isLoading?: boolean;
 }

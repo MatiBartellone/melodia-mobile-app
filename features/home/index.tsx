@@ -7,11 +7,13 @@ import { useRecentHistory } from "./hooks/useRecentHistory";
 import { useNewReleases } from "./hooks/useNewReleases";
 import { useUpcomingReleases } from "./hooks/useUpcomingReleases";
 import useShortcutsSection from "./hooks/useShortcutsSection";
+import { useMadeForYou } from "./hooks/useMadeForYou";
 import { HomeCard } from "./types";;
 import { useFocusEffect, router } from "expo-router";
 import SimpleToast from "@/components/toasts/SimpleToast";
 import { getCurrentUserId } from "@/utils/currentUser";
 import FriendsActivityFeed from "@/components/home/FriendsActivityFeed";
+import CoverAICard from "@/components/home/CoverAICard";
 
 const HomePage: React.FC = () => {
   const [toastMessage, setToastMessage] = useState("");
@@ -72,7 +74,26 @@ const HomePage: React.FC = () => {
 
   const { section: shortcutsSection, loading: shortcutsLoading, refresh: shortcutsRefresh } = useShortcutsSection();
 
+  const { section: madeForYouSection, isLoading: madeForYouLoading, refresh: madeForYouRefresh } = useMadeForYou();
+
   const handleCardPress = (card: HomeCard) => {
+  console.log("Card pressed:", card);
+  // Manejar Made For You
+  if (card.isMadeForYou && card.songsIds) {
+    // Navegar a una pantalla de reproducción o playlist temporal
+    // Por ahora, podemos navegar a la vista de playlist si existe un collection_id
+    if (card.collection_id) {
+      router.push({
+        pathname: "/(tabs-alt)/playlist/[playlistId]",
+        params: {
+          playlistId: card.collection_id,
+          madeForYouSubtitle: card.subtitle || '', // Pasar el subtítulo
+        },
+      });
+    }
+    return;
+  }
+    
     // Lógica para navegar entre tarjetas
     if (card.collection_id) {
       const idLength = card.collection_id.length;
@@ -105,6 +126,7 @@ const HomePage: React.FC = () => {
     newReleasesRefresh?: () => void;
     upcomingReleasesRefresh?: () => void;
     shortcutsRefresh?: () => void;
+    madeForYouRefresh?: () => void;
   }>({});
 
   const hasInitiallyLoaded = React.useRef(false);
@@ -114,14 +136,13 @@ const HomePage: React.FC = () => {
   refreshAllSections.current.newReleasesRefresh = newReleasesRefresh;
   refreshAllSections.current.upcomingReleasesRefresh = upcomingReleasesRefresh;
   refreshAllSections.current.shortcutsRefresh = shortcutsRefresh;
+  refreshAllSections.current.madeForYouRefresh = madeForYouRefresh;
 
   useFocusEffect(
     React.useCallback(() => {
-      // Only refresh on subsequent focus events, not initial load
+      // Always refresh shortcuts on focus, but cache other sections
       if (hasInitiallyLoaded.current) {
-        refreshAllSections.current.recentRefresh?.();
-        refreshAllSections.current.newReleasesRefresh?.();
-        refreshAllSections.current.upcomingReleasesRefresh?.();
+        // Solo refrescamos atajos en cada focus, las otras secciones se mantienen en cache
         refreshAllSections.current.shortcutsRefresh?.();
       } else {
         hasInitiallyLoaded.current = true;
@@ -129,23 +150,12 @@ const HomePage: React.FC = () => {
     }, []) // No dependencies - stable callback
   );
 
-  const isInitialLoading =
-    recentLoading ||
-    newReleasesLoading ||
-    upcomingReleasesLoading ||
-    shortcutsLoading;
-  
-  if (isInitialLoading) {
-    return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
-      </View>
-    );
-  }
+  // Ya no mostramos spinner general, las secciones manejan sus propios esqueletos
 
   const composedSections = [
     ...(shortcutsSection ? [shortcutsSection] : []),
     ...(newReleasesSection ? [newReleasesSection] : []),
+    ...(madeForYouSection ? [madeForYouSection] : []),
     ...(upcomingReleasesSection ? [upcomingReleasesSection] : []),
     ...(recentSection ? [recentSection] : []),
   ];
@@ -185,11 +195,19 @@ const HomePage: React.FC = () => {
       contentContainerStyle={{ paddingBottom: bottomPadding }}
       showsVerticalScrollIndicator={false}
     >
+      {/* Cover AI Card - Always at the top */}
+      <CoverAICard />
+      
       <HomeContent
         sections={composedSections}
         onCardPress={handleCardPress}
         onToast={handleToast}
         paginatedSections={paginatedSections}
+        onCountdownEnd={() => {
+          console.log("Countdown ended, refreshing sections...");
+          refreshAllSections.current.upcomingReleasesRefresh?.();
+          refreshAllSections.current.newReleasesRefresh?.();
+        }}
       />
       
       {/* Agregar FriendsActivityFeed como último componente si hay usuario */}

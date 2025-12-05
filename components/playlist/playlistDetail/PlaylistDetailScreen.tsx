@@ -12,11 +12,37 @@ import EditPlaylistDataSlidePanel from "./customSlidePanel/EditPlaylistDataSlide
 import { usePaginatedSortablePlaylistSongs } from "./orderUtils/usePaginatedSortablePlaylistSongs";
 import ShareSlidePanel from "@/components/ShareSlidePanel";
 
-export default function PlaylistDetailScreen({playlistId}: {playlistId: string}) {
+export default function PlaylistDetailScreen({
+  playlistId,
+  refreshTrigger,
+  madeForYouSubtitle
+}: {
+  playlistId: string;
+  refreshTrigger?: number;
+  madeForYouSubtitle?: string;
+}) {
   const state = usePlaylistDetail(playlistId);
   const sortableState = usePaginatedSortablePlaylistSongs(playlistId);
   const {showToast} = usePlaylists();
   const router = useRouter();
+
+  React.useEffect(() => {
+    if (refreshTrigger && refreshTrigger > 0) {
+      state.refreshPlaylistMetadata();
+    }
+  }, [refreshTrigger]);
+
+  React.useEffect(() => {
+    console.log('[PlaylistDetailScreen] sortingMode changed:', sortableState.sortingMode);
+    console.log('[PlaylistDetailScreen] sortableSongs length:', sortableState.sortableSongs.length);
+    console.log('[PlaylistDetailScreen] state.songs length:', state.songs.length);
+    
+    if (sortableState.sortingMode && sortableState.sortableSongs.length === 0) {
+      console.log('[PlaylistDetailScreen] Fetching sortable songs...');
+      sortableState.fetchSortableSongs(true);
+    }
+  }, [sortableState.sortingMode]);
+
   if (state.loading)
     return (
       <View style={styles.loadingContainer}>
@@ -66,15 +92,20 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
 
   const displaySongs = sortableState.sortingMode ? sortableState.sortableSongs : state.songs;
 
+  const handleBack = () => {
+    router.back();
+  };
+
   return (
     <View style={styles.container}>
       <PlaylistContent
         loadingMoreSongs={state.loadingMorePlaylistSongs}
+        refreshing={state.refreshing}
         playlist={state.playlist}
         ownerUser={state.ownerUser}
         songs={displaySongs}
         onShare={() => state.handleSharePlaylist()}
-        onSave={() => showToast("Guardar no implementado", "error")}
+        onSave={() => state.handleSavePlaylistOnLibrary()}
         onTogglePrivacy={state.handleTogglePrivacy}
         onDelete={state.handleDelete}
         onAddSong={state.handleAddSong}
@@ -87,8 +118,9 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
         shouldIEditPlaylist={state.shouldIEditPlaylist}
         isPublicPlaylist={state.isPublicPlaylist}
         isPlaying={state.isPlaying}
+        currentSource={state.currentSource}
         loadMorePlaylistSongs={state.loadMorePlaylistSongs}
-        refreshPlaylistSongs={state.refreshPlaylistSongs}
+        refreshPlaylistSongs={state.refreshPlaylistMetadata}
         onSortPress={() => sortableState.startSortingMode()}
         sortingMode={sortableState.sortingMode}
         onOrderChange={sortableState.onOrderChange}
@@ -101,10 +133,25 @@ export default function PlaylistDetailScreen({playlistId}: {playlistId: string})
             showToast("Error al guardar el orden", "error");
           }
         }}
-
+        inLibrary={state.inLibrary}
+        isLoadingLibrary={state.isLoadingLibrary}
+        madeForYouSubtitle={madeForYouSubtitle}
+        onBackPress={handleBack}
       />
 
-      <AddSongSlidePanel {...state} />
+      <AddSongSlidePanel 
+        visible={state.visible}
+        setSlidePanelVisible={state.setSlidePanelVisible}
+        showSearchView={state.showSearchView}
+        setShowSearchView={state.setShowSearchView}
+        query={state.query}
+        setQuery={state.setQuery}
+        results={state.results}
+        loadingSearch={state.loadingSearch}
+        errorSearch={state.errorSearch}
+        handleResultPress={state.handleResultPress}
+        showRecommendations={false}
+      />
       <SongOptionsSlidePanel 
         showOptions={state.showOptions} 
         selectedSong={state.selectedSong} 

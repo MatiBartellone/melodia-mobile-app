@@ -9,9 +9,8 @@ import {
   TouchableOpacity,
   FlatList,
 } from 'react-native';
-import Header from '@/components/tabs/Header';
 import useHistory from '@/hooks/useHistory';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HistoryFilters, HistoryItem } from '@/services/playbackService';
 import { Song } from '@/types/song';
@@ -21,6 +20,7 @@ import ConfirmationModal from '@/components/history/historyConfirmation';
 import { DeleteHistoryIcon } from '@/utils/icons';
 import { SearchViewHistory } from '@/components/history/searchViewHistory';
 import AppText from '@/components/AppText';
+import { ArrowLeft } from 'lucide-react-native';
 
 export default function HistoryScreen() {
   const { user } = useUser();
@@ -29,6 +29,7 @@ export default function HistoryScreen() {
   const [selectedItem, setSelectedItem] = React.useState<HistoryItem | null>(null);
   const [showSongDetail, setShowSongDetail] = React.useState(false);
   const [selectedSong, setSelectedSong] = React.useState<Song | null>(null);
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false);
   // Filtros que coinciden con el backend: search | title | artist | collection | listened_from | skip
   const [searchFilters, setSearchFilters] = React.useState<HistoryFilters>({});
   const [lastSearchType, setLastSearchType] = React.useState<'initial' | 'search'>('initial');
@@ -91,6 +92,24 @@ export default function HistoryScreen() {
   const handleSongHistoryOptionsClose = () => {
     setShowSongDetail(false);
     setSelectedSong(null);
+  };
+
+  const handleDeleteHistoryClick = () => {
+    setShowDeleteConfirmation(true);
+  };
+
+  const handleConfirmDeleteHistory = () => {
+    deleteHistory();
+    setLastSearchType('initial');
+    setSearchFilters({});
+    setShowDeleteConfirmation(false);
+    setTimeout(() => {
+      loadInitialHistory();
+    }, 100);
+  };
+
+  const handleCancelDeleteHistory = () => {
+    setShowDeleteConfirmation(false);
   };
 
   const [isFetchingMore, setIsFetchingMore] = React.useState(false);
@@ -161,36 +180,29 @@ export default function HistoryScreen() {
 
   return (
     <View style={styles.container}>
-      <Header
-        username={user.username}
-        photo={user.profilePhoto}
-        right={
-          <AppText weight="bold" style={{ color: COLORS.textPrimary, fontSize: 18 }}>
-            Historial de Reproducción
-          </AppText>
-        }
-        secondRightCorner={
+      <View style={[styles.header, { paddingTop: insets.top, height: 56 + insets.top }]}>        
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <ArrowLeft size={24} color="#fff" />
+        </TouchableOpacity>
+        <AppText weight="bold" style={styles.headerTitle}>Historial</AppText>
+        <View style={styles.headerActions}>
           <TouchableOpacity
-            onPress={() => {
-              deleteHistory();
-              setLastSearchType('initial');
-              setSearchFilters({});
-              setTimeout(() => {
-                loadInitialHistory();
-              }, 100);
-            }}
+            onPress={handleDeleteHistoryClick}
           >
             <DeleteHistoryIcon size={24} />
           </TouchableOpacity>
-        }
-      />
+        </View>
+      </View>
+      
       <SearchViewHistory onSearch={(filters: Record<string, string>) => {
         setLastSearchType('search');
         // Guardar filtros válidos y ejecutar búsqueda
         setSearchFilters(filters as HistoryFilters);
         loadHistory(filters as HistoryFilters);
       }} />
+
       {renderContent()}
+      
       {selectedItem && (
         <ConfirmationModal
           visible={modalVisible}
@@ -207,6 +219,17 @@ export default function HistoryScreen() {
           cancelText="Empezar"
         />
       )}
+      <ConfirmationModal
+        visible={showDeleteConfirmation}
+        coverUrl=""
+        songTitle="¿Borrar historial?"
+        artistName="Esta acción no se puede deshacer"
+        onConfirm={handleConfirmDeleteHistory}
+        onCancel={handleCancelDeleteHistory}
+        onRequestClose={handleCancelDeleteHistory}
+        confirmText="Confirmar"
+        cancelText="Cancelar"
+      />
       <HistorySongDetail
         showOptions={showSongDetail}
         selectedSong={selectedSong}
@@ -221,6 +244,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    borderBottomWidth: 0.5,
+    borderBottomColor: "#222",
+  },
+  backButton: { marginRight: 12, padding: 4 },
+  headerTitle: { fontSize: 20, color: "#fff", flex: 0 },
+  headerActions: { marginLeft: "auto", flexDirection: "row", alignItems: "center" },
+  menuButton: { paddingHorizontal: 8, paddingVertical: 4 },
   title: {
     fontSize: 24,
     fontWeight: 'bold',

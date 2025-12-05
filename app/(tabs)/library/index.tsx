@@ -13,11 +13,13 @@ import InputContainer from "@/components/InputContainer";
 import { useRouter, useFocusEffect } from "expo-router";
 import { playlistService } from "@/services/playlistService";
 import { usePlaylists } from "@/context/playlist-context";
-import { SearchIcon } from "@/utils/icons";
 import { useLibrary } from "@/features/library/hooks/useLibrary";
 import LibraryContent from "@/features/library/components/LibraryContent";
 import { LibraryItem } from "@/features/library/types";
 import { useLibraryContext } from "@/context/library-context";
+import MoodMixModal from "@/components/playlist/MoodMixModal";
+import metricsService from "@/services/metricsService";
+import catalogService from "@/services/catalogService";
 
 export default function LibraryScreen() {
   const { user } = useUser();
@@ -29,6 +31,8 @@ export default function LibraryScreen() {
   const { refreshLibraryIds } = useLibraryContext();
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [slidePanelVisiblePlaylistCreate, setSlidePanelPlaylistCreateVisible] = useState(false);
+  const [moodMixModalVisible, setMoodMixModalVisible] = useState(false);
+  const [isCreatingMoodMix, setIsCreatingMoodMix] = useState(false);
 
   // Hook de biblioteca
   const {
@@ -41,12 +45,11 @@ export default function LibraryScreen() {
     lastOffsetRef,
   } = useLibrary();
 
-  // Refrescar biblioteca al entrar a la página
+  // Refrescar biblioteca al entrar a la página SOLO si está vacía
   useFocusEffect(
     React.useCallback(() => {
-      refresh();
       refreshLibraryIds();
-    }, [refresh, refreshLibraryIds])
+    }, [refreshLibraryIds])
   );
 
   const handleItemPress = (item: LibraryItem) => {
@@ -87,6 +90,83 @@ export default function LibraryScreen() {
     }
   };
 
+  const handleCreateMoodMixWithoutAI = async () => {
+    setIsCreatingMoodMix(true);
+    try {
+      const newPlaylist = await playlistService.createPlaylist("Mood Mix");
+      addPlaylist(newPlaylist);
+      setMoodMixModalVisible(false);
+      await refresh();
+      router.push({
+        pathname: "/(tabs)/library/[playlistId]",
+        params: { playlistId: newPlaylist.id },
+      });
+      showToast("Mood Mix creado exitosamente", "success");
+    } catch (error: any) {
+      console.error("Error creando Mood Mix:", error);
+      showToast(error.message || "Error al crear Mood Mix", "error");
+    } finally {
+      setIsCreatingMoodMix(false);
+    }
+  };
+
+  const handleCreateMoodMixWithAI = async () => {
+    setIsCreatingMoodMix(true);
+    try {
+      // Create the playlist first
+      const newPlaylist = await playlistService.createPlaylist("Mood Mix");
+      addPlaylist(newPlaylist);
+
+      // Get artist affinity recommendations
+      const artistIds = await metricsService.getMyArtistsAffinity();
+      console.log("Artist IDs for Mood Mix:", artistIds);
+
+      // Fetch two songs per artist
+      const songPromises = artistIds.map(async (artistId) => {
+        try {
+          const songs = await catalogService.getSongsByArtistId(artistId, 2);
+          return songs;
+        } catch (error) {
+          console.warn(`No songs found for artist ${artistId}:`, error);
+          return [];
+        }
+      });
+
+      const songsArrays = await Promise.all(songPromises);
+      
+      // Flatten the array of arrays and filter duplicates
+      const allSongs = songsArrays.flat();
+      const uniqueSongs = Array.from(
+        new Map(allSongs.map((song) => [song.id, song])).values()
+      );
+
+      // Add songs to the playlist
+      for (const song of uniqueSongs) {
+        try {
+          await playlistService.addSongToPlaylist(newPlaylist.id, song!.id, user);
+        } catch (error) {
+          console.warn(`Error adding song ${song!.id} to Mood Mix:`, error);
+        }
+      }
+
+      setMoodMixModalVisible(false);
+      await refresh();
+      router.push({
+        pathname: "/(tabs)/library/[playlistId]",
+        params: { playlistId: newPlaylist.id },
+      });
+      showToast(
+        `Mood Mix creado con ${uniqueSongs.length} canciones sugeridas`,
+        "success"
+      );
+    } catch (error: any) {
+      console.error("Error creando Mood Mix con IA:", error);
+      showToast(error.message || "Error al crear Mood Mix", "error");
+    } finally {
+      setIsCreatingMoodMix(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <Header
@@ -109,14 +189,6 @@ export default function LibraryScreen() {
             </AppText>
           </TouchableOpacity>
         }
-        secondRightCorner={
-          <TouchableOpacity
-            onPress={() => console.log("Página de búsqueda")}
-            style={styles.headerButton}
-          >
-            <SearchIcon color={COLORS.textPrimary} size={21} />
-          </TouchableOpacity>
-        }
         right={
           <AppText
             weight="bold"
@@ -126,6 +198,24 @@ export default function LibraryScreen() {
           </AppText>
         }
       />
+
+      {/* Botón especial para crear Mood Mix */}
+      <View style={styles.moodMixButtonContainer}>
+        <TouchableOpacity
+          style={styles.moodMixButton}
+          onPress={() => setMoodMixModalVisible(true)}
+        >
+          <View style={styles.moodMixContent}>
+            <AppText style={styles.moodMixEmoji}>✨</AppText>
+            <View style={styles.moodMixTextContainer}>
+              <AppText weight="medium" style={styles.moodMixTitle}>Crear Mood Mix</AppText>
+              <AppText style={styles.moodMixSubtitle}>
+                Con asistencia de IA
+              </AppText>
+            </View>
+          </View>
+        </TouchableOpacity>
+      </View>
 
       <LibraryContent
         items={items}
@@ -163,6 +253,15 @@ export default function LibraryScreen() {
           }}
         />
       </SlidePanel>
+
+      {/* Modal para crear Mood Mix */}
+      <MoodMixModal
+        visible={moodMixModalVisible}
+        onClose={() => setMoodMixModalVisible(false)}
+        onCreateWithoutAI={handleCreateMoodMixWithoutAI}
+        onCreateWithAI={handleCreateMoodMixWithAI}
+        isCreating={isCreatingMoodMix}
+      />
     </View>
   );
 }
@@ -211,5 +310,37 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginRight: 16,
+  },
+  moodMixButtonContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  moodMixButton: {
+    backgroundColor: "rgba(138, 43, 226, 0.15)",
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(138, 43, 226, 0.4)",
+  },
+  moodMixContent: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  moodMixEmoji: {
+    fontSize: 32,
+    marginRight: 12,
+  },
+  moodMixTextContainer: {
+    flex: 1,
+  },
+  moodMixTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 18,
+  },
+  moodMixSubtitle: {
+    color: "#BB86FC",
+    fontSize: 12,
+    marginTop: 2,
   },
 });

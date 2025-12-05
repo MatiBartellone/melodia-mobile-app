@@ -9,7 +9,7 @@ import HeaderAlt from "@/components/tabs/HeaderAlt";
 import AppText from "@/components/AppText";
 import { COLORS } from "@/constants/colors";
 import { LinearGradient } from "expo-linear-gradient";
-import { CircleUserRound, Contact, Bell } from "lucide-react-native";
+import { CircleUserRound, Contact, Bell, Music } from "lucide-react-native";
 
 interface SettingOption {
   icon: React.ComponentType<{ size: number; color: string }>;
@@ -54,6 +54,14 @@ export default function SettingsScreen() {
       onPress: () => {
         router.push("/(tabs-alt)/settings/notifications");
       },
+    },
+    {
+      icon: Music,
+      title: "Géneros Favoritos",
+      description: "Elegí tus géneros musicales preferidos",
+      onPress: () => {
+        router.push("/(tabs-alt)/settings/genres");
+      },
     }
     // {
     //   icon: Lock,
@@ -79,8 +87,10 @@ export default function SettingsScreen() {
             <LinearGradient
               colors={[COLORS.background, "#252525"]}
               start={{ x: 0, y: 0 }}
-              end={{ x: 1.8
-                , y: 1 }}
+              end={{
+                x: 1.8
+                , y: 1
+              }}
               style={styles.optionContent}
             >
               <View style={styles.iconContainer}>

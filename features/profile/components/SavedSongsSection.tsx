@@ -1,18 +1,20 @@
 import React from 'react';
 import { View, Image, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
-import { Feather } from '@expo/vector-icons';
 import AppText from '@/components/AppText';
 import { COLORS } from '@/constants/colors';
 import { MusicalNoteIcon } from '@/utils/icons';
+import { Song } from '@/types/song';
 
 interface SavedSongsSectionProps {
-  songs?: any[]; // TODO: Define proper type
+  songs?: Song[];
   isLoading?: boolean;
+  onSongPress?: (song: Song) => void;
 }
 
-export const SavedSongsSection = ({ 
-  songs = [], 
-  isLoading = true 
+export const SavedSongsSection = ({
+  songs = [],
+  isLoading = true,
+  onSongPress,
 }: SavedSongsSectionProps) => {
   const renderSkeleton = () => (
     <View style={styles.songCard}>
@@ -26,8 +28,12 @@ export const SavedSongsSection = ({
     </View>
   );
 
-  const renderSong = ({ item }: { item: any }) => (
-    <View style={styles.songCard}>
+  const renderSong = ({ item }: { item: Song }) => (
+    <TouchableOpacity
+      style={styles.songCard}
+      onPress={() => onSongPress?.(item)}
+      activeOpacity={0.7}
+    >
       {item.cover_url ? (
         <Image
           source={{ uri: item.cover_url }}
@@ -39,10 +45,10 @@ export const SavedSongsSection = ({
         </View>
       )}
       <View style={styles.songInfo}>
-        <AppText style={styles.songTitle}>{item.title}</AppText>
-        <AppText style={styles.songArtist}>{item.artists_names[0]}</AppText>
+        <AppText style={styles.songTitle} numberOfLines={1}>{item.title}</AppText>
+        <AppText style={styles.songArtist} numberOfLines={1}>{item.artists_names?.[0] || 'Artista desconocido'}</AppText>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 
   return (
@@ -50,23 +56,36 @@ export const SavedSongsSection = ({
       <View style={styles.sectionHeader}>
         <AppText weight="bold" style={styles.sectionTitle}>Canciones guardadas recientemente</AppText>
       </View>
-      <FlatList
-        data={isLoading ? [1, 2, 3, 4, 5] : songs}
-        renderItem={isLoading ? renderSkeleton : renderSong}
-        keyExtractor={(item, index) => `song-${index}`}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.horizontalList}
-        snapToInterval={200}
-        decelerationRate="fast"
-      />
-      { songs.length === 0 && !isLoading && (
+      {isLoading ? (
+        <FlatList
+          data={[1, 2, 3, 4, 5]}
+          renderItem={renderSkeleton}
+          keyExtractor={(item, index) => `skeleton-${index}`}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.horizontalList}
+          snapToInterval={200}
+          decelerationRate="fast"
+        />
+      ) : (
+        <FlatList
+          data={songs}
+          renderItem={renderSong}
+          keyExtractor={(item) => item.id}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.horizontalList}
+          snapToInterval={200}
+          decelerationRate="fast"
+        />
+      )}
+      {songs.length === 0 && !isLoading && (
         <View style={{ paddingHorizontal: 16 }}>
           <AppText style={{ color: COLORS.textSecondary, fontSize: 14 }}>
             No hay canciones guardadas recientemente.
           </AppText>
         </View>
-      ) } 
+      )}
     </View>
   );
 };

@@ -38,10 +38,12 @@ const PlaylistsContext = createContext<PlaylistsContextType | null>(null);
 
 export const PlaylistsProvider = ({
   children,
+  excludeMadeForYou = false,
 }: {
   children: React.ReactNode;
+  excludeMadeForYou?: boolean;
 }) => {
-  const paginatedPlaylists = usePaginatedPlaylists();
+  const paginatedPlaylists = usePaginatedPlaylists(20, excludeMadeForYou);
   const [likedSongsPlaylistId, setLikedSongsPlaylistId] = useState<string | null >(null);
   const [likedSongs, setLikedSongs] = useState<Set<String>>(new Set());
   const [toast, setToast] = useState({ visible: false, message: "", type: "success" });

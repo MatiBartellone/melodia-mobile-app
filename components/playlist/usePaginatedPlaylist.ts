@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from "react";
 import { Playlist } from "@/types/playlist";
 import { playlistService } from "@/services/playlistService";
 
-export const usePaginatedPlaylists = (pageSize = 10) => {
+export const usePaginatedPlaylists = (pageSize = 20, excludeMadeForYou = false) => {
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -30,7 +30,8 @@ export const usePaginatedPlaylists = (pageSize = 10) => {
         undefined,
         currentPage,
         pageSize,
-        true
+        true,
+        excludeMadeForYou
       );
 
       setPlaylists(prev => {
@@ -53,7 +54,7 @@ export const usePaginatedPlaylists = (pageSize = 10) => {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [page, pageSize]);
+  }, [page, pageSize, excludeMadeForYou]);
 
   const loadMore = useCallback(async () => {
     if (!hasMore || fetchLock.current) return;

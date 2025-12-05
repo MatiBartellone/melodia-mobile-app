@@ -8,11 +8,22 @@ type SimpleToastProps = {
   bottom?: number;
 };
 
-export default function SimpleToast({ visible, message,bottom=15 }: SimpleToastProps) {
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { TAB_BAR_HEIGHT, PLAYER_BAR_HEIGHT, PLAYER_BAR_OFFSET } from "@/constants/layout";
+
+export default function SimpleToast({ visible, message, bottom }: SimpleToastProps) {
+  const insets = useSafeAreaInsets();
+
+  // Calculate default position above PlayerBar if bottom is not provided
+  const playerBarTop = (insets.bottom || 0) + TAB_BAR_HEIGHT + PLAYER_BAR_OFFSET + PLAYER_BAR_HEIGHT;
+  const defaultBottom = playerBarTop + 16;
+
+  const finalBottom = bottom !== undefined ? bottom : defaultBottom;
+
   if (!visible) return null;
 
   return (
-    <View style={[styles.toast,{bottom:bottom}]}>
+    <View style={[styles.toast, { bottom: finalBottom }]}>
       <AppText style={styles.text}>{message}</AppText>
     </View>
   );

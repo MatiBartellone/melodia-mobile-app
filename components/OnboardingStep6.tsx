@@ -43,7 +43,7 @@ export default function OnboardingStep6Base({
   const [option2, setOption2] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const { setIsNewUser } = useUser();
+  const { setIsNewUser, refreshUser } = useUser();
 
   const isValidUsername =
     role === "artist" ? isValidUsernameArtist : isValidUsernameListener;
@@ -100,6 +100,7 @@ export default function OnboardingStep6Base({
     try {
       await registerProfile(payload);
       signIn();
+      await refreshUser();
       resetData();
       setIsNewUser(true);
       router.push("/(onboarding)/preferences/genres" as any);

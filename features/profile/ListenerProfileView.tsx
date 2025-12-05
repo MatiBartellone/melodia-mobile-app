@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUser } from '@/context/user-context';
 import { metricsService } from '@/services/metricsService';
 import { playlistService } from '@/services/playlistService';
@@ -10,6 +11,8 @@ import { COLORS } from '@/constants/colors';
 import { usersService } from '@/services/usersService';
 import catalogService from '@/services/catalogService';
 import { Song } from '@/types/song';
+import { TAB_BAR_HEIGHT, PLAYER_BAR_HEIGHT, PLAYER_BAR_OFFSET, EXTRA_SPACE } from '@/constants/layout';
+import { usePlayerManager } from '@/hooks/usePlayerManager';
 
 interface ListenerProfileViewProps {
   user: ReturnType<typeof useUser>['user'];
@@ -29,6 +32,8 @@ export default function ListenerProfileView({
   isOwnProfile,
 }: ListenerProfileViewProps) {
   const router = useRouter();
+  const safeAreaInsets = useSafeAreaInsets();
+  const player = usePlayerManager();
   const [recentActivity, setRecentActivity] = useState<RecentUserEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +46,8 @@ export default function ListenerProfileView({
   const [songs, setSongs] = useState<Song[]>([]);
   const [songsLoading, setSongsLoading] = useState<boolean>(true);
   const [songIds, setSongIds] = useState<Set<string>>(new Set());
+
+  const bottomPadding = safeAreaInsets.bottom + TAB_BAR_HEIGHT + PLAYER_BAR_OFFSET + PLAYER_BAR_HEIGHT + EXTRA_SPACE;
 
   useEffect(() => {
     const fetchRecentActivity = async () => {
@@ -131,11 +138,21 @@ export default function ListenerProfileView({
     fetchPlaylists();
   }, [user?.id, isOwnProfile]);
 
-  const goToFollowers = () => 
+  const goToFollowers = () =>
     router.push(`/(tabs-alt)/followers-list?userId=${user.id}&type=followers`);
-    
-  const goToFollowed = () => 
+
+  const goToFollowed = () =>
     router.push(`/(tabs-alt)/followers-list?userId=${user.id}&type=followed`);
+
+  const handleSongPress = async (song: Song) => {
+    try {
+      if (player.isReady) {
+        await player.playSongById(song.id, 'perfil guardados');
+      }
+    } catch (err) {
+      console.warn('Failed to play song from profile:', err);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -152,24 +169,25 @@ export default function ListenerProfileView({
         onPressFollowing={goToFollowed}
       />
 
-      <ScrollView 
+      <ScrollView
         style={styles.contentContainer}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPadding }]}
       >
         <BioSection bio={user.bio} />
-        
-        <SavedSongsSection 
-          isLoading={loading}
+
+        <SavedSongsSection
+          isLoading={loading || songsLoading}
           songs={songs}
+          onSongPress={handleSongPress}
         />
-        
-        <PublicPlaylistsSection 
+
+        <PublicPlaylistsSection
           isLoading={playlistsLoading}
           playlists={playlists}
         />
 
-        <RecentFollowsSection 
+        <RecentFollowsSection
           isLoading={followsLoading}
           users={follows}
         />
@@ -182,12 +200,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#121212',
-    paddingBottom: 64,
   },
   contentContainer: {
     flex: 1,
     backgroundColor: COLORS.background,
-    paddingBottom: 20,
   },
   scrollContent: {
     padding: 8,

@@ -14,11 +14,13 @@ export interface Song {
     created_at: string | null;
     updated_at: string | null;
     anticipated?: boolean;
+    has_video?: boolean;
+    artist?: string;
 }
 
 export function createUnknownSong(id: string): Song {
     return {
-        id: id, 
+        id: id,
         title: `Desconocido ${id}`,
         cover_url: null,
         artists: ["desconocido"],

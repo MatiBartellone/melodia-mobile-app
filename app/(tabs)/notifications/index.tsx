@@ -19,10 +19,12 @@ import NotificationItem from "@/components/notifications/NotificationItem";
 import { ArrowLeft, MoreVertical, Check } from "lucide-react-native";
 
 export default function NotificationsScreen() {
+  const PAGE_SIZE = 20;
   const insets = useSafeAreaInsets();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const [menuMounted, setMenuMounted] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const deletedCountRef = useRef(0);
@@ -81,11 +83,31 @@ export default function NotificationsScreen() {
     setIsLoading(true);
     try {
       // Ajustar offset basado en items eliminados
-      const offset = deletedCountRef.current;
-      const response = await notificationsService.getNotifications(20, offset);
-      if (response) setNotifications(response.notifications);
+      const offset = 0;
+      const response = await notificationsService.getNotifications(PAGE_SIZE, offset);
+      if (response) {
+        setNotifications(response.notifications);
+        setHasMore(response.notifications.length === PAGE_SIZE);
+      }
     } catch (e) {
       console.error("Error loading notifications:", e);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const loadMoreNotifications = async () => {
+    if (isLoading || !hasMore) return;
+    setIsLoading(true);
+    try {
+      const offset = notifications.length + deletedCountRef.current;
+      const response = await notificationsService.getNotifications(PAGE_SIZE, offset);
+      if (response) {
+        setNotifications((prev) => [...prev, ...response.notifications]);
+        setHasMore(response.notifications.length === PAGE_SIZE);
+      }
+    } catch (e) {
+      console.error("Error loading more notifications:", e);
     } finally {
       setIsLoading(false);
     }
@@ -311,7 +333,7 @@ export default function NotificationsScreen() {
         </View>
       )}
 
-      {isLoading ? (
+      {isLoading && notifications.length === 0 ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.melodiaSecondary} />
         </View>
@@ -331,6 +353,26 @@ export default function NotificationsScreen() {
           refreshing={isRefreshing}
           onRefresh={handleRefresh}
           contentContainerStyle={notifications.length === 0 ? styles.emptyListContent : undefined}
+          ListFooterComponent={
+            notifications.length > 0 ? (
+              <>
+                {hasMore ? (
+                  <View style={styles.footerContainer}>
+                    <TouchableOpacity
+                      style={styles.loadMoreBtn}
+                      onPress={loadMoreNotifications}
+                      disabled={isLoading}
+                    >
+                      <AppText style={styles.loadMoreText}>
+                        {isLoading ? "Cargando..." : "Cargar más"}
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+                <View style={{ height: insets.bottom + 220 }} />
+              </>
+            ) : null
+          }
         />
       )}
     </View>
@@ -356,6 +398,23 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 64, marginBottom: 16 },
   emptyTitle: { fontSize: 18, color: "#fff", marginBottom: 8 },
   emptySubtitle: { fontSize: 14, color: "#888", textAlign: "center" },
+  footerContainer: {
+    paddingVertical: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  loadMoreBtn: {
+    backgroundColor: COLORS.melodiaSecondary,
+    borderRadius: 22,
+    paddingHorizontal: 32,
+    paddingVertical: 10,
+    marginBottom: 10,
+  },
+  loadMoreText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 15,
+  },
   topOverlay: {
     position: "absolute",
     top: 0,

@@ -1,10 +1,16 @@
-import { View, TouchableOpacity, Image } from "react-native";
+import { View, TouchableOpacity, Image, ActivityIndicator } from "react-native";
 import AppText from "@/components/AppText";
 import { StyleSheet } from "react-native";
 import {BookmarkIconWithImage, PlaylistPlayIconWithImage, PauseCircleIconWithImage} from "@/utils/iconsWithImage";
 import {BookmarkIcon, ShareIcon} from "@/utils/icons";
 import { COLORS } from "@/constants/colors";
 import { PublicUser } from "@/types/user";
+import { Playlist } from "@/types/playlist";
+
+const isMadeForYouPlaylist = (playlist: Playlist): boolean => {
+  return playlist.playlist_type === "discover_weekly" || 
+         (playlist.playlist_type?.startsWith("daily_mix_") ?? false);
+};
 
 
 export default function ReproductionBar(
@@ -15,6 +21,10 @@ export default function ReproductionBar(
     shouldIEditPlaylist,
     isPublicPlaylist,
     isPlaying,
+    currentSource,
+    playlist,
+    inLibrary = false,
+    isLoadingLibrary = false,
   }: 
   { ownerUser: PublicUser | null,
     onShare: () => void,
@@ -23,13 +33,24 @@ export default function ReproductionBar(
     shouldIEditPlaylist: () => boolean,
     isPublicPlaylist: () => boolean,
     isPlaying: boolean,
+    currentSource: string | null,
+    playlist: Playlist,
+    inLibrary?: boolean,
+    isLoadingLibrary?: boolean,
   }) {
   const firstLetter = ownerUser?.username ? ownerUser.username[0].toUpperCase() : "?";
+  const isMadeForYou = isMadeForYouPlaylist(playlist);
+  
   return (
     <View style={styles.container}>
-      {/* Avatar */}
+      {/* Avatar - Logo de Melodía para Made For You */}
       <View style={styles.ownerAvatar}>
-        {ownerUser?.photo_profile ? (
+        {isMadeForYou ? (
+          <Image 
+            source={require("@/assets/images/melodia-adaptive-icon.png")} 
+            style={styles.melodiaLogo} 
+          />
+        ) : ownerUser?.photo_profile ? (
           <Image source={{ uri: ownerUser.photo_profile }} style={styles.avatarImage} />
         ) : (
           <AppText style={styles.avatarText}>{firstLetter}</AppText>
@@ -38,12 +59,22 @@ export default function ReproductionBar(
 
       {/* Nombre + Íconos */}
       <View style={styles.userInfo}>
-        <AppText style={styles.username}>{ownerUser?.username}</AppText>
+        <AppText style={styles.username}>
+          {isMadeForYou ? "Creado para vos" : ownerUser?.username}
+        </AppText>
 
         <View style={styles.actionIcons}>
           {!shouldIEditPlaylist() && (
-            <TouchableOpacity onPress={async () => await onSave()}>
-              <BookmarkIcon size={30} color={COLORS.neutral} />
+            <TouchableOpacity onPress={async () => await onSave()} disabled={isLoadingLibrary}>
+              {isLoadingLibrary ? (
+                <ActivityIndicator size="small" color={COLORS.neutral} />
+              ) : (
+                <BookmarkIcon 
+                  size={30} 
+                  color={inLibrary ? "#34229eff" : COLORS.neutral} 
+                  filled={inLibrary}
+                />
+              )}
             </TouchableOpacity>
           )}
           {isPublicPlaylist() && (
@@ -57,7 +88,7 @@ export default function ReproductionBar(
       {/* Ícono de Reproducción */}
       <View style={styles.playIconContainer}>
         <TouchableOpacity onPress={onReproducePlaylist}>
-          {isPlaying ? (
+          {isPlaying && currentSource === `playlist ${playlist?.name || ""}`.trim() ? (
             <PauseCircleIconWithImage
               image={require("@/assets/images/background-auth.jpg")}
               size={43}
@@ -80,7 +111,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 16,
   },
   ownerAvatar: {
     width: 30,
@@ -92,6 +122,11 @@ const styles = StyleSheet.create({
     marginLeft: 15,
   },
   avatarImage: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+  },
+  melodiaLogo: {
     width: 30,
     height: 30,
     borderRadius: 15,
