@@ -109,7 +109,6 @@ export default function SearchResultsScreen() {
     switch (itemType) {
       case "listener":
       case "artist":
-        console.debug(`Clicked on ${item.type} with ID ${item.id}`);
         router.push(`/(tabs-alt)/user/${item.id}`);
         break;
       case "song":
@@ -118,14 +117,11 @@ export default function SearchResultsScreen() {
         const canPlaySong = !isScheduledSong || isAnticipated;
 
         if (!canPlaySong) {
-          console.debug(`Song ${item.title} is scheduled but not anticipated, cannot play`);
           return;
         }
 
-        console.debug(`Playing song: ${item.title}`);
         try {
           if (newPlayer.isReady) {
-            console.log("SearchResults: Using new system to play song");
             await newPlayer.playSongById(item.id, "buscador");
           } else {
             console.warn("SearchResults: PlayerManager not ready");
@@ -135,7 +131,6 @@ export default function SearchResultsScreen() {
         }
         break;
       case "playlist":
-        console.debug(`Opening playlist: ${item.title}`);
         router.push(`/(tabs-alt)/playlist/${item.id}`);
         break;
       case "album":
@@ -146,7 +141,6 @@ export default function SearchResultsScreen() {
         const isScheduledFromMetadata = itemMetadata.isScheduled === true;
         const isScheduledFromState = (rawState === "programado");
         const isScheduled = (isScheduledFromMetadata || isScheduledFromState) ? "true" : "false";
-        console.debug(`Opening collection/album: ${item.title || item.name || item.id}, scheduled: ${isScheduled}`);
         router.push({
           pathname: "/(tabs)/collection/[collection_id]",
           params: {
@@ -233,7 +227,6 @@ export default function SearchResultsScreen() {
                   try {
                     if (newPlayer.isReady) {
                       await newPlayer.addToQueue(item.id, "historial_busqueda");
-                      console.log("Enqueued from history", item.id);
                     }
                   } catch (e) {
                     console.warn("enqueue failed", e);
@@ -267,7 +260,6 @@ export default function SearchResultsScreen() {
                   try {
                     if (newPlayer.isReady) {
                       await newPlayer.addToQueue(item.id, "buscador");
-                      console.log("Enqueued", item.id);
                     } else {
                       console.warn(
                         "SearchResults: PlayerManager not ready for enqueue"

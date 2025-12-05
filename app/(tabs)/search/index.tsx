@@ -152,14 +152,11 @@ export default function SearchScreen() {
   const loadPreferredGenreSongs = async () => {
     try {
       setLoadingPreferredGenres(true);
-      console.log("[PreferredGenres] Starting to load songs...");
 
       const userGenres = await usersService.getPreferredGenres();
-      console.log("[PreferredGenres] User genres from API:", userGenres);
       setPreferredGenres(userGenres);
 
       if (userGenres.length === 0) {
-        console.log("[PreferredGenres] No genres found, skipping songs fetch");
         setPreferredGenreSongs([]);
         return;
       }
@@ -169,8 +166,6 @@ export default function SearchScreen() {
       const extraNeeded = Math.max(0, 10 - (numGenres * basePerGenre));
       const extraPerGenre = Math.ceil(extraNeeded / numGenres);
       const songsPerGenre = basePerGenre + extraPerGenre;
-
-      console.log(`[PreferredGenres] Fetching ${songsPerGenre} songs per genre for ${numGenres} genres`);
 
       const allSongs: any[] = [];
       for (const genreCode of userGenres) {
@@ -189,7 +184,6 @@ export default function SearchScreen() {
         .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
         .slice(0, 10);
 
-      console.log("[PreferredGenres] Final songs:", uniqueSongs.length);
       setPreferredGenreSongs(uniqueSongs);
     } catch (error) {
       console.error("[PreferredGenres] Error:", error);
@@ -728,16 +722,12 @@ export default function SearchScreen() {
                   <TouchableOpacity
                     style={styles.songCard}
                     onPress={async () => {
-                      console.log("[SongCard] onPress triggered, song:", item.title);
                       if (playerManager.isReady) {
                         try {
                           await playerManager.playSongById(item.id, "Tus Géneros Favoritos");
-                          console.log("[SongCard] Play started successfully");
                         } catch (err) {
                           console.error("[SongCard] Play error:", err);
                         }
-                      } else {
-                        console.warn("[SongCard] PlayerManager not ready");
                       }
                     }}
                     activeOpacity={0.8}
