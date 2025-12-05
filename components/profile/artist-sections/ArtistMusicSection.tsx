@@ -379,9 +379,6 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
       const currentState = player.getState();
       const isAlreadyPlaying = currentState?.currentSongId === modalState.selectedSong.id && currentState?.isPlaying;
       
-      setToastMessage("Generando radio...");
-      setShowToast(true);
-      
       // 1. Generar la radio en background
       const radioData = await recommendationsService.createSongRadio(modalState.selectedSong.id, 50);
       
@@ -411,8 +408,6 @@ export function ArtistMusicSection(props: ArtistMusicSectionProps) {
         }
       }
       
-      setToastMessage(`${radioData.title} cargada`);
-      setShowToast(true);
     } catch (error: any) {
       console.error("Error creating song radio:", error);
       setToastMessage(error.message || "Error al crear la radio");
